@@ -703,9 +703,10 @@ function obstacleRouter(start: Point, end: Point, obstacles: Rect[], used: Point
     }
     for (let i = 0; i < segmentCount; i++) {
       const cx = segCX[i], cy = segCY[i], dx = segDX[i], dy = segDY[i];
-      if (cy === dy && !segShared[i]) {
+      if (cy === dy) {
         const dist = Math.abs(y - cy);
-        if (dist < 16) line.parallel.push(Math.min(cx, dx), Math.max(cx, dx), dist);
+        // Riding a shared trunk is free; running a few pixels beside it is not.
+        if (dist < 16 && !(segShared[i] && dist < 0.1)) line.parallel.push(Math.min(cx, dx), Math.max(cx, dx), dist);
       }
       if (!(Math.abs(cy - dy) < 0.01) && y > Math.min(y, y, cy, dy) + 0.01 && y < Math.max(y, y, cy, dy) - 0.01) line.crossing.push(cx, Math.min(cx, dx), Math.max(cx, dx));
     }
@@ -727,9 +728,9 @@ function obstacleRouter(start: Point, end: Point, obstacles: Rect[], used: Point
     }
     for (let i = 0; i < segmentCount; i++) {
       const cx = segCX[i], cy = segCY[i], dx = segDX[i], dy = segDY[i];
-      if (cx === dx && !segShared[i]) {
+      if (cx === dx) {
         const dist = Math.abs(x - cx);
-        if (dist < 16) line.parallel.push(Math.min(cy, dy), Math.max(cy, dy), dist);
+        if (dist < 16 && !(segShared[i] && dist < 0.1)) line.parallel.push(Math.min(cy, dy), Math.max(cy, dy), dist);
       }
       if (Math.abs(cy - dy) < 0.01 && x > Math.min(x, x, cx, dx) + 0.01 && x < Math.max(x, x, cx, dx) - 0.01) line.crossing.push(cy, Math.min(cy, dy), Math.max(cy, dy));
     }
@@ -1178,8 +1179,14 @@ function routeEdges(edges: EdgeRef[], result: LayoutResult, direction: 'TB' | 'L
   // Edges of one line style leaving one node (or entering one node) may run on a common trunk: UML tools draw
   // fan-out / fan-in as a shared line, which reads better than parallel detours around each other.
   const lineStyle = (edge: DiagramEdge) => [edgeKind(edge, type), edge.dashed ? 1 : 0, edge.thick ? 1 : 0].join('|');
-  const siblings = (a: DiagramEdge, b?: DiagramEdge) => !!b && a !== b && a.from !== a.to && b.from !== b.to
-    && lineStyle(a) === lineStyle(b) && (a.from === b.from || a.to === b.to);
+  // Sharing is limited to the end that carries no label: a shared run cannot hold two labels, and a label that
+  // finds no line of its own makes placement reflow the whole diagram to wider spacing. Decision guards sit
+  // at the source, so decision branches may still converge on a common target.
+  const guard = (edge: DiagramEdge) => byId.get(edge.from)?.ref.kind === 'decision';
+  const quietTail = (edge: DiagramEdge) => !edge.toLabel && (!edge.label || guard(edge));
+  const quietHead = (edge: DiagramEdge) => !edge.fromLabel && !edge.label;
+  const siblings = (a: DiagramEdge, b?: DiagramEdge) => !!b && a !== b && a.from !== a.to && b.from !== b.to && lineStyle(a) === lineStyle(b)
+    && ((a.from === b.from && quietHead(a) && quietHead(b)) || (a.to === b.to && quietTail(a) && quietTail(b)));
   const usedExits = new Set<string>();
   const usedEntries = new Set<string>();
   for (const item of assignments) {
@@ -1445,7 +1452,10 @@ function routeEdges(edges: EdgeRef[], result: LayoutResult, direction: 'TB' | 'L
             if (hi - lo < 0.01) continue;
             const at = bInfo.dir > 0 ? lo : hi;
             branchEnd = bInfo.horizontal ? { x: at, y: bInfo.fixed } : { x: bInfo.fixed, y: at };
-            if (!joinsCleanly(branchEnd, ti, trunk, bInfo.dir === tInfo.dir) || touchesOtherRoute(branchEnd, branchEnd, branchRoute, trunkRoute)) continue;
+            // Already riding the trunk in its direction (routed on it as a shared sibling): end where they meet.
+            const riding = bInfo.dir === tInfo.dir && mergeDistance(branchEnd, bInfo.horizontal ? { x: bInfo.dir > 0 ? bInfo.lo : bInfo.hi, y: bInfo.fixed } : { x: bInfo.fixed, y: bInfo.dir > 0 ? bInfo.lo : bInfo.hi }) < 0.01
+              && mergeDistance(ba, branchEnd) < 0.01 && bi > 1;
+            if (!riding && (!joinsCleanly(branchEnd, ti, trunk, bInfo.dir === tInfo.dir) || touchesOtherRoute(branchEnd, branchEnd, branchRoute, trunkRoute))) continue;
           } else {
             // Parallel channels: jog across only when close, overlapping and unobstructed, and clear of trunk corners.
             const distanceApart = Math.abs(bInfo.fixed - tInfo.fixed);
@@ -1891,7 +1901,7 @@ function placeLabels(routes: Route[], nodes: NodeBox[], containers: ContainerBox
         }
       }
     }
-    const sharedAnchor = (anchor: Point) => others.some(other => segmentRectDistance(other.a, other.b, { ...anchor, width: 0, height: 0 }) < 3);
+    const sharedAnchor = (anchor: Point) => others.some(other => segmentRectDistance(other.a, other.b, { ...anchor, width: 0, height: 0 }) < 0.01);
     // Pick the first acceptable candidate in stable score order. The ambiguity term (+1000) costs distance
     // queries, so candidates enter a heap with their lower-bound score and are resolved lazily: placement
     // checks that do not depend on the score run first, and a score that grows sends the entry back.

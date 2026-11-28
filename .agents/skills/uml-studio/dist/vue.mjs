@@ -99121,9 +99121,9 @@ function obstacleRouter(start, end, obstacles, used, guards, containers = [], sh
     }
     for (let i = 0; i < segmentCount; i++) {
       const cx = segCX[i], cy = segCY[i], dx = segDX[i], dy = segDY[i];
-      if (cy === dy && !segShared[i]) {
+      if (cy === dy) {
         const dist = Math.abs(y - cy);
-        if (dist < 16) line2.parallel.push(Math.min(cx, dx), Math.max(cx, dx), dist);
+        if (dist < 16 && !(segShared[i] && dist < 0.1)) line2.parallel.push(Math.min(cx, dx), Math.max(cx, dx), dist);
       }
       if (!(Math.abs(cy - dy) < 0.01) && y > Math.min(y, y, cy, dy) + 0.01 && y < Math.max(y, y, cy, dy) - 0.01) line2.crossing.push(cx, Math.min(cx, dx), Math.max(cx, dx));
     }
@@ -99144,9 +99144,9 @@ function obstacleRouter(start, end, obstacles, used, guards, containers = [], sh
     }
     for (let i = 0; i < segmentCount; i++) {
       const cx = segCX[i], cy = segCY[i], dx = segDX[i], dy = segDY[i];
-      if (cx === dx && !segShared[i]) {
+      if (cx === dx) {
         const dist = Math.abs(x - cx);
-        if (dist < 16) line2.parallel.push(Math.min(cy, dy), Math.max(cy, dy), dist);
+        if (dist < 16 && !(segShared[i] && dist < 0.1)) line2.parallel.push(Math.min(cy, dy), Math.max(cy, dy), dist);
       }
       if (Math.abs(cy - dy) < 0.01 && x > Math.min(x, x, cx, dx) + 0.01 && x < Math.max(x, x, cx, dx) - 0.01) line2.crossing.push(cy, Math.min(cy, dy), Math.max(cy, dy));
     }
@@ -99648,7 +99648,10 @@ function routeEdges(edges, result, direction, theme, type2, adjustments2) {
   const used = result.routes.flatMap((route) => route.paths);
   const routed = used.map((path) => ({ path, exitKey: "", entryKey: "", sourceStem: [path[0], path[0]], targetStem: [path[path.length - 1], path[path.length - 1]] }));
   const lineStyle = (edge) => [edgeKind(edge, type2), edge.dashed ? 1 : 0, edge.thick ? 1 : 0].join("|");
-  const siblings = (a, b) => !!b && a !== b && a.from !== a.to && b.from !== b.to && lineStyle(a) === lineStyle(b) && (a.from === b.from || a.to === b.to);
+  const guard = (edge) => byId.get(edge.from)?.ref.kind === "decision";
+  const quietTail = (edge) => !edge.toLabel && (!edge.label || guard(edge));
+  const quietHead = (edge) => !edge.fromLabel && !edge.label;
+  const siblings = (a, b) => !!b && a !== b && a.from !== a.to && b.from !== b.to && lineStyle(a) === lineStyle(b) && (a.from === b.from && quietHead(a) && quietHead(b) || a.to === b.to && quietTail(a) && quietTail(b));
   const usedExits = /* @__PURE__ */ new Set();
   const usedEntries = /* @__PURE__ */ new Set();
   for (const item of assignments) {
@@ -99893,7 +99896,8 @@ function routeEdges(edges, result, direction, theme, type2, adjustments2) {
             if (hi - lo < 0.01) continue;
             const at = bInfo.dir > 0 ? lo : hi;
             branchEnd = bInfo.horizontal ? { x: at, y: bInfo.fixed } : { x: bInfo.fixed, y: at };
-            if (!joinsCleanly(branchEnd, ti, trunk, bInfo.dir === tInfo.dir) || touchesOtherRoute(branchEnd, branchEnd, branchRoute, trunkRoute)) continue;
+            const riding = bInfo.dir === tInfo.dir && mergeDistance(branchEnd, bInfo.horizontal ? { x: bInfo.dir > 0 ? bInfo.lo : bInfo.hi, y: bInfo.fixed } : { x: bInfo.fixed, y: bInfo.dir > 0 ? bInfo.lo : bInfo.hi }) < 0.01 && mergeDistance(ba, branchEnd) < 0.01 && bi > 1;
+            if (!riding && (!joinsCleanly(branchEnd, ti, trunk, bInfo.dir === tInfo.dir) || touchesOtherRoute(branchEnd, branchEnd, branchRoute, trunkRoute))) continue;
           } else {
             const distanceApart = Math.abs(bInfo.fixed - tInfo.fixed);
             if (distanceApart < 2 || distanceApart > 72 || bInfo.dir !== tInfo.dir) continue;
@@ -100316,7 +100320,7 @@ function placeLabels(routes, nodes, containers, direction, finalPass = false) {
         }
       }
     }
-    const sharedAnchor = (anchor) => others.some((other) => segmentRectDistance(other.a, other.b, { ...anchor, width: 0, height: 0 }) < 3);
+    const sharedAnchor = (anchor) => others.some((other) => segmentRectDistance(other.a, other.b, { ...anchor, width: 0, height: 0 }) < 0.01);
     const count = candidateX.length;
     const keys = new Float64Array(count);
     const boxes = new Array(count);
