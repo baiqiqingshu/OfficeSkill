@@ -209,12 +209,27 @@ function createNode(node: DiagramNode, index: number, spec: DiagramSpec, base: T
     const captionSize = Math.max(10, theme.fontSize - 2), metrics = measure(value, captionSize);
     symbol = { x: 0, y: 0, width, height };
     internalCaption = { x: spec.direction === 'LR' ? 0 : width + 10, y: spec.direction === 'LR' ? height + 10 : 0, width: metrics.width + 4, height: metrics.height + 4, value, size: captionSize };
-    width = Math.max(width, internalCaption.x + internalCaption.width);
-    height = Math.max(height, internalCaption.y + internalCaption.height);
-    if (spec.direction === 'LR') symbol.x = (width - symbol.width) / 2;
-    else symbol.y = (height - symbol.height) / 2;
+    if (kind === 'decision') {
+      // Symmetric box around the diamond keeps its centre on the node centre; the caption takes the top-right quadrant.
+      width = Math.max(width / 2, 12 + internalCaption.width) * 2;
+      height = Math.max(height / 2, 8 + internalCaption.height) * 2;
+    } else {
+      width = Math.max(width, internalCaption.x + internalCaption.width);
+      height = Math.max(height, internalCaption.y + internalCaption.height);
+    }
   }
   const renderWidth = Math.ceil(width / 4) * 4, renderHeight = Math.ceil(height / 4) * 4;
+  if (symbol && internalCaption) {
+    // Centre after rounding: a half-pixel drift would turn every aligned connection into a tiny jog.
+    if (kind === 'decision') {
+      symbol.x = (renderWidth - symbol.width) / 2; symbol.y = (renderHeight - symbol.height) / 2;
+      internalCaption.x = renderWidth / 2 + 12; internalCaption.y = renderHeight / 2 - 8 - internalCaption.height;
+    } else if (spec.direction === 'LR') {
+      symbol.x = (renderWidth - symbol.width) / 2; internalCaption.x = (renderWidth - internalCaption.width) / 2;
+    } else {
+      symbol.y = (renderHeight - symbol.height) / 2; internalCaption.y = (renderHeight - internalCaption.height) / 2;
+    }
+  }
   const fit = Math.min(1, spec.layout?.nodeMaxWidth ? spec.layout.nodeMaxWidth / renderWidth : 1, spec.layout?.nodeMaxHeight ? spec.layout.nodeMaxHeight / renderHeight : 1);
   return { id: `n${index}`, node, sourceNode, kind, theme, width: renderWidth * fit, height: renderHeight * fit, renderWidth, renderHeight, symbol, internalCaption, header, attributes, operations, attributeHeight, operationHeight, paint };
 }
@@ -350,13 +365,18 @@ function buildGraph(
       const caption = [ref.node.stereotype ? stereotypeText(ref.theme, ref.node.stereotype) : '', ref.node.label, ref.node.detail].filter(Boolean).join('\n');
       const size = Math.max(10, ref.theme.fontSize - 2);
       const metrics = measure(caption, size);
-      const above = direction === 'LR' && ref.kind === 'decision';
-      const placement = direction === 'TB' ? '[H_RIGHT,V_CENTER,OUTSIDE]' : above ? '[H_CENTER,V_TOP,OUTSIDE]' : '[H_CENTER,V_BOTTOM,OUTSIDE]';
-      child.layoutOptions = { 'elk.layered.nodePlacement.favorStraightEdges': 'true', 'elk.spacing.labelNode': '10', 'elk.nodeLabels.placement': placement };
       const width = metrics.width + 4, height = metrics.height + 4;
-      child.labels = [{ id: `${ref.id}-caption`, text: caption, width, height,
-        x: direction === 'LR' ? (ref.width - width) / 2 : ref.width + 10,
-        y: direction === 'LR' ? (above ? -height - 10 : ref.height + 10) : (ref.height - height) / 2 }];
+      if (ref.kind === 'decision') {
+        // Top-right quadrant beside the diamond: all four vertices stay free for branches.
+        child.layoutOptions = { 'elk.layered.nodePlacement.favorStraightEdges': 'true' };
+        child.labels = [{ id: `${ref.id}-caption`, text: caption, width, height, x: ref.width / 2 + 12, y: ref.height / 2 - 8 - height }];
+      } else {
+        const placement = direction === 'TB' ? '[H_RIGHT,V_CENTER,OUTSIDE]' : '[H_CENTER,V_BOTTOM,OUTSIDE]';
+        child.layoutOptions = { 'elk.layered.nodePlacement.favorStraightEdges': 'true', 'elk.spacing.labelNode': '10', 'elk.nodeLabels.placement': placement };
+        child.labels = [{ id: `${ref.id}-caption`, text: caption, width, height,
+          x: direction === 'LR' ? (ref.width - width) / 2 : ref.width + 10,
+          y: direction === 'LR' ? ref.height + 10 : (ref.height - height) / 2 }];
+      }
     }
     const parent = ref.node.group ? groupNodes.get(ref.node.group) : undefined;
     (parent?.children ?? root.children)!.push(child);
@@ -437,28 +457,39 @@ async function layoutRegions(
       placed.sort((a, b) => (horizontal ? (a.x ?? 0) - (b.x ?? 0) : (a.y ?? 0) - (b.y ?? 0))
         || (horizontal ? (a.y ?? 0) - (b.y ?? 0) : (a.x ?? 0) - (b.x ?? 0)));
       const columnCount = Math.ceil(placed.length / columnLimit);
-      const widths = Array<number>(columnCount).fill(0), heights = Array<number>(columnLimit).fill(0);
-      placed.forEach((child, index) => {
+      // Each column / row is centred on the node bodies; side captions only widen the half they occupy.
+      const before = { x: Array<number>(columnCount).fill(0), y: Array<number>(columnLimit).fill(0) };
+      const after = { x: Array<number>(columnCount).fill(0), y: Array<number>(columnLimit).fill(0) };
+      const extents = (child: ElkNode, axis: 'x' | 'y') => {
+        const half = ((axis === 'x' ? child.width : child.height) ?? 0) / 2;
+        let low = half, high = half;
+        for (const label of child.labels ?? []) {
+          const start = axis === 'x' ? label.x ?? (child.width ?? 0) + 10 : label.y ?? 0;
+          const size = (axis === 'x' ? label.width : label.height) ?? 0;
+          low = Math.max(low, half - start); high = Math.max(high, start + size - half);
+        }
+        return [low, high] as const;
+      };
+      const slot = (index: number) => {
         const column = Math.floor(index / columnLimit), offset = index % columnLimit;
-        const row = column % 2 ? columnLimit - 1 - offset : offset;
-        const labelWidth = Math.max(0, ...(child.labels ?? []).map(label => (label.x ?? (child.width ?? 0) + 10) + (label.width ?? 0)));
-        const labelHeight = Math.max(0, ...(child.labels ?? []).map(label => (label.y ?? 0) + (label.height ?? 0)));
-        widths[column] = Math.max(widths[column], child.width ?? 0, labelWidth);
-        heights[row] = Math.max(heights[row], child.height ?? 0, labelHeight);
+        return { column, row: column % 2 ? columnLimit - 1 - offset : offset };
+      };
+      placed.forEach((child, index) => {
+        const { column, row } = slot(index);
+        const [left, right] = extents(child, 'x'), [top, bottom] = extents(child, 'y');
+        before.x[column] = Math.max(before.x[column], left); after.x[column] = Math.max(after.x[column], right);
+        before.y[row] = Math.max(before.y[row], top); after.y[row] = Math.max(after.y[row], bottom);
       });
       const xs: number[] = [], ys: number[] = [];
       width = height = 0;
       const columnGap = Math.max(elementGap, ...edges.flatMap(edge => (edge.labels ?? []).map(label => (label.width ?? 0) + 16)));
-      for (const size of widths) { xs.push(width); width += size + columnGap; }
-      for (const size of heights) { ys.push(height); height += size + elementGap; }
+      for (let column = 0; column < columnCount; column++) { xs.push(width + before.x[column]); width += before.x[column] + after.x[column] + columnGap; }
+      for (let row = 0; row < columnLimit; row++) { ys.push(height + before.y[row]); height += before.y[row] + after.y[row] + elementGap; }
       width -= columnGap; height -= elementGap;
       placed.forEach((child, index) => {
-        const column = Math.floor(index / columnLimit), offset = index % columnLimit;
-        const row = column % 2 ? columnLimit - 1 - offset : offset;
-        const occupiedWidth = Math.max(child.width ?? 0, ...(child.labels ?? []).map(label => (label.x ?? (child.width ?? 0) + 10) + (label.width ?? 0)));
-        const occupiedHeight = Math.max(child.height ?? 0, ...(child.labels ?? []).map(label => (label.y ?? 0) + (label.height ?? 0)));
-        child.x = xs[column] + (widths[column] - occupiedWidth) / 2;
-        child.y = ys[row] + (heights[row] - occupiedHeight) / 2;
+        const { column, row } = slot(index);
+        child.x = xs[column] - (child.width ?? 0) / 2;
+        child.y = ys[row] - (child.height ?? 0) / 2;
         columns.set(child.id, `${region.id}-column${column}`);
       });
     } else for (const child of placed) columns.set(child.id, region.id);
@@ -595,7 +626,8 @@ function routerLines(count: number): RouterLine[] {
   return lines;
 }
 
-function obstacleRouter(start: Point, end: Point, obstacles: Rect[], used: Point[][], guards?: { startSide?: Side; endSide?: Side; turnBias?: 'early' | 'late' }, containers: ContainerBox[] = []): Point[] | undefined {
+/** `shared` routes belong to the same port: running along them is free, only crossing them costs. */
+function obstacleRouter(start: Point, end: Point, obstacles: Rect[], used: Point[][], guards?: { startSide?: Side; endSide?: Side; turnBias?: 'early' | 'late' }, containers: ContainerBox[] = [], shared: Point[][] = []): Point[] | undefined {
   const xs = new Set<number>([start.x, end.x]);
   const ys = new Set<number>([start.y, end.y]);
   const obsXs = new Set<number>(), obsYs = new Set<number>();
@@ -632,6 +664,7 @@ function obstacleRouter(start: Point, end: Point, obstacles: Rect[], used: Point
     if (Math.abs(a.x - b.x) < 0.01) { xs.add(a.x - 16); xs.add(a.x + 16); }
     else { ys.add(a.y - 16); ys.add(a.y + 16); }
   }
+  for (const path of shared) for (const point of path) { xs.add(point.x); ys.add(point.y); }
   xs.add(left - 24); xs.add(left - 44); xs.add(right + 24); xs.add(right + 44);
   ys.add(top - 24); ys.add(top - 44); ys.add(bottom + 24); ys.add(bottom + 44);
   const columns = compactCoords(xs, [start.x, end.x]);
@@ -652,10 +685,10 @@ function obstacleRouter(start: Point, end: Point, obstacles: Rect[], used: Point
     wallY0[i] = box.y + 1; wallY1[i] = box.y + box.height - 1;
   }
   // Used segments flattened in their original iteration order.
-  const segCX: number[] = [], segCY: number[] = [], segDX: number[] = [], segDY: number[] = [];
-  for (const path of used) for (let index = 1; index < path.length; index++) {
+  const segCX: number[] = [], segCY: number[] = [], segDX: number[] = [], segDY: number[] = [], segShared: boolean[] = [];
+  for (const [paths, isShared] of [[used, false], [shared, true]] as const) for (const path of paths) for (let index = 1; index < path.length; index++) {
     const c = path[index - 1], d = path[index];
-    segCX.push(c.x); segCY.push(c.y); segDX.push(d.x); segDY.push(d.y);
+    segCX.push(c.x); segCY.push(c.y); segDX.push(d.x); segDY.push(d.y); segShared.push(isShared);
   }
   const segmentCount = segCX.length;
   const zone = 18;
@@ -670,7 +703,7 @@ function obstacleRouter(start: Point, end: Point, obstacles: Rect[], used: Point
     }
     for (let i = 0; i < segmentCount; i++) {
       const cx = segCX[i], cy = segCY[i], dx = segDX[i], dy = segDY[i];
-      if (cy === dy) {
+      if (cy === dy && !segShared[i]) {
         const dist = Math.abs(y - cy);
         if (dist < 16) line.parallel.push(Math.min(cx, dx), Math.max(cx, dx), dist);
       }
@@ -694,7 +727,7 @@ function obstacleRouter(start: Point, end: Point, obstacles: Rect[], used: Point
     }
     for (let i = 0; i < segmentCount; i++) {
       const cx = segCX[i], cy = segCY[i], dx = segDX[i], dy = segDY[i];
-      if (cx === dx) {
+      if (cx === dx && !segShared[i]) {
         const dist = Math.abs(x - cx);
         if (dist < 16) line.parallel.push(Math.min(cy, dy), Math.max(cy, dy), dist);
       }
@@ -1140,8 +1173,13 @@ function routeEdges(edges: EdgeRef[], result: LayoutResult, direction: 'TB' | 'L
     return { ref, source, target, side, targetSide, forwardFlow };
   });
   const used = result.routes.flatMap(route => route.paths);
-  const routed: { path: Point[]; exitKey: string; entryKey: string; sourceStem: [Point, Point]; targetStem: [Point, Point] }[] =
+  const routed: { path: Point[]; exitKey: string; entryKey: string; sourceStem: [Point, Point]; targetStem: [Point, Point]; edge?: DiagramEdge }[] =
     used.map(path => ({ path, exitKey: '', entryKey: '', sourceStem: [path[0], path[0]], targetStem: [path[path.length - 1], path[path.length - 1]] }));
+  // Edges of one line style leaving one node (or entering one node) may run on a common trunk: UML tools draw
+  // fan-out / fan-in as a shared line, which reads better than parallel detours around each other.
+  const lineStyle = (edge: DiagramEdge) => [edgeKind(edge, type), edge.dashed ? 1 : 0, edge.thick ? 1 : 0].join('|');
+  const siblings = (a: DiagramEdge, b?: DiagramEdge) => !!b && a !== b && a.from !== a.to && b.from !== b.to
+    && lineStyle(a) === lineStyle(b) && (a.from === b.from || a.to === b.to);
   const usedExits = new Set<string>();
   const usedEntries = new Set<string>();
   for (const item of assignments) {
@@ -1223,21 +1261,25 @@ function routeEdges(edges: EdgeRef[], result: LayoutResult, direction: 'TB' | 'L
       const stops = [anchors[0].stub, ...waypoints, anchors[1].stub];
       const middle: Point[] = [];
       let reachable = true;
+      const exitKey = `${item.source.ref.id}:${side}`;
+      const entryKey = `${item.target.ref.id}:${targetSide}`;
+      const sharesWith = (prev: typeof routed[number]) => siblings(item.ref.edge, prev.edge)
+        && ((prev.edge!.from === item.ref.edge.from && prev.exitKey === exitKey) || (prev.edge!.to === item.ref.edge.to && prev.entryKey === entryKey));
+      const trunks = routed.filter(sharesWith).map(prev => prev.path);
+      const others = trunks.length ? routed.filter(prev => !sharesWith(prev)).map(prev => prev.path) : used;
       const turnBias: 'early' | 'late' | undefined = side !== opposite(targetSide) ? undefined
         : sourceFanout > 1 && side === item.side ? 'early'
         : targetFanin > 1 && targetSide === item.targetSide ? 'late' : undefined;
       for (let index = 1; index < stops.length; index++) {
         const guards = { startSide: index === 1 ? side : undefined, endSide: index === stops.length - 1 ? targetSide : undefined,
           turnBias: stops.length === 2 ? turnBias : undefined };
-        const section = obstacleRouter(stops[index - 1], stops[index], obstacles, used, guards, result.containers)
-          ?? obstacleRouter(stops[index - 1], stops[index], obstacles, used, undefined, result.containers);
+        const section = obstacleRouter(stops[index - 1], stops[index], obstacles, others, guards, result.containers, trunks)
+          ?? obstacleRouter(stops[index - 1], stops[index], obstacles, others, undefined, result.containers, trunks);
         if (!section) { reachable = false; break; }
         middle.push(...(index === 1 ? section : section.slice(1)));
       }
       if (!reachable) continue;
       const candidate = simplify([anchors[0].port, ...middle, anchors[1].port]);
-      const exitKey = `${item.source.ref.id}:${side}`;
-      const entryKey = `${item.target.ref.id}:${targetSide}`;
       const sourceStem: [Point, Point] = [anchors[0].port, anchors[0].stub];
       const targetStem: [Point, Point] = [anchors[1].stub, anchors[1].port];
       let length = 0, overlaps = 0, crossings = 0, borderHug = 0;
@@ -1247,6 +1289,7 @@ function routeEdges(edges: EdgeRef[], result: LayoutResult, direction: 'TB' | 'L
         borderHug += borderHugPenalty(a, b, result.containers);
         for (const prev of routed) for (let j = 1; j < prev.path.length; j++) {
           const c = prev.path[j - 1], d = prev.path[j], otherHorizontal = Math.abs(c.y - d.y) < 0.01;
+          if (horizontal === otherHorizontal && sharesWith(prev)) continue;
           if (horizontal && otherHorizontal && Math.abs(a.y - c.y) < 0.01) {
             const lo = Math.max(Math.min(a.x, b.x), Math.min(c.x, d.x)), hi = Math.min(Math.max(a.x, b.x), Math.max(c.x, d.x));
             if (hi > lo) {
@@ -1286,7 +1329,7 @@ function routeEdges(edges: EdgeRef[], result: LayoutResult, direction: 'TB' | 'L
       ? `连线 ${item.ref.edge.from} → ${item.ref.edge.to} 无法经过指定途经点；请将点移出节点、标题或过窄的间隙。`
       : `Unable to route relationship ${item.ref.edge.from} → ${item.ref.edge.to}.`);
     used.push(best.route);
-    routed.push({ path: best.route, exitKey: best.exitKey, entryKey: best.entryKey, sourceStem: best.sourceStem, targetStem: best.targetStem });
+    routed.push({ path: best.route, exitKey: best.exitKey, entryKey: best.entryKey, sourceStem: best.sourceStem, targetStem: best.targetStem, edge: item.ref.edge });
     usedExits.add(best.exitKey);
     usedEntries.add(best.entryKey);
     result.routes.push({ ref: item.ref, paths: [best.route] });
@@ -1791,7 +1834,16 @@ function placeLabels(routes: Route[], nodes: NodeBox[], containers: ContainerBox
     const others = allSegments.filter(segment => segment.route !== route);
     const total = segments.reduce((sum, segment) => sum + segment.length, 0);
     const branch = label.role === 'main' && nodes.find(node => node.ref.node.id === route.ref.edge.from)?.ref.kind === 'decision';
-    const desired = label.role === 'from' || branch ? Math.min(36, total / 2) : label.role === 'to' ? total - Math.min(36, total / 2) : total / 2;
+    // A branch guard belongs where the branch leaves a stem shared with its siblings, not on the stem itself.
+    let fork = 0;
+    if (branch || label.role === 'from') for (const segment of segments) {
+      const sharedRun = others.some(other => Math.abs((other.b.x - other.a.x) * (segment.b.y - segment.a.y) - (other.b.y - other.a.y) * (segment.b.x - segment.a.x)) < 0.01
+        && Math.abs((other.a.x - segment.a.x) * (segment.b.y - segment.a.y) - (other.a.y - segment.a.y) * (segment.b.x - segment.a.x)) < 0.01 * segment.length
+        && Math.abs(other.a.x - segment.a.x) + Math.abs(other.a.y - segment.a.y) < 0.01);
+      if (!sharedRun) break;
+      fork = segment.offset + segment.length;
+    }
+    const desired = label.role === 'from' || branch ? Math.min(fork + 36, fork + (total - fork) / 2) : label.role === 'to' ? total - Math.min(36, total / 2) : total / 2;
     for (const segment of segments) {
       const { a, b, length, offset } = segment;
       const ux = (b.x - a.x) / length, uy = (b.y - a.y) / length;
@@ -1839,7 +1891,7 @@ function placeLabels(routes: Route[], nodes: NodeBox[], containers: ContainerBox
         }
       }
     }
-    const sharedAnchor = (anchor: Point) => others.some(other => segmentRectDistance(other.a, other.b, { ...anchor, width: 0, height: 0 }) < 0.01);
+    const sharedAnchor = (anchor: Point) => others.some(other => segmentRectDistance(other.a, other.b, { ...anchor, width: 0, height: 0 }) < 3);
     // Pick the first acceptable candidate in stable score order. The ambiguity term (+1000) costs distance
     // queries, so candidates enter a heap with their lower-bound score and are resolved lazily: placement
     // checks that do not depend on the score run first, and a score that grows sends the entry back.
@@ -1997,18 +2049,40 @@ function alignLaneFlow(result: LayoutResult, edges: EdgeRef[], spec: DiagramSpec
     if (previous.has(lane)) constrain(previous.get(lane)!, node, separation(previous.get(lane)!, node));
     previous.set(lane, node);
   }
-  for (const node of ordered) for (const constraint of constraints.get(node.ref.node.id) ?? []) {
-    centers.set(constraint.target.ref.node.id, Math.max(centers.get(constraint.target.ref.node.id)!, centers.get(node.ref.node.id)! + constraint.distance));
+  const propagate = () => {
+    for (const node of ordered) for (const constraint of constraints.get(node.ref.node.id) ?? []) {
+      centers.set(constraint.target.ref.node.id, Math.max(centers.get(constraint.target.ref.node.id)!, centers.get(node.ref.node.id)! + constraint.distance));
+    }
+  };
+  propagate();
+  // Hand-offs whose ends nearly share a row become one straight line: only the lower end is raised, so every
+  // lower-bound constraint still holds once propagated again.
+  if (!staggerConnections(spec)) for (let pass = 0; pass < 4; pass++) {
+    let changed = false;
+    for (const edge of edges) {
+      const from = byId.get(edge.edge.from), to = byId.get(edge.edge.to);
+      if (!from || !to || from === to || laneOf(from) === laneOf(to)) continue;
+      const a = centers.get(from.ref.node.id)!, b = centers.get(to.ref.node.id)!;
+      if (Math.abs(a - b) < 0.01 || Math.abs(a - b) >= (from[size] + to[size]) / 2) continue;
+      centers.set((a < b ? from : to).ref.node.id, Math.max(a, b));
+      changed = true;
+    }
+    if (!changed) break;
+    propagate();
   }
   let offset = 0;
   for (const lane of lanes) {
     const members = nodes.filter(node => laneOf(node) === lane.ref.originalId);
+    // Node bodies share the lane's centre line; a side caption widens the lane on both sides instead of shifting its node.
+    const halfSpan = (node: NodeBox) => {
+      const bounds = occupiedNode(node), middle = node[cross] + node[crossSize] / 2;
+      return Math.max(middle - bounds[cross], bounds[cross] + bounds[crossSize] - middle);
+    };
     const span = Math.max(horizontal ? 180 : 240, horizontal ? 0 : measure(lane.ref.label, theme.fontSize).width + 36,
-      ...members.map(node => occupiedNode(node)[crossSize] + 48));
+      ...members.map(node => halfSpan(node) * 2 + 48));
     lane[cross] = offset; lane[crossSize] = span; lane[axis] = 0; lane.ref.header = header;
     for (const node of members) {
-      const bounds = occupiedNode(node);
-      node[cross] += offset + span / 2 - bounds[cross] - bounds[crossSize] / 2;
+      node[cross] = offset + span / 2 - node[crossSize] / 2;
       node[axis] = centers.get(node.ref.node.id)! - node[size] / 2;
     }
     offset += span;
@@ -2161,6 +2235,64 @@ function alignConnectedNodes(result: LayoutResult, edges: EdgeRef[], columns: Ma
       && (container.ref.kind === 'lane' || groups.get(child.ref.originalId) === container.ref.originalId)) {
       container[size] = Math.max(container[size], child[axis] + child[size] + cPad - container[axis]);
     }
+  }
+}
+
+/**
+ * Connected nodes a few pixels off one line would need a tiny jog. Shift one end onto the other's centre line
+ * when that frees a straight connection, keeps every container membership and overlaps nothing; a move is kept
+ * only if it increases the number of straight-aligned relationships.
+ */
+function snapNearAligned(result: LayoutResult, edges: EdgeRef[], spec: DiagramSpec): void {
+  const byId = new Map(result.nodes.map(box => [box.ref.node.id, box]));
+  const port = (box: NodeBox, axis: 'x' | 'y') => {
+    const symbol = box.ref.symbol, size = axis === 'x' ? 'width' : 'height';
+    const scale = box[size] / (axis === 'x' ? box.ref.renderWidth : box.ref.renderHeight);
+    return box[axis] + (symbol ? (symbol[axis] + symbol[size] / 2) * scale : box[size] / 2);
+  };
+  // A decision fanning out to several branches keeps them apart: lining one up would fold a labelled
+  // branch onto the shared stem, where its guard no longer reads as belonging to it.
+  const fanouts = new Map<string, number>();
+  for (const edge of edges) fanouts.set(edge.edge.from, (fanouts.get(edge.edge.from) ?? 0) + 1);
+  const links = edges.filter(edge => !(byId.get(edge.edge.from)?.ref.kind === 'decision' && (fanouts.get(edge.edge.from) ?? 0) > 1))
+    .map(edge => [byId.get(edge.edge.from), byId.get(edge.edge.to)] as const)
+    .filter((pair): pair is readonly [NodeBox, NodeBox] => !!pair[0] && !!pair[1] && pair[0] !== pair[1]);
+  const aligned = () => links.reduce((count, [a, b]) => count + (Math.abs(port(a, 'x') - port(b, 'x')) < 0.01 || Math.abs(port(a, 'y') - port(b, 'y')) < 0.01 ? 1 : 0), 0);
+  const degree = new Map<NodeBox, number>();
+  for (const [a, b] of links) { degree.set(a, (degree.get(a) ?? 0) + 1); degree.set(b, (degree.get(b) ?? 0) + 1); }
+  const inside = (box: Rect, container: Rect, pad: number) => box.x >= container.x + pad && box.y >= container.y + pad
+    && box.x + box.width <= container.x + container.width - pad && box.y + box.height <= container.y + container.height - pad;
+  const memberships = (box: NodeBox) => result.containers.filter(container => inside(occupiedNode(box), container, 0)).map(container => container.ref.id).join('|');
+  const fits = (box: NodeBox, before: string) => {
+    const occupied = occupiedNode(box);
+    if (memberships(box) !== before) return false;
+    for (const container of result.containers) if (inside(occupied, container, 0) && !inside(occupied, container, 12)) {
+      if (!(container.ref.kind === 'lane')) return false;
+    }
+    for (const container of result.containers) {
+      if (container.ref.kind === 'lane' || inside(occupied, container, 0)) continue;
+      if (intersects(occupied, { x: container.x, y: container.y, width: container.width, height: container.height }, 12)) return false;
+    }
+    return !result.nodes.some(other => other !== box && intersects(occupied, occupiedNode(other), 12));
+  };
+  const laneAxis = spec.lanes?.length ? (spec.direction === 'LR' ? 'y' : 'x') : undefined;
+  let current = aligned();
+  for (let pass = 0; pass < 3; pass++) {
+    let improved = false;
+    for (const [a, b] of links) for (const axis of ['x', 'y'] as const) {
+      if (axis === laneAxis) continue;
+      const delta = port(a, axis) - port(b, axis), size = axis === 'x' ? 'width' : 'height';
+      if (Math.abs(delta) < 0.01 || Math.abs(delta) >= Math.min(a[size], b[size]) / 2) continue;
+      const order = (degree.get(a) ?? 0) < (degree.get(b) ?? 0) ? [[a, -delta], [b, delta]] as const : [[b, delta], [a, -delta]] as const;
+      for (const [box, shift] of order) {
+        const before = memberships(box);
+        box[axis] += shift;
+        const score = fits(box, before) ? aligned() : -1;
+        if (score > current) { current = score; improved = true; break; }
+        box[axis] -= shift;
+      }
+    }
+    if (!improved) break;
   }
 }
 
@@ -2660,6 +2792,7 @@ async function renderGraphWithSpacing(spec: DiagramSpec, suppliedTheme: Theme, l
     if (spec.type !== 'usecase' && !alignLaneFlow(result, edges, spec, theme)) alignConnectedNodes(result, edges, columns, spec);
     if (spec.lanes?.length) equalizeLaneExtents(result, direction);
     placeFlowTerminals(result, edges, direction, spec.layout?.elementGap ?? 24);
+    if (spec.type !== 'usecase') snapNearAligned(result, edges, spec);
   }
   const routeResult = (adjustments?: DiagramAdjustments): void => {
     result.routes = [];

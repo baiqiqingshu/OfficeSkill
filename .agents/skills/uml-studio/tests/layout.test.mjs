@@ -223,8 +223,12 @@ test('mixed-height LR chains retain straight connections through branching and f
       baseline ??= path[0].y
       assert.ok(Math.abs(path[0].y - baseline) < .01, `${mode}: consecutive links must share a baseline`)
     }
-    for (const [from, to] of [['queue', 'fulfill'], ['queue', 'notify'], ['fulfill', 'fulfill'], ['replay', 'queue']]) {
-      assert.ok(graph.routes.find(route => route.from === from && route.to === to).paths[0].length > 2, `${mode}: branch or feedback route must remain visible`)
+    // One branch may continue the baseline straight; the others must leave it, and feedback must loop back.
+    const fanout = ['fulfill', 'notify'].map(to => graph.routes.find(route => route.from === 'queue' && route.to === to).paths[0])
+    assert.ok(fanout.filter(path => path.length > 2).length >= 1, `${mode}: fan-out branches must separate`)
+    assert.notDeepEqual(fanout[0].at(-1), fanout[1].at(-1), `${mode}: fan-out branches must reach distinct targets`)
+    for (const [from, to] of [['fulfill', 'fulfill'], ['replay', 'queue']]) {
+      assert.ok(graph.routes.find(route => route.from === from && route.to === to).paths[0].length > 2, `${mode}: feedback route must remain visible`)
     }
   }
 })

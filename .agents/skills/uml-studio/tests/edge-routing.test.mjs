@@ -269,6 +269,13 @@ test('merged fan-in branches show no arrowhead and join their trunk clear of its
       assert.ok(trunk.marker, `${context}: the trunk carries the arrowhead`)
       const bends = corners(trunk.points), stub = bends.length > 2 ? bends.at(-2) : undefined
       if (stub && distance(stub, end) < .05) continue
+      // A branch may also arrive from behind a trunk corner and continue the trunk's next run in the same direction.
+      const corner = bends.findIndex((bend, i) => i > 0 && i < bends.length - 1 && distance(bend, end) < .05)
+      if (corner > 0) {
+        const tail = corners(route.points), before = tail.at(-2), next = bends[corner + 1]
+        const heading = (a, b) => [Math.sign(Math.round(b.x - a.x)), Math.sign(Math.round(b.y - a.y))].join()
+        if (heading(before, end) === heading(end, next)) continue
+      }
       for (const bend of bends) assert.ok(distance(bend, end) >= 15.9, `${context}: junction hugs a trunk corner or end`)
     }
   }
