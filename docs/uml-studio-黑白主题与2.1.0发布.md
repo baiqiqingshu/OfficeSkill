@@ -39,3 +39,10 @@
 - **版本/描述**：`package.json` 与 SKILL.md metadata → `2.1.0`；description 压缩至 116 字；skill 文件数 76 ≤ 100。
 - **物理视图空白修复**：`src/graph.ts` 中跨区域对齐后分组只增不减，保留 ELK 对齐前的过期高度并逐层传播。修复为对齐后先恢复分组合理最小高度再自内向外按内容计算。`commerce-physical` 由 3097×1154 → 2713×864（高 -25%），容器贴合内容。
 - **验证**：`npm run build` 成功；`npm test` 130/130 通过；`npm run demo:refresh` 已重出设计册；CLI 冒烟 mono 与默认（云龙）出图正常。
+
+## 二次修订：mono 复刻对齐 diagram-design（2026-11-28）
+
+- **渐变误解根因**：L→R 水平渐变仅存在于 yunlong skin（`yl-*`，`x2="1"`）。用户看到的渐变来自 `spec.style` 残留覆盖——`resolveTheme` 用 `spec.style` 覆盖主题，网页端切主题会清除覆盖，但 CLI `--theme` / `--set theme=` 之前只改 `spec.theme`，导致旧主题的多色/渐变/sk 覆盖残留。
+- **修复**：`scripts/diagram.mjs` 中 `--theme` 与 `--set theme=` 现在删除该图 `spec.style`，与网页端语义一致。
+- **mono 精修**（对照 `diagram-design/assets/template.html`）：连线/主色灰蓝 `#4f5d75`（原纯黑）、次色 `#8a94a6`、节点描边墨色 `#2d3142`、`lineWidth 1.2`、`radius 6`、灰阶 palette；全部扁平填充，无任何渐变。
+- **验证**：`npm run build` 成功；`npm test` 130/130 通过；CLI 用残留 `style.paletteMode:'gradient'` 的输入加 `--theme mono` 出图，渐变已消除。

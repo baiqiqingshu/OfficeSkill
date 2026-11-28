@@ -99,6 +99,7 @@ function applySets(doc, pairs) {
     } else if (cur && typeof cur === 'object') {
       if (val === null) delete cur[last]
       else cur[last] = val
+      if (last === 'theme') delete cur.style
     } else throw new Error(`无法写入路径：${key}`)
   }
   return out
@@ -285,7 +286,7 @@ async function main() {
   if (autoTolerant) rawDoc = normalizeInputTolerant(rawDoc)
 
   const document = normalizeDocument(rawDoc)
-  if (args.theme) { for (const spec of document.diagrams) spec.theme = args.theme; normalizeDocument(document) }
+  if (args.theme) { for (const spec of document.diagrams) { spec.theme = args.theme; delete spec.style } normalizeDocument(document) }
   if (args['save-json']) await save(resolve(args['save-json']), JSON.stringify(document, null, 2) + '\n')
   if (args.validate) { console.log(JSON.stringify({ valid: true, title: document.title, diagramCount: document.diagrams.length })); return }
   if (!args.out && !args.image && !args.all) throw new Error('至少指定 --out、--image 或 --all --out-dir')
