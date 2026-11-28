@@ -1147,15 +1147,89 @@ async function layoutRegions(root, spec, elk, refs, columns, automaticColumns) {
     const leaves = (region.children ?? []).filter((child) => !child.children && !terminal(child));
     const nested = (region.children ?? []).filter((child) => child.children);
     let content = natural.get(region.id);
+    const ids = new Set(leaves.map((child) => child.id));
+    const internal = edges.filter((edge) => !feedback.has(edge.id) && edge.sources.every((id2) => ids.has(id2)) && edge.targets.every((id2) => ids.has(id2)));
+    const spine = /* @__PURE__ */ new Set();
+    if ((spec.type === "activity" || spec.type === "flowchart") && leaves.length) {
+      const preds = /* @__PURE__ */ new Map();
+      for (const edge of internal) for (const source of edge.sources) for (const target of edge.targets) {
+        if (source === target) continue;
+        const list = preds.get(target) ?? [];
+        list.push(source);
+        preds.set(target, list);
+      }
+      const dist = /* @__PURE__ */ new Map(), parent = /* @__PURE__ */ new Map();
+      const depth = (id2, seen) => {
+        if (dist.has(id2)) return dist.get(id2);
+        if (seen.has(id2)) return 1;
+        seen.add(id2);
+        let best = 0, via;
+        for (const pred of preds.get(id2) ?? []) {
+          const value = depth(pred, seen);
+          if (value > best) {
+            best = value;
+            via = pred;
+          }
+        }
+        seen.delete(id2);
+        if (via) parent.set(id2, via);
+        const result = best + 1;
+        dist.set(id2, result);
+        return result;
+      };
+      let tip, length = 0;
+      for (const child of leaves) {
+        const value = depth(child.id, /* @__PURE__ */ new Set());
+        if (value > length) {
+          length = value;
+          tip = child.id;
+        }
+      }
+      for (let id2 = tip; id2; id2 = parent.get(id2)) spine.add(id2);
+    }
     if (!content) {
-      const ids = new Set(leaves.map((child) => child.id));
       const input = {
         id: `${region.id}-content`,
         children: leaves,
-        edges: edges.filter((edge) => !feedback.has(edge.id) && edge.sources.every((id2) => ids.has(id2)) && edge.targets.every((id2) => ids.has(id2))),
+        edges: internal,
         layoutOptions: layoutOptions(spec.direction ?? "TB", "[top=0,left=0,bottom=0,right=0]", spec)
       };
       const output = leaves.length ? await elk.layout(input) : void 0;
+      if (output?.children && spine.size > 1 && spec.direction === "LR") {
+        const horizontal = true;
+        const members = output.children.filter((child) => spine.has(child.id));
+        const centre = (child) => horizontal ? (child.y ?? 0) + (child.height ?? 0) / 2 : (child.x ?? 0) + (child.width ?? 0) / 2;
+        const axis = members.map(centre).sort((a, b) => a - b)[Math.floor(members.length / 2)];
+        const branch = output.children.filter((child) => !spine.has(child.id));
+        const sides = new Map(branch.map((child) => [child.id, Math.sign(centre(child) - axis)]));
+        for (const child of members) {
+          if (horizontal) child.y = axis - (child.height ?? 0) / 2;
+          else child.x = axis - (child.width ?? 0) / 2;
+        }
+        const settle = [...branch].sort((a, b) => Math.abs(centre(a) - axis) - Math.abs(centre(b) - axis));
+        const fixed = [...members];
+        for (const child of settle) {
+          const side = sides.get(child.id);
+          for (let pass = 0; pass < 32; pass++) {
+            const box = { x: child.x ?? 0, y: child.y ?? 0, width: child.width ?? 0, height: child.height ?? 0 };
+            const hit = fixed.find((other) => box.x < (other.x ?? 0) + (other.width ?? 0) + elementGap / 2 && box.x + box.width > (other.x ?? 0) - elementGap / 2 && box.y < (other.y ?? 0) + (other.height ?? 0) + elementGap / 2 && box.y + box.height > (other.y ?? 0) - elementGap / 2);
+            if (!hit) break;
+            const margin = elementGap / 2 + 1;
+            const push = horizontal ? side >= 0 ? hit.y + hit.height + margin - box.y : hit.y - margin - (box.y + box.height) : side >= 0 ? hit.x + hit.width + margin - box.x : hit.x - margin - (box.x + box.width);
+            if (horizontal) child.y = (child.y ?? 0) + push;
+            else child.x = (child.x ?? 0) + push;
+          }
+          fixed.push(child);
+        }
+        const minX = Math.min(0, ...output.children.map((child) => child.x ?? 0));
+        const minY = Math.min(0, ...output.children.map((child) => child.y ?? 0));
+        for (const child of output.children) {
+          child.x = (child.x ?? 0) - minX;
+          child.y = (child.y ?? 0) - minY;
+        }
+        output.width = Math.max(...output.children.map((child) => (child.x ?? 0) + (child.width ?? 0)));
+        output.height = Math.max(...output.children.map((child) => (child.y ?? 0) + (child.height ?? 0)));
+      }
       content = { children: output?.children ?? [], width: output?.width ?? 0, height: output?.height ?? 0 };
       natural.set(region.id, content);
     }
