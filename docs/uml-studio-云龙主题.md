@@ -49,7 +49,7 @@
 
 ## 实施结果
 
-- 实现与上表一致；另：包图分组容器用奶油橙渐变（与包节点深橙区分），用例图系统边界保持白底细灰实线框，泳道表头用奶油橙渐变；`include/extend` 标签同样写作 `<<include>>`。
+- 实现与上表一致；另：包图分组容器用奶油橙渐变（与包节点深橙区分），用例图系统边界保持白底细灰实线框，泳道表头参照华为 Partition 元素用纯色浅杏 `#ffe8d0`（不做渐变）；`include/extend` 标签同样写作 `<<include>>`。
 - 多色模式（`style.paletteMode` 非 mono）或节点 `style.surface` 会覆盖云龙自动配色；时序图在多色模式下回退通用配色。
 - 示例 `yunlong-morning-activity` / `yunlong-shopping-sequence` / `yunlong-sms-component`；CLI 别名 `--example yunlong|yunlong-sequence|yunlong-component`。示例册由 27 图增至 30 图（`tests/gallery.test.mjs` 数量断言同步）。
 

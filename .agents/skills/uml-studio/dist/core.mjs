@@ -100346,7 +100346,7 @@ function renderContainer(box, theme, direction2, spec, region) {
   const { x, y, width: w, height: h, ref } = box;
   const yl = isYunlong(theme) && !region;
   const ylSurface = ref.kind === "lane" ? "none" : ref.kind === "package" ? yunlongFill("orange") : ref.kind === "node" ? yunlongFill("node") : spec.type === "usecase" ? "none" : yunlongFill("green");
-  const border = esc(region?.stroke ?? theme.border), surface = yl ? ylSurface : esc(region?.fill ?? theme.surface), primary = yl ? yunlongFill("orange") : esc(region?.header ?? theme.primary);
+  const border = esc(region?.stroke ?? theme.border), surface = yl ? ylSurface : esc(region?.fill ?? theme.surface), primary = yl ? yunlong.laneHeader : esc(region?.header ?? theme.primary);
   const headerOpacity = region || yl ? "1" : "0.08";
   const strokeW = numeric(yl ? theme.lineWidth : Math.max(1.2, theme.lineWidth * 0.8));
   const shadow = yl && ref.kind !== "lane" && spec.type !== "usecase" ? ' filter="url(#yl-shadow)"' : "";

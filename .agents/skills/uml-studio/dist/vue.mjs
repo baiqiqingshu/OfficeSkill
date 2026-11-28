@@ -98346,6 +98346,7 @@ const yunlong = {
   endRing: "#b3b3b3",
   endFill: "#67ab9f",
   decisionStroke: "#7f9a70",
+  laneHeader: "#ffe8d0",
   seq: { participant: "#b6d4ff", participantStroke: "#6c87b0", lifeline: "#4272b6", activation: "#b6d4ff", activationStroke: "#4272b6" },
   note: { fill: "#fbfad2", stroke: "#808080", text: "#333333" },
   dash: "4 3"
@@ -100011,7 +100012,7 @@ function renderContainer(box, theme, direction, spec, region) {
   const { x, y, width: w, height: h, ref: ref2 } = box;
   const yl = isYunlong(theme) && !region;
   const ylSurface = ref2.kind === "lane" ? "none" : ref2.kind === "package" ? yunlongFill("orange") : ref2.kind === "node" ? yunlongFill("node") : spec.type === "usecase" ? "none" : yunlongFill("green");
-  const border = esc(region?.stroke ?? theme.border), surface = yl ? ylSurface : esc(region?.fill ?? theme.surface), primary = yl ? yunlongFill("orange") : esc(region?.header ?? theme.primary);
+  const border = esc(region?.stroke ?? theme.border), surface = yl ? ylSurface : esc(region?.fill ?? theme.surface), primary = yl ? yunlong.laneHeader : esc(region?.header ?? theme.primary);
   const headerOpacity = region || yl ? "1" : "0.08";
   const strokeW = numeric(yl ? theme.lineWidth : Math.max(1.2, theme.lineWidth * 0.8));
   const shadow = yl && ref2.kind !== "lane" && spec.type !== "usecase" ? ' filter="url(#yl-shadow)"' : "";
