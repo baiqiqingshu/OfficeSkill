@@ -46,3 +46,9 @@
 - **修复**：`scripts/diagram.mjs` 中 `--theme` 与 `--set theme=` 现在删除该图 `spec.style`，与网页端语义一致。
 - **mono 精修**（对照 `diagram-design/assets/template.html`）：连线/主色灰蓝 `#4f5d75`（原纯黑）、次色 `#8a94a6`、节点描边墨色 `#2d3142`、`lineWidth 1.2`、`radius 6`、灰阶 palette；全部扁平填充，无任何渐变。
 - **验证**：`npm run build` 成功；`npm test` 130/130 通过；CLI 用残留 `style.paletteMode:'gradient'` 的输入加 `--theme mono` 出图，渐变已消除。
+
+## 三次修订：LR 主链拉直（2026-11-28）
+
+- **问题**：LR 主链相邻 decision 菱形被 ELK BRANDES_KOEPF 均衡算法分到不同行，正交路由只能"先下后上"绕行。
+- **修复**（`src/graph.ts` `place()`）：对 region 内前向边（剔除回退边）做最长路 DP 得主链 spine；`direction==='LR'` 时 spine 节点 y 中心吸附到中位轴，非 spine 节点按离轴距离推开避让。TB 不吸附（BK 本就同列，吸附反而挤压标注空间）。
+- **效果**：login 活动图主链 10 节点全部共线直线相连；"否"提示与回退边绕行不变。`npm test` 130/130 通过，无断言修改。
