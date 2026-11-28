@@ -10,7 +10,7 @@
 
 | 项 | 华为样式 | 云龙实现 |
 | --- | --- | --- |
-| 画布 | 白底；40px 主网格 `#efefef`，10px 次网格近白 | `theme.grid=true` 时 `frame()` 铺 SVG pattern 网格 |
+| 画布 | 白底（编辑器另有 40px / 10px 浅灰网格，属于编辑画布，不随图导出） | 纯白背景；`style.grid:true` 可选开启网格（任意主题，默认关闭） |
 | 填充 | 水平线性渐变：左侧饱和浅色 → 右侧近白 | 固定 id 渐变 `yl-*`，左→右 |
 | 边框 / 阴影 | 1px `#808080`，右下 1–2px 灰色投影 | `stroke #808080`，`feDropShadow` 右下偏移 2px |
 | 动作 / 类 / 状态 | 奶油橙 `#FFE8D0 → #FFFEFE`；动作大圆角，类/状态小圆角 | `yl-orange` |
@@ -38,7 +38,7 @@
 - `src/special.ts`：时序图参与者、生命线、激活条、编号格式云龙化。
 - `src/svg.ts`：`frame()` 按 `theme.grid` 绘制网格背景。
 - `src/schema.ts`：`style.grid` 可开关网格。
-- `src/Studio.vue` / `src/StyleDialog.vue`：主题卡片支持 `swatches` 预览；样式弹框增加“画布网格”开关。
+- `src/Studio.vue` / `src/StyleDialog.vue`：主题卡片支持 `swatches` 预览；样式弹框增加“画布网格”开关；主题页新增“应用至所有图”按钮（`applyThemeToAll`），把当前图主题写入全部图并清除各图 `style`，与单图切换主题规则一致，所有图已统一时按钮置灰。
 - 示例：`examples/templates.json` 新增 `yunlong-activity`、`yunlong-class`、`yunlong-deployment` 三个示例，并加入示例册。
 
 ## 验收
@@ -55,7 +55,7 @@
 
 ## 验证结果
 
-- `npm run build`、`vue-tsc --noEmit` 通过；`npm test` 129 / 129 通过（约 52 秒）。
+- `npm run build`、`vue-tsc --noEmit` 通过；`npm test` 129 / 129 通过（约 52 秒；背景改纯白、新增“应用至所有图”后复跑仍 129 / 129）。
 - 14 个入门模板以 `--theme yunlong` 原生导出 PNG，逐张与华为参考图目视对比：活动、类、时序、状态、用例、组件、包、部署、泳道、鱼骨均正常，无遮挡。
-- 浏览器打开 `demo-dist/index.html` 选择“云龙”：主题卡片显示渐变色块，画布出现网格与渐变图元，无脚本错误。
+- 浏览器打开 `demo-dist/index.html` 选择“云龙”：主题卡片显示渐变色块，画布为纯白底与渐变图元，无脚本错误。点击“应用至所有图”后提示“已将“云龙”应用至全部 30 张图”，抽查第 2/4/13/20/30 张图主题均为云龙，按钮置灰。
 - 验证材料在 `temp/yunlong/`（不提交）。

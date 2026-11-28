@@ -228,7 +228,7 @@
             },
             "grid": {
               "type": "boolean",
-              "description": "画布网格背景；云龙主题默认开启。"
+              "description": "画布网格背景；默认关闭。"
             }
           },
           "required": [],
@@ -644,7 +644,7 @@
                   },
                   "grid": {
                     "type": "boolean",
-                    "description": "画布网格背景；云龙主题默认开启。"
+                    "description": "画布网格背景；默认关闭。"
                   }
                 },
                 "required": [],

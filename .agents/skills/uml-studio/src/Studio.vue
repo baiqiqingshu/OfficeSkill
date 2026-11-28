@@ -572,6 +572,37 @@ function selectTheme(name: ThemeName): void {
     delete spec.style;
   });
 }
+const currentThemeName = computed<ThemeName>(() => applied.value.theme ?? "modern");
+const themeAppliedToAll = computed(() =>
+  collection.value.diagrams.every((spec) => (spec.theme ?? "modern") === currentThemeName.value && !spec.style),
+);
+/** Same rule as selectTheme, across the document: the theme replaces each diagram's style overrides. */
+async function applyThemeToAll(): Promise<void> {
+  if (!permitFormChange()) return;
+  const name = currentThemeName.value;
+  let ticket = revision;
+  error.value = "";
+  try {
+    const old = collection.value.diagrams;
+    const diagrams = old.map((spec) => {
+      const next = structuredClone(toRaw(spec));
+      next.theme = name;
+      delete next.style;
+      return next;
+    });
+    const next: DiagramDocument = { ...collection.value, diagrams };
+    ticket = ++revision;
+    if (!(await renderCandidate(diagrams[activeIndex.value]!, ticket))) return;
+    const drafts = sourceDrafts.value;
+    sourceDrafts.value = diagrams.map((spec, index) => (drafts[index] === json(old[index]!) ? json(spec) : drafts[index]!));
+    commitCollection(next);
+    await nextTick();
+    if (ticket === revision) formEditor.value?.resetDraft();
+    showNotice(`已将“${themeLabels[name]}”应用至全部 ${diagrams.length} 张图`);
+  } catch (reason) {
+    if (ticket === revision) reportError(reason);
+  }
+}
 const graphDiagram = computed(
   () => applied.value.type !== "sequence" && applied.value.type !== "fishbone",
 );
@@ -2243,7 +2274,14 @@ defineExpose({
               ><span>{{ themeLabels[name] }}</span>
             </button>
           </div>
-          <p class="export-tip">主题只影响当前图；配色、字体与布局在“调整样式”中设置。</p>
+          <button
+            class="button button-outline theme-apply-all"
+            type="button"
+            :disabled="themeAppliedToAll"
+            :title="themeAppliedToAll ? '所有图已使用当前主题' : '把当前图的主题应用到文档中的所有图（清除各图的自定义样式）'"
+            @click="applyThemeToAll"
+          >应用至所有图</button>
+          <p class="export-tip">主题默认只影响当前图，点击“应用至所有图”统一全部图；配色、字体与布局在“调整样式”中设置。</p>
         </div>
 
         <div class="sidebar-footnote">
@@ -3357,6 +3395,7 @@ summary::-webkit-details-marker { display: none; }
 .quick-presets { display: grid; grid-template-columns: repeat(2,1fr); gap: 6px; margin-top: 8px; }
 .quick-presets button { min-height: 31px; padding: 5px 10px; border: 1px solid var(--line); border-radius: var(--r-pill); background: var(--paper); color: var(--ink); font-size: 12px; }
 .quick-presets button:hover:not(:disabled) { background: var(--paper-2); border-color: var(--line-strong); }
+.theme-apply-all { width: 100%; margin-top: 12px; justify-content: center; }
 .export-tip, .control-hint, .field-hint { margin: 10px 0 0; font-size: 12px; color: var(--muted); line-height: 1.7; }
 .sidebar-footnote { display: flex; gap: 7px; align-items: center; margin-top: 4px; color: var(--faint); font-size: 12px; line-height: 1.6; padding-top: 13px; border-top: 1px solid var(--line); }
 .studio-main { flex: 1; min-width: 0; padding: 6px 6px 0; }

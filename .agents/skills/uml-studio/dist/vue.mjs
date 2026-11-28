@@ -6876,7 +6876,6 @@ const themes = {
     nodeHeight: 44,
     gap: 56,
     skin: "yunlong",
-    grid: true,
     swatches: ["#ffe8d0", "#f9d1cf", "#e7d0ff", "#afc8ec"]
   }
 };
@@ -6996,7 +6995,7 @@ const style = object({
   palette: { type: "array", items: color, minItems: 1, maxItems: 16, description: "多色调色板；元素颜色按 paletteBy 轮换。" },
   paletteMode: { ...en("mono", "tint", "solid", "gradient"), description: "mono 单色；tint 浅色填充彩色描边；solid 实色填充；gradient 渐变填充。" },
   paletteBy: { ...en("auto", "group", "kind", "node"), description: "auto：有分组/泳道按分组，否则按节点顺序。" },
-  grid: { type: "boolean", description: "画布网格背景；云龙主题默认开启。" }
+  grid: { type: "boolean", description: "画布网格背景；默认关闭。" }
 });
 const edgeArrow = en("none", "arrow", "open", "triangle", "circle", "cross");
 const coordinate = num(-1e6, 1e6);

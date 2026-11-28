@@ -166,7 +166,6 @@ var themes = {
     nodeHeight: 44,
     gap: 56,
     skin: "yunlong",
-    grid: true,
     swatches: ["#ffe8d0", "#f9d1cf", "#e7d0ff", "#afc8ec"]
   }
 };
@@ -266,7 +265,7 @@ var style = object({
   palette: { type: "array", items: color, minItems: 1, maxItems: 16, description: "\u591A\u8272\u8C03\u8272\u677F\uFF1B\u5143\u7D20\u989C\u8272\u6309 paletteBy \u8F6E\u6362\u3002" },
   paletteMode: { ...en("mono", "tint", "solid", "gradient"), description: "mono \u5355\u8272\uFF1Btint \u6D45\u8272\u586B\u5145\u5F69\u8272\u63CF\u8FB9\uFF1Bsolid \u5B9E\u8272\u586B\u5145\uFF1Bgradient \u6E10\u53D8\u586B\u5145\u3002" },
   paletteBy: { ...en("auto", "group", "kind", "node"), description: "auto\uFF1A\u6709\u5206\u7EC4/\u6CF3\u9053\u6309\u5206\u7EC4\uFF0C\u5426\u5219\u6309\u8282\u70B9\u987A\u5E8F\u3002" },
-  grid: { type: "boolean", description: "\u753B\u5E03\u7F51\u683C\u80CC\u666F\uFF1B\u4E91\u9F99\u4E3B\u9898\u9ED8\u8BA4\u5F00\u542F\u3002" }
+  grid: { type: "boolean", description: "\u753B\u5E03\u7F51\u683C\u80CC\u666F\uFF1B\u9ED8\u8BA4\u5173\u95ED\u3002" }
 });
 var edgeArrow = en("none", "arrow", "open", "triangle", "circle", "cross");
 var coordinate = num(-1e6, 1e6);
