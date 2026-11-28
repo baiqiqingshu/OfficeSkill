@@ -98036,6 +98036,57 @@ var base = {
   gap: 64
 };
 var themes = {
+  yunlong: {
+    ...base,
+    background: "#ffffff",
+    surface: "#fff3e6",
+    text: "#333333",
+    muted: "#555555",
+    primary: "#262626",
+    secondary: "#262626",
+    border: "#808080",
+    fontSize: 14,
+    fontWeight: 400,
+    radius: 3,
+    lineWidth: 1,
+    nodeWidth: 120,
+    nodeHeight: 44,
+    gap: 56,
+    skin: "yunlong",
+    swatches: ["#ffe8d0", "#f9d1cf", "#e7d0ff", "#afc8ec"]
+  },
+  mono: {
+    ...base,
+    background: "#ffffff",
+    surface: "#ffffff",
+    text: "#2d3142",
+    muted: "#4f5d75",
+    primary: "#2d3142",
+    secondary: "#4f5d75",
+    border: "#2d3142",
+    radius: 4,
+    lineWidth: 1.4,
+    palette: ["#2d3142", "#4f5d75", "#8a94a6", "#c4cbd6", "#5a6580"],
+    paletteMode: "tint",
+    paletteBy: "auto"
+  },
+  industrial: { ...base, background: "#ffffff", surface: "#fff4e8", text: "#333333", muted: "#666666", primary: "#555555", secondary: "#d7a777", border: "#808080", radius: 2, lineWidth: 1.3 },
+  business: {
+    ...base,
+    background: "#ffffff",
+    surface: "#ffffff",
+    text: "#0f172a",
+    muted: "#475569",
+    primary: "#1e40af",
+    secondary: "#047857",
+    border: "#cbd5e1",
+    radius: 8,
+    lineWidth: 1.7,
+    palette: ["#1e40af", "#0e7490", "#047857", "#b45309", "#4338ca", "#be123c"],
+    paletteMode: "tint",
+    paletteBy: "auto"
+  },
+  slate: { ...base, background: "#f3f5f7", surface: "#ffffff", text: "#293544", muted: "#687687", primary: "#50647d", secondary: "#648a97", border: "#c4cdd7", radius: 4 },
   modern: {
     ...base,
     background: "#ffffff",
@@ -98053,7 +98104,6 @@ var themes = {
   },
   ocean: { ...base },
   white: { ...base, background: "#ffffff", surface: "#ffffff", text: "#193b56", muted: "#526b7d", border: "#9bb7cc" },
-  industrial: { ...base, background: "#ffffff", surface: "#fff4e8", text: "#333333", muted: "#666666", primary: "#555555", secondary: "#d7a777", border: "#808080", radius: 2, lineWidth: 1.3 },
   paper: { ...base, background: "#faf8f3", text: "#253248", muted: "#667286", primary: "#b35231", secondary: "#327781", border: "#cbd2d9" },
   forest: { ...base, background: "#f4f7ef", text: "#283b31", muted: "#67765d", primary: "#3b7153", secondary: "#99713b", border: "#c3d0bc" },
   blueprint: { ...base, background: "#edf3fc", surface: "#f9fbff", text: "#183f74", muted: "#567296", primary: "#245ba3", secondary: "#557ab4", border: "#9bb7d6", radius: 0, lineWidth: 1.3 },
@@ -98061,7 +98111,6 @@ var themes = {
   lavender: { ...base, background: "#f6f2fc", surface: "#fefcff", text: "#42345f", muted: "#7b6c94", primary: "#7954ad", secondary: "#b075a4", border: "#d1c3e5", radius: 12 },
   rose: { ...base, background: "#fff4f5", surface: "#fffdfd", text: "#653c49", muted: "#987180", primary: "#b94868", secondary: "#b57a43", border: "#e8bdc9", radius: 10 },
   amber: { ...base, background: "#fff9eb", surface: "#fffef9", text: "#62451e", muted: "#927b56", primary: "#b87513", secondary: "#737f3c", border: "#e3c994", radius: 6 },
-  slate: { ...base, background: "#f3f5f7", surface: "#ffffff", text: "#293544", muted: "#687687", primary: "#50647d", secondary: "#648a97", border: "#c4cdd7", radius: 4 },
   mint: { ...base, background: "#eefbf6", surface: "#fbfffd", text: "#254e46", muted: "#60877b", primary: "#19866c", secondary: "#438fa6", border: "#b3ddcf", radius: 14 },
   vivid: {
     ...base,
@@ -98090,21 +98139,6 @@ var themes = {
     radius: 12,
     lineWidth: 1.7,
     palette: ["#3b82f6", "#06b6d4", "#10b981", "#f59e0b", "#8b5cf6", "#ec4899", "#6366f1", "#14b8a6"],
-    paletteMode: "tint",
-    paletteBy: "auto"
-  },
-  business: {
-    ...base,
-    background: "#ffffff",
-    surface: "#ffffff",
-    text: "#0f172a",
-    muted: "#475569",
-    primary: "#1e40af",
-    secondary: "#047857",
-    border: "#cbd5e1",
-    radius: 8,
-    lineWidth: 1.7,
-    palette: ["#1e40af", "#0e7490", "#047857", "#b45309", "#4338ca", "#be123c"],
     paletteMode: "tint",
     paletteBy: "auto"
   },
@@ -98152,32 +98186,17 @@ var themes = {
     palette: ["#22d3ee", "#34d399", "#f472b6", "#fbbf24", "#818cf8", "#a3e635"],
     paletteMode: "solid",
     paletteBy: "auto"
-  },
-  yunlong: {
-    ...base,
-    background: "#ffffff",
-    surface: "#fff3e6",
-    text: "#333333",
-    muted: "#555555",
-    primary: "#262626",
-    secondary: "#262626",
-    border: "#808080",
-    fontSize: 14,
-    fontWeight: 400,
-    radius: 3,
-    lineWidth: 1,
-    nodeWidth: 120,
-    nodeHeight: 44,
-    gap: 56,
-    skin: "yunlong",
-    swatches: ["#ffe8d0", "#f9d1cf", "#e7d0ff", "#afc8ec"]
   }
 };
 var themeLabels = {
+  yunlong: "\u4E91\u9F99",
+  mono: "\u9ED1\u767D",
+  industrial: "\u5DE5\u4E1A\u6C47\u62A5",
+  business: "\u5546\u52A1\u591A\u5F69",
+  slate: "\u5CA9\u7070",
   modern: "\u73B0\u4EE3\u591A\u5F69",
   ocean: "\u6D77\u6D0B\u84DD",
   white: "\u7EAF\u767D",
-  industrial: "\u5DE5\u4E1A\u6C47\u62A5",
   paper: "\u6696\u7EB8",
   forest: "\u68EE\u6797\u7EFF",
   blueprint: "\u5DE5\u7A0B\u84DD\u56FE",
@@ -98185,15 +98204,12 @@ var themeLabels = {
   lavender: "\u85B0\u8863\u8349",
   rose: "\u73AB\u7470",
   amber: "\u7425\u73C0",
-  slate: "\u5CA9\u7070",
   mint: "\u8584\u8377",
   vivid: "\u7F24\u7EB7\u5F69\u8272",
   pastel: "\u9A6C\u5361\u9F99",
-  business: "\u5546\u52A1\u591A\u5F69",
   steel: "\u5DE5\u4E1A\u6E10\u53D8",
   aurora: "\u6781\u5149\u6E10\u53D8",
-  neon: "\u6697\u591C\u9713\u8679",
-  yunlong: "\u4E91\u9F99"
+  neon: "\u6697\u591C\u9713\u8679"
 };
 var fontPresets = [
   { label: "\u4E2D\u6587\u65E0\u886C\u7EBF", value: base.fontFamily },
@@ -98249,7 +98265,7 @@ var paletteTargets = [
   { label: "\u6309\u5143\u7D20\u7C7B\u578B", value: "kind" },
   { label: "\u9010\u4E2A\u5143\u7D20", value: "node" }
 ];
-var defaultTheme = "modern";
+var defaultTheme = "yunlong";
 function resolveTheme(spec) {
   return { ...themes[spec.theme ?? defaultTheme], ...spec.style };
 }
@@ -101023,6 +101039,7 @@ function alignConnectedNodes(result, edges, columns, spec) {
       }
       return false;
     });
+    if (container.ref.kind !== "lane" && members.length) container[size] = container.ref.header + 64;
     for (const box of members) {
       const occupied = occupiedNode(box);
       container[size] = Math.max(container[size], occupied[axis] + occupied[size] + cPad - container[axis]);

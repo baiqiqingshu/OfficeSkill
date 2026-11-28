@@ -432,7 +432,7 @@ async function appendDiagram(
   try {
     const candidate = structuredClone(toRaw(example));
     candidate.id = uniqueId();
-    candidate.theme ??= "modern";
+    candidate.theme ??= "yunlong";
     if (duplicate) candidate.title = `${candidate.title}（副本）`;
     const next = structuredClone(
       validateDocument({
@@ -572,9 +572,9 @@ function selectTheme(name: ThemeName): void {
     delete spec.style;
   });
 }
-const currentThemeName = computed<ThemeName>(() => applied.value.theme ?? "modern");
+const currentThemeName = computed<ThemeName>(() => applied.value.theme ?? "yunlong");
 const themeAppliedToAll = computed(() =>
-  collection.value.diagrams.every((spec) => (spec.theme ?? "modern") === currentThemeName.value && !spec.style),
+  collection.value.diagrams.every((spec) => (spec.theme ?? "yunlong") === currentThemeName.value && !spec.style),
 );
 /** Same rule as selectTheme, across the document: the theme replaces each diagram's style overrides. */
 async function applyThemeToAll(): Promise<void> {
@@ -2065,7 +2065,7 @@ defineExpose({
                   ><strong>{{ spec.title }}</strong
                   ><small
                     >{{ labels[spec.type] }} ·
-                    {{ themeLabels[spec.theme ?? "modern"]
+                    {{ themeLabels[spec.theme ?? "yunlong"]
                     }}<b v-if="sourceDrafts[index] !== json(spec)">
                       JSON 草稿</b
                     ></small
@@ -2240,8 +2240,8 @@ defineExpose({
               :key="name"
               type="button"
               class="theme-option"
-              :class="{ selected: (applied.theme ?? 'modern') === name }"
-              :aria-pressed="(applied.theme ?? 'modern') === name"
+              :class="{ selected: (applied.theme ?? 'yunlong') === name }"
+              :aria-pressed="(applied.theme ?? 'yunlong') === name"
               :title="themeLabels[name]"
               @click="selectTheme(name)"
             >

@@ -21,6 +21,14 @@ function geometry(svg) {
       const x = Math.min(...points.map(p => p.x)), y = Math.min(...points.map(p => p.y))
       box = { x, y, width: Math.max(...points.map(p => p.x)) - x, height: Math.max(...points.map(p => p.y)) - y }
     }
+    if (!box) {
+      const cube = body.match(/d="M([\d.-]+) [\d.-]+ L[\d.-]+ ([\d.-]+) H([\d.-]+) V[\d.-]+ L[\d.-]+ ([\d.-]+) H[\d.-]+ Z/)
+      if (cube) box = { x: +cube[1], y: +cube[2], width: +cube[3] - +cube[1], height: +cube[4] - +cube[2] }
+    }
+    if (!box && tag.includes('uml-node-database')) {
+      const cylinder = body.match(/d="M([\d.-]+) ([\d.-]+) A([\d.-]+) ([\d.-]+) 0 0 1 [\d.-]+ [\d.-]+ V([\d.-]+)/)
+      if (cylinder) box = { x: +cylinder[1], y: +cylinder[2] - +cylinder[4], width: +cylinder[3] * 2, height: +cylinder[5] - +cylinder[2] + +cylinder[4] * 2 }
+    }
     if (id && box) nodes.set(id, box)
     else if (group && box && tag.includes('uml-container')) containers.set(group, box)
     if (tag.includes('uml-edge ')) {
@@ -105,6 +113,29 @@ test('folded chain follows relationships rather than input order and aligns colu
   assert.ok(c.x > b.x && c.y === b.y, 'first hand-off should share a row')
   assert.ok(d.y < c.y && d.x === c.x)
   assert.ok(e.x > d.x && e.y === d.y, 'second hand-off should share a row')
+})
+
+test('physical nested groups reclaim pre-alignment blank space while enclosing every member', async () => {
+  const spec = await scenario('commerce-physical')
+  const graph = geometry((await renderDiagram(validateSpec(spec))).svg)
+  const pad = Math.max(40, Math.min(56, Math.round(resolveLayout(spec).regionGap * .45)))
+  for (const group of spec.groups) {
+    const box = graph.containers.get(group.id)
+    const children = [
+      ...spec.nodes.filter(node => node.group === group.id).map(node => graph.nodes.get(node.id)),
+      ...spec.groups.filter(child => child.parent === group.id).map(child => graph.containers.get(child.id)),
+    ]
+    const bottom = Math.max(...children.map(child => child.y + child.height))
+    assert.ok(box.y + box.height >= bottom, `${group.id} clips content`)
+    // Route reflow may raise container padding to its 56px cap, not hundreds of blank pixels.
+    assert.ok(box.y + box.height - bottom <= Math.max(pad, 56) + 1, `${group.id} retains stale column height`)
+    for (const child of children) {
+      assert.ok(child.x >= box.x && child.x + child.width <= box.x + box.width, `${group.id} clips horizontally`)
+      assert.ok(child.y >= box.y, `${group.id} clips vertically`)
+    }
+  }
+  assert.equal(graph.containers.get('zone-a').height, graph.containers.get('zone-b').height)
+  assert.equal(graph.containers.get('host-a').height, graph.containers.get('host-b').height)
 })
 
 test('nested sibling regions are horizontal and direct cross-region links align without overlap', async () => {

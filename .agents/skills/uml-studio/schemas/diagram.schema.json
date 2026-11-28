@@ -44,10 +44,14 @@
     "theme": {
       "type": "string",
       "enum": [
+        "yunlong",
+        "mono",
+        "industrial",
+        "business",
+        "slate",
         "modern",
         "ocean",
         "white",
-        "industrial",
         "paper",
         "forest",
         "blueprint",
@@ -55,15 +59,12 @@
         "lavender",
         "rose",
         "amber",
-        "slate",
         "mint",
         "vivid",
         "pastel",
-        "business",
         "steel",
         "aurora",
-        "neon",
-        "yunlong"
+        "neon"
       ]
     },
     "style": {

@@ -2240,6 +2240,9 @@ function alignConnectedNodes(result: LayoutResult, edges: EdgeRef[], columns: Ma
       while (group) { if (group === container.ref.originalId) return true; group = groups.get(group); }
       return false;
     });
+    // Alignment can shorten ELK's original columns substantially. Refit groups inside-out
+    // instead of retaining their stale pre-alignment extent (lanes keep their shared span).
+    if (container.ref.kind !== 'lane' && members.length) container[size] = container.ref.header + 64;
     for (const box of members) { const occupied = occupiedNode(box); container[size] = Math.max(container[size], occupied[axis] + occupied[size] + cPad - container[axis]); }
     for (const child of result.containers) if (child.depth > container.depth && (child.ref.lane === container.ref.lane)
       && (container.ref.kind === 'lane' || groups.get(child.ref.originalId) === container.ref.originalId)) {

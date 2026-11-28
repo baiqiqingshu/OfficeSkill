@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import sharp from 'sharp'
 import { renderNativeImage, documentFromHtml } from '../dist/native.mjs'
 import { normalizeDocument, renderDiagram } from '../dist/core.mjs'
-const model = () => ({version:1,type:'flowchart',title:'中文透明背景',nodes:[{id:'a',label:'开始处理'},{id:'b',label:'检查结果'}],edges:[{from:'a',to:'b'}],style:{background:'transparent'},layout:{maxWidth:300,maxHeight:240}})
+const model = () => ({version:1,type:'flowchart',title:'中文透明背景',theme:'modern',nodes:[{id:'a',label:'开始处理'},{id:'b',label:'检查结果'}],edges:[{from:'a',to:'b'}],style:{background:'transparent'},layout:{maxWidth:300,maxHeight:240}})
 
 test('native PNG preserves transparency and honors physical dimension caps, JPEG flattens to white',async()=>{
   const png=await renderNativeImage(model(),{format:'png',scale:1})

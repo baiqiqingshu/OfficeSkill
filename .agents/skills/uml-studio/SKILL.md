@@ -1,9 +1,9 @@
 ---
 name: uml-studio
-description: 根据结构化 JSON 绘制 UML 活动图、时序图、泳道图、流程图、用例图、类图、状态图、组件图、包图，以及系统架构、功能模块、部署、4+1 视图和鱼骨图。输出可离线编辑的 HTML 或 SVG、PNG、JPEG、WebP 图片；可直接导入已有 Mermaid（flowchart、sequence、state、class），支持多色与渐变风格；用户要求草稿时先提供可直接修改的 ASCII / Unicode 纯文本图。
+description: 用结构化 JSON 绘制 UML 各类图、系统架构、4+1 视图与鱼骨图，输出可编辑 HTML 及 SVG/PNG/JPEG/WebP 图片。支持 Mermaid 导入、多主题与多色渐变（默认云龙）；可先提供 ASCII 文字草稿。
 license: MIT
 metadata:
-  version: "1.3.0"
+  version: "2.1.0"
 ---
 
 # UML Studio
@@ -35,7 +35,7 @@ node scripts/diagram.mjs --json '{"type":"flowchart","title":"需求评审","nod
 # 2. 对已有 HTML 或 JSON 直接增量修改并重导出（支持 --set 与 --patch）
 node scripts/diagram.mjs output.html --set theme=industrial --set title="更新标题" --out output.html --image output.png
 
-# 3. 速查 18 类图 / 20 套主题（含 7 套多色与云龙 yunlong，默认 modern 现代多彩）/ 4 类最小结构（约 1KB，无需读完整 Schema）
+# 3. 速查 18 类图 / 21 套主题（含黑白 mono、7 套多色与云龙 yunlong，默认云龙）/ 4 类最小结构（约 1KB，无需读完整 Schema）
 node scripts/diagram.mjs --presets
 node scripts/diagram.mjs --example sequence
 
@@ -70,7 +70,7 @@ node scripts/diagram.mjs saved.html --diagram 2 --image selected.png
 node scripts/diagram.mjs saved.html --all --out-dir images --format webp --scale 1
 ```
 
-默认 `modern`（现代多彩）主题、均衡布局、隐藏图内标题；只有用户要求标题时才设置 `layout.showTitle:true`。检查命令退出码和生成回执。SVG、PNG、JPEG、WebP 均可在 Node 中直接导出，无需浏览器。多图必须用 `--diagram` 选择从 1 开始的序号或图形 id，或用 `--all --out-dir` 批量输出。
+默认云龙（`yunlong`）主题、均衡布局、隐藏图内标题；只有用户要求标题时才设置 `layout.showTitle:true`。检查命令退出码和生成回执。SVG、PNG、JPEG、WebP 均可在 Node 中直接导出，无需浏览器。多图必须用 `--diagram` 选择从 1 开始的序号或图形 id，或用 `--all --out-dir` 批量输出。
 
 ### 纯文本草稿模式
 
@@ -124,11 +124,11 @@ npm run demo:verify
 ## JSON 规则
 
 - 主结构见 schema。除通用元数据外，图节点、时序和鱼骨数据不可混用；未知字段会报错，不静默丢弃。
-- 默认 `theme:"modern"`（现代多彩：纯白底、超浅高明度卡片填充 + 饱满彩色描边 + 深石板黑标题、主流程深蓝实线与返回/虚线翠绿箭头、暖琥珀圆角备注卡片）；还支持 `ocean,white,paper,forest,blueprint,midnight,lavender,rose,amber,slate,mint,industrial`，以及多色主题 `vivid`（缤纷彩色，实色）、`pastel`（马卡龙，浅色）、`business`（商务多彩，浅色）、`steel`（工业渐变）、`aurora`（极光渐变）、`neon`（暗夜霓虹，深色底）。`white` 为“纯白”预设，图表背景和节点表面均为 `#ffffff`，使用深色文字与蓝色线条，适合文档插图。`industrial` 为“工业汇报”预设，参考华为云 UML 示例采用白底、浅杏色图元（`#fff4e8`）、灰色关系线与边框、深灰正文、2px 小圆角和 1.3px 线宽；通过纯色参数表达，适合工业技术汇报和方案评审。示例见 `examples/templates.json` 中的 `industrial-equipment-model`，网页“调整样式”中可直接选择，也可为任意图指定 `theme:"industrial"` 或 CLI `--theme industrial`。`style` 覆盖主题，节点可覆盖各自样式；网页切换主题会清除全局自定义覆盖。
+- 默认云龙 `theme:"yunlong"`（样式见下条）；主题列表前五位为 `yunlong,mono,industrial,business,slate`。`mono`（黑白：纯白底、墨色文字与线条、灰阶配色）适合打印与文档插图；`modern`（现代多彩）保留纯白底、浅色卡片与彩色描边。还支持 `ocean,white,paper,forest,blueprint,midnight,lavender,rose,amber,slate,mint,industrial`，以及多色主题 `vivid`（缤纷彩色，实色）、`pastel`（马卡龙，浅色）、`business`（商务多彩，浅色）、`steel`（工业渐变）、`aurora`（极光渐变）、`neon`（暗夜霓虹，深色底）。`white` 为“纯白”预设，图表背景和节点表面均为 `#ffffff`，使用深色文字与蓝色线条，适合文档插图。`industrial` 为“工业汇报”预设，参考华为云 UML 示例采用白底、浅杏色图元（`#fff4e8`）、灰色关系线与边框、深灰正文、2px 小圆角和 1.3px 线宽；通过纯色参数表达，适合工业技术汇报和方案评审。示例见 `examples/templates.json` 中的 `industrial-equipment-model`，网页“调整样式”中可直接选择，也可为任意图指定 `theme:"industrial"` 或 CLI `--theme industrial`。`style` 覆盖主题，节点可覆盖各自样式；网页切换主题会清除全局自定义覆盖。
 - `yunlong`（云龙）复刻华为云 CodeArts Modeling UML 样式，内网 UML 规范图首选：纯白背景（华为编辑器的网格不随图导出；如需网格可设 `style.grid:true`，任意主题通用），图元为左→右水平渐变 + 1px `#808080` 灰边 + 右下软投影；按图元类型自动配色——动作/类/状态奶油橙（动作大圆角、状态带分隔栏）、包深橙页签、接口淡紫、组件/逻辑元素粉红（右上组件图标）、用例淡蓝椭圆、数据库/队列蓝、部署节点蓝色立体盒、系统/子系统分组绿色容器、泳道表头纯色浅杏（不渐变）、备注/其它类图元黄色；判断为绿色小菱形（名称写在旁边）、开始深灰实心圆、结束灰环 + 青绿实心、分叉/汇合深灰粗条；连线黑色 1px、流程为开放箭头、依赖细虚线；构造型写作 `<<X>>`，14px 常规字重。时序图为浅蓝参与者头、蓝色虚线生命线和蓝色激活条，编号 `1: `，返回消息开放箭头。节点 `style.surface` 或多色模式会覆盖自动配色。示例：`examples/templates.json` 中 `yunlong-morning-activity`（活动）、`yunlong-shopping-sequence`（时序）、`yunlong-sms-component`（组件），CLI `--example yunlong|yunlong-sequence|yunlong-component`；任意图可设 `theme:"yunlong"` 或 `--theme yunlong`。未复刻华为的 Send/Receive 五边形、Port、Lollipop 接口、Gate、时间图等低频图元。
 - 网页“主题”页的“应用至所有图”按钮把当前图的主题统一应用到文档内全部图（与单图切换一致，会清除各图 `style` 自定义覆盖）；CLI 对应 `--theme <name>`。
 - 多色渲染：`style.palette`（颜色数组）、`style.paletteMode: mono|tint|solid|gradient`、`style.paletteBy: auto|group|kind|node`。`auto` 有分组/泳道时按区域着色，否则逐元素轮换；起止、分叉、汇合保持主色；分组/泳道/时序 box 按区域浅染；时序参与者、鱼骨分类同样轮换。任意单色主题可通过“调整样式 → 多色模式”叠加默认调色板。渐变使用 SVG 线性渐变，原生导出一致。
-- 默认字号 16、字重 500（节点标题约 700），比旧版更大更粗；仍可用 `style.fontSize/fontWeight` 调整。
+- 默认云龙字号 14、字重 400；其它主题通常字号 16、字重 500（节点标题约 700），仍可用 `style.fontSize/fontWeight` 调整。
 - 色值支持十六进制 `#RGB` / `#RRGGBB` 和 `transparent`。网页支持粘贴色值、系统拾色器与精选色板。PNG / WebP / SVG 可保留透明；JPEG 无透明通道，铺白底。字体使用本机字体；Node 导出可重复传入 `--font-file path.ttf`，不下载远程字体。
 - `direction: "TB" | "LR"` 控制图布局；用例图默认 `LR`，其它节点图默认 `TB`。开始 / 结束节点使用独立的顶部 / 底部留白带；单开始、单结束的符号中心固定同轴，不通过横移结束节点挤占其它节点。显式 `LR` 时对应左 / 右及同一水平轴。起止带位于区域容器外，节点的 `group/lane` 数据仍保留。普通节点关系按正交折线路由，用例图关系按 UML 常见的直线路由，交叉处再按 `layout.edgeCrossing` 绘制。时序顺序由 `messages` 顺序决定，鱼骨分类按数组顺序排列。
 - `layout.edgeCrossing: "bridge" | "plain"` 控制当前节点图的连线交叉表示。默认 `bridge` 在穿越处画拱桥形跳线（小半圆弧），表示不相连；`plain` 保留直接交叉，正交线形成无圆点的十字，也表示不相连，不改变用例图斜线方向。共用端点、共线重合不添加跳线；密集交叉合并相邻拱桥，端点或折角附近空间不足、两侧均被节点/文字阻挡时保留原线。设置不改变拓扑，时序图生命线和鱼骨分支不使用此选项。网页“连线”表单和“布局与尺寸”均可设置，保存 HTML / JSON 与图片导出保留该选择。真实连通必须显式建节点并让连线引用它；不可将几何交叉自动解释为连接，或给所有交叉加实心圆点。

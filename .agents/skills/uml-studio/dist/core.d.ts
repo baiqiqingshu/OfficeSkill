@@ -22,7 +22,7 @@ export const diagramTypes: readonly [
     "fishbone"
 ];
 export type DiagramType = typeof diagramTypes[number];
-export type ThemeName = 'modern' | 'paper' | 'ocean' | 'white' | 'industrial' | 'forest' | 'blueprint' | 'midnight' | 'lavender' | 'rose' | 'amber' | 'slate' | 'mint' | 'vivid' | 'pastel' | 'business' | 'steel' | 'aurora' | 'neon' | 'yunlong';
+export type ThemeName = 'mono' | 'modern' | 'paper' | 'ocean' | 'white' | 'industrial' | 'forest' | 'blueprint' | 'midnight' | 'lavender' | 'rose' | 'amber' | 'slate' | 'mint' | 'vivid' | 'pastel' | 'business' | 'steel' | 'aurora' | 'neon' | 'yunlong';
 export type PaletteMode = 'mono' | 'tint' | 'solid' | 'gradient';
 export type PaletteBy = 'auto' | 'group' | 'kind' | 'node';
 export interface Theme {

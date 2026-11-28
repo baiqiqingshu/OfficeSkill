@@ -88,7 +88,7 @@ test('two and three branches share centered full-length stems in TB and LR, rega
       ? { x: 400 + (i - (count - 1) / 2) * 300, y: incoming ? 160 : 640 }
       : { x: incoming ? 60 : 740, y: 400 + (i - (count - 1) / 2) * 200 + (kind === 'decision' ? 10 : 0) }]))
     const edges = branches.map(node => ({ id: node.id, from: incoming ? node.id : 'hub', to: incoming ? 'hub' : node.id }))
-    const { nodes, routes } = geometry((await renderDiagram({ version: 1, type: 'flowchart', title: context, direction,
+    const { nodes, routes } = geometry((await renderDiagram({ version: 1, type: 'flowchart', title: context, direction, theme: 'modern',
       nodes: [{ id: 'hub', label: 'Hub', kind }, ...branches], edges: reverse ? edges.reverse() : edges,
       layout: { elementGap: 48, adjustments: { elements: { 'nodes/hub': { x: 400, y: 400 }, ...positions } } } })).svg)
     const box = nodes.get('hub'), ports = []
@@ -153,7 +153,7 @@ test('orthogonal ports stay centered on every non-actor shape, including scaled 
     const positions = direction === 'TB'
       ? { 'nodes/a': { x: 400, y: 100 }, 'nodes/shape': { x: 400, y: 400 }, 'nodes/b': { x: 400, y: 740 } }
       : { 'nodes/a': { x: 100, y: 400 }, 'nodes/shape': { x: 400, y: 400 }, 'nodes/b': { x: 740, y: 400 } }
-    const { nodes, routes } = geometry((await renderDiagram({ version: 1, type: 'flowchart', title: context, direction,
+    const { nodes, routes } = geometry((await renderDiagram({ version: 1, type: 'flowchart', title: context, direction, theme: 'modern',
       nodes: [{ id: 'a', label: 'A' }, { id: 'shape', label: 'S', kind }, { id: 'b', label: 'B' }],
       edges: [{ id: 'in', from: 'a', to: 'shape' }, { id: 'out', from: 'shape', to: 'b' }],
       layout: { edgeCrossing: 'plain', ...(scaled ? { nodeMaxWidth: 100, nodeMaxHeight: 60 } : {}), adjustments: { elements: positions } } })).svg)
@@ -171,7 +171,7 @@ test('orthogonal ports stay centered on every non-actor shape, including scaled 
 
 test('usecase direct edges meet diamond and circular boundaries along the center ray', async () => {
   for (const kind of ['decision', 'start', 'end', 'usecase']) {
-    const { nodes, routes } = geometry((await renderDiagram({ version: 1, type: 'usecase', title: kind,
+    const { nodes, routes } = geometry((await renderDiagram({ version: 1, type: 'usecase', title: kind, theme: 'modern',
       nodes: [{ id: 'a', label: 'A', kind }, { id: 'b', label: 'B', kind: 'usecase' }], edges: [{ id: 'e', from: 'a', to: 'b' }],
       layout: { edgeCrossing: 'plain', adjustments: { elements: { 'nodes/a': { x: 100, y: 100 }, 'nodes/b': { x: 500, y: 340 } } } } })).svg)
     const path = routes.get('e').points
@@ -250,12 +250,12 @@ const onPolyline = (point, points) => points.some((b, i) => {
 
 test('merged fan-in branches show no arrowhead and join their trunk clear of its corners and source stem', async () => {
   const login = JSON.parse(await readFile(new URL('./fixtures/login.json', import.meta.url), 'utf8')).activity
-  const decision = { version: 1, type: 'flowchart', title: 'converge', nodes: [
+  const decision = { version: 1, type: 'flowchart', title: 'converge', theme: 'modern', nodes: [
     { id: 's', label: '开始', kind: 'start' }, { id: 'in', label: '输入' }, { id: 'ok', label: '校验通过？', kind: 'decision' },
     { id: 'a', label: '错误 A' }, { id: 'b', label: '错误 B' }, { id: 'c', label: '错误 C' }, { id: 'done', label: '完成', kind: 'end' }],
   edges: [{ from: 's', to: 'in' }, { from: 'in', to: 'ok' }, { from: 'ok', to: 'a', label: '格式' }, { from: 'ok', to: 'b', label: '权限' }, { from: 'ok', to: 'c', label: '库存' },
     { from: 'ok', to: 'done', label: '是' }, { from: 'a', to: 'ok' }, { from: 'b', to: 'ok' }, { from: 'c', to: 'ok' }] }
-  const specs = [['login', login], ['login-lr', { ...login, direction: 'LR', layout: { mode: 'compact' } }], ['decision', decision]]
+  const specs = [['login', { ...login, theme: 'modern' }], ['login-lr', { ...login, theme: 'modern', direction: 'LR', layout: { mode: 'compact' } }], ['decision', decision]]
   for (const [name, spec] of specs) {
     const { routes } = geometry((await renderDiagram(spec)).svg)
     const merged = [...routes.values()].filter(route => route.merged)

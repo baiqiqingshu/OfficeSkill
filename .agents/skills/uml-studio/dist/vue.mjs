@@ -6742,6 +6742,57 @@ const base = {
   gap: 64
 };
 const themes = {
+  yunlong: {
+    ...base,
+    background: "#ffffff",
+    surface: "#fff3e6",
+    text: "#333333",
+    muted: "#555555",
+    primary: "#262626",
+    secondary: "#262626",
+    border: "#808080",
+    fontSize: 14,
+    fontWeight: 400,
+    radius: 3,
+    lineWidth: 1,
+    nodeWidth: 120,
+    nodeHeight: 44,
+    gap: 56,
+    skin: "yunlong",
+    swatches: ["#ffe8d0", "#f9d1cf", "#e7d0ff", "#afc8ec"]
+  },
+  mono: {
+    ...base,
+    background: "#ffffff",
+    surface: "#ffffff",
+    text: "#2d3142",
+    muted: "#4f5d75",
+    primary: "#2d3142",
+    secondary: "#4f5d75",
+    border: "#2d3142",
+    radius: 4,
+    lineWidth: 1.4,
+    palette: ["#2d3142", "#4f5d75", "#8a94a6", "#c4cbd6", "#5a6580"],
+    paletteMode: "tint",
+    paletteBy: "auto"
+  },
+  industrial: { ...base, background: "#ffffff", surface: "#fff4e8", text: "#333333", muted: "#666666", primary: "#555555", secondary: "#d7a777", border: "#808080", radius: 2, lineWidth: 1.3 },
+  business: {
+    ...base,
+    background: "#ffffff",
+    surface: "#ffffff",
+    text: "#0f172a",
+    muted: "#475569",
+    primary: "#1e40af",
+    secondary: "#047857",
+    border: "#cbd5e1",
+    radius: 8,
+    lineWidth: 1.7,
+    palette: ["#1e40af", "#0e7490", "#047857", "#b45309", "#4338ca", "#be123c"],
+    paletteMode: "tint",
+    paletteBy: "auto"
+  },
+  slate: { ...base, background: "#f3f5f7", surface: "#ffffff", text: "#293544", muted: "#687687", primary: "#50647d", secondary: "#648a97", border: "#c4cdd7", radius: 4 },
   modern: {
     ...base,
     background: "#ffffff",
@@ -6759,7 +6810,6 @@ const themes = {
   },
   ocean: { ...base },
   white: { ...base, background: "#ffffff", surface: "#ffffff", text: "#193b56", muted: "#526b7d", border: "#9bb7cc" },
-  industrial: { ...base, background: "#ffffff", surface: "#fff4e8", text: "#333333", muted: "#666666", primary: "#555555", secondary: "#d7a777", border: "#808080", radius: 2, lineWidth: 1.3 },
   paper: { ...base, background: "#faf8f3", text: "#253248", muted: "#667286", primary: "#b35231", secondary: "#327781", border: "#cbd2d9" },
   forest: { ...base, background: "#f4f7ef", text: "#283b31", muted: "#67765d", primary: "#3b7153", secondary: "#99713b", border: "#c3d0bc" },
   blueprint: { ...base, background: "#edf3fc", surface: "#f9fbff", text: "#183f74", muted: "#567296", primary: "#245ba3", secondary: "#557ab4", border: "#9bb7d6", radius: 0, lineWidth: 1.3 },
@@ -6767,7 +6817,6 @@ const themes = {
   lavender: { ...base, background: "#f6f2fc", surface: "#fefcff", text: "#42345f", muted: "#7b6c94", primary: "#7954ad", secondary: "#b075a4", border: "#d1c3e5", radius: 12 },
   rose: { ...base, background: "#fff4f5", surface: "#fffdfd", text: "#653c49", muted: "#987180", primary: "#b94868", secondary: "#b57a43", border: "#e8bdc9", radius: 10 },
   amber: { ...base, background: "#fff9eb", surface: "#fffef9", text: "#62451e", muted: "#927b56", primary: "#b87513", secondary: "#737f3c", border: "#e3c994", radius: 6 },
-  slate: { ...base, background: "#f3f5f7", surface: "#ffffff", text: "#293544", muted: "#687687", primary: "#50647d", secondary: "#648a97", border: "#c4cdd7", radius: 4 },
   mint: { ...base, background: "#eefbf6", surface: "#fbfffd", text: "#254e46", muted: "#60877b", primary: "#19866c", secondary: "#438fa6", border: "#b3ddcf", radius: 14 },
   vivid: {
     ...base,
@@ -6796,21 +6845,6 @@ const themes = {
     radius: 12,
     lineWidth: 1.7,
     palette: ["#3b82f6", "#06b6d4", "#10b981", "#f59e0b", "#8b5cf6", "#ec4899", "#6366f1", "#14b8a6"],
-    paletteMode: "tint",
-    paletteBy: "auto"
-  },
-  business: {
-    ...base,
-    background: "#ffffff",
-    surface: "#ffffff",
-    text: "#0f172a",
-    muted: "#475569",
-    primary: "#1e40af",
-    secondary: "#047857",
-    border: "#cbd5e1",
-    radius: 8,
-    lineWidth: 1.7,
-    palette: ["#1e40af", "#0e7490", "#047857", "#b45309", "#4338ca", "#be123c"],
     paletteMode: "tint",
     paletteBy: "auto"
   },
@@ -6858,32 +6892,17 @@ const themes = {
     palette: ["#22d3ee", "#34d399", "#f472b6", "#fbbf24", "#818cf8", "#a3e635"],
     paletteMode: "solid",
     paletteBy: "auto"
-  },
-  yunlong: {
-    ...base,
-    background: "#ffffff",
-    surface: "#fff3e6",
-    text: "#333333",
-    muted: "#555555",
-    primary: "#262626",
-    secondary: "#262626",
-    border: "#808080",
-    fontSize: 14,
-    fontWeight: 400,
-    radius: 3,
-    lineWidth: 1,
-    nodeWidth: 120,
-    nodeHeight: 44,
-    gap: 56,
-    skin: "yunlong",
-    swatches: ["#ffe8d0", "#f9d1cf", "#e7d0ff", "#afc8ec"]
   }
 };
 const themeLabels = {
+  yunlong: "云龙",
+  mono: "黑白",
+  industrial: "工业汇报",
+  business: "商务多彩",
+  slate: "岩灰",
   modern: "现代多彩",
   ocean: "海洋蓝",
   white: "纯白",
-  industrial: "工业汇报",
   paper: "暖纸",
   forest: "森林绿",
   blueprint: "工程蓝图",
@@ -6891,15 +6910,12 @@ const themeLabels = {
   lavender: "薰衣草",
   rose: "玫瑰",
   amber: "琥珀",
-  slate: "岩灰",
   mint: "薄荷",
   vivid: "缤纷彩色",
   pastel: "马卡龙",
-  business: "商务多彩",
   steel: "工业渐变",
   aurora: "极光渐变",
-  neon: "暗夜霓虹",
-  yunlong: "云龙"
+  neon: "暗夜霓虹"
 };
 const fontPresets = [
   { label: "中文无衬线", value: base.fontFamily },
@@ -6943,7 +6959,7 @@ const colorPresets = [
   ["浅蓝", "#b4ccd9"],
   ["浅紫", "#d1c3e5"]
 ].map(([label2, value]) => ({ label: label2, value }));
-const defaultTheme = "modern";
+const defaultTheme = "yunlong";
 function resolveTheme(spec) {
   return { ...themes[spec.theme ?? defaultTheme], ...spec.style };
 }
@@ -100689,6 +100705,7 @@ function alignConnectedNodes(result, edges, columns, spec) {
       }
       return false;
     });
+    if (container.ref.kind !== "lane" && members.length) container[size] = container.ref.header + 64;
     for (const box of members) {
       const occupied = occupiedNode(box);
       container[size] = Math.max(container[size], occupied[axis] + occupied[size] + cPad - container[axis]);

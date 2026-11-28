@@ -149,8 +149,8 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown));
               :key="name"
               type="button"
               class="theme-option"
-              :class="{ selected: (spec.theme ?? 'modern') === name }"
-              :aria-pressed="(spec.theme ?? 'modern') === name"
+              :class="{ selected: (spec.theme ?? 'yunlong') === name }"
+              :aria-pressed="(spec.theme ?? 'yunlong') === name"
               @click="selectTheme(name)"
             >
               <span

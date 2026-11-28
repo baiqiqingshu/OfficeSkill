@@ -4,6 +4,23 @@
   "diagrams": [
     {
       "version": 1,
+      "id": "mono-review-flow",
+      "type": "flowchart",
+      "title": "文档审核 · 黑白流程图",
+      "description": "纯白底与墨色灰阶，适合打印和文档插图。",
+      "theme": "mono",
+      "nodes": [
+        { "id": "start", "label": "开始", "kind": "start" },
+        { "id": "review", "label": "审核文档", "kind": "action" },
+        { "id": "end", "label": "结束", "kind": "end" }
+      ],
+      "edges": [
+        { "from": "start", "to": "review" },
+        { "from": "review", "to": "end" }
+      ]
+    },
+    {
+      "version": 1,
       "type": "activity",
       "title": "订单履约 · 活动图",
       "description": "从接单到发货，呈现库存判断与并行准备。",
