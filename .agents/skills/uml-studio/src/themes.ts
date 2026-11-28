@@ -32,11 +32,14 @@ export const themes: Record<ThemeName, Theme> = {
     palette: ['#4f46e5', '#0284c7', '#059669', '#d97706', '#db2777', '#7c3aed'], paletteMode: 'gradient', paletteBy: 'auto' },
   neon: { ...base, background: '#111827', surface: '#1f2937', text: '#e5e7eb', muted: '#9ca3af', primary: '#38bdf8', secondary: '#34d399', border: '#334155', radius: 10, lineWidth: 1.7,
     palette: ['#22d3ee', '#34d399', '#f472b6', '#fbbf24', '#818cf8', '#a3e635'], paletteMode: 'solid', paletteBy: 'auto' },
+  yunlong: { ...base, background: '#ffffff', surface: '#fff3e6', text: '#333333', muted: '#555555', primary: '#262626', secondary: '#262626', border: '#808080',
+    fontSize: 14, fontWeight: 400, radius: 3, lineWidth: 1, nodeWidth: 120, nodeHeight: 44, gap: 56,
+    skin: 'yunlong', grid: true, swatches: ['#ffe8d0', '#f9d1cf', '#e7d0ff', '#afc8ec'] },
 }
 export const themeLabels: Record<ThemeName, string> = {
   modern: '现代多彩', ocean: '海洋蓝', white: '纯白', industrial: '工业汇报', paper: '暖纸', forest: '森林绿', blueprint: '工程蓝图', midnight: '午夜',
   lavender: '薰衣草', rose: '玫瑰', amber: '琥珀', slate: '岩灰', mint: '薄荷',
-  vivid: '缤纷彩色', pastel: '马卡龙', business: '商务多彩', steel: '工业渐变', aurora: '极光渐变', neon: '暗夜霓虹',
+  vivid: '缤纷彩色', pastel: '马卡龙', business: '商务多彩', steel: '工业渐变', aurora: '极光渐变', neon: '暗夜霓虹', yunlong: '云龙',
 }
 export const fontPresets: { label: string; value: string }[] = [
   { label: '中文无衬线', value: base.fontFamily },

@@ -62,7 +62,8 @@
         "business",
         "steel",
         "aurora",
-        "neon"
+        "neon",
+        "yunlong"
       ]
     },
     "style": {
@@ -179,6 +180,10 @@
             "node"
           ],
           "description": "auto：有分组/泳道按分组，否则按节点顺序。"
+        },
+        "grid": {
+          "type": "boolean",
+          "description": "画布网格背景；云龙主题默认开启。"
         }
       },
       "required": [],
@@ -591,6 +596,10 @@
                   "node"
                 ],
                 "description": "auto：有分组/泳道按分组，否则按节点顺序。"
+              },
+              "grid": {
+                "type": "boolean",
+                "description": "画布网格背景；云龙主题默认开启。"
               }
             },
             "required": [],

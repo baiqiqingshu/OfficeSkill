@@ -1359,6 +1359,321 @@
           "kind": "realization"
         }
       ]
+    },
+    {
+      "version": 1,
+      "id": "yunlong-morning-activity",
+      "type": "activity",
+      "title": "起床出门 · 云龙活动图",
+      "description": "复刻华为云 CodeArts Modeling 活动图示例：奶油橙动作、绿色判断、深灰分叉/汇合与青绿结束点。",
+      "theme": "yunlong",
+      "direction": "LR",
+      "nodes": [
+        {
+          "id": "wake",
+          "label": "惊醒",
+          "kind": "start"
+        },
+        {
+          "id": "watch",
+          "label": "看表",
+          "kind": "action"
+        },
+        {
+          "id": "decide",
+          "label": "Decision1",
+          "kind": "decision"
+        },
+        {
+          "id": "sleep",
+          "label": "继续睡",
+          "kind": "action"
+        },
+        {
+          "id": "sleepEnd",
+          "label": "结束",
+          "kind": "end"
+        },
+        {
+          "id": "getUp",
+          "label": "起床",
+          "kind": "action"
+        },
+        {
+          "id": "fork",
+          "label": "Fork Join",
+          "kind": "fork"
+        },
+        {
+          "id": "wash",
+          "label": "洗漱",
+          "kind": "action"
+        },
+        {
+          "id": "bread",
+          "label": "热面包",
+          "kind": "action"
+        },
+        {
+          "id": "join",
+          "label": "Fork Join",
+          "kind": "join"
+        },
+        {
+          "id": "eat",
+          "label": "吃早餐",
+          "kind": "action"
+        },
+        {
+          "id": "leave",
+          "label": "出门",
+          "kind": "action"
+        },
+        {
+          "id": "done",
+          "label": "结束",
+          "kind": "end"
+        }
+      ],
+      "edges": [
+        {
+          "from": "wake",
+          "to": "watch"
+        },
+        {
+          "from": "watch",
+          "to": "decide"
+        },
+        {
+          "from": "decide",
+          "to": "getUp",
+          "label": "到时间了"
+        },
+        {
+          "from": "decide",
+          "to": "sleep",
+          "label": "未到时间"
+        },
+        {
+          "from": "sleep",
+          "to": "sleepEnd"
+        },
+        {
+          "from": "getUp",
+          "to": "fork"
+        },
+        {
+          "from": "fork",
+          "to": "wash"
+        },
+        {
+          "from": "fork",
+          "to": "bread"
+        },
+        {
+          "from": "wash",
+          "to": "join"
+        },
+        {
+          "from": "bread",
+          "to": "join"
+        },
+        {
+          "from": "join",
+          "to": "eat"
+        },
+        {
+          "from": "eat",
+          "to": "leave"
+        },
+        {
+          "from": "leave",
+          "to": "done"
+        }
+      ]
+    },
+    {
+      "version": 1,
+      "id": "yunlong-shopping-sequence",
+      "type": "sequence",
+      "title": "加入购物车 · 云龙时序图",
+      "description": "复刻华为云时序图：浅蓝生命线头、蓝色虚线生命线与激活条，消息编号采用“1: ”格式。",
+      "theme": "yunlong",
+      "participants": [
+        {
+          "id": "customer",
+          "label": "顾客",
+          "kind": "actor"
+        },
+        {
+          "id": "page",
+          "label": "购物页面",
+          "kind": "boundary"
+        },
+        {
+          "id": "manager",
+          "label": "商品管理",
+          "kind": "control"
+        },
+        {
+          "id": "data",
+          "label": "数据服务",
+          "kind": "entity"
+        },
+        {
+          "id": "cart",
+          "label": "购物车"
+        }
+      ],
+      "messages": [
+        {
+          "from": "customer",
+          "to": "page",
+          "label": "输入商品名称",
+          "activate": true
+        },
+        {
+          "from": "page",
+          "to": "manager",
+          "label": "搜索商品(name)",
+          "activate": true
+        },
+        {
+          "from": "manager",
+          "to": "data",
+          "label": "根据名称查询商品(name)",
+          "kind": "async",
+          "activate": true
+        },
+        {
+          "from": "data",
+          "to": "data",
+          "label": "从数据库中查找商品数据"
+        },
+        {
+          "from": "data",
+          "to": "manager",
+          "label": "返回商品对象",
+          "kind": "return",
+          "deactivate": true
+        },
+        {
+          "from": "manager",
+          "to": "page",
+          "label": "呈现商品信息(goods)",
+          "deactivate": true
+        },
+        {
+          "from": "customer",
+          "to": "page",
+          "label": "添加到购物车"
+        },
+        {
+          "from": "page",
+          "to": "cart",
+          "label": "添加到购物车(goods)",
+          "activate": true
+        },
+        {
+          "from": "cart",
+          "to": "cart",
+          "label": "检查商品是否存在(goods)"
+        },
+        {
+          "from": "cart",
+          "to": "page",
+          "label": "返回结果",
+          "kind": "return",
+          "deactivate": true
+        },
+        {
+          "from": "page",
+          "to": "customer",
+          "label": "浏览商品列表",
+          "kind": "return",
+          "deactivate": true
+        }
+      ]
+    },
+    {
+      "version": 1,
+      "id": "yunlong-sms-component",
+      "type": "component",
+      "title": "银行短信服务 · 云龙组件图",
+      "description": "复刻华为云组件图：绿色系统容器、粉色组件（右上组件图标）、紫色接口与蓝色数据存储。",
+      "theme": "yunlong",
+      "direction": "LR",
+      "groups": [
+        {
+          "id": "smsSystem",
+          "label": "银行短信服务系统"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "gateway",
+          "label": "短信网关",
+          "kind": "component",
+          "group": "smsSystem"
+        },
+        {
+          "id": "service",
+          "label": "客服系统",
+          "kind": "component",
+          "group": "smsSystem"
+        },
+        {
+          "id": "bank",
+          "label": "银行业务系统",
+          "kind": "component",
+          "group": "smsSystem"
+        },
+        {
+          "id": "queryApi",
+          "label": "短信诉求查询",
+          "kind": "interface",
+          "group": "smsSystem"
+        },
+        {
+          "id": "operator",
+          "label": "运营商短信平台",
+          "kind": "component"
+        },
+        {
+          "id": "store",
+          "label": "短信记录库",
+          "kind": "database"
+        }
+      ],
+      "edges": [
+        {
+          "from": "operator",
+          "to": "gateway",
+          "label": "发送/接收",
+          "kind": "dependency"
+        },
+        {
+          "from": "gateway",
+          "to": "service",
+          "label": "接收短信"
+        },
+        {
+          "from": "service",
+          "to": "queryApi",
+          "kind": "dependency"
+        },
+        {
+          "from": "bank",
+          "to": "queryApi",
+          "kind": "realization"
+        },
+        {
+          "from": "bank",
+          "to": "store",
+          "label": "数据查询",
+          "kind": "dependency"
+        }
+      ]
     }
   ]
 }

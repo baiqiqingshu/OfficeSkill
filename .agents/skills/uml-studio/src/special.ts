@@ -10,6 +10,7 @@ import type {
 import { esc, text, frame } from "./svg";
 import { resolveLayout } from "./themes";
 import { contrastText, gradientDefs, luminance, mix, notePaint, paintFor, paletteOf, regionPaint } from "./palette";
+import { emphasis, isYunlong, yunlong } from "./yunlong";
 
 /** Positions stay in renderer coordinates; the outer frame only expands to keep edits visible. */
 class SpecialPositions {
@@ -139,7 +140,9 @@ export function renderSequence(
   const fragments = spec.fragments ?? [];
   const boxes = spec.boxes ?? [];
   const palette = paletteOf(theme);
+  const yl = isYunlong(theme) && !palette;
   const autonumber = spec.layout?.autonumber !== false;
+  const numbered = (value: number): string => (yl ? `${value}: ` : `${value}. `);
   const isEvent = (m: Message): boolean => m.kind === "note" || m.kind === "divider";
   const size = theme.fontSize;
   const darkBackground = luminance(theme.background === "transparent" ? theme.surface : theme.background) < 0.2;
@@ -290,7 +293,7 @@ export function renderSequence(
       cursor += height + 16 + Math.round(messageGap * 0.35);
     } else {
       number++;
-      const label = `${autonumber ? `${number}. ` : ""}${msg.label}${msg.kind === "create" ? " «create»" : msg.kind === "destroy" ? " «destroy»" : ""}`;
+      const label = `${autonumber ? numbered(number) : ""}${msg.label}${msg.kind === "create" ? " «create»" : msg.kind === "destroy" ? " «destroy»" : ""}`;
       const wrapWidth =
         msg.from === msg.to
           ? Math.max(48, labelWidth - 56)
@@ -416,7 +419,7 @@ export function renderSequence(
     const start = headerY(p) + boxHeight;
     const end = destroyAt.has(p.id) ? ys[destroyAt.get(p.id)!]! : bottom;
     positions.include(cx - participantWidth / 2, headerY(p), participantWidth, Math.max(boxHeight, end - headerY(p)));
-    body += line(cx, start, cx, Math.max(start, end), theme.border, Math.max(1.2, theme.lineWidth * 0.85), true);
+    body += line(cx, start, cx, Math.max(start, end), yl ? yunlong.seq.lifeline : theme.border, yl ? 1 : Math.max(1.2, theme.lineWidth * 0.85), true);
     body += `</g>`;
   }
   type Activation = { start: number; depth: number };
@@ -425,9 +428,9 @@ export function renderSequence(
   const drawActivation = (id: string, activation: Activation, end: number): void => {
     const ax = x.get(id)! - 6 + activation.depth * 5;
     const paint = paints[participants.findIndex((p) => p.id === id)];
-    const fill = paint ? (paint.gradient ? mix(paint.stroke, "#ffffff", 0.7) : palette?.mode === "tint" ? paint.fill : mix(paint.fill, "#ffffff", 0.55)) : theme.surface;
+    const fill = yl ? yunlong.seq.activation : paint ? (paint.gradient ? mix(paint.stroke, "#ffffff", 0.7) : palette?.mode === "tint" ? paint.fill : mix(paint.fill, "#ffffff", 0.55)) : theme.surface;
     activationShapes.push(
-      `<rect x="${ax}" y="${activation.start}" width="12" height="${Math.max(16, end - activation.start)}" fill="${esc(fill)}" stroke="${esc(paint?.stroke ?? theme.secondary)}" stroke-width="${theme.lineWidth}"/>`,
+      `<rect x="${ax}" y="${activation.start}" width="12" height="${Math.max(16, end - activation.start)}" fill="${esc(fill)}" stroke="${esc(yl ? yunlong.seq.activationStroke : paint?.stroke ?? theme.secondary)}" stroke-width="${theme.lineWidth}"/>`,
     );
   };
   const sourceOffsets: number[] = [],
@@ -462,7 +465,8 @@ export function renderSequence(
     const cx = x.get(p.id)!,
       py = headerY(p);
     const paint = paints[index];
-    const fill = esc(paint?.fill ?? theme.surface), edge = esc(paint?.stroke ?? theme.primary);
+    const fill = esc(yl ? yunlong.seq.participant : paint?.fill ?? theme.surface);
+    const edge = esc(yl ? (symbolic.has(p.kind ?? "") ? yunlong.seq.lifeline : yunlong.seq.participantStroke) : paint?.stroke ?? theme.primary);
     const ink = paint && !symbolic.has(p.kind ?? "") ? paint.text : theme.text;
     const sw = theme.lineWidth;
     body += `<g data-editor-key="participants/${index}" ${positions.attrs(`participants/${p.id}`, cx, py)}>`;
@@ -478,7 +482,7 @@ export function renderSequence(
         else if (p.kind === "control") body += `<circle cx="${cx}" cy="${cy}" r="13" fill="${fill}" stroke="${edge}" stroke-width="${sw}"/><path d="M ${cx + 5} ${cy - 18} L ${cx - 1} ${cy - 13} L ${cx + 5} ${cy - 8}" fill="none" stroke="${edge}" stroke-width="${sw}"/>`;
         else body += `<circle cx="${cx}" cy="${cy}" r="13" fill="${fill}" stroke="${edge}" stroke-width="${sw}"/><path d="M ${cx - 14} ${cy + 17} H ${cx + 14}" stroke="${edge}" stroke-width="${sw}"/>`;
       }
-      body += text(cx, py + 64 + size, labelLines.join("\n"), theme, { anchor: "middle", weight: 600, fill: ink });
+      body += text(cx, py + 64 + size, labelLines.join("\n"), theme, { anchor: "middle", weight: emphasis(theme, 600), fill: ink });
     } else {
       const left = cx - participantWidth / 2, right = cx + participantWidth / 2;
       if (p.kind === "database") {
@@ -501,13 +505,13 @@ export function renderSequence(
         py + boxHeight / 2 + size / 3 - (labelLines.length - 1) * size * 0.7,
         labelLines.join("\n"),
         theme,
-        { anchor: "middle", weight: 650, fill: ink },
+        { anchor: "middle", weight: emphasis(theme, 650), fill: ink },
       );
     }
     body += `</g>`;
   });
   body += fragmentAnnotations;
-  const np = notePaint(darkBackground);
+  const np = yl ? yunlong.note : notePaint(darkBackground);
   const noteFill = np.fill, noteInk = np.text, noteEdge = np.stroke;
   messages.forEach((m, i) => {
     const position = messagePositions[i]!;
@@ -546,7 +550,7 @@ export function renderSequence(
         : tx - sign * targetOffsets[i]!;
     const kind = m.kind ?? "sync";
     const dashed = m.dashed ?? (kind === "return" || kind === "create");
-    const head = m.arrow ?? (kind === "async" || kind === "create" ? "open" : "filled");
+    const head = m.arrow ?? (kind === "async" || kind === "create" || (yl && kind === "return") ? "open" : "filled");
     const isSecondary = (kind === "return" || (dashed && kind !== "create")) && secondaryStroke !== stroke;
     const msgStroke = isSecondary ? secondaryStroke : stroke;
     const markerSuffix = isSecondary ? "-sec" : "";
@@ -573,7 +577,7 @@ export function renderSequence(
       const messageLeft = Math.min(start, end, labelLeft);
       positions.include(messageLeft, labelTops[i]!, Math.max(start, end, labelLeft + lw, self ? sx + 100 : end) - messageLeft + 16, labelLines.length * size * 1.4 + 50);
       body += `<rect x="${labelLeft}" y="${labelTops[i]}" width="${lw}" height="${labelLines.length * size * 1.4}" rx="3" fill="${canvasFill}"/>`;
-      body += text(lx, ly, labelLines.join("\n"), theme, { anchor: self ? "start" : "middle", weight: 600, fill: msgTextFill });
+      body += text(lx, ly, labelLines.join("\n"), theme, { anchor: self ? "start" : "middle", weight: emphasis(theme, 600), fill: msgTextFill });
     }
     if (kind === "destroy")
       body += `<path d="M ${tx - 10} ${y - 10} l 20 20 M ${tx - 10} ${y + 10} l 20 -20" stroke="${msgStroke}" stroke-width="${theme.lineWidth + 1}"/>`;

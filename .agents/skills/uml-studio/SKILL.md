@@ -35,7 +35,7 @@ node scripts/diagram.mjs --json '{"type":"flowchart","title":"需求评审","nod
 # 2. 对已有 HTML 或 JSON 直接增量修改并重导出（支持 --set 与 --patch）
 node scripts/diagram.mjs output.html --set theme=industrial --set title="更新标题" --out output.html --image output.png
 
-# 3. 速查 18 类图 / 19 套主题（含 7 套多色，默认 modern 现代多彩）/ 4 类最小结构（约 1KB，无需读完整 Schema）
+# 3. 速查 18 类图 / 20 套主题（含 7 套多色与云龙 yunlong，默认 modern 现代多彩）/ 4 类最小结构（约 1KB，无需读完整 Schema）
 node scripts/diagram.mjs --presets
 node scripts/diagram.mjs --example sequence
 
@@ -107,7 +107,7 @@ node scripts/diagram.mjs saved.html --all --out-dir images --format webp --scale
 npm install
 # 修改组件源码后才需要重新构建
 npm run build
-# 开发 27 图场景册，覆盖全部 18 类与复杂布局对照
+# 开发 30 图场景册，覆盖全部 18 类与复杂布局对照
 npm run dev
 # 导出逐图 SVG / PNG、检查报告和视觉拼图至工作区 temp/
 npm run demo:verify
@@ -125,6 +125,7 @@ npm run demo:verify
 
 - 主结构见 schema。除通用元数据外，图节点、时序和鱼骨数据不可混用；未知字段会报错，不静默丢弃。
 - 默认 `theme:"modern"`（现代多彩：纯白底、超浅高明度卡片填充 + 饱满彩色描边 + 深石板黑标题、主流程深蓝实线与返回/虚线翠绿箭头、暖琥珀圆角备注卡片）；还支持 `ocean,white,paper,forest,blueprint,midnight,lavender,rose,amber,slate,mint,industrial`，以及多色主题 `vivid`（缤纷彩色，实色）、`pastel`（马卡龙，浅色）、`business`（商务多彩，浅色）、`steel`（工业渐变）、`aurora`（极光渐变）、`neon`（暗夜霓虹，深色底）。`white` 为“纯白”预设，图表背景和节点表面均为 `#ffffff`，使用深色文字与蓝色线条，适合文档插图。`industrial` 为“工业汇报”预设，参考华为云 UML 示例采用白底、浅杏色图元（`#fff4e8`）、灰色关系线与边框、深灰正文、2px 小圆角和 1.3px 线宽；通过纯色参数表达，适合工业技术汇报和方案评审。示例见 `examples/templates.json` 中的 `industrial-equipment-model`，网页“调整样式”中可直接选择，也可为任意图指定 `theme:"industrial"` 或 CLI `--theme industrial`。`style` 覆盖主题，节点可覆盖各自样式；网页切换主题会清除全局自定义覆盖。
+- `yunlong`（云龙）复刻华为云 CodeArts Modeling UML 样式，内网 UML 规范图首选：白底 + 10/40px 浅灰网格（`style.grid`，任意主题可开关），图元为左→右水平渐变 + 1px `#808080` 灰边 + 右下软投影；按图元类型自动配色——动作/类/状态奶油橙（动作大圆角、状态带分隔栏）、包深橙页签、接口淡紫、组件/逻辑元素粉红（右上组件图标）、用例淡蓝椭圆、数据库/队列蓝、部署节点蓝色立体盒、系统/子系统分组绿色容器、备注/其它类图元黄色；判断为绿色小菱形（名称写在旁边）、开始深灰实心圆、结束灰环 + 青绿实心、分叉/汇合深灰粗条；连线黑色 1px、流程为开放箭头、依赖细虚线；构造型写作 `<<X>>`，14px 常规字重。时序图为浅蓝参与者头、蓝色虚线生命线和蓝色激活条，编号 `1: `，返回消息开放箭头。节点 `style.surface` 或多色模式会覆盖自动配色。示例：`examples/templates.json` 中 `yunlong-morning-activity`（活动）、`yunlong-shopping-sequence`（时序）、`yunlong-sms-component`（组件），CLI `--example yunlong|yunlong-sequence|yunlong-component`；任意图可设 `theme:"yunlong"` 或 `--theme yunlong`。未复刻华为的 Send/Receive 五边形、Port、Lollipop 接口、Gate、时间图等低频图元。
 - 多色渲染：`style.palette`（颜色数组）、`style.paletteMode: mono|tint|solid|gradient`、`style.paletteBy: auto|group|kind|node`。`auto` 有分组/泳道时按区域着色，否则逐元素轮换；起止、分叉、汇合保持主色；分组/泳道/时序 box 按区域浅染；时序参与者、鱼骨分类同样轮换。任意单色主题可通过“调整样式 → 多色模式”叠加默认调色板。渐变使用 SVG 线性渐变，原生导出一致。
 - 默认字号 16、字重 500（节点标题约 700），比旧版更大更粗；仍可用 `style.fontSize/fontWeight` 调整。
 - 色值支持十六进制 `#RGB` / `#RRGGBB` 和 `transparent`。网页支持粘贴色值、系统拾色器与精选色板。PNG / WebP / SVG 可保留透明；JPEG 无透明通道，铺白底。字体使用本机字体；Node 导出可重复传入 `--font-file path.ttf`，不下载远程字体。

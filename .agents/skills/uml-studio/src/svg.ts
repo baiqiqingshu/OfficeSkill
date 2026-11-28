@@ -41,6 +41,14 @@ export function text(
   return `<text x="${number(x)}" y="${number(y)}" fill="${esc(fill)}" font-family="${esc(theme.fontFamily)}" font-size="${number(size)}" font-weight="${number(weight)}" font-style="${theme.fontStyle === 'italic' ? 'italic' : 'normal'}" text-decoration="${theme.textDecoration === 'underline' ? 'underline' : 'none'}" text-anchor="${anchor}" xml:space="preserve">${spans}</text>`;
 }
 
+/** Engineering-paper grid: faint 10px minor lines under 40px major lines. */
+function gridLayer(prefix: string, width: number, height: number): string {
+  const minor = `${prefix}-grid-minor`, major = `${prefix}-grid-major`;
+  return `<defs><pattern id="${minor}" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M10 0 V10 M0 10 H10" fill="none" stroke="#f4f4f4" stroke-width="1"/></pattern>`
+    + `<pattern id="${major}" width="40" height="40" patternUnits="userSpaceOnUse"><rect width="40" height="40" fill="url(#${minor})"/><path d="M40 0 V40 M0 40 H40" fill="none" stroke="#e8e8e8" stroke-width="1"/></pattern></defs>`
+    + `<rect class="uml-grid" width="${width}" height="${height}" fill="url(#${major})" pointer-events="none"/>`;
+}
+
 /** Wrap already-positioned SVG primitives; the body is not translated. */
 export function frame(spec: DiagramSpec, theme: Theme, width: number, height: number, body: string): RenderedDiagram {
   const w = Math.max(1, Math.ceil(width));
@@ -70,6 +78,6 @@ export function frame(spec: DiagramSpec, theme: Theme, width: number, height: nu
     })
     .replace(/(\s(?:xlink:)?href=)(["'])#([^"']+)\2/g, (_match: string, attribute: string, quote: string, id: string) => `${attribute}${quote}#${ids.get(id) ?? `${prefix}-body-${id}`}${quote}`)
     .replace(/(\saria-(?:labelledby|describedby)=)(["'])([^"']+)\2/g, (_match: string, attribute: string, quote: string, references: string) => `${attribute}${quote}${references.split(/\s+/).map(id => ids.get(id) ?? `${prefix}-body-${id}`).join(' ')}${quote}`));
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${physicalWidth}" height="${physicalHeight}" viewBox="0 0 ${w} ${h}" role="img" aria-labelledby="${prefix}-title ${prefix}-desc"><title id="${prefix}-title">${esc(spec.title)}</title><desc id="${prefix}-desc">${esc(description)}</desc><rect width="${w}" height="${h}" fill="${esc(paint(theme.background, '#ffffff'))}"/>${isolatedBody}</svg>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${physicalWidth}" height="${physicalHeight}" viewBox="0 0 ${w} ${h}" role="img" aria-labelledby="${prefix}-title ${prefix}-desc"><title id="${prefix}-title">${esc(spec.title)}</title><desc id="${prefix}-desc">${esc(description)}</desc><rect width="${w}" height="${h}" fill="${esc(paint(theme.background, '#ffffff'))}"/>${theme.grid && theme.background !== 'transparent' ? gridLayer(prefix, w, h) : ''}${isolatedBody}</svg>`;
   return { svg, width: physicalWidth, height: physicalHeight };
 }

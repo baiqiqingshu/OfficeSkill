@@ -22,7 +22,7 @@ export const diagramTypes: readonly [
     "fishbone"
 ];
 export type DiagramType = typeof diagramTypes[number];
-export type ThemeName = 'modern' | 'paper' | 'ocean' | 'white' | 'industrial' | 'forest' | 'blueprint' | 'midnight' | 'lavender' | 'rose' | 'amber' | 'slate' | 'mint' | 'vivid' | 'pastel' | 'business' | 'steel' | 'aurora' | 'neon';
+export type ThemeName = 'modern' | 'paper' | 'ocean' | 'white' | 'industrial' | 'forest' | 'blueprint' | 'midnight' | 'lavender' | 'rose' | 'amber' | 'slate' | 'mint' | 'vivid' | 'pastel' | 'business' | 'steel' | 'aurora' | 'neon' | 'yunlong';
 export type PaletteMode = 'mono' | 'tint' | 'solid' | 'gradient';
 export type PaletteBy = 'auto' | 'group' | 'kind' | 'node';
 export interface Theme {
@@ -47,6 +47,12 @@ export interface Theme {
     palette?: string[];
     paletteMode?: PaletteMode;
     paletteBy?: PaletteBy;
+    /** Renderer skin with its own shapes and gradients; 'yunlong' follows Huawei CodeArts Modeling. */
+    skin?: 'yunlong';
+    /** Engineering-paper grid behind the diagram. */
+    grid?: boolean;
+    /** Theme card preview colours. */
+    swatches?: string[];
 }
 export interface DiagramNode {
     id: string;

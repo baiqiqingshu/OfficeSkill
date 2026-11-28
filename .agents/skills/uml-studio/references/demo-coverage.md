@@ -1,6 +1,6 @@
 # Demo 场景与验证
 
-离线入口是 `demo-dist/index.html`，开发入口是 `npm run dev`。两者都载入 `examples/documents/gallery.json` 的完整 27 图集合。
+离线入口是 `demo-dist/index.html`，开发入口是 `npm run dev`。两者都载入 `examples/documents/gallery.json` 的完整 30 图集合。
 
 `examples/templates.json` 以多图文档保留 13 类 UML / 系统设计的简明入门模板和 `industrial-equipment-model` 工业汇报示例；4+1 视图（logical / development / process / physical / scenario）不设入门模板，直接参考 `examples/scenarios.json` 同名类型。复杂场景的源数据在 `examples/scenarios.json`；`scripts/gallery.mjs` 按固定顺序组合 20 个场景、3 个布局对照、工业汇报示例与 `examples/documents/quickstart.json` 的原有 3 张图。修改源文件后运行 `npm run demo:refresh`，不要手改生成的 `gallery.json`。`npm run build` 也会先刷新设计册，再打包运行资源和离线 HTML。
 
@@ -32,6 +32,8 @@
 另外 3 张对照图分别验证：登录图 `compact + LR`；嵌套组件 `grid + maxPerColumn:2`；数据导入 `spacious + 20px + transparent + showTitle + 尺寸上限`。它们与原图独立保存，适合比较模式和验证保存后重新打开。
 
 工业汇报示例 `examples/templates.json` 的 `industrial-equipment-model` 以“工业设备监测 · 领域模型”展示 `industrial` 主题：白底、浅杏色图元、灰色线条与小圆角。5 个类/接口保留属性与方法分区，包含继承、组合、依赖、实现四种 UML 关系及两端基数；无节点样式覆盖，适合直接查看和复用主题效果。
+
+云龙示例 `yunlong-morning-activity`（活动：判断、分叉/汇合、两个结束点）、`yunlong-shopping-sequence`（时序：actor/boundary/control/entity 参与者、自调用、异步与返回）、`yunlong-sms-component`（组件：绿色系统容器、组件、接口实现、数据库）展示 `yunlong` 主题，同样来自 `examples/templates.json` 并收入示例册。
 
 ## 自动验证
 

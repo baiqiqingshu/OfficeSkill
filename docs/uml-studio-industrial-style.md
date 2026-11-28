@@ -37,7 +37,7 @@ https://support.huaweicloud.com/usermanual-codeartsmodeling/modeling_ug_0003_2.h
 
 ### 主题参数
 
-新增 `ThemeName` 成员 `industrial` 和中文名称“工业汇报”，当时共 12 套主题（后续新增 6 套多色主题，现为 18 套）。参数如下，其余尺寸、字号和中文无衬线字体继承现有基础主题。
+新增 `ThemeName` 成员 `industrial` 和中文名称“工业汇报”，当时共 12 套主题（后续新增 6 套多色主题与云龙 yunlong，现为 20 套；云龙主题见 `uml-studio-云龙主题.md`，以渐变、阴影与专用图元更完整地复刻华为云样式）。参数如下，其余尺寸、字号和中文无衬线字体继承现有基础主题。
 
 | 参数 | 值 | 用途 |
 | --- | --- | --- |

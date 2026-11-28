@@ -2228,6 +2228,13 @@ defineExpose({
                     :class="themes[name].paletteMode"
                     :style="{ background: color }"
                   ></i></template
+                ><template v-else-if="themes[name].swatches"
+                  ><i
+                    v-for="color in themes[name].swatches!"
+                    :key="color"
+                    class="palette-swatch gradient"
+                    :style="{ background: color }"
+                  ></i></template
                 ><template v-else
                   ><i :style="{ background: themes[name].primary }"></i
                   ><i :style="{ background: themes[name].secondary }"></i

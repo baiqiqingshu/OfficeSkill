@@ -231,7 +231,7 @@ function presetsInfo() {
   }
 }
 
-const exampleAliases = { industrial: 'industrial-equipment-model', 'activity-parallel': 'release-parallel', 'component-folding': 'unbalanced-regions' }
+const exampleAliases = { industrial: 'industrial-equipment-model', yunlong: 'yunlong-morning-activity', 'yunlong-sequence': 'yunlong-shopping-sequence', 'yunlong-component': 'yunlong-sms-component', 'activity-parallel': 'release-parallel', 'component-folding': 'unbalanced-regions' }
 async function loadExample(name) {
   for (const [stem, p] of [['templates', resolve(root, 'examples/templates.json')], ['scenarios', resolve(root, 'examples/scenarios.json')], ['quickstart', resolve(root, 'examples/documents/quickstart.json')], ['gallery', resolve(root, 'examples/documents/gallery.json')]]) {
     if (!existsSync(p)) continue

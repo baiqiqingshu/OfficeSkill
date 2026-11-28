@@ -148,6 +148,26 @@ var themes = {
     palette: ["#22d3ee", "#34d399", "#f472b6", "#fbbf24", "#818cf8", "#a3e635"],
     paletteMode: "solid",
     paletteBy: "auto"
+  },
+  yunlong: {
+    ...base,
+    background: "#ffffff",
+    surface: "#fff3e6",
+    text: "#333333",
+    muted: "#555555",
+    primary: "#262626",
+    secondary: "#262626",
+    border: "#808080",
+    fontSize: 14,
+    fontWeight: 400,
+    radius: 3,
+    lineWidth: 1,
+    nodeWidth: 120,
+    nodeHeight: 44,
+    gap: 56,
+    skin: "yunlong",
+    grid: true,
+    swatches: ["#ffe8d0", "#f9d1cf", "#e7d0ff", "#afc8ec"]
   }
 };
 var fontPresets = [
@@ -245,7 +265,8 @@ var style = object({
   gap: num(24, 240),
   palette: { type: "array", items: color, minItems: 1, maxItems: 16, description: "\u591A\u8272\u8C03\u8272\u677F\uFF1B\u5143\u7D20\u989C\u8272\u6309 paletteBy \u8F6E\u6362\u3002" },
   paletteMode: { ...en("mono", "tint", "solid", "gradient"), description: "mono \u5355\u8272\uFF1Btint \u6D45\u8272\u586B\u5145\u5F69\u8272\u63CF\u8FB9\uFF1Bsolid \u5B9E\u8272\u586B\u5145\uFF1Bgradient \u6E10\u53D8\u586B\u5145\u3002" },
-  paletteBy: { ...en("auto", "group", "kind", "node"), description: "auto\uFF1A\u6709\u5206\u7EC4/\u6CF3\u9053\u6309\u5206\u7EC4\uFF0C\u5426\u5219\u6309\u8282\u70B9\u987A\u5E8F\u3002" }
+  paletteBy: { ...en("auto", "group", "kind", "node"), description: "auto\uFF1A\u6709\u5206\u7EC4/\u6CF3\u9053\u6309\u5206\u7EC4\uFF0C\u5426\u5219\u6309\u8282\u70B9\u987A\u5E8F\u3002" },
+  grid: { type: "boolean", description: "\u753B\u5E03\u7F51\u683C\u80CC\u666F\uFF1B\u4E91\u9F99\u4E3B\u9898\u9ED8\u8BA4\u5F00\u542F\u3002" }
 });
 var edgeArrow = en("none", "arrow", "open", "triangle", "circle", "cross");
 var coordinate = num(-1e6, 1e6);
@@ -445,6 +466,10 @@ function text(x, y, label2, theme, options = {}) {
   const spans = lines.map((line2, index) => `<tspan x="${number(x)}" dy="${index ? number(size * 1.4) : "0"}">${esc(line2)}</tspan>`).join("");
   return `<text x="${number(x)}" y="${number(y)}" fill="${esc(fill)}" font-family="${esc(theme.fontFamily)}" font-size="${number(size)}" font-weight="${number(weight)}" font-style="${theme.fontStyle === "italic" ? "italic" : "normal"}" text-decoration="${theme.textDecoration === "underline" ? "underline" : "none"}" text-anchor="${anchor}" xml:space="preserve">${spans}</text>`;
 }
+function gridLayer(prefix, width, height) {
+  const minor = `${prefix}-grid-minor`, major = `${prefix}-grid-major`;
+  return `<defs><pattern id="${minor}" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M10 0 V10 M0 10 H10" fill="none" stroke="#f4f4f4" stroke-width="1"/></pattern><pattern id="${major}" width="40" height="40" patternUnits="userSpaceOnUse"><rect width="40" height="40" fill="url(#${minor})"/><path d="M40 0 V40 M0 40 H40" fill="none" stroke="#e8e8e8" stroke-width="1"/></pattern></defs><rect class="uml-grid" width="${width}" height="${height}" fill="url(#${major})" pointer-events="none"/>`;
+}
 function frame(spec, theme, width, height, body) {
   const w = Math.max(1, Math.ceil(width));
   const h = Math.max(1, Math.ceil(height));
@@ -464,7 +489,7 @@ function frame(spec, theme, width, height, body) {
     });
     return `${attribute}${quote}${references}${quote}`;
   }).replace(/(\s(?:xlink:)?href=)(["'])#([^"']+)\2/g, (_match, attribute, quote, id2) => `${attribute}${quote}#${ids.get(id2) ?? `${prefix}-body-${id2}`}${quote}`).replace(/(\saria-(?:labelledby|describedby)=)(["'])([^"']+)\2/g, (_match, attribute, quote, references) => `${attribute}${quote}${references.split(/\s+/).map((id2) => ids.get(id2) ?? `${prefix}-body-${id2}`).join(" ")}${quote}`));
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${physicalWidth}" height="${physicalHeight}" viewBox="0 0 ${w} ${h}" role="img" aria-labelledby="${prefix}-title ${prefix}-desc"><title id="${prefix}-title">${esc(spec.title)}</title><desc id="${prefix}-desc">${esc(description)}</desc><rect width="${w}" height="${h}" fill="${esc(paint(theme.background, "#ffffff"))}"/>${isolatedBody}</svg>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${physicalWidth}" height="${physicalHeight}" viewBox="0 0 ${w} ${h}" role="img" aria-labelledby="${prefix}-title ${prefix}-desc"><title id="${prefix}-title">${esc(spec.title)}</title><desc id="${prefix}-desc">${esc(description)}</desc><rect width="${w}" height="${h}" fill="${esc(paint(theme.background, "#ffffff"))}"/>${theme.grid && theme.background !== "transparent" ? gridLayer(prefix, w, h) : ""}${isolatedBody}</svg>`;
   return { svg, width: physicalWidth, height: physicalHeight };
 }
 
@@ -631,6 +656,80 @@ function regionPaint(theme, palette, index) {
   return darkBackground ? { fill: mix(color2, "#0f172a", 0.84), stroke: mix(color2, "#0f172a", 0.35), text: mix(color2, "#ffffff", 0.65), header: mix(color2, "#0f172a", 0.65) } : { fill: mix(color2, "#ffffff", 0.96), stroke: mix(color2, "#ffffff", 0.42), text: mix(color2, "#0f172a", 0.35), header: mix(color2, "#ffffff", 0.88) };
 }
 
+// src/yunlong.ts
+var fills = {
+  orange: ["#ffe8d0", "#fff3e6", "#fffefe"],
+  package: ["#ffcfa0", "#ffe7cf", "#ffffff"],
+  purple: ["#e7d0ff", "#f2e6ff", "#fdfcff"],
+  pink: ["#f9d1cf", "#fce7e6", "#fffdfd"],
+  blue: ["#afc8ec", "#d6e3f5", "#f4f7fc"],
+  store: ["#b9d4f7", "#dbe8fa", "#f7faff"],
+  green: ["#bbe1a7", "#dbefd1", "#fdfffd"],
+  decision: ["#97d077", "#b9e0a3", "#dff1d4"],
+  yellow: ["#f6f3ae", "#fbfad2", "#fdfdee"],
+  cyan: ["#b2e6e9", "#caeef0", "#f2fbfb"]
+};
+var yunlong = {
+  border: "#808080",
+  ink: "#4d4d4d",
+  endRing: "#b3b3b3",
+  endFill: "#67ab9f",
+  decisionStroke: "#7f9a70",
+  laneHeader: "#ffe8d0",
+  seq: { participant: "#b6d4ff", participantStroke: "#6c87b0", lifeline: "#4272b6", activation: "#b6d4ff", activationStroke: "#4272b6" },
+  note: { fill: "#fbfad2", stroke: "#808080", text: "#333333" },
+  dash: "4 3"
+};
+function isYunlong(theme) {
+  return theme.skin === "yunlong";
+}
+function yunlongFill(name) {
+  return `url(#yl-${name})`;
+}
+function yunlongNodeFill(kind, type) {
+  switch (kind) {
+    case "start":
+    case "end":
+    case "fork":
+    case "join":
+    case "image":
+      return void 0;
+    case "actor":
+      return "#ffffff";
+    case "interface":
+      return yunlongFill("purple");
+    case "component":
+      return yunlongFill("pink");
+    case "package":
+      return yunlongFill("package");
+    case "usecase":
+      return yunlongFill("blue");
+    case "database":
+    case "queue":
+      return yunlongFill("store");
+    case "server":
+      return yunlongFill("node");
+    case "decision":
+      return yunlongFill("decision");
+    case "note":
+      return yunlongFill("yellow");
+    case "circle":
+      return yunlongFill("cyan");
+    default:
+      return type === "class" && kind !== "class" ? yunlongFill("yellow") : yunlongFill("orange");
+  }
+}
+function yunlongDefs() {
+  const gradients = Object.entries(fills).map(([name, [from, mid, to]]) => `<linearGradient id="yl-${name}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="${from}"/><stop offset="0.5" stop-color="${mid}"/><stop offset="1" stop-color="${to}"/></linearGradient>`).join("");
+  return `<defs>${gradients}<linearGradient id="yl-node" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="0.5" stop-color="#dbe7f7"/><stop offset="1" stop-color="#aec8ec"/></linearGradient><filter id="yl-shadow" x="-10%" y="-10%" width="125%" height="135%" color-interpolation-filters="sRGB"><feDropShadow dx="2" dy="2" stdDeviation="0.8" flood-color="#000000" flood-opacity="0.2"/></filter></defs>`;
+}
+function stereotypeText(theme, value) {
+  return isYunlong(theme) ? `<<${value}>>` : `\xAB${value}\xBB`;
+}
+function emphasis(theme, weight) {
+  return isYunlong(theme) ? 400 : weight;
+}
+
 // src/graph.ts
 var graphNumber = 0;
 var layoutEngine;
@@ -719,13 +818,17 @@ function createNode(node, index, spec, base2) {
     paint3 = kind === "note" && palette.mode === "tint" ? notePaint(darkBackground) : paintFor(theme, palette, paletteSlot(sourceNode, kind, spec, palette));
     if (kind === "actor") theme.primary = paint3.stroke;
     else Object.assign(theme, { surface: paint3.fill, border: paint3.stroke, text: paint3.text, muted: paint3.muted, primary: paint3.accent, secondary: palette.mode === "tint" ? paint3.stroke : paint3.text });
+  } else if (isYunlong(theme) && !sourceNode.style?.surface) {
+    const fill = yunlongNodeFill(kind, spec.type);
+    if (fill) theme.surface = fill;
   }
+  const yl = isYunlong(theme);
   const size = theme.fontSize;
   const smaller = Math.max(10, size - 2);
   const label2 = measure(node.label, size);
   const detail = node.detail ? measure(node.detail, smaller) : { width: 0, height: 0 };
   const stereotype = node.stereotype || (kind === "interface" ? "interface" : "");
-  const tag = stereotype ? measure(`\xAB${stereotype}\xBB`, smaller) : { width: 0, height: 0 };
+  const tag = stereotype ? measure(stereotypeText(theme, stereotype), smaller) : { width: 0, height: 0 };
   const contentWidth = Math.max(label2.width, detail.width, tag.width);
   const contentHeight = label2.height + (node.detail ? detail.height + 6 : 0) + (stereotype ? tag.height + 4 : 0);
   const attributes = (node.attributes ?? []).join("\n");
@@ -746,6 +849,12 @@ function createNode(node, index, spec, base2) {
   } else if (kind === "state" && node.detail) {
     header = label2.height + 20 + (stereotype ? tag.height + 4 : 0);
     height = Math.max(theme.nodeHeight, header + detail.height + 20);
+  } else if (kind === "state" && yl) {
+    header = label2.height + 16 + (stereotype ? tag.height + 4 : 0);
+    height = header + 22;
+  } else if (kind === "decision" && yl) {
+    width = 32;
+    height = 44;
   } else if (kind === "decision") {
     width = Math.max(theme.nodeWidth, contentWidth * 2 + 40);
     height = Math.max(theme.nodeHeight + 18, contentHeight * 2 + 28);
@@ -756,7 +865,7 @@ function createNode(node, index, spec, base2) {
     width = Math.max(theme.nodeWidth, contentWidth * 1.35 + 32);
     height = Math.max(theme.nodeHeight, contentHeight * 1.6 + 24);
   } else if (kind === "start" || kind === "end") {
-    width = height = 32;
+    width = height = yl ? 26 : 32;
   } else if (kind === "fork" || kind === "join") {
     width = spec.direction === "LR" ? 12 : Math.max(88, theme.nodeWidth * 0.6);
     height = spec.direction === "LR" ? Math.max(88, theme.nodeWidth * 0.6) : 12;
@@ -790,8 +899,8 @@ function createNode(node, index, spec, base2) {
     symbol = { x: (width - iw) / 2, y: 0, width: iw, height: ih };
     height = ih + label2.height + 16;
   }
-  if ((spec.layout?.nodeMaxWidth || spec.layout?.nodeMaxHeight) && ["start", "end", "fork", "join"].includes(kind)) {
-    const value = [node.stereotype ? `\xAB${node.stereotype}\xBB` : "", node.label, node.detail].filter(Boolean).join("\n");
+  if ((spec.layout?.nodeMaxWidth || spec.layout?.nodeMaxHeight) && captioned(kind, theme)) {
+    const value = [node.stereotype ? stereotypeText(theme, node.stereotype) : "", node.label, node.detail].filter(Boolean).join("\n");
     const captionSize = Math.max(10, theme.fontSize - 2), metrics = measure(value, captionSize);
     symbol = { x: 0, y: 0, width, height };
     internalCaption = { x: spec.direction === "LR" ? 0 : width + 10, y: spec.direction === "LR" ? height + 10 : 0, width: metrics.width + 4, height: metrics.height + 4, value, size: captionSize };
@@ -805,6 +914,9 @@ function createNode(node, index, spec, base2) {
   return { id: `n${index}`, node, sourceNode, kind, theme, width: renderWidth * fit, height: renderHeight * fit, renderWidth, renderHeight, symbol, internalCaption, header, attributes, operations, attributeHeight, operationHeight, paint: paint3 };
 }
 var uncoloured = /* @__PURE__ */ new Set(["start", "end", "fork", "join"]);
+function captioned(kind, theme) {
+  return uncoloured.has(kind) || kind === "decision" && isYunlong(theme);
+}
 function paletteSlot(node, kind, spec, palette) {
   const regions = [...(spec.groups ?? []).map((group) => group.id), ...(spec.lanes ?? []).map((lane) => lane.id)];
   const region = node.group ?? node.lane;
@@ -826,7 +938,7 @@ function createEdge(edge, index, theme, type) {
   const kind = edgeKind(edge, type);
   let label2 = edge.label ?? "";
   if (kind === "include" || kind === "extend") {
-    const tag = `\xAB${kind}\xBB`;
+    const tag = stereotypeText(theme, kind);
     if (!label2.includes(tag) && !label2.includes(`<<${kind}>>`)) label2 = label2 ? `${tag}
 ${label2}` : tag;
   }
@@ -922,11 +1034,12 @@ function buildGraph(rootId, refs, groups, edges, spec, theme, containers, lane, 
   for (const ref of refs) {
     nodeIds.set(ref.node.id, ref.id);
     const child = { id: ref.id, width: ref.width, height: ref.height };
-    if (!ref.internalCaption && ["start", "end", "fork", "join"].includes(ref.kind)) {
-      const caption = [ref.node.stereotype ? `\xAB${ref.node.stereotype}\xBB` : "", ref.node.label, ref.node.detail].filter(Boolean).join("\n");
+    if (!ref.internalCaption && captioned(ref.kind, ref.theme)) {
+      const caption = [ref.node.stereotype ? stereotypeText(ref.theme, ref.node.stereotype) : "", ref.node.label, ref.node.detail].filter(Boolean).join("\n");
       const size = Math.max(10, ref.theme.fontSize - 2);
       const metrics = measure(caption, size);
-      const placement = direction === "TB" ? "[H_RIGHT,V_CENTER,OUTSIDE]" : "[H_CENTER,V_BOTTOM,OUTSIDE]";
+      const above = direction === "LR" && ref.kind === "decision";
+      const placement = direction === "TB" ? "[H_RIGHT,V_CENTER,OUTSIDE]" : above ? "[H_CENTER,V_TOP,OUTSIDE]" : "[H_CENTER,V_BOTTOM,OUTSIDE]";
       child.layoutOptions = { "elk.layered.nodePlacement.favorStraightEdges": "true", "elk.spacing.labelNode": "10", "elk.nodeLabels.placement": placement };
       const width = metrics.width + 4, height = metrics.height + 4;
       child.labels = [{
@@ -935,7 +1048,7 @@ function buildGraph(rootId, refs, groups, edges, spec, theme, containers, lane, 
         width,
         height,
         x: direction === "LR" ? (ref.width - width) / 2 : ref.width + 10,
-        y: direction === "LR" ? ref.height + 10 : (ref.height - height) / 2
+        y: direction === "LR" ? above ? -height - 10 : ref.height + 10 : (ref.height - height) / 2
       }];
     }
     const parent = ref.node.group ? groupNodes.get(ref.node.group) : void 0;
@@ -2172,18 +2285,23 @@ function clipEndpoint(point2, neighbor, box) {
     else if (horizontal && neighbor.x > cx && point2.y > box.y + box.height - 12) point2.x = box.x + box.width - 14 * ((point2.y - (box.y + box.height - 12)) / 12);
   }
 }
-function markerSet(prefix, suffix, stroke, background) {
-  return `<marker id="${prefix}-arrow${suffix}" viewBox="-1 -1 14 14" refX="11" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto"><path d="M1 1.2 L11 6 L1 10.8 Z" fill="${stroke}"/></marker><marker id="${prefix}-open${suffix}" viewBox="-1 -1 14 14" refX="11" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto"><path d="M1 1.2 L11 6 L1 10.8" fill="none" stroke="${stroke}" stroke-width="1.6"/></marker><marker id="${prefix}-triangle${suffix}" viewBox="-2 -2 18 16" refX="13" refY="6" markerWidth="18" markerHeight="16" markerUnits="userSpaceOnUse" orient="auto"><path d="M1 0 L13 6 L1 12 Z" fill="${background}" stroke="${stroke}" stroke-width="1.5"/></marker><marker id="${prefix}-aggregation${suffix}" viewBox="-2 -2 24 16" refX="0" refY="6" markerWidth="24" markerHeight="16" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 6 L10 0 L20 6 L10 12 Z" fill="${background}" stroke="${stroke}" stroke-width="1.5"/></marker><marker id="${prefix}-composition${suffix}" viewBox="-2 -2 24 16" refX="0" refY="6" markerWidth="24" markerHeight="16" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 6 L10 0 L20 6 L10 12 Z" fill="${stroke}" stroke="${stroke}" stroke-width="1.5"/></marker><marker id="${prefix}-arrow-start${suffix}" viewBox="-1 -1 14 14" refX="1" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto"><path d="M11 1.2 L1 6 L11 10.8 Z" fill="${stroke}"/></marker><marker id="${prefix}-open-start${suffix}" viewBox="-1 -1 14 14" refX="1" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto"><path d="M11 1.2 L1 6 L11 10.8" fill="none" stroke="${stroke}" stroke-width="1.6"/></marker><marker id="${prefix}-triangle-start${suffix}" viewBox="-2 -2 18 16" refX="1" refY="6" markerWidth="18" markerHeight="16" markerUnits="userSpaceOnUse" orient="auto"><path d="M13 0 L1 6 L13 12 Z" fill="${background}" stroke="${stroke}" stroke-width="1.5"/></marker><marker id="${prefix}-circle${suffix}" viewBox="0 0 12 12" refX="10.5" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto"><circle cx="6" cy="6" r="4.5" fill="${background}" stroke="${stroke}" stroke-width="1.5"/></marker><marker id="${prefix}-circle-start${suffix}" viewBox="0 0 12 12" refX="1.5" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto"><circle cx="6" cy="6" r="4.5" fill="${background}" stroke="${stroke}" stroke-width="1.5"/></marker><marker id="${prefix}-cross${suffix}" viewBox="0 0 12 12" refX="8" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto"><path d="M2 2 L10 10 M10 2 L2 10" stroke="${stroke}" stroke-width="1.8" stroke-linecap="round"/></marker><marker id="${prefix}-cross-start${suffix}" viewBox="0 0 12 12" refX="4" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto"><path d="M2 2 L10 10 M10 2 L2 10" stroke="${stroke}" stroke-width="1.8" stroke-linecap="round"/></marker>`;
+function markerSet(prefix, suffix, stroke, background, openArrow = false) {
+  const arrow = openArrow ? `<path d="M1 1.8 L11 6 L1 10.2" fill="none" stroke="${stroke}" stroke-width="1.2"/>` : `<path d="M1 1.2 L11 6 L1 10.8 Z" fill="${stroke}"/>`;
+  return `<marker id="${prefix}-arrow${suffix}" viewBox="-1 -1 14 14" refX="11" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto">${arrow}</marker><marker id="${prefix}-open${suffix}" viewBox="-1 -1 14 14" refX="11" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto"><path d="M1 1.2 L11 6 L1 10.8" fill="none" stroke="${stroke}" stroke-width="1.6"/></marker><marker id="${prefix}-triangle${suffix}" viewBox="-2 -2 18 16" refX="13" refY="6" markerWidth="18" markerHeight="16" markerUnits="userSpaceOnUse" orient="auto"><path d="M1 0 L13 6 L1 12 Z" fill="${background}" stroke="${stroke}" stroke-width="1.5"/></marker><marker id="${prefix}-aggregation${suffix}" viewBox="-2 -2 24 16" refX="0" refY="6" markerWidth="24" markerHeight="16" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 6 L10 0 L20 6 L10 12 Z" fill="${background}" stroke="${stroke}" stroke-width="1.5"/></marker><marker id="${prefix}-composition${suffix}" viewBox="-2 -2 24 16" refX="0" refY="6" markerWidth="24" markerHeight="16" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 6 L10 0 L20 6 L10 12 Z" fill="${stroke}" stroke="${stroke}" stroke-width="1.5"/></marker><marker id="${prefix}-arrow-start${suffix}" viewBox="-1 -1 14 14" refX="1" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto"><path d="M11 1.2 L1 6 L11 10.8 Z" fill="${stroke}"/></marker><marker id="${prefix}-open-start${suffix}" viewBox="-1 -1 14 14" refX="1" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto"><path d="M11 1.2 L1 6 L11 10.8" fill="none" stroke="${stroke}" stroke-width="1.6"/></marker><marker id="${prefix}-triangle-start${suffix}" viewBox="-2 -2 18 16" refX="1" refY="6" markerWidth="18" markerHeight="16" markerUnits="userSpaceOnUse" orient="auto"><path d="M13 0 L1 6 L13 12 Z" fill="${background}" stroke="${stroke}" stroke-width="1.5"/></marker><marker id="${prefix}-circle${suffix}" viewBox="0 0 12 12" refX="10.5" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto"><circle cx="6" cy="6" r="4.5" fill="${background}" stroke="${stroke}" stroke-width="1.5"/></marker><marker id="${prefix}-circle-start${suffix}" viewBox="0 0 12 12" refX="1.5" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto"><circle cx="6" cy="6" r="4.5" fill="${background}" stroke="${stroke}" stroke-width="1.5"/></marker><marker id="${prefix}-cross${suffix}" viewBox="0 0 12 12" refX="8" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto"><path d="M2 2 L10 10 M10 2 L2 10" stroke="${stroke}" stroke-width="1.8" stroke-linecap="round"/></marker><marker id="${prefix}-cross-start${suffix}" viewBox="0 0 12 12" refX="4" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto"><path d="M2 2 L10 10 M10 2 L2 10" stroke="${stroke}" stroke-width="1.8" stroke-linecap="round"/></marker>`;
 }
 function markerDefinitions(prefix, theme) {
   const stroke = esc(theme.primary), secondary = esc(theme.secondary), background = esc(theme.background === "transparent" ? theme.surface : theme.background);
-  return `<defs>${markerSet(prefix, "", stroke, background)}${secondary !== stroke ? markerSet(prefix, "-sec", secondary, background) : ""}</defs>`;
+  const open = isYunlong(theme);
+  return `<defs>${markerSet(prefix, "", stroke, background, open)}${secondary !== stroke ? markerSet(prefix, "-sec", secondary, background, open) : ""}</defs>${open ? yunlongDefs() : ""}`;
 }
 function renderContainer(box, theme, direction, spec, region) {
   const { x, y, width: w, height: h, ref } = box;
-  const border = esc(region?.stroke ?? theme.border), surface = esc(region?.fill ?? theme.surface), primary = esc(region?.header ?? theme.primary);
-  const headerOpacity = region ? "1" : "0.08";
-  const strokeW = numeric(Math.max(1.2, theme.lineWidth * 0.8));
+  const yl = isYunlong(theme) && !region;
+  const ylSurface = ref.kind === "lane" ? "none" : ref.kind === "package" ? yunlongFill("orange") : ref.kind === "node" ? yunlongFill("node") : spec.type === "usecase" ? "none" : yunlongFill("green");
+  const border = esc(region?.stroke ?? theme.border), surface = yl ? ylSurface : esc(region?.fill ?? theme.surface), primary = yl ? yunlongFill("orange") : esc(region?.header ?? theme.primary);
+  const headerOpacity = region || yl ? "1" : "0.08";
+  const strokeW = numeric(yl ? theme.lineWidth : Math.max(1.2, theme.lineWidth * 0.8));
+  const shadow = yl && ref.kind !== "lane" && spec.type !== "usecase" ? ' filter="url(#yl-shadow)"' : "";
   let shape = "";
   let labelX = x + 16, labelY = y + theme.fontSize + 10;
   if (ref.kind === "lane") {
@@ -2193,18 +2311,20 @@ function renderContainer(box, theme, direction, spec, region) {
   } else if (ref.kind === "package") {
     const tabWidth = Math.min(w - 24, Math.max(80, measure(ref.label, theme.fontSize).width + 32));
     const tabHeight = ref.header;
-    shape = `<path d="M${numeric(x)} ${numeric(y + h)} V${numeric(y)} H${numeric(x + tabWidth)} V${numeric(y + tabHeight)} H${numeric(x + w)} V${numeric(y + h)} Z" fill="${surface}" stroke="${border}" stroke-width="${strokeW}"/><path d="M${numeric(x)} ${numeric(y + tabHeight)} H${numeric(x + tabWidth)}" stroke="${border}" stroke-width="${strokeW}"/>`;
+    shape = `<path d="M${numeric(x)} ${numeric(y + h)} V${numeric(y)} H${numeric(x + tabWidth)} V${numeric(y + tabHeight)} H${numeric(x + w)} V${numeric(y + h)} Z" fill="${surface}" stroke="${border}" stroke-width="${strokeW}"${shadow}/><path d="M${numeric(x)} ${numeric(y + tabHeight)} H${numeric(x + tabWidth)}" stroke="${border}" stroke-width="${strokeW}"/>`;
   } else if (ref.kind === "node") {
-    shape = `<path d="M${numeric(x)} ${numeric(y + 10)} L${numeric(x + 12)} ${numeric(y)} H${numeric(x + w)} V${numeric(y + h - 10)} L${numeric(x + w - 12)} ${numeric(y + h)} H${numeric(x)} Z" fill="${surface}" stroke="${border}" stroke-width="${strokeW}"/><path d="M${numeric(x)} ${numeric(y + 10)} H${numeric(x + w - 12)} L${numeric(x + w)} ${numeric(y)} M${numeric(x + w - 12)} ${numeric(y + 10)} V${numeric(y + h)}" fill="none" stroke="${border}" stroke-width="${strokeW}"/>`;
-    shape += text(labelX, y + 26, "\xABnode\xBB", theme, { size: Math.max(10, theme.fontSize - 3), anchor: "start", fill: theme.muted });
+    shape = `<path d="M${numeric(x)} ${numeric(y + 10)} L${numeric(x + 12)} ${numeric(y)} H${numeric(x + w)} V${numeric(y + h - 10)} L${numeric(x + w - 12)} ${numeric(y + h)} H${numeric(x)} Z" fill="${surface}" stroke="${border}" stroke-width="${strokeW}"${shadow}/><path d="M${numeric(x)} ${numeric(y + 10)} H${numeric(x + w - 12)} L${numeric(x + w)} ${numeric(y)} M${numeric(x + w - 12)} ${numeric(y + 10)} V${numeric(y + h)}" fill="none" stroke="${border}" stroke-width="${strokeW}"/>`;
+    shape += text(labelX, y + 26, stereotypeText(theme, "node"), theme, { size: Math.max(10, theme.fontSize - 3), anchor: "start", fill: theme.muted });
     labelY = y + 28 + theme.fontSize;
+  } else if (yl) {
+    shape = `<rect x="${numeric(x)}" y="${numeric(y)}" width="${numeric(w)}" height="${numeric(h)}" fill="${surface}" stroke="${border}" stroke-width="${strokeW}"${shadow}/>`;
   } else {
     shape = `<rect x="${numeric(x)}" y="${numeric(y)}" width="${numeric(w)}" height="${numeric(h)}" rx="${numeric(theme.radius)}" fill="${surface}" stroke="${border}" stroke-width="${strokeW}" stroke-dasharray="7 5"/>`;
   }
   const field = ref.kind === "lane" ? "lanes" : "groups";
   const editorIndex = (spec[field] ?? []).findIndex((item) => item.id === ref.originalId);
   const editorKey = editorIndex >= 0 ? ` data-editor-key="${field}/${editorIndex}"` : "";
-  return `<g class="uml-container uml-${ref.kind}"${editorKey} data-adjustment-key="${field}/${esc(ref.originalId)}" data-layout-x="${numeric(x)}" data-layout-y="${numeric(y)}"${layoutCenterMetadata(spec, `${field}/${ref.originalId}`, box)} data-${ref.kind === "lane" ? "lane" : "group"}-id="${esc(ref.originalId)}"${ref.lane && ref.kind !== "lane" ? ` data-lane-id="${esc(ref.lane)}"` : ""}><title>${esc(ref.label)}</title>${shape}${text(labelX, labelY, ref.label, theme, { anchor: "start", weight: 650, fill: region?.text })}</g>`;
+  return `<g class="uml-container uml-${ref.kind}"${editorKey} data-adjustment-key="${field}/${esc(ref.originalId)}" data-layout-x="${numeric(x)}" data-layout-y="${numeric(y)}"${layoutCenterMetadata(spec, `${field}/${ref.originalId}`, box)} data-${ref.kind === "lane" ? "lane" : "group"}-id="${esc(ref.originalId)}"${ref.lane && ref.kind !== "lane" ? ` data-lane-id="${esc(ref.lane)}"` : ""}><title>${esc(ref.label)}</title>${shape}${text(labelX, labelY, ref.label, theme, { anchor: "start", weight: emphasis(theme, 650), fill: region?.text })}</g>`;
 }
 function centeredContent(ref, x, y, width, height) {
   const { node, theme, kind } = ref;
@@ -2216,10 +2336,10 @@ function centeredContent(ref, x, y, width, height) {
   let top = y + (height - tagHeight - labelHeight - detailHeight) / 2;
   let value = "";
   if (stereotype) {
-    value += text(x + width / 2, top + small, `\xAB${stereotype}\xBB`, theme, { size: small, fill: theme.primary });
+    value += text(x + width / 2, top + small, stereotypeText(theme, stereotype), theme, { size: small, fill: isYunlong(theme) ? theme.muted : theme.primary });
     top += tagHeight;
   }
-  value += text(x + width / 2, top + theme.fontSize, node.label, theme, { weight: 600 });
+  value += text(x + width / 2, top + theme.fontSize, node.label, theme, { weight: emphasis(theme, 600) });
   if (node.detail) value += text(x + width / 2, top + labelHeight + 6 + small, node.detail, theme, { size: small, fill: theme.muted });
   return value;
 }
@@ -2233,13 +2353,23 @@ function renderNode(box, spec, adjustmentMetadata = true) {
     const caption = box.caption ? text(x + box.caption.x + box.caption.width / 2, y + box.caption.y + 2 + box.caption.size, box.caption.value, theme, { size: box.caption.size, fill: theme.muted }) : "";
     return `<g${metadata}><g transform="translate(${numeric(x)} ${numeric(y)}) scale(${scaleX} ${scaleY})">${renderNode(virtual, spec, false)}</g>${caption}</g>`;
   }
-  const stroke = esc(node.style?.primary && !node.style.border ? theme.primary : theme.border), surface = esc(theme.surface), ink = esc(theme.primary);
-  const common = `fill="${surface}" stroke="${stroke}" stroke-width="${numeric(theme.lineWidth)}"`;
+  const yl = isYunlong(theme);
+  const stroke = esc(node.style?.primary && !node.style.border ? theme.primary : theme.border), surface = theme.surface.startsWith("url(") ? theme.surface : esc(theme.surface), ink = esc(theme.primary);
+  const shadow = yl && !["actor", "image", "decision"].includes(kind) ? ' filter="url(#yl-shadow)"' : "";
+  const common = `fill="${surface}" stroke="${stroke}" stroke-width="${numeric(theme.lineWidth)}"${shadow}`;
   const rect = `<rect x="${numeric(x)}" y="${numeric(y)}" width="${numeric(w)}" height="${numeric(h)}"`;
   let shape = "", content = "";
   const symbol = ref.symbol ?? { x: 0, y: 0, width: w, height: h };
   const symbolX = x + symbol.x, symbolY = y + symbol.y;
-  if (kind === "start" || kind === "end") {
+  const ylCx = symbolX + symbol.width / 2, ylCy = symbolY + symbol.height / 2;
+  if (yl && (kind === "start" || kind === "end")) {
+    const r = symbol.width / 2;
+    shape = kind === "start" ? `<circle cx="${numeric(ylCx)}" cy="${numeric(ylCy)}" r="${numeric(r - 1)}" fill="${yunlong.ink}"/>` : `<circle cx="${numeric(ylCx)}" cy="${numeric(ylCy)}" r="${numeric(r - 1)}" fill="#ffffff" stroke="${yunlong.endRing}" stroke-width="1.5"/><circle cx="${numeric(ylCx)}" cy="${numeric(ylCy)}" r="${numeric(r - 5)}" fill="${yunlong.endFill}"/>`;
+  } else if (yl && (kind === "fork" || kind === "join")) {
+    shape = `<rect x="${numeric(symbolX)}" y="${numeric(symbolY)}" width="${numeric(symbol.width)}" height="${numeric(symbol.height)}" fill="${yunlong.ink}" filter="url(#yl-shadow)"/>`;
+  } else if (yl && kind === "decision") {
+    shape = `<path d="M${numeric(ylCx)} ${numeric(symbolY)} L${numeric(symbolX + symbol.width)} ${numeric(ylCy)} L${numeric(ylCx)} ${numeric(symbolY + symbol.height)} L${numeric(symbolX)} ${numeric(ylCy)} Z" fill="${surface}" stroke="${yunlong.decisionStroke}" stroke-width="1" filter="url(#yl-shadow)"/>`;
+  } else if (kind === "start" || kind === "end") {
     shape = `<circle cx="${numeric(symbolX + symbol.width / 2)}" cy="${numeric(symbolY + symbol.height / 2)}" r="${numeric(symbol.width / 2 - theme.lineWidth / 2)}" fill="${kind === "start" ? ink : surface}" stroke="${ink}" stroke-width="${numeric(theme.lineWidth)}"/>`;
     if (kind === "end") shape += `<circle cx="${numeric(symbolX + symbol.width / 2)}" cy="${numeric(symbolY + symbol.height / 2)}" r="${numeric(symbol.width / 2 - 6)}" fill="${ink}"/>`;
   } else if (kind === "fork" || kind === "join") {
@@ -2255,8 +2385,8 @@ function renderNode(box, spec, adjustmentMetadata = true) {
     shape = `<g fill="none" stroke="${ink}" stroke-width="${numeric(Math.max(1.5, theme.lineWidth))}" stroke-linecap="round"><circle cx="${numeric(cx)}" cy="${numeric(y + 13)}" r="11" fill="${surface}"/><path d="M${numeric(cx)} ${numeric(y + 24)} V${numeric(y + 54)} M${numeric(cx - 25)} ${numeric(y + 35)} H${numeric(cx + 25)} M${numeric(cx)} ${numeric(y + 54)} L${numeric(cx - 21)} ${numeric(y + 78)} M${numeric(cx)} ${numeric(y + 54)} L${numeric(cx + 21)} ${numeric(y + 78)}"/></g>`;
     content = centeredContent(ref, x, y + 88, w, h - 88);
   } else if (kind === "class" || kind === "interface") {
-    shape = `${rect} ${common}/>`;
-    shape += `<rect x="${numeric(x + theme.lineWidth)}" y="${numeric(y + theme.lineWidth)}" width="${numeric(w - theme.lineWidth * 2)}" height="${numeric(ref.header - theme.lineWidth)}" fill="${esc(theme.secondary)}" fill-opacity="0.14"/>`;
+    shape = yl ? `${rect} rx="${numeric(theme.radius)}" ${common}/>` : `${rect} ${common}/>`;
+    if (!yl) shape += `<rect x="${numeric(x + theme.lineWidth)}" y="${numeric(y + theme.lineWidth)}" width="${numeric(w - theme.lineWidth * 2)}" height="${numeric(ref.header - theme.lineWidth)}" fill="${esc(theme.secondary)}" fill-opacity="0.14"/>`;
     const second = y + ref.header + ref.attributeHeight;
     shape += `<path d="M${numeric(x)} ${numeric(y + ref.header)} H${numeric(x + w)} M${numeric(x)} ${numeric(second)} H${numeric(x + w)}${node.detail ? ` M${numeric(x)} ${numeric(second + ref.operationHeight)} H${numeric(x + w)}` : ""}" stroke="${stroke}" stroke-width="${numeric(theme.lineWidth)}"/>`;
     const titleRef = { ...ref, node: { ...node, detail: void 0 } };
@@ -2306,13 +2436,20 @@ function renderNode(box, spec, adjustmentMetadata = true) {
     shape = `<defs><clipPath id="${clip}">${frameRect}/></clipPath></defs>${frameRect} fill="${surface}"/>` + (node.src ? `<image href="${esc(node.src)}" x="${numeric(ix)}" y="${numeric(iy)}" width="${numeric(iw)}" height="${numeric(ih)}" preserveAspectRatio="xMidYMid meet" clip-path="url(#${clip})"/>` : "") + `${frameRect} fill="none" stroke="${stroke}" stroke-width="${numeric(Math.max(1, theme.lineWidth * 0.9))}"/>`;
     content = text(x + w / 2, iy + ih + 10 + theme.fontSize, node.label, theme, { weight: 550 });
   } else {
-    const radius = kind === "state" ? Math.max(12, theme.radius) : kind === "action" && ["activity", "swimlane", "process", "scenario"].includes(spec.type) ? Math.max(14, theme.radius) : theme.radius;
+    const flowAction = kind === "action" && ["activity", "swimlane", "process", "scenario"].includes(spec.type);
+    const radius = yl ? flowAction ? 10 : kind === "state" ? 4 : theme.radius : kind === "state" ? Math.max(12, theme.radius) : flowAction ? Math.max(14, theme.radius) : theme.radius;
     shape = `${rect} rx="${numeric(radius)}" ${common}/>`;
-    if (kind === "component") {
+    if (kind === "component" && yl) {
+      const right = x + w - 18;
+      shape += `<rect x="${numeric(right)}" y="${numeric(y + 6)}" width="10" height="13" fill="#ffffff" stroke="${stroke}" stroke-width="0.8"/><path d="M${numeric(right - 3)} ${numeric(y + 8.5)} h6 v3 h-6 Z M${numeric(right - 3)} ${numeric(y + 13.5)} h6 v3 h-6 Z" fill="#ffffff" stroke="${stroke}" stroke-width="0.8"/>`;
+    } else if (kind === "component") {
       const right = x + w - 28;
       shape += `<rect x="${numeric(right)}" y="${numeric(y + 10)}" width="16" height="20" fill="${surface}" stroke="${stroke}"/><path d="M${numeric(right - 4)} ${numeric(y + 14)} h8 v5 h-8 Z M${numeric(right - 4)} ${numeric(y + 22)} h8 v5 h-8 Z" fill="${surface}" stroke="${stroke}"/>`;
     }
-    if (kind === "state" && node.detail) {
+    if (kind === "state" && yl && !node.detail) {
+      shape += `<path d="M${numeric(x)} ${numeric(y + ref.header)} H${numeric(x + w)}" stroke="#a0a0a0" stroke-width="${numeric(theme.lineWidth)}"/>`;
+      content = centeredContent(ref, x, y, w, ref.header);
+    } else if (kind === "state" && node.detail) {
       shape += `<path d="M${numeric(x)} ${numeric(y + ref.header)} H${numeric(x + w)}" stroke="${stroke}" stroke-width="${numeric(theme.lineWidth)}"/>`;
       content = centeredContent({ ...ref, node: { ...node, detail: void 0 } }, x, y, w, ref.header);
       const size = Math.max(10, theme.fontSize - 2);
@@ -3388,7 +3525,7 @@ async function renderGraphWithSpacing(spec, suppliedTheme, labelPass, crowdingPa
     for (let index = 0; index < route.paths.length; index++) {
       const current = displayIndex++, data = crossings.data[current];
       const mask = crossings.masks[current].length ? ` mask="url(#${prefix}-crossing-${current})"` : "";
-      paths += `<path d="${data}"${mask} fill="none" stroke="${esc(edgeStroke)}" stroke-width="${numeric(strokeWidth)}" stroke-linecap="round" stroke-linejoin="round"${dashed ? ' stroke-dasharray="7 5"' : ""}${start && index === 0 ? ` marker-start="url(#${prefix}-${start}${markerSuffix})"` : ""}${end && index === route.paths.length - 1 ? ` marker-end="url(#${prefix}-${end}${markerSuffix})"` : ""}/>`;
+      paths += `<path d="${data}"${mask} fill="none" stroke="${esc(edgeStroke)}" stroke-width="${numeric(strokeWidth)}" stroke-linecap="round" stroke-linejoin="round"${dashed ? ` stroke-dasharray="${isYunlong(theme) ? yunlong.dash : "7 5"}"` : ""}${start && index === 0 ? ` marker-start="url(#${prefix}-${start}${markerSuffix})"` : ""}${end && index === route.paths.length - 1 ? ` marker-end="url(#${prefix}-${end}${markerSuffix})"` : ""}/>`;
     }
     paths += "</g>";
   }
@@ -3407,7 +3544,7 @@ async function renderGraphWithSpacing(spec, suppliedTheme, labelPass, crowdingPa
     const dashed = label2.ref.edge.dashed || ["dependency", "include", "extend", "realization"].includes(kind);
     const labelColor = dashed && palette && secondaryEdgeColor ? darkBackground ? mix(theme.secondary, "#ffffff", 0.35) : mix(theme.secondary, "#0f172a", 0.24) : theme.text;
     const leader = label2.leader ? `<path class="uml-label-leader" d="M${numeric(label2.anchor.x)} ${numeric(label2.anchor.y)} L${numeric(Math.max(label2.x, Math.min(label2.x + label2.width, label2.anchor.x)))} ${numeric(Math.max(label2.y, Math.min(label2.y + label2.height, label2.anchor.y)))}" fill="none" stroke="${esc(theme.muted)}" stroke-width="1" stroke-dasharray="3 3"/>` : "";
-    return `<g class="uml-edge-label" data-adjustment-key="edge-labels/${esc(label2.ref.key)}/${label2.role}" data-layout-x="${numeric(label2.x)}" data-layout-y="${numeric(label2.y)}"${layoutCenterMetadata(spec, `edge-labels/${label2.ref.key}/${label2.role}`, label2)} data-editor-key="edges/${spec.edges.indexOf(label2.ref.edge)}" data-edge-id="${esc(label2.ref.edge.id ?? label2.ref.id)}" data-from="${esc(label2.ref.edge.from)}" data-to="${esc(label2.ref.edge.to)}" data-label-role="${label2.role}">${leader}<rect x="${numeric(label2.x)}" y="${numeric(label2.y)}" width="${numeric(label2.width)}" height="${numeric(label2.height)}" rx="4" fill="${esc(theme.background === "transparent" ? theme.surface : theme.background)}"/>${text(label2.x + label2.width / 2, label2.y + 5 + label2.size, label2.value, theme, { size: label2.size, fill: labelColor, weight: 550 })}</g>`;
+    return `<g class="uml-edge-label" data-adjustment-key="edge-labels/${esc(label2.ref.key)}/${label2.role}" data-layout-x="${numeric(label2.x)}" data-layout-y="${numeric(label2.y)}"${layoutCenterMetadata(spec, `edge-labels/${label2.ref.key}/${label2.role}`, label2)} data-editor-key="edges/${spec.edges.indexOf(label2.ref.edge)}" data-edge-id="${esc(label2.ref.edge.id ?? label2.ref.id)}" data-from="${esc(label2.ref.edge.from)}" data-to="${esc(label2.ref.edge.to)}" data-label-role="${label2.role}">${leader}<rect x="${numeric(label2.x)}" y="${numeric(label2.y)}" width="${numeric(label2.width)}" height="${numeric(label2.height)}" rx="4" fill="${esc(theme.background === "transparent" ? theme.surface : theme.background)}"/>${text(label2.x + label2.width / 2, label2.y + 5 + label2.size, label2.value, theme, { size: label2.size, fill: labelColor, weight: emphasis(theme, 550) })}</g>`;
   }).join("");
   let minX = 0, minY = 0, maxX = result.width, maxY = result.height;
   for (const box of [...result.nodes, ...result.containers, ...labels]) {
@@ -3552,7 +3689,9 @@ function renderSequence(spec, theme) {
   const fragments = spec.fragments ?? [];
   const boxes = spec.boxes ?? [];
   const palette = paletteOf(theme);
+  const yl = isYunlong(theme) && !palette;
   const autonumber = spec.layout?.autonumber !== false;
+  const numbered = (value) => yl ? `${value}: ` : `${value}. `;
   const isEvent = (m) => m.kind === "note" || m.kind === "divider";
   const size = theme.fontSize;
   const darkBackground = luminance(theme.background === "transparent" ? theme.surface : theme.background) < 0.2;
@@ -3694,7 +3833,7 @@ function renderSequence(spec, theme) {
       cursor += height2 + 16 + Math.round(messageGap * 0.35);
     } else {
       number2++;
-      const label2 = `${autonumber ? `${number2}. ` : ""}${msg.label}${msg.kind === "create" ? " \xABcreate\xBB" : msg.kind === "destroy" ? " \xABdestroy\xBB" : ""}`;
+      const label2 = `${autonumber ? numbered(number2) : ""}${msg.label}${msg.kind === "create" ? " \xABcreate\xBB" : msg.kind === "destroy" ? " \xABdestroy\xBB" : ""}`;
       const wrapWidth = msg.from === msg.to ? Math.max(48, labelWidth - 56) : Math.max(
         48,
         Math.abs(x.get(msg.to) - x.get(msg.from)) - (msg.kind === "create" ? participantWidth / 2 : 0) - 40
@@ -3800,7 +3939,7 @@ function renderSequence(spec, theme) {
     const start = headerY(p) + boxHeight;
     const end = destroyAt.has(p.id) ? ys[destroyAt.get(p.id)] : bottom;
     positions.include(cx - participantWidth / 2, headerY(p), participantWidth, Math.max(boxHeight, end - headerY(p)));
-    body += line(cx, start, cx, Math.max(start, end), theme.border, Math.max(1.2, theme.lineWidth * 0.85), true);
+    body += line(cx, start, cx, Math.max(start, end), yl ? yunlong.seq.lifeline : theme.border, yl ? 1 : Math.max(1.2, theme.lineWidth * 0.85), true);
     body += `</g>`;
   }
   const stacks = /* @__PURE__ */ new Map();
@@ -3808,9 +3947,9 @@ function renderSequence(spec, theme) {
   const drawActivation = (id2, activation, end) => {
     const ax = x.get(id2) - 6 + activation.depth * 5;
     const paint3 = paints[participants.findIndex((p) => p.id === id2)];
-    const fill = paint3 ? paint3.gradient ? mix(paint3.stroke, "#ffffff", 0.7) : palette?.mode === "tint" ? paint3.fill : mix(paint3.fill, "#ffffff", 0.55) : theme.surface;
+    const fill = yl ? yunlong.seq.activation : paint3 ? paint3.gradient ? mix(paint3.stroke, "#ffffff", 0.7) : palette?.mode === "tint" ? paint3.fill : mix(paint3.fill, "#ffffff", 0.55) : theme.surface;
     activationShapes.push(
-      `<rect x="${ax}" y="${activation.start}" width="12" height="${Math.max(16, end - activation.start)}" fill="${esc(fill)}" stroke="${esc(paint3?.stroke ?? theme.secondary)}" stroke-width="${theme.lineWidth}"/>`
+      `<rect x="${ax}" y="${activation.start}" width="12" height="${Math.max(16, end - activation.start)}" fill="${esc(fill)}" stroke="${esc(yl ? yunlong.seq.activationStroke : paint3?.stroke ?? theme.secondary)}" stroke-width="${theme.lineWidth}"/>`
     );
   };
   const sourceOffsets = [], targetOffsets = [];
@@ -3842,7 +3981,8 @@ function renderSequence(spec, theme) {
   participants.forEach((p, index) => {
     const cx = x.get(p.id), py = headerY(p);
     const paint3 = paints[index];
-    const fill = esc(paint3?.fill ?? theme.surface), edge = esc(paint3?.stroke ?? theme.primary);
+    const fill = esc(yl ? yunlong.seq.participant : paint3?.fill ?? theme.surface);
+    const edge = esc(yl ? symbolic.has(p.kind ?? "") ? yunlong.seq.lifeline : yunlong.seq.participantStroke : paint3?.stroke ?? theme.primary);
     const ink = paint3 && !symbolic.has(p.kind ?? "") ? paint3.text : theme.text;
     const sw = theme.lineWidth;
     body += `<g data-editor-key="participants/${index}" ${positions.attrs(`participants/${p.id}`, cx, py)}>`;
@@ -3858,7 +3998,7 @@ function renderSequence(spec, theme) {
         else if (p.kind === "control") body += `<circle cx="${cx}" cy="${cy}" r="13" fill="${fill}" stroke="${edge}" stroke-width="${sw}"/><path d="M ${cx + 5} ${cy - 18} L ${cx - 1} ${cy - 13} L ${cx + 5} ${cy - 8}" fill="none" stroke="${edge}" stroke-width="${sw}"/>`;
         else body += `<circle cx="${cx}" cy="${cy}" r="13" fill="${fill}" stroke="${edge}" stroke-width="${sw}"/><path d="M ${cx - 14} ${cy + 17} H ${cx + 14}" stroke="${edge}" stroke-width="${sw}"/>`;
       }
-      body += text(cx, py + 64 + size, labelLines.join("\n"), theme, { anchor: "middle", weight: 600, fill: ink });
+      body += text(cx, py + 64 + size, labelLines.join("\n"), theme, { anchor: "middle", weight: emphasis(theme, 600), fill: ink });
     } else {
       const left = cx - participantWidth / 2, right = cx + participantWidth / 2;
       if (p.kind === "database") {
@@ -3881,13 +4021,13 @@ function renderSequence(spec, theme) {
         py + boxHeight / 2 + size / 3 - (labelLines.length - 1) * size * 0.7,
         labelLines.join("\n"),
         theme,
-        { anchor: "middle", weight: 650, fill: ink }
+        { anchor: "middle", weight: emphasis(theme, 650), fill: ink }
       );
     }
     body += `</g>`;
   });
   body += fragmentAnnotations;
-  const np = notePaint(darkBackground);
+  const np = yl ? yunlong.note : notePaint(darkBackground);
   const noteFill = np.fill, noteInk = np.text, noteEdge = np.stroke;
   messages.forEach((m, i) => {
     const position = messagePositions[i];
@@ -3921,7 +4061,7 @@ function renderSequence(spec, theme) {
     const end = m.kind === "create" ? tx - sign * participantWidth / 2 : tx - sign * targetOffsets[i];
     const kind = m.kind ?? "sync";
     const dashed = m.dashed ?? (kind === "return" || kind === "create");
-    const head = m.arrow ?? (kind === "async" || kind === "create" ? "open" : "filled");
+    const head = m.arrow ?? (kind === "async" || kind === "create" || yl && kind === "return" ? "open" : "filled");
     const isSecondary = (kind === "return" || dashed && kind !== "create") && secondaryStroke !== stroke;
     const msgStroke = isSecondary ? secondaryStroke : stroke;
     const markerSuffix = isSecondary ? "-sec" : "";
@@ -3944,7 +4084,7 @@ function renderSequence(spec, theme) {
       const messageLeft = Math.min(start, end, labelLeft);
       positions.include(messageLeft, labelTops[i], Math.max(start, end, labelLeft + lw, self ? sx + 100 : end) - messageLeft + 16, labelLines.length * size * 1.4 + 50);
       body += `<rect x="${labelLeft}" y="${labelTops[i]}" width="${lw}" height="${labelLines.length * size * 1.4}" rx="3" fill="${canvasFill}"/>`;
-      body += text(lx, ly, labelLines.join("\n"), theme, { anchor: self ? "start" : "middle", weight: 600, fill: msgTextFill });
+      body += text(lx, ly, labelLines.join("\n"), theme, { anchor: self ? "start" : "middle", weight: emphasis(theme, 600), fill: msgTextFill });
     }
     if (kind === "destroy")
       body += `<path d="M ${tx - 10} ${y - 10} l 20 20 M ${tx - 10} ${y + 10} l 20 -20" stroke="${msgStroke}" stroke-width="${theme.lineWidth + 1}"/>`;

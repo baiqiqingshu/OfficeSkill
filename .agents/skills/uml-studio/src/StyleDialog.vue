@@ -69,7 +69,7 @@ function selectTheme(name: ThemeName): void {
     delete spec.style;
   });
 }
-function updateStyle(key: keyof Theme, value: string | number): void {
+function updateStyle(key: keyof Theme, value: string | number | boolean): void {
   props.onUpdate((spec) => {
     spec.style = { ...spec.style, [key]: value };
   });
@@ -165,6 +165,13 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown));
                     :key="color"
                     class="palette-swatch"
                     :class="themes[name].paletteMode"
+                    :style="{ background: color }"
+                  ></i></template
+                ><template v-else-if="themes[name].swatches"
+                  ><i
+                    v-for="color in themes[name].swatches!"
+                    :key="color"
+                    class="palette-swatch gradient"
                     :style="{ background: color }"
                   ></i></template
                 ><template v-else
@@ -288,6 +295,10 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown));
               <svg class="summary-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>布局与尺寸
             </summary>
             <div class="advanced-inner">
+              <label class="checkbox-control">
+                <input type="checkbox" :checked="currentTheme.grid === true" @change="updateStyle('grid', ($event.target as HTMLInputElement).checked)" />
+                <span>画布网格背景</span>
+              </label>
               <template v-if="graphDiagram">
                 <label v-if="['activity', 'flowchart', 'swimlane'].includes(spec.type)" class="checkbox-control">
                   <input type="checkbox" :checked="spec.layout?.horizontalStagger === true" @change="updateLayout('horizontalStagger', ($event.target as HTMLInputElement).checked)" />
