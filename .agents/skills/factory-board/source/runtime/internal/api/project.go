@@ -6,10 +6,12 @@ import (
 	"factoryboard/internal/schema"
 	"factoryboard/internal/spec"
 	"factoryboard/internal/store"
+	"factoryboard/webdist"
 	"fmt"
 	"io"
 	"net/http"
 	"os"
+	"path"
 	"path/filepath"
 	"strings"
 )
@@ -20,6 +22,23 @@ func (s *Server) asset(w http.ResponseWriter, r *http.Request) {
 	if strings.HasPrefix(r.URL.Path, "/custom/") {
 		prefix = "components"
 		relative = strings.TrimPrefix(r.URL.Path, "/custom/")
+	}
+	// /assets/ 与前端构建产物目录同名：先查内嵌 webdist，找不到再回落到看板素材目录
+	if prefix == "assets" {
+		if b, e := webdist.Files.ReadFile(path.Clean("assets/" + relative)); e == nil {
+			switch path.Ext(relative) {
+			case ".js":
+				w.Header().Set("Content-Type", "application/javascript; charset=utf-8")
+			case ".css":
+				w.Header().Set("Content-Type", "text/css; charset=utf-8")
+			case ".svg":
+				w.Header().Set("Content-Type", "image/svg+xml")
+			case ".map":
+				w.Header().Set("Content-Type", "application/json")
+			}
+			w.Write(b)
+			return
+		}
 	}
 	clean := filepath.Clean(filepath.FromSlash(relative))
 	if strings.HasPrefix(clean, "..") || filepath.IsAbs(clean) || strings.Contains(clean, ":") {
