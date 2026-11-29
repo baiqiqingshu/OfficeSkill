@@ -1,7 +1,7 @@
 {
   "id": "main",
   "title": "主页",
-  "play": { "include": true, "duration": 30 },
+  "play": { "include": true },
   "widgets": [
     {
       "id": "kpi_total", "type": "kpi", "title": "合计数值",

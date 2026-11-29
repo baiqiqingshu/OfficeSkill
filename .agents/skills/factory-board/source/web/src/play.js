@@ -1,14 +1,71 @@
-// 演示模式 /play：1920×1080 设计稿缩放、键盘、进度条、Wake Lock、自动轮播
+// 演示模式 /play：1920×1080 设计稿缩放、键盘、进度条、Wake Lock、按需自动轮播、超高页分段
 import { state, loadBoard, loadWidgetData, refreshPageWidgets, stopAutoRefresh, applyTheme, hasQuery } from './store.js'
 import { api } from './api.js'
-import { BoardGrid } from './components.js'
+import { BoardGrid, GAP, ROW_H } from './components.js'
 import { Icon } from './icons.js'
 import { ErrorState } from './ui.js'
+
+export const PLAY_ROWS = 20
+const ROW_STEP = ROW_H + GAP
+const MIN_GRID_ROWS = 3
+
+function spanOf(w) {
+  const src = (w && w.grid) || {}
+  let y = Number(src.y)
+  let h = Number(src.h)
+  if (!Number.isFinite(y)) y = 0
+  if (!Number.isFinite(h) || h <= 0) h = 4
+  return { y, end: y + h }
+}
+
+// 将超高页面切成若干“虚拟演示屏”。每一屏最多 capacity 个栅格行；
+// 切点优先取不超过理想位置、且不穿过任何控件的最后一处栅格边界。
+// 切片只记录行偏移，绝不复制或改写原控件 id。
+export function splitPlaySlices(def, capacity = PLAY_ROWS) {
+  const cap = Math.max(1, Math.floor(Number(capacity) || PLAY_ROWS))
+  const widgets = (def && Array.isArray(def.widgets)) ? def.widgets : []
+  const spans = []
+  let maxEnd = 0
+  for (const w of widgets) {
+    const s = spanOf(w)
+    spans.push(s)
+    if (s.end > maxEnd) maxEnd = s.end
+  }
+
+  const starts = [0]
+  if (maxEnd > cap) {
+    let start = 0
+    while (start + cap < maxEnd) {
+      const ideal = start + cap
+      let cut = 0
+      // 从理想切点向前找；y < r < y+h 时才说明边界 r 穿过了该控件
+      for (let r = ideal; r > start; r--) {
+        if (!spans.some(s => s.y < r && r < s.end)) { cut = r; break }
+      }
+      if (cut <= start) cut = ideal // 没有安全边界时才按理想行硬切
+      starts.push(cut)
+      start = cut
+    }
+  }
+
+  const count = starts.length
+  return starts.map((start, i) => {
+    const end = i + 1 < count ? starts[i + 1] : maxEnd
+    const rows = Math.max(0, end - start)
+    return {
+      def, start, end, rows,
+      viewRows: i === count - 1 ? Math.max(MIN_GRID_ROWS, rows) : rows,
+      offsetPx: start * ROW_STEP,
+      index: i, count,
+      key: ((def && def.id) || 'page') + '@' + start
+    }
+  })
+}
 
 export const PlayView = {
   components: { BoardGrid, Icon, ErrorState },
   data: () => ({
-    pages: [], idx: 0, pageDef: null, paused: false,
+    pages: [], idx: 0, paused: false,
     scale: 1, offX: 0, offY: 0, progress: 0, controlsVisible: true,
     wakeWarn: false, err: null, ready: false
   }),
@@ -18,7 +75,8 @@ export const PlayView = {
     try {
       if (!state.board) await loadBoard()
       if (q.theme) applyTheme(q.theme, state.board.tokens)
-      this.interval = q.interval ? Number(q.interval) : 0 // 0 = 用各页 play.duration
+      const interval = Number(q.interval)
+      this.interval = Number.isFinite(interval) ? interval : 0
       this.loop = q.loop !== '0'
       this.refreshSec = q.refresh ? Number(q.refresh) : 60
       this.want = q.pages ? String(q.pages).split(',') : null
@@ -42,6 +100,7 @@ export const PlayView = {
     document.removeEventListener('visibilitychange', this._onVis)
     clearInterval(this._tick); clearInterval(this._refr); clearTimeout(this._hideT)
     if (this._wl) this._wl.release().catch(() => {})
+    this.leaveFullscreen()
     stopAutoRefresh()
   },
   methods: {
@@ -58,46 +117,75 @@ export const PlayView = {
       this.offX = (w - 1920 * this.scale) / 2
       this.offY = (h - 1080 * this.scale) / 2
     },
+    // 0 表示手动模式；只有 URL interval 或页面 play.duration 显式为正数时才自动切页
     pageDuration(def) {
-      if (this.interval) return this.interval
-      return (def && def.play && def.play.duration) || 30
+      if (this.interval > 0) return this.interval
+      const n = Number(def && def.play && def.play.duration)
+      return Number.isFinite(n) && n > 0 ? n : 0
     },
     showPage(i) {
       if (this._gone) return
-      if (i >= this.pages.length) {
+      if (i >= this.slides.length) {
         if (!this.loop) { this.exit(); return }
         i = 0
         // 每轮结束后在后台重新读取页面定义，让管理端的修改在大屏上生效
         this.fetchPages().then(p => { if (!this._gone && p.length) this.pages = p }).catch(() => {})
       }
-      this.idx = i
-      const def = this.pages[i]
-      this.pageDef = def
+      this.idx = Math.max(0, i)
+      const slide = this.currentSlide
+      if (!slide) { this.exit(); return }
+      const def = slide.def
       state.page = def
       state.filters = {}
       for (const w of def.widgets || []) if (hasQuery(w)) loadWidgetData(w, {})
-      // 进度条：累计“未暂停”的时间，暂停后继续不会立即跳页
+      // 进度条：累计“未暂停”的时间，暂停后继续不会立即跳页；无正数时长时保持手动模式
       clearInterval(this._tick)
-      const dur = this.pageDuration(def) * 1000
-      let elapsed = 0
+      const dur = this.pageDuration(def)
       this.progress = 0
-      this._tick = setInterval(() => {
-        if (this.paused || document.hidden) return
-        elapsed += 200
-        this.progress = Math.min(1, elapsed / dur)
-        if (elapsed >= dur) this.next()
-      }, 200)
+      if (dur > 0) {
+        const ms = dur * 1000
+        let elapsed = 0
+        this._tick = setInterval(() => {
+          if (this.paused || document.hidden) return
+          elapsed += 200
+          this.progress = Math.min(1, elapsed / ms)
+          if (elapsed >= ms) this.next()
+        }, 200)
+      }
       clearInterval(this._refr)
       if (this.refreshSec > 0) this._refr = setInterval(() => { if (!document.hidden) refreshPageWidgets() }, this.refreshSec * 1000)
     },
     next() { this.showPage(this.idx + 1) },
     prev() { this.showPage(Math.max(0, this.idx - 1)) },
-    togglePause() { this.paused = !this.paused },
-    fullscreen() {
-      if (document.fullscreenElement) document.exitFullscreen().catch(() => {})
-      else document.documentElement.requestFullscreen().catch(() => {})
+    togglePause() {
+      if (!this.autoEnabled) return
+      this.paused = !this.paused
     },
-    exit() { this.$router.push('/') },
+    fullscreenElement() {
+      return document.fullscreenElement || document.webkitFullscreenElement || document.webkitCurrentFullScreenElement || null
+    },
+    settle(p) { if (p && typeof p.catch === 'function') p.catch(() => {}) },
+    enterFullscreen() {
+      const el = document.documentElement
+      const req = el.requestFullscreen || el.webkitRequestFullscreen || el.webkitRequestFullScreen
+      if (!req) return
+      try { this.settle(req.call(el)) } catch (e) {}
+    },
+    leaveFullscreen() {
+      if (!this.fullscreenElement()) return
+      const doc = document
+      const exit = doc.exitFullscreen || doc.webkitExitFullscreen || doc.webkitCancelFullScreen
+      if (!exit) return
+      try { this.settle(exit.call(doc)) } catch (e) {}
+    },
+    fullscreen() {
+      if (this.fullscreenElement()) this.leaveFullscreen()
+      else this.enterFullscreen()
+    },
+    exit() {
+      this.leaveFullscreen()
+      this.$router.push('/')
+    },
     onKey(e) {
       if (['ArrowRight', 'PageDown', ' '].includes(e.key)) { e.preventDefault(); this.next() }
       else if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); this.prev() }
@@ -123,6 +211,23 @@ export const PlayView = {
     }
   },
   computed: {
+    slides() { return this.pages.flatMap(def => splitPlaySlices(def)) },
+    currentSlide() { return this.slides[this.idx] || null },
+    pageDef() { return this.currentSlide ? this.currentSlide.def : null },
+    autoEnabled() { return !!(this.pageDef && this.pageDuration(this.pageDef) > 0) },
+    pageLabel() {
+      if (!this.pageDef) return ''
+      const s = this.currentSlide
+      return s && s.count > 1 ? `${this.pageDef.title} 第${s.index + 1}/${s.count}段` : this.pageDef.title
+    },
+    clipStyle() {
+      const rows = this.currentSlide ? this.currentSlide.viewRows : PLAY_ROWS
+      return { height: rows * ROW_STEP + 'px' }
+    },
+    sliceStyle() {
+      const y = this.currentSlide ? this.currentSlide.offsetPx : 0
+      return { transform: `translate3d(0,${-y}px,0)` }
+    },
     stageStyle() {
       return { transform: `translate(${this.offX}px,${this.offY}px) scale(${this.scale})`, transformOrigin: 'top left' }
     },
@@ -136,16 +241,21 @@ export const PlayView = {
     <div v-else class="fb-play-stage" :style="stageStyle">
       <transition name="fb-fade">
         <div class="page-wrap" :key="idx">
-          <BoardGrid v-if="pageDef" :widgets="pageDef.widgets||[]" layout="free" />
+          <div class="fb-play-clip" :style="clipStyle">
+            <div class="fb-play-slice" :style="sliceStyle">
+              <BoardGrid v-if="pageDef" :widgets="pageDef.widgets||[]" layout="free" />
+            </div>
+          </div>
         </div>
       </transition>
     </div>
     <div class="fb-play-controls" :class="{hidden:!controlsVisible}" role="toolbar" aria-label="演示控制">
       <button class="fb-iconbtn" v-tip="'上一页（←）'" @click="prev"><Icon name="chevron-left" :size="18" /></button>
-      <button class="fb-iconbtn" v-tip="paused ? '继续（P）' : '暂停（P）'" @click="togglePause"><Icon :name="paused ? 'play' : 'pause'" :size="16" /></button>
+      <button class="fb-iconbtn" :disabled="!autoEnabled" v-tip="!autoEnabled ? '手动模式：该页未设置轮播时长' : (paused ? '继续（P）' : '暂停（P）')" @click="togglePause"><Icon :name="autoEnabled && paused ? 'play' : 'pause'" :size="16" /></button>
       <button class="fb-iconbtn" v-tip="'下一页（→）'" @click="next"><Icon name="chevron-right" :size="18" /></button>
-      <span class="fb-play-progress"><i :style="{width:(progress*100)+'%'}"></i></span>
-      <span class="fb-play-info">{{ idx+1 }} / {{ pages.length }}<template v-if="pageDef">　{{ pageDef.title }}</template></span>
+      <span v-if="autoEnabled" class="fb-play-progress"><i :style="{width:(progress*100)+'%'}"></i></span>
+      <span v-else class="fb-play-spacer" aria-hidden="true"></span>
+      <span class="fb-play-info">{{ idx+1 }} / {{ slides.length }}<template v-if="pageLabel">　{{ pageLabel }}</template></span>
       <span v-if="wakeWarn" class="fb-tag warn">请关闭电脑自动睡眠</span>
       <button class="fb-iconbtn" v-tip="'全屏（F）'" @click="fullscreen"><Icon name="maximize" :size="16" /></button>
       <button class="fb-btn small" @click="exit">退出（Esc）</button>

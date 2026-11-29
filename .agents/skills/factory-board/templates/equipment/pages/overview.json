@@ -1,7 +1,7 @@
 {
   "id": "overview",
   "title": "设备总览",
-  "play": { "include": true, "duration": 30 },
+  "play": { "include": true },
   "filters": [
     { "key": "equip", "type": "enum", "title": "设备", "dataset": "equip_oee", "field": "equip", "multiple": true }
   ],

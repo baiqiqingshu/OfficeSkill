@@ -2,8 +2,7 @@
   "id": "requirements",
   "title": "需求分析",
   "play": {
-    "include": true,
-    "duration": 25
+    "include": true
   },
   "filters": [
     {

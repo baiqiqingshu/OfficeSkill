@@ -118,7 +118,7 @@ export const EditorSection = {
       if (!/^[a-z][a-z0-9_]{0,39}$/.test(f.id) || !f.title.trim()) { toast('页面 ID 须为小写字母开头（可含数字、下划线），标题必填', 'error'); return }
       this.busy = true
       try {
-        await adminApi.createPage({ id: f.id, title: f.title.trim(), play: { include: true, duration: 30 }, filters: [], widgets: [] })
+        await adminApi.createPage({ id: f.id, title: f.title.trim(), play: { include: true }, filters: [], widgets: [] })
         toast('页面已创建', 'ok'); this.newPage = false; const id = f.id; this.newPageForm = { id: '', title: '' }
         await this.reload(id); this.switchTo(id); this.syncBoard()
       } catch (e) { toastError(e) }

@@ -1,7 +1,7 @@
 {
   "id": "spc",
   "title": "SPC 控制图",
-  "play": { "include": true, "duration": 20 },
+  "play": { "include": true },
   "widgets": [
     {
       "id": "hd_spc", "type": "header-info", "grid": { "x": 0, "y": 0, "w": 12, "h": 1 }

@@ -2,8 +2,7 @@
   "id": "team",
   "title": "团队与人员",
   "play": {
-    "include": true,
-    "duration": 30
+    "include": true
   },
   "widgets": [
     {

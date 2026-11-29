@@ -658,7 +658,11 @@ input[type="file"]::file-selector-button {
 /* ============ 演示模式 ============ */
 .fb-play { position: fixed; inset: 0; background: var(--fb-bg); overflow: hidden; }
 .fb-play-stage { position: absolute; width: 1920px; height: 1080px; transform-origin: top left; }
-.fb-play .page-wrap { position: absolute; inset: 0; background: var(--fb-bg); padding: 14px 18px 0; }
+.fb-play .page-wrap { position: absolute; inset: 0; background: var(--fb-bg); padding: 14px 18px 0; overflow: hidden; }
+/* 超高页面分段：裁剪窗口高度由 JS 按栅格行计算，内部整版渲染后按行偏移平移 */
+.fb-play-clip { position: relative; width: 100%; overflow: hidden; }
+.fb-play-slice { position: relative; width: 100%; will-change: transform; }
+.fb-play-spacer { flex: 1; min-width: 60px; }
 .fb-play-controls {
   position: absolute; left: 50%; bottom: 14px; margin-left: -380px; width: 760px; z-index: 10;
   display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 14px;
@@ -666,6 +670,8 @@ input[type="file"]::file-selector-button {
   box-shadow: var(--fb-shadow-pop); transition: opacity 300ms ease;
 }
 .fb-play-controls.hidden { opacity: 0; pointer-events: none; }
+/* 禁用暂停键仍需接收 hover，以便提示“手动模式” */
+.fb-play-controls .fb-iconbtn:disabled { pointer-events: auto; }
 .fb-play-progress { flex: 1; height: 4px; background: var(--fb-grid); border-radius: 2px; position: relative; overflow: hidden; min-width: 60px; }
 .fb-play-progress i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--fb-accent); }
 .fb-play-info { white-space: nowrap; color: var(--fb-text-2); font-size: 12px; }

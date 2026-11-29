@@ -2,8 +2,7 @@
   "id": "detail",
   "title": "明细数据",
   "play": {
-    "include": false,
-    "duration": 20
+    "include": false
   },
   "widgets": [
     {

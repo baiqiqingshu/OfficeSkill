@@ -470,7 +470,7 @@ func createProject(out, title, template string) (any, error) {
 	if e := spec.WriteJSON(filepath.Join(out, "board.json"), b); e != nil {
 		return nil, e
 	}
-	pg := spec.Page{ID: "overview", Title: "总览", Widgets: []spec.Widget{}, Play: map[string]any{"include": true, "duration": 30}}
+	pg := spec.Page{ID: "overview", Title: "总览", Widgets: []spec.Widget{}, Play: map[string]any{"include": true}}
 	if e := spec.WriteJSON(filepath.Join(out, "pages", "overview.json"), pg); e != nil {
 		return nil, e
 	}

@@ -84,7 +84,7 @@ bin\asina_fb.exe pack --dir D:\Work\my-board --out D:\Work\asina_my-board.exe
    若有错误会标明数据集/Sheet/行/列/原因，可下载错误标注版修正后重新导入。
 4. 界面编辑模式：管理端可对看板页面就地编辑：修改明细数据、增删控件/页面、
    拖动调整控件位置与大小、编辑控件标题/查询/属性。调整后保存生效。
-5. 让 AI 更新数据：管理端“Agent 协作”页点“复制更新提示词”，把数据来源补充
+5. 让 AI 更新数据：管理端“Agent 协作（数据更新与配置协作提示词）”页点“复制更新提示词”，把数据来源补充
    进去后发给 AI 即可。
 6. 杀毒拦截：首次运行若被安全软件拦截，选择“允许”；企业环境请联系 IT 将
    该 exe 加入白名单。
@@ -127,3 +127,6 @@ bin\asina_fb.exe pack --dir D:\Work\my-board --out D:\Work\asina_my-board.exe
 | `references/agent-api.md` | agent 接口全表、dryRun/confirmToken、PowerShell/curl 示例 |
 | `references/design.md` | 现代工业看板视觉规范：token、状态色、组件、图表、界面编辑模式、反例 |
 | `references/troubleshooting.md` | 窗口/WebView2/防火墙/端口/WPS/旧浏览器/数据目录排障 |
+
+
+2026-11 更新：运行期配置和数据都走 HTTP 接口；不要让 agent 直接改数据目录、board.db、WAL 文件或 exe。Agent 协作页可复制数据更新提示词或配置协作提示词；配置接口入口为 `/api/agent/config/*`，指南为 `/api/agent/guide?topic=config`。

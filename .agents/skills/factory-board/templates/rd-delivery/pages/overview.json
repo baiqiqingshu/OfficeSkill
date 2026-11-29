@@ -2,8 +2,7 @@
   "id": "overview",
   "title": "交付总览",
   "play": {
-    "include": true,
-    "duration": 30
+    "include": true
   },
   "filters": [
     {

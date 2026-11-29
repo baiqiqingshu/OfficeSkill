@@ -118,3 +118,26 @@ curl -s -X POST http://127.0.0.1:18080/api/agent/datasets/daily_output/rows \
 | `ROWS_DISABLED` | 明细读取未开启 | 请用户在设置中开 `agentReadRows` |
 | `FORBIDDEN` | 非本机/无令牌 | 用令牌头 `X-FB-Token` 或回本机 |
 | `BODY_TOO_LARGE` | 请求体超限 | 减小 rows / 分批 |
+
+
+## 配置协作接口
+
+除数据行更新外，agent 可通过 `/api/agent/config/*` 修改看板配置。先读 `GET /api/agent/guide?topic=config` 或管理端“复制配置协作提示词”。运行期不要直接修改数据目录、`board.db`、WAL/SHM/lock 文件或 exe。
+
+| 方法 | 路径 | 用途 |
+|---|---|---|
+| GET | `/api/agent/config/project` | 完整项目定义；隐藏访问令牌 |
+| GET/PATCH | `/api/agent/config/settings` | 设置、标题、主题；禁止改 `accessToken/resetToken` |
+| GET/POST | `/api/agent/config/datasets` | 数据集列表/新增 |
+| GET/PATCH/DELETE | `/api/agent/config/datasets/:id` | 数据集配置；DELETE 需 `confirm=id` |
+| POST | `/api/agent/config/datasets/:id/columns` | 新增列；`?preview=1` 预演 |
+| PATCH/DELETE | `/api/agent/config/datasets/:id/columns/:key` | 改列/删列；支持 preview，DELETE 需 `confirm=key` |
+| GET/POST | `/api/agent/config/pages` | 页面列表/新增 |
+| GET/PATCH/DELETE | `/api/agent/config/pages/:id` | 页面布局、筛选、play；DELETE 需 `confirm=id` |
+| GET/POST | `/api/agent/config/widgets` | 控件列表/新增 |
+| GET/PATCH/DELETE | `/api/agent/config/widgets/:id` | 控件标题、grid、query、props、style；DELETE 需 `confirm=id` |
+| POST | `/api/agent/config/query` | 查询 DSL 预览 |
+| GET | `/api/agent/config/widget-types` | 控件类型与 schema |
+| GET | `/api/agent/config/export-project` | 导出项目备份（隐藏访问令牌） |
+
+配置写请求仍需 `X-FB-Request: 1`；远程仍需令牌。非 GET 写操作在服务端串行执行并自动快照/审计。`/api/agent/config/datasets/:id/rows` 只允许 GET；数据行写入仍必须使用上文的 dryRun → confirmToken 流程。

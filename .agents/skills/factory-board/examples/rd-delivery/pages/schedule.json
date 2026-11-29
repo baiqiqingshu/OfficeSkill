@@ -2,8 +2,7 @@
   "id": "schedule",
   "title": "项目排期",
   "play": {
-    "include": true,
-    "duration": 30
+    "include": true
   },
   "filters": [
     {

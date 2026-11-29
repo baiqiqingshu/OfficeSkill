@@ -1,7 +1,7 @@
 {
   "id": "downtime",
   "title": "停机分析",
-  "play": { "include": true, "duration": 20 },
+  "play": { "include": true },
   "filters": [
     { "key": "line", "type": "enum", "title": "产线", "dataset": "downtime", "field": "line", "multiple": true }
   ],

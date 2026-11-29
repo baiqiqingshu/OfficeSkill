@@ -55,6 +55,7 @@ const I = {
   undo: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>',
   move: '<path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/>',
   maximize: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
+  minimize: '<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/>',
   database2: '<path d="M4 6h16M4 12h16M4 18h16"/>',
   // 控件类型图标
   'w-kpi': '<path d="M5 9h14M5 15h14M10 4 8 20M16 4l-2 16"/>',

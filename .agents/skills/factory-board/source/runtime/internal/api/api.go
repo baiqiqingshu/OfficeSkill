@@ -132,8 +132,8 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if strings.HasPrefix(r.URL.Path, "/api/") {
 		w.Header().Set("Cache-Control", "no-store")
 	}
-	if r.Method != "GET" && r.Method != "HEAD" && strings.HasPrefix(r.URL.Path, "/api/admin") {
-		// 管理写操作整体读取-修改-保存看板定义，必须串行，否则并发请求会互相覆盖。
+	if r.Method != "GET" && r.Method != "HEAD" && (strings.HasPrefix(r.URL.Path, "/api/admin") || strings.HasPrefix(r.URL.Path, "/api/agent/config")) {
+		// 管理/agent 配置写操作整体读取-修改-保存看板定义，必须串行，否则并发请求会互相覆盖。
 		s.adminMu.Lock()
 		defer s.adminMu.Unlock()
 	}

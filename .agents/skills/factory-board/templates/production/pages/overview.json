@@ -1,7 +1,7 @@
 {
   "id": "overview",
   "title": "生产总览",
-  "play": { "include": true, "duration": 30 },
+  "play": { "include": true },
   "filters": [
     { "key": "line", "type": "enum", "title": "产线", "dataset": "daily_output", "field": "line", "multiple": true }
   ],

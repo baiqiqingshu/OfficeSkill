@@ -2,8 +2,7 @@
   "id": "issues",
   "title": "问题分析",
   "play": {
-    "include": true,
-    "duration": 25
+    "include": true
   },
   "filters": [
     {

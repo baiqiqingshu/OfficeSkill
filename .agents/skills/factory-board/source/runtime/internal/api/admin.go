@@ -1,6 +1,7 @@
 package api
 
 import (
+	"bytes"
 	"database/sql"
 	"encoding/json"
 	"factoryboard/internal/query"
@@ -528,8 +529,10 @@ func (s *Server) views(w http.ResponseWriter, r *http.Request, p *spec.Project, 
 		spec.Widget
 		PageID string `json:"pageId"`
 	}
+	var oldWidget spec.Widget
 	if r.Method == "PATCH" {
-		req.Widget, _ = s.widget(p, id)
+		oldWidget, _ = s.widget(p, id)
+		req.Widget = oldWidget
 	}
 	if r.Method != "DELETE" {
 		if e := decode(r, &req); e != nil {
@@ -565,9 +568,14 @@ func (s *Server) views(w http.ResponseWriter, r *http.Request, p *spec.Project, 
 		return
 	}
 	if r.Method != "DELETE" {
-		if e := s.checkWidget(p, req.Widget); e != nil {
-			respond(w, nil, e)
-			return
+		// PATCH 未改变类型或查询时跳过重复编译；标题、布局、样式等高频修改不应受
+		// 已有复杂查询的编译代价影响。新建、类型变化或 query/queries 变化仍完整校验。
+		needCheck := r.Method != "PATCH" || oldWidget.Type != req.Widget.Type || !bytes.Equal(oldWidget.Query, req.Widget.Query) || store.JSON(oldWidget.Queries) != store.JSON(req.Widget.Queries)
+		if needCheck {
+			if e := s.checkWidget(p, req.Widget); e != nil {
+				respond(w, nil, e)
+				return
+			}
 		}
 	}
 	respond(w, req.Widget, s.save(p, "widget-edit", nil))

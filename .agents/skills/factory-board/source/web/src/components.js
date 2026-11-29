@@ -6,7 +6,7 @@ import { Icon } from './icons.js'
 import { RowGrid } from './rowedit.js'
 import { FilterField } from './filters.js'
 import { firstResult, rowsOf, colKey, colTitle } from './options.js'
-import { fmtTime, currentShift, download, observeResize } from './util.js'
+import { fmtTime, currentShift, download, observeResize, copyElementPng, pngFilename } from './util.js'
 
 export const GAP = 12, ROW_H = 40, COLS = 12
 
@@ -119,7 +119,7 @@ export const WidgetCard = {
   emits: ['filter', 'data-changed'],
   components: { Modal, Drawer, Icon, RowGrid, ErrorState, Skeleton },
   inject: { fbDatasets: { default: null } },
-  data: () => ({ zoom: false, detail: false, exporting: false }),
+  data: () => ({ zoom: false, detail: false, exporting: false, copyingPng: false }),
   computed: {
     p() { return (this.widget && this.widget.props) || {} },
     style() { return (this.widget && this.widget.style) || {} },
@@ -176,6 +176,26 @@ export const WidgetCard = {
       } catch (e) { toastError(e) }
       this.exporting = false
     },
+    async copyPng() {
+      if (this.copyingPng) return
+      this.copyingPng = true
+      try {
+        const name = pngFilename(this.widget.title || this.widget.id || '控件')
+        const result = await copyElementPng(this.$el, name, { pixelRatio: 2 })
+        if (result.mode === 'clipboard') {
+          toast('控件 PNG 已复制到剪贴板', 'ok')
+        } else {
+          const reason = result.reason
+          const denied = reason && (reason.name === 'NotAllowedError' || reason.name === 'SecurityError' || /denied|permission|拒绝|权限/i.test(reason.message || ''))
+          const prefix = reason === 'unsupported' ? '当前环境不支持复制图片到剪贴板' : (denied ? '复制图片到剪贴板被拒绝' : '复制图片到剪贴板失败')
+          toast(prefix + '，已下载 PNG 文件 ' + name, 'warn', 6000)
+        }
+      } catch (e) {
+        toast('生成 PNG 失败：' + (e && e.message ? e.message : e), 'error', 6000)
+      } finally {
+        this.copyingPng = false
+      }
+    },
     refresh() { if (this.widget.id) loadWidgetData(this.widget, state.filters) }
   },
   template: `
@@ -185,10 +205,14 @@ export const WidgetCard = {
       <span class="fb-widget-ops" v-if="!edit">
         <button class="fb-iconbtn small" v-tip="'刷新'" @click="refresh"><Icon name="refresh" :size="14" /></button>
         <button class="fb-iconbtn small" v-tip="'放大查看'" @click="zoom=true"><Icon name="expand" :size="14" /></button>
+        <button class="fb-iconbtn small" v-tip="'复制为 PNG'" :disabled="copyingPng" @click="copyPng"><Icon name="copy" :size="14" /></button>
         <button class="fb-iconbtn small" v-tip="'导出 Excel'" :disabled="exporting" @click="exportXlsx"><Icon name="download" :size="14" /></button>
         <button class="fb-iconbtn small" v-tip="'查看明细'" @click="detail=true"><Icon name="list" :size="14" /></button>
       </span>
     </div>
+    <span v-if="!edit && headless" class="fb-widget-ops" style="position:absolute;right:8px;top:8px;z-index:3">
+      <button class="fb-iconbtn small" v-tip="'复制为 PNG'" :disabled="copyingPng" @click="copyPng"><Icon name="copy" :size="14" /></button>
+    </span>
     <div class="fb-widget-body" :style="bodyStyle">
       <RowGrid v-if="inlineRows && inlineDataset" :dataset="inlineDataset" :fields="widget.query.rows.fields" :baseFilters="inlineFilters"
                :baseSort="widget.query.sort||[]" compact auto-save :toolbar="false" :pageSize="Math.min(widget.query.rows.pageSize||20, 50)" @saved="$emit('data-changed')" />
