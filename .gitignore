@@ -27,3 +27,5 @@ skills_hub/
 # Factory Board skill build artifacts
 .agents/skills/factory-board/source/web/node_modules/
 .agents/skills/factory-board/source/web/dist/
+# Factory Board demo 运行产生的数据目录（不入库）
+.agents/skills/factory-board/demo/*.data/

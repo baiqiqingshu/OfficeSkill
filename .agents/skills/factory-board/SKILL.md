@@ -13,6 +13,8 @@ description: 在企业内网创建工业数据看板，交付为可双击运行�
 
 `bin\asina_fb.exe` 是预编译好的看板程序：你编写看板工程目录（JSON + 种子数据）→ `validate` 校验 → `preview` 截图自查 → `pack` 生成单个 `asina_<boardId>.exe` 交付。全程不需要任何编译环境。
 
+> 快速演示/调试：`demo\asina_产线日报示例.exe` 是已打包好的成品看板（含种子数据与自定义控件），双击即用，适合给用户演示或自验功能；对应工程源码在 `examples/daily-report/`。
+
 ## 标准流程
 
 ### 1. 需求澄清
