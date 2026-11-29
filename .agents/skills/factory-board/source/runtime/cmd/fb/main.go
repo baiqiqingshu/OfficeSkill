@@ -466,7 +466,7 @@ func createProject(out, title, template string) (any, error) {
 	default:
 		return nil, fmt.Errorf("模板请选择 production/quality/equipment/blank")
 	}
-	b := spec.Board{ID: "my_board", Title: title, SpecVersion: 1, Theme: "graphite", Settings: map[string]any{"port": 18080, "refreshSeconds": 60, "agentReadRows": false}, Pages: []string{"overview"}}
+	b := spec.Board{ID: "my_board", Title: title, SpecVersion: 1, Theme: "graphite", Settings: map[string]any{"port": launcher.DefaultPort, "refreshSeconds": 60, "agentReadRows": false}, Pages: []string{"overview"}}
 	if e := spec.WriteJSON(filepath.Join(out, "board.json"), b); e != nil {
 		return nil, e
 	}
@@ -540,6 +540,26 @@ func serve(p *spec.Project, dir, dd string, port int, lan bool, mode string, mac
 	if port == 0 {
 		if v, ok := current.Board.Settings["port"].(float64); ok {
 			port = int(v)
+			// 18080 是旧版本默认端口且较易冲突。已有数据目录首次启动新版本时自动迁移一次；
+			// 迁移后如用户仍明确改回 18080，则尊重该设置。
+			if port == 18080 {
+				var migrated string
+				_ = s.DB.QueryRow(`SELECT value FROM _meta_board WHERE key='port28379Migration'`).Scan(&migrated)
+				if migrated == "" {
+					current.Board.Settings["port"] = float64(launcher.DefaultPort)
+					e = s.Write("system", "port-migration", "board", false, func(tx *sql.Tx) error {
+						if err := store.SaveProject(tx, current); err != nil {
+							return err
+						}
+						_, err := tx.Exec(`INSERT OR REPLACE INTO _meta_board(key,value) VALUES('port28379Migration','"done"')`)
+						return err
+					})
+					if e != nil {
+						return e
+					}
+					port = launcher.DefaultPort
+				}
+			}
 		}
 	}
 	configured, _ := current.Board.Settings["lan"].(bool)

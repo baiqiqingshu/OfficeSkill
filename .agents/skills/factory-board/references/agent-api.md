@@ -77,7 +77,7 @@ dryRun 返回：
 ## PowerShell 示例
 
 ```powershell
-$base = "http://127.0.0.1:18080"
+$base = "http://127.0.0.1:28379"
 $body = @{
   mode = "upsert"; matchBy = @("date","line")
   rows = @(@{ date="2026-11-28"; line="L1"; qty=1200; good_qty=1180 })
@@ -98,7 +98,7 @@ Invoke-RestMethod -Method Post -Uri "$base/api/agent/datasets/daily_output/rows"
 ## curl 示例
 
 ```bash
-curl -s -X POST http://127.0.0.1:18080/api/agent/datasets/daily_output/rows \
+curl -s -X POST http://127.0.0.1:28379/api/agent/datasets/daily_output/rows \
   -H "Content-Type: application/json" -H "X-FB-Request: 1" \
   -d '{"mode":"upsert","matchBy":["date","line"],
        "rows":[{"date":"2026-11-28","line":"L1","qty":1200,"good_qty":1180}],

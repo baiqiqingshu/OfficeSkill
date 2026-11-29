@@ -36,7 +36,7 @@ my-board/
 
 | 字段 | 类型 | 默认 | 说明 |
 |---|---|---|---|
-| `port` | int | 18080 | 监听端口，占用时自动 +1…+20 |
+| `port` | int | 28379 | 监听端口，占用时自动 +1…+20 |
 | `refreshSeconds` | int | 60 | 浏览端自动刷新间隔（秒） |
 | `shifts` | array | — | 班次定义：`[{"name":"白班","start":"08:00","end":"20:00"},{"name":"夜班","start":"20:00","end":"08:00"}]`，跨零点班次归开始日期；查询 `bucket:"shift"` 依赖它 |
 | `lan` | bool | false | 局域网访问开关（也可运行后在设置页改） |
@@ -52,7 +52,7 @@ my-board/
   "theme": "graphite",
   "tokens": {},
   "settings": {
-    "port": 18080,
+    "port": 28379,
     "refreshSeconds": 60,
     "shifts": [
       { "name": "白班", "start": "08:00", "end": "20:00" },

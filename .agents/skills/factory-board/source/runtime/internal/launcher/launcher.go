@@ -85,6 +85,9 @@ func Existing(dir, id string) (int, bool) {
 	return lock.Port, r.OK && r.Data.BoardID == id && r.Data.Service == Service
 }
 
+// DefaultPort 是默认本机端口。避开 8080/18080 等常见开发端口，同时低于常见临时端口段。
+const DefaultPort = 28379
+
 type Server struct {
 	mu       sync.Mutex
 	HTTP     *http.Server
@@ -96,7 +99,7 @@ type Server struct {
 
 func Start(handler http.Handler, port int, lan bool) (*Server, error) {
 	if port < 1 {
-		port = 18080
+		port = DefaultPort
 	}
 	s := &Server{Handler: handler}
 	for i := 0; i <= 20 && port+i <= 65535; i++ {

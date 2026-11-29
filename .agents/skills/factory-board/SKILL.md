@@ -55,10 +55,10 @@ bin\asina_fb.exe validate --dir D:\Work\my-board
 ### 5. 预览与自查
 
 ```bat
-bin\asina_fb.exe preview --dir D:\Work\my-board --port 18080
+bin\asina_fb.exe preview --dir D:\Work\my-board --port 28379
 ```
 
-在浏览器打开 `http://127.0.0.1:18080` 逐页截图检查：数据是否正确、控件有无报错占位、布局有无溢出、空数据/加载/错误状态是否正常。preview 使用临时数据库，**不监听工程文件变化**；改工程后终止进程并重新 preview。检查完终止进程。
+在浏览器打开 `http://127.0.0.1:28379` 逐页截图检查：数据是否正确、控件有无报错占位、布局有无溢出、空数据/加载/错误状态是否正常。preview 使用临时数据库，**不监听工程文件变化**；改工程后终止进程并重新 preview。检查完终止进程。
 
 ### 6. 打包交付
 

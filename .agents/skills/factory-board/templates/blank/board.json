@@ -5,7 +5,7 @@
   "theme": "graphite",
   "tokens": {},
   "settings": {
-    "port": 18080,
+    "port": 28379,
     "refreshSeconds": 60
   },
   "pages": ["main"]

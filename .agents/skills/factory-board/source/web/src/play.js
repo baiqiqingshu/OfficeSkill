@@ -67,7 +67,7 @@ export const PlayView = {
   data: () => ({
     pages: [], idx: 0, paused: false,
     scale: 1, offX: 0, offY: 0, progress: 0, controlsVisible: true,
-    wakeWarn: false, err: null, ready: false
+    wakeWarn: false, err: null, ready: false, isFullscreen: false, showControls: true, showProgress: true
   }),
   provide() { return { fbFilters: () => state.filters } },
   async mounted() {
@@ -80,12 +80,16 @@ export const PlayView = {
       this.loop = q.loop !== '0'
       this.refreshSec = q.refresh ? Number(q.refresh) : 60
       this.want = q.pages ? String(q.pages).split(',') : null
+      this.showControls = q.controls !== '0'
+      this.showProgress = q.progress !== '0'
       this.pages = await this.fetchPages()
       if (!this.pages.length) { this.err = '没有可演示的页面'; return }
       this.fit()
       window.addEventListener('resize', this.fit)
       window.addEventListener('keydown', this.onKey)
       window.addEventListener('pointermove', this.onMove)
+      document.addEventListener('fullscreenchange', this.onFullscreenChange)
+      document.addEventListener('webkitfullscreenchange', this.onFullscreenChange)
       this.onMove()
       this.showPage(0)
       this.requestWakeLock()
@@ -98,6 +102,8 @@ export const PlayView = {
     window.removeEventListener('keydown', this.onKey)
     window.removeEventListener('pointermove', this.onMove)
     document.removeEventListener('visibilitychange', this._onVis)
+    document.removeEventListener('fullscreenchange', this.onFullscreenChange)
+    document.removeEventListener('webkitfullscreenchange', this.onFullscreenChange)
     clearInterval(this._tick); clearInterval(this._refr); clearTimeout(this._hideT)
     if (this._wl) this._wl.release().catch(() => {})
     this.leaveFullscreen()
@@ -193,7 +199,15 @@ export const PlayView = {
       else if (e.key === 'f' || e.key === 'F') this.fullscreen()
       else if (e.key === 'Escape') this.exit()
     },
+    onFullscreenChange() {
+      this.isFullscreen = !!this.fullscreenElement()
+      if (this.isFullscreen) {
+        this.controlsVisible = false
+        clearTimeout(this._hideT)
+      } else this.onMove()
+    },
     onMove() {
+      if (!this.showControls || this.isFullscreen) { this.controlsVisible = false; return }
       this.controlsVisible = true
       clearTimeout(this._hideT)
       this._hideT = setTimeout(() => { this.controlsVisible = false }, 3000)
@@ -231,7 +245,7 @@ export const PlayView = {
     stageStyle() {
       return { transform: `translate(${this.offX}px,${this.offY}px) scale(${this.scale})`, transformOrigin: 'top left' }
     },
-    hideCursor() { return !this.controlsVisible }
+    hideCursor() { return !this.controlsVisible || this.isFullscreen }
   },
   template: `
   <div class="fb-play" :class="{hidecursor:hideCursor}">
@@ -249,11 +263,11 @@ export const PlayView = {
         </div>
       </transition>
     </div>
-    <div class="fb-play-controls" :class="{hidden:!controlsVisible}" role="toolbar" aria-label="演示控制">
+    <div v-if="showControls" class="fb-play-controls" :class="{hidden:!controlsVisible || isFullscreen}" role="toolbar" aria-label="演示控制">
       <button class="fb-iconbtn" v-tip="'上一页（←）'" @click="prev"><Icon name="chevron-left" :size="18" /></button>
       <button class="fb-iconbtn" :disabled="!autoEnabled" v-tip="!autoEnabled ? '手动模式：该页未设置轮播时长' : (paused ? '继续（P）' : '暂停（P）')" @click="togglePause"><Icon :name="autoEnabled && paused ? 'play' : 'pause'" :size="16" /></button>
       <button class="fb-iconbtn" v-tip="'下一页（→）'" @click="next"><Icon name="chevron-right" :size="18" /></button>
-      <span v-if="autoEnabled" class="fb-play-progress"><i :style="{width:(progress*100)+'%'}"></i></span>
+      <span v-if="autoEnabled && showProgress" class="fb-play-progress"><i :style="{width:(progress*100)+'%'}"></i></span>
       <span v-else class="fb-play-spacer" aria-hidden="true"></span>
       <span class="fb-play-info">{{ idx+1 }} / {{ slides.length }}<template v-if="pageLabel">　{{ pageLabel }}</template></span>
       <span v-if="wakeWarn" class="fb-tag warn">请关闭电脑自动睡眠</span>

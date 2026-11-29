@@ -27,7 +27,7 @@
 2. 首次开启防火墙可能弹窗，选“允许”。无权限时把以下命令发给 IT（管理员 CMD，端口替换为设置页实际端口）：
 
 ```bat
-netsh advfirewall firewall add rule name="AsinaFactoryBoard 18080" dir=in action=allow protocol=TCP localport=18080
+netsh advfirewall firewall add rule name="AsinaFactoryBoard 28379" dir=in action=allow protocol=TCP localport=28379
 ```
 
 3. viewer 只读页面不需要令牌；远程管理端/agent 接口需开启“访问令牌”，请求头用 `X-FB-Token`。
@@ -35,8 +35,9 @@ netsh advfirewall firewall add rule name="AsinaFactoryBoard 18080" dir=in action
 
 ## 端口与单实例
 
-- 默认端口来自 `board.json.settings.port`（通常 18080），被占用时自动尝试 +1…+20；实际端口写入 `<数据目录>\lock.json`。
-- 查看占用：`netstat -ano | findstr :18080`，按 PID 在任务管理器查进程。
+- 默认端口来自 `board.json.settings.port`（通常 28379），被占用时自动尝试 +1…+20；实际端口写入 `<数据目录>\lock.json`。
+- 旧版本默认 18080 自动迁移：已有数据目录首次用新版本启动时，如果未显式 `--port` 且设置仍是旧默认 18080，会一次性迁移到 28379；迁移后用户再手工改回 18080 会被尊重。
+- 查看占用：`netstat -ano | findstr :28379`，按 PID 在任务管理器查进程。
 - 若 `lock.json` 指向同一 boardId 且 `/api/health` 正常，新实例只打开窗口连接已有服务，不会再起第二个服务。
 - 想固定端口：在管理端设置中修改 `port`，避开常用端口。
 
