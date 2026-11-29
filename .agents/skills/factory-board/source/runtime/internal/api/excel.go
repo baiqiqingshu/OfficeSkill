@@ -14,6 +14,7 @@ import (
 	"net/url"
 	"path/filepath"
 	"strings"
+	"time"
 )
 
 func xlsx(w http.ResponseWriter, f *excelize.File, name string) {
@@ -28,12 +29,12 @@ func xlsx(w http.ResponseWriter, f *excelize.File, name string) {
 	w.Write(b.Bytes())
 }
 func (s *Server) excelAPI(w http.ResponseWriter, r *http.Request, p *spec.Project, a []string) {
-	if len(a) < 2 {
-		Fail(w, 404, "NOT_FOUND", fmt.Errorf("Excel 接口路径不完整"))
+	if len(a) > 0 && a[0] == "quick-edit" {
+		s.quickEdit(w, r, p, a[1:])
 		return
 	}
-	if a[0] == "sessions" || a[1] == "local-edit" {
-		Fail(w, 501, "NOT_IMPLEMENTED", fmt.Errorf("原型暂不提供本地编辑会话，请下载 Excel 后上传导入"))
+	if len(a) < 2 {
+		Fail(w, 404, "NOT_FOUND", fmt.Errorf("Excel 接口路径不完整"))
 		return
 	}
 	if a[0] == "imports" {
@@ -42,12 +43,13 @@ func (s *Server) excelAPI(w http.ResponseWriter, r *http.Request, p *spec.Projec
 			return
 		}
 		s.mu.Lock()
-		imp, ok := s.imports[a[1]]
+		sess, ok := s.imports[a[1]]
 		s.mu.Unlock()
-		if !ok {
+		if !ok || time.Now().After(sess.expires) {
 			respond(w, nil, fmt.Errorf("导入会话已过期，请重新上传"))
 			return
 		}
+		imp := sess.imp
 		if a[2] == "report" && r.Method == "GET" {
 			f, e := excel.Report(imp)
 			if e != nil {
@@ -186,12 +188,17 @@ func (s *Server) excelAPI(w http.ResponseWriter, r *http.Request, p *spec.Projec
 		}
 		id := random()
 		s.mu.Lock()
-		if len(s.imports) >= 20 {
+		for k, v := range s.imports {
+			if time.Now().After(v.expires) {
+				delete(s.imports, k)
+			}
+		}
+		if len(s.imports) >= 10 {
 			s.mu.Unlock()
-			respond(w, nil, fmt.Errorf("待提交会话过多，请先提交已有导入或重启服务"))
+			respond(w, nil, fmt.Errorf("待提交会话过多，请先提交已有导入，或等待 30 分钟后自动过期"))
 			return
 		}
-		s.imports[id] = imp
+		s.imports[id] = &importSession{imp: imp, expires: time.Now().Add(30 * time.Minute)}
 		s.mu.Unlock()
 		errors := imp.Errors
 		if len(errors) > 1000 {

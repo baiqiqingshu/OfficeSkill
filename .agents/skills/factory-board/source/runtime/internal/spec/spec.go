@@ -76,6 +76,7 @@ type Project struct {
 }
 
 var Ident = regexp.MustCompile(`^[a-z][a-z0-9_]{0,39}$`)
+var widgetType = regexp.MustCompile(`^[a-z][a-z0-9-]{0,39}$`)
 var boardIdent = regexp.MustCompile(`^[a-z][a-z0-9_-]{0,79}$`)
 
 func Quote(s string) string {
@@ -196,11 +197,16 @@ func (p *Project) Validate() error {
 					return fmt.Errorf("列 %s：正则表达式错误", c.Key)
 				}
 			}
-		}
-		for _, k := range d.PrimaryKey {
-			if !cols[k] {
-				return fmt.Errorf("数据集 %s：主键列 %s 不存在", d.ID, k)
+			if c.Type == "enum" && len(c.Rules.Enum) == 0 {
+				return fmt.Errorf("列 %s：enum 类型必须在 rules.enum 中提供取值", c.Key)
 			}
+		}
+		pk := map[string]bool{}
+		for _, k := range d.PrimaryKey {
+			if !cols[k] || pk[k] {
+				return fmt.Errorf("数据集 %s：主键列 %s 不存在或重复", d.ID, k)
+			}
+			pk[k] = true
 		}
 	}
 	seen = map[string]bool{}
@@ -213,6 +219,9 @@ func (p *Project) Validate() error {
 		for _, w := range pg.Widgets {
 			if !Ident.MatchString(w.ID) || seen[w.ID] {
 				return fmt.Errorf("控件 %s：id 非法或重复", w.ID)
+			}
+			if !widgetType.MatchString(w.Type) {
+				return fmt.Errorf("控件 %s：类型 %s 非法，请使用小写字母、数字和连字符", w.ID, w.Type)
 			}
 			seen[w.ID] = true
 		}

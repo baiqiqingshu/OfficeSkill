@@ -41,11 +41,42 @@ func (s *Server) asset(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	clean := filepath.Clean(filepath.FromSlash(relative))
-	if strings.HasPrefix(clean, "..") || filepath.IsAbs(clean) || strings.Contains(clean, ":") {
+	if clean == "." || strings.HasPrefix(clean, "..") || filepath.IsAbs(clean) || strings.ContainsAny(clean, ":\x00") {
 		http.NotFound(w, r)
 		return
 	}
-	http.ServeFile(w, r, filepath.Join(s.ProjectDir, prefix, clean))
+	base, e := filepath.EvalSymlinks(filepath.Join(s.ProjectDir, prefix))
+	if e != nil {
+		http.NotFound(w, r)
+		return
+	}
+	real, e := filepath.EvalSymlinks(filepath.Join(base, clean))
+	if e != nil || !strings.HasPrefix(real, base+string(os.PathSeparator)) {
+		http.NotFound(w, r)
+		return
+	}
+	st, e := os.Stat(real)
+	if e != nil || st.IsDir() {
+		http.NotFound(w, r)
+		return
+	}
+	f, e := os.Open(real)
+	if e != nil {
+		http.NotFound(w, r)
+		return
+	}
+	defer f.Close()
+	switch strings.ToLower(filepath.Ext(real)) {
+	case ".js", ".mjs":
+		w.Header().Set("Content-Type", "application/javascript; charset=utf-8")
+	case ".css":
+		w.Header().Set("Content-Type", "text/css; charset=utf-8")
+	case ".svg":
+		w.Header().Set("Content-Type", "image/svg+xml")
+	case ".json":
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	}
+	http.ServeContent(w, r, st.Name(), st.ModTime(), f)
 }
 func (s *Server) exportProject(w http.ResponseWriter, r *http.Request) {
 	dir, e := os.MkdirTemp("", "asina-export-")

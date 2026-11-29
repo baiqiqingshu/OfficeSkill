@@ -231,16 +231,36 @@ func (s *Store) Write(channel, action, target string, snapshot bool, fn func(*sq
 	}
 	tx, e := s.DB.BeginTx(context.Background(), nil)
 	if e != nil {
+		s.dropSnapshot(sid)
 		return e
 	}
 	defer tx.Rollback()
 	if e = fn(tx); e != nil {
+		tx.Rollback()
+		s.dropSnapshot(sid)
 		return e
 	}
 	if _, e = tx.Exec(`INSERT INTO _audit_log(ts,actor,channel,action,target,summary,snapshot_id) VALUES(?,?,?,?,?,?,?)`, time.Now().Format(time.RFC3339), channel, channel, action, target, "操作完成（不记录数据行）", sid); e != nil {
+		tx.Rollback()
+		s.dropSnapshot(sid)
 		return e
 	}
-	return tx.Commit()
+	if e = tx.Commit(); e != nil {
+		s.dropSnapshot(sid)
+	}
+	return e
+}
+
+// dropSnapshot 删除写入失败时预先生成的快照，避免失败的重试把真实备份挤出保留名额。
+func (s *Store) dropSnapshot(id int64) {
+	if id == 0 {
+		return
+	}
+	var name string
+	if s.DB.QueryRow(`SELECT file FROM _snapshot WHERE id=?`, id).Scan(&name) == nil {
+		os.Remove(filepath.Join(s.Dir, "backups", filepath.Base(name)))
+	}
+	s.DB.Exec(`DELETE FROM _snapshot WHERE id=?`, id)
 }
 
 type WriteRequest struct {
@@ -390,7 +410,7 @@ func (s *Store) AllRows(id string) ([]map[string]any, error) {
 	if !spec.Ident.MatchString(id) {
 		return nil, fmt.Errorf("数据集 id 非法")
 	}
-	rows, e := s.DB.Query("SELECT * FROM " + spec.Quote("ds_"+id))
+	rows, e := s.DB.Query("SELECT * FROM " + spec.Quote("ds_"+id) + " ORDER BY _rid")
 	if e != nil {
 		return nil, e
 	}

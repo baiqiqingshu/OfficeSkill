@@ -100,20 +100,81 @@ func (s *Server) admin(w http.ResponseWriter, r *http.Request, p *spec.Project, 
 				changes["accessToken"] = random()
 				delete(changes, "resetToken")
 			}
+			if v, ok := changes["port"]; ok {
+				if n, isNum := v.(float64); !isNum || n != float64(int(n)) || n < 1 || n > 65535 {
+					respond(w, nil, fmt.Errorf("端口必须是 1 至 65535 的整数"))
+					return
+				}
+			}
+			if v, ok := changes["accessToken"]; ok {
+				if t, isStr := v.(string); !isStr || (t != "" && len(t) < 8) {
+					respond(w, nil, fmt.Errorf("访问令牌至少 8 个字符，留空表示不设置"))
+					return
+				}
+			}
+			// title/theme 同步到 board.title/board.theme；theme 取值 steel/graphite，兼容 light/dark。
+			newTitle, newTheme := "", ""
+			if v, ok := changes["title"]; ok {
+				t, isStr := v.(string)
+				t = strings.TrimSpace(t)
+				if !isStr || t == "" || len([]rune(t)) > 80 {
+					respond(w, nil, fmt.Errorf("看板标题不能为空且不超过 80 个字符"))
+					return
+				}
+				newTitle = t
+				changes["title"] = t
+			}
+			if v, ok := changes["theme"]; ok {
+				t, _ := v.(string)
+				switch strings.ToLower(strings.TrimSpace(t)) {
+				case "steel", "light":
+					newTheme = "steel"
+				case "graphite", "dark":
+					newTheme = "graphite"
+				default:
+					respond(w, nil, fmt.Errorf("主题只能是 steel（浅色）或 graphite（深色）"))
+					return
+				}
+				changes["theme"] = newTheme
+			}
+			old := map[string]any{}
+			for k, v := range p.Board.Settings {
+				old[k] = v
+			}
+			oldTitle, oldTheme := p.Board.Title, p.Board.Theme
 			for k, v := range changes {
 				p.Board.Settings[k] = v
 			}
-			if v, ok := changes["lan"].(bool); ok && s.Rebind != nil {
+			if newTitle != "" {
+				p.Board.Title = newTitle
+			}
+			if newTheme != "" {
+				p.Board.Theme = newTheme
+			}
+			oldLan, _ := old["lan"].(bool)
+			rebound := false
+			if v, ok := changes["lan"].(bool); ok && s.Rebind != nil && v != oldLan {
 				if e := s.Rebind(v); e != nil {
 					respond(w, nil, e)
 					return
 				}
+				rebound = true
 			}
-			respond(w, p.Board.Settings, s.save(p, "settings", nil))
+			e := s.save(p, "settings", nil)
+			if e != nil {
+				p.Board.Settings, p.Board.Title, p.Board.Theme = old, oldTitle, oldTheme
+				if rebound {
+					s.Rebind(oldLan)
+				}
+			}
+			respond(w, p.Board.Settings, e)
 			return
 		}
 	case "excel":
 		s.excelAPI(w, r, p, a[1:])
+		return
+	case "desktop":
+		s.desktopAPI(w, r, p, a)
 		return
 	case "audit", "snapshots":
 		if len(a) == 1 && r.Method == "GET" {
@@ -156,7 +217,17 @@ func (s *Server) datasets(w http.ResponseWriter, r *http.Request, p *spec.Projec
 	}
 	if len(a) == 1 {
 		if r.Method == "GET" {
-			OK(w, p.Datasets)
+			type datasetView struct {
+				spec.Dataset
+				RowCount int `json:"rowCount"`
+			}
+			views := make([]datasetView, 0, len(p.Datasets))
+			for _, d := range p.Datasets {
+				v := datasetView{Dataset: d}
+				s.Store.DB.QueryRow("SELECT COUNT(*) FROM " + spec.Quote("ds_"+d.ID)).Scan(&v.RowCount)
+				views = append(views, v)
+			}
+			OK(w, views)
 			return
 		}
 		if r.Method == "POST" {
@@ -190,10 +261,14 @@ func (s *Server) datasets(w http.ResponseWriter, r *http.Request, p *spec.Projec
 			}
 			for _, pg := range p.Pages {
 				for _, wd := range pg.Widgets {
-					if strings.Contains(string(wd.Query), `"`+id+`"`) {
+					if b, _ := json.Marshal(wd); strings.Contains(string(b), `"dataset":"`+id+`"`) {
 						respond(w, nil, fmt.Errorf("数据集被控件 %s 引用，请先移除控件", wd.ID))
 						return
 					}
+				}
+				if b, _ := json.Marshal(pg.Filters); strings.Contains(string(b), `"dataset":"`+id+`"`) {
+					respond(w, nil, fmt.Errorf("数据集被页面 %s 的筛选器引用，请先移除筛选器", pg.ID))
+					return
 				}
 			}
 			for i, dd := range p.Datasets {
@@ -206,7 +281,7 @@ func (s *Server) datasets(w http.ResponseWriter, r *http.Request, p *spec.Projec
 		case "PATCH":
 			var changes struct {
 				Title       string         `json:"title"`
-				Description string         `json:"description"`
+				Description *string        `json:"description"`
 				PrimaryKey  []string       `json:"primaryKey"`
 				Excel       map[string]any `json:"excel"`
 			}
@@ -217,7 +292,9 @@ func (s *Server) datasets(w http.ResponseWriter, r *http.Request, p *spec.Projec
 			if changes.Title != "" {
 				d.Title = changes.Title
 			}
-			d.Description = changes.Description
+			if changes.Description != nil {
+				d.Description = *changes.Description
+			}
 			if changes.PrimaryKey != nil {
 				d.PrimaryKey = changes.PrimaryKey
 			}
@@ -343,8 +420,12 @@ func (s *Server) datasets(w http.ResponseWriter, r *http.Request, p *spec.Projec
 					return e
 				}
 				if len(updates) > 0 {
-					if _, e := store.WriteRows(tx, d, store.WriteRequest{Mode: "upsert", MatchBy: []string{"_rid"}, Rows: updates}, "admin"); e != nil {
+					sum, e := store.WriteRows(tx, d, store.WriteRequest{Mode: "upsert", MatchBy: []string{"_rid"}, Rows: updates}, "admin")
+					if e != nil {
 						return e
+					}
+					if sum.Insert > 0 {
+						return fmt.Errorf("有 %d 行要更新的数据已不存在（可能已被删除），请刷新后重试", sum.Insert)
 					}
 				}
 				for _, rid := range req.Deletes {
@@ -483,7 +564,38 @@ func (s *Server) views(w http.ResponseWriter, r *http.Request, p *spec.Project, 
 		respond(w, nil, fmt.Errorf("控件或目标页面不存在"))
 		return
 	}
+	if r.Method != "DELETE" {
+		if e := s.checkWidget(p, req.Widget); e != nil {
+			respond(w, nil, e)
+			return
+		}
+	}
 	respond(w, req.Widget, s.save(p, "widget-edit", nil))
+}
+func (s *Server) checkWidget(p *spec.Project, w spec.Widget) error {
+	if _, e := widgets.Get(w.Type); e != nil {
+		var n int
+		if s.Store.DB.QueryRow(`SELECT count(*) FROM _meta_component WHERE name=?`, w.Type).Scan(&n); n == 0 {
+			return fmt.Errorf("控件 %s：未知控件类型 %s", w.ID, w.Type)
+		}
+	}
+	queries := map[string]json.RawMessage{}
+	for k, v := range w.Queries {
+		queries[k] = v
+	}
+	if len(w.Query) > 0 {
+		queries["main"] = w.Query
+	}
+	for name, raw := range queries {
+		var q query.Query
+		if e := json.Unmarshal(raw, &q); e != nil {
+			return fmt.Errorf("控件 %s 查询 %s 的 JSON 不正确：%w", w.ID, name, e)
+		}
+		if _, _, _, e := query.Compile(q, p, nil); e != nil {
+			return fmt.Errorf("控件 %s 查询 %s：%w", w.ID, name, e)
+		}
+	}
+	return nil
 }
 func (s *Server) restore(id string) error {
 	var name string

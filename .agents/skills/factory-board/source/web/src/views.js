@@ -1,31 +1,33 @@
-// 看板浏览页 / /p/:pageId
+// 看板浏览页 / 与 /p/:pageId
 import { state, loadBoard, loadPage, refreshPageWidgets, startAutoRefresh, stopAutoRefresh, toastError } from './store.js'
 import { PageHeader, PageFilters, BoardGrid } from './components.js'
+import { ErrorState, EmptyState, Skeleton } from './ui.js'
 
 export const BoardView = {
-  components: { PageHeader, PageFilters, BoardGrid },
+  components: { PageHeader, PageFilters, BoardGrid, ErrorState, EmptyState, Skeleton },
   data: () => ({ ready: false, fatal: null }),
-  async mounted() {
-    await this.init()
-  },
+  async mounted() { await this.init(true) },
   beforeUnmount() { stopAutoRefresh() },
   watch: {
     '$route.params.pageId'() { this.init() }
   },
   provide() { return { fbFilters: () => state.filters } },
   methods: {
-    async init() {
+    async init(reloadBoard) {
+      this.fatal = null
       try {
-        if (!state.board) await loadBoard()
+        if (reloadBoard || !state.board) await loadBoard() // 进入页面时重新取看板定义（管理端可能刚改过）
         let pid = this.$route.params.pageId
         const pages = (state.board.pages || [])
+        if (pid && !pages.some(p => p.id === pid)) { this.$router.replace('/'); return }
         if (!pid) pid = pages.length ? pages[0].id : null
-        if (!pid) { this.ready = true; return }
+        if (!pid) { state.page = null; this.ready = true; return }
         await loadPage(pid)
-        // 从 URL 恢复筛选：?f_line=L1&f_date=2026-01-01,2026-01-31
+        document.title = [state.board.title, state.page.title].filter(Boolean).join(' · ') || '工业看板'
+        // 从 URL 恢复筛选：?f_line=L1,L2&f_date=2026-01-01,2026-01-31
         const f = {}
         for (const [k, v] of Object.entries(this.$route.query)) {
-          if (k.startsWith('f_')) f[k.slice(2)] = v.includes(',') ? v.split(',') : v
+          if (k.startsWith('f_') && typeof v === 'string' && v) f[k.slice(2)] = v.includes(',') ? v.split(',') : v
         }
         state.filters = f
         refreshPageWidgets()
@@ -38,7 +40,6 @@ export const BoardView = {
     },
     onFilterChange(f) {
       state.filters = f
-      // 写回 URL
       const q = {}
       for (const [k, v] of Object.entries(f)) q['f_' + k] = Array.isArray(v) ? v.join(',') : v
       this.$router.replace({ query: q })
@@ -52,17 +53,18 @@ export const BoardView = {
   },
   template: `
   <div>
-    <div v-if="fatal && !ready" class="fb-widget-state error" style="height:70vh">
-      看板加载失败：{{ fatal.message }}<br/>请确认看板程序正在运行。
-    </div>
-    <template v-else>
-      <PageHeader />
-      <div class="fb-board">
+    <PageHeader />
+    <div class="fb-board">
+      <ErrorState v-if="fatal && !ready" style="min-height:60vh" title="看板加载失败" :message="fatal.message + '。请确认看板程序正在运行。'" retry @retry="init(true)" />
+      <Skeleton v-else-if="!ready" :lines="8" style="margin-top:24px" />
+      <template v-else>
         <PageFilters :defs="state.page && state.page.filters" @change="onFilterChange" />
         <BoardGrid v-if="state.page" :widgets="state.page.widgets||[]" @filter="onWidgetFilter" />
-        <div v-else-if="ready" class="fb-widget-state" style="height:60vh">本看板还没有页面，请到管理端添加。</div>
-      </div>
-    </template>
+        <EmptyState v-else style="min-height:50vh" icon="layers" title="这个看板还没有页面" desc="点击右上角“编辑”可以直接添加页面与控件。">
+          <button class="fb-btn primary" @click="$router.push('/admin/editor')">进入界面编辑</button>
+        </EmptyState>
+      </template>
+    </div>
   </div>`,
   setup() { return { state } }
 }

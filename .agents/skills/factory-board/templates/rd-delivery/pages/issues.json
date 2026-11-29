@@ -1,0 +1,497 @@
+{
+  "id": "issues",
+  "title": "问题分析",
+  "play": {
+    "include": true,
+    "duration": 25
+  },
+  "filters": [
+    {
+      "key": "team",
+      "type": "enum",
+      "title": "团队",
+      "dataset": "issues",
+      "field": "team",
+      "multiple": true
+    },
+    {
+      "key": "project_id",
+      "type": "enum",
+      "title": "项目",
+      "dataset": "issues",
+      "field": "project_id",
+      "multiple": true
+    }
+  ],
+  "widgets": [
+    {
+      "id": "is_total",
+      "type": "kpi",
+      "title": "问题单总数",
+      "grid": {
+        "x": 0,
+        "y": 0,
+        "w": 3,
+        "h": 3
+      },
+      "query": {
+        "dataset": "issues",
+        "measures": [
+          {
+            "agg": "count",
+            "as": "v"
+          }
+        ],
+        "filters": [
+          {
+            "field": "team",
+            "op": "in",
+            "value": "$filter.team"
+          },
+          {
+            "field": "project_id",
+            "op": "in",
+            "value": "$filter.project_id"
+          }
+        ]
+      },
+      "props": {
+        "value": "v",
+        "unit": "个"
+      }
+    },
+    {
+      "id": "is_open",
+      "type": "kpi",
+      "title": "未关闭问题",
+      "grid": {
+        "x": 3,
+        "y": 0,
+        "w": 3,
+        "h": 3
+      },
+      "query": {
+        "dataset": "issues",
+        "measures": [
+          {
+            "agg": "count",
+            "as": "v"
+          }
+        ],
+        "filters": [
+          {
+            "field": "status",
+            "op": "ne",
+            "value": "已关闭"
+          },
+          {
+            "field": "team",
+            "op": "in",
+            "value": "$filter.team"
+          },
+          {
+            "field": "project_id",
+            "op": "in",
+            "value": "$filter.project_id"
+          }
+        ]
+      },
+      "props": {
+        "value": "v",
+        "unit": "个"
+      }
+    },
+    {
+      "id": "is_sev",
+      "type": "kpi",
+      "title": "未关闭严重问题",
+      "grid": {
+        "x": 6,
+        "y": 0,
+        "w": 3,
+        "h": 3
+      },
+      "query": {
+        "dataset": "issues",
+        "measures": [
+          {
+            "agg": "count",
+            "as": "v"
+          }
+        ],
+        "filters": [
+          {
+            "field": "severity",
+            "op": "in",
+            "value": [
+              "S1-致命",
+              "S2-严重"
+            ]
+          },
+          {
+            "field": "status",
+            "op": "ne",
+            "value": "已关闭"
+          },
+          {
+            "field": "team",
+            "op": "in",
+            "value": "$filter.team"
+          },
+          {
+            "field": "project_id",
+            "op": "in",
+            "value": "$filter.project_id"
+          }
+        ]
+      },
+      "props": {
+        "value": "v",
+        "unit": "个",
+        "thresholds": [
+          {
+            "gt": 10,
+            "status": "alarm"
+          },
+          {
+            "gt": 0,
+            "status": "warn"
+          },
+          {
+            "status": "run"
+          }
+        ]
+      }
+    },
+    {
+      "id": "is_fix",
+      "type": "kpi",
+      "title": "平均修复时长",
+      "grid": {
+        "x": 9,
+        "y": 0,
+        "w": 3,
+        "h": 3
+      },
+      "query": {
+        "dataset": "issues",
+        "measures": [
+          {
+            "expr": "round(avg(fix_days),1)",
+            "as": "v",
+            "title": "平均修复时长"
+          }
+        ],
+        "filters": [
+          {
+            "field": "fix_days",
+            "op": "notnull"
+          },
+          {
+            "field": "team",
+            "op": "in",
+            "value": "$filter.team"
+          },
+          {
+            "field": "project_id",
+            "op": "in",
+            "value": "$filter.project_id"
+          }
+        ]
+      },
+      "props": {
+        "value": "v",
+        "unit": "天"
+      }
+    },
+    {
+      "id": "is_pareto",
+      "type": "pareto",
+      "title": "问题根因柏拉图",
+      "grid": {
+        "x": 0,
+        "y": 3,
+        "w": 7,
+        "h": 7
+      },
+      "query": {
+        "dataset": "issues",
+        "dimensions": [
+          {
+            "field": "root_cause"
+          }
+        ],
+        "measures": [
+          {
+            "agg": "count",
+            "as": "cnt",
+            "title": "问题数"
+          }
+        ],
+        "filters": [
+          {
+            "field": "team",
+            "op": "in",
+            "value": "$filter.team"
+          },
+          {
+            "field": "project_id",
+            "op": "in",
+            "value": "$filter.project_id"
+          }
+        ],
+        "post": [
+          {
+            "type": "pareto",
+            "measure": "cnt",
+            "as": "cum_pct"
+          }
+        ]
+      },
+      "props": {
+        "name": "root_cause",
+        "value": "cnt"
+      }
+    },
+    {
+      "id": "is_sev_pie",
+      "type": "pie",
+      "title": "严重度分布",
+      "grid": {
+        "x": 7,
+        "y": 3,
+        "w": 5,
+        "h": 7
+      },
+      "query": {
+        "dataset": "issues",
+        "dimensions": [
+          {
+            "field": "severity"
+          }
+        ],
+        "measures": [
+          {
+            "agg": "count",
+            "as": "cnt",
+            "title": "问题数"
+          }
+        ],
+        "filters": [
+          {
+            "field": "team",
+            "op": "in",
+            "value": "$filter.team"
+          },
+          {
+            "field": "project_id",
+            "op": "in",
+            "value": "$filter.project_id"
+          }
+        ]
+      },
+      "props": {
+        "name": "severity",
+        "value": "cnt",
+        "donut": true
+      }
+    },
+    {
+      "id": "is_phase",
+      "type": "bar",
+      "title": "发现阶段分布",
+      "grid": {
+        "x": 0,
+        "y": 10,
+        "w": 5,
+        "h": 6
+      },
+      "query": {
+        "dataset": "issues",
+        "dimensions": [
+          {
+            "field": "found_phase"
+          }
+        ],
+        "measures": [
+          {
+            "agg": "count",
+            "as": "cnt",
+            "title": "问题数"
+          }
+        ],
+        "filters": [
+          {
+            "field": "team",
+            "op": "in",
+            "value": "$filter.team"
+          },
+          {
+            "field": "project_id",
+            "op": "in",
+            "value": "$filter.project_id"
+          }
+        ]
+      },
+      "props": {
+        "x": "found_phase",
+        "series": [
+          "cnt"
+        ]
+      }
+    },
+    {
+      "id": "is_trend",
+      "type": "line",
+      "title": "问题新增与关闭趋势（周）",
+      "grid": {
+        "x": 5,
+        "y": 10,
+        "w": 7,
+        "h": 6
+      },
+      "query": {
+        "dataset": "delivery_weekly",
+        "dimensions": [
+          {
+            "field": "week_start"
+          }
+        ],
+        "measures": [
+          {
+            "field": "new_issues",
+            "agg": "sum",
+            "as": "new",
+            "title": "新增问题"
+          },
+          {
+            "field": "closed_issues",
+            "agg": "sum",
+            "as": "closed",
+            "title": "关闭问题"
+          }
+        ],
+        "filters": [
+          {
+            "field": "team",
+            "op": "in",
+            "value": "$filter.team"
+          }
+        ],
+        "sort": [
+          {
+            "by": "week_start",
+            "dir": "asc"
+          }
+        ]
+      },
+      "props": {
+        "x": "week_start",
+        "series": [
+          "new",
+          "closed"
+        ]
+      }
+    },
+    {
+      "id": "is_fixtime",
+      "type": "bar",
+      "title": "各严重度平均修复时长（天）",
+      "grid": {
+        "x": 0,
+        "y": 16,
+        "w": 6,
+        "h": 6
+      },
+      "query": {
+        "dataset": "issues",
+        "dimensions": [
+          {
+            "field": "severity"
+          }
+        ],
+        "measures": [
+          {
+            "expr": "round(avg(fix_days),1)",
+            "as": "avg_fix",
+            "title": "平均修复时长(天)"
+          }
+        ],
+        "filters": [
+          {
+            "field": "fix_days",
+            "op": "notnull"
+          },
+          {
+            "field": "team",
+            "op": "in",
+            "value": "$filter.team"
+          },
+          {
+            "field": "project_id",
+            "op": "in",
+            "value": "$filter.project_id"
+          }
+        ],
+        "sort": [
+          {
+            "by": "severity",
+            "dir": "asc"
+          }
+        ]
+      },
+      "props": {
+        "x": "severity",
+        "series": [
+          "avg_fix"
+        ]
+      }
+    },
+    {
+      "id": "is_heat",
+      "type": "heatmap",
+      "title": "根因 × 发现阶段",
+      "grid": {
+        "x": 6,
+        "y": 16,
+        "w": 6,
+        "h": 6
+      },
+      "query": {
+        "dataset": "issues",
+        "dimensions": [
+          {
+            "field": "found_phase"
+          },
+          {
+            "field": "root_cause"
+          }
+        ],
+        "measures": [
+          {
+            "agg": "count",
+            "as": "cnt",
+            "title": "问题数"
+          }
+        ],
+        "filters": [
+          {
+            "field": "team",
+            "op": "in",
+            "value": "$filter.team"
+          },
+          {
+            "field": "project_id",
+            "op": "in",
+            "value": "$filter.project_id"
+          }
+        ]
+      },
+      "props": {
+        "x": "found_phase",
+        "y": "root_cause",
+        "value": "cnt"
+      }
+    }
+  ]
+}

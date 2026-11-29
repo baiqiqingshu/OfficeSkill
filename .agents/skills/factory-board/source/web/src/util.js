@@ -1,10 +1,49 @@
 // 通用工具：格式化、阈值、深合并、剪贴板、下载、受限 Markdown
 
+// DOM 内联样式使用 CSS 变量（随主题切换）；ECharts/Canvas 需要真实色值，使用 statusHex/paletteOf
 export const STATUS_COLORS = {
-  run: '#2E9E5B', warn: '#D9A21B', alarm: '#D0453B',
-  stop: '#8A9099', info: '#3E7CB1'
+  run: 'var(--fb-status-run)', warn: 'var(--fb-status-warn)', alarm: 'var(--fb-status-alarm)',
+  stop: 'var(--fb-status-stop)', info: 'var(--fb-status-info)'
 }
-export const PALETTE = ['#4A6A8A', '#7A8B99', '#8C9A6E', '#B08D57', '#6E7F80', '#9A7B8C', '#5F7A6B', '#A3906F']
+const STATUS_HEX = {
+  light: { run: '#1E9E62', warn: '#D98F0B', alarm: '#D64545', stop: '#8A94A6', info: '#2F6FDE' },
+  dark: { run: '#3CC083', warn: '#E8B04A', alarm: '#F0605F', stop: '#7B8698', info: '#5B9BFF' }
+}
+const PALETTES = {
+  light: ['#2F6FDE', '#1AA38B', '#F2A93B', '#7C8CA5', '#E0685E', '#8C7AD0', '#47B1DB', '#9DB35E'],
+  dark: ['#5B9BFF', '#3CC9AE', '#F5B955', '#9AA8BE', '#F2796F', '#A794E6', '#6CC4EA', '#B6CB79']
+}
+export const PALETTE = PALETTES.light
+export function statusHex(dark) { return dark ? STATUS_HEX.dark : STATUS_HEX.light }
+export function paletteOf(dark) { return dark ? PALETTES.dark : PALETTES.light }
+export function isDarkTheme(t) { return t === 'graphite' || t === 'dark' }
+export function escapeHtml(s) {
+  return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+}
+export function clamp(v, a, b) { return Math.min(b, Math.max(a, v)) }
+
+// ResizeObserver.observe 只接受 Element；Vue ref 在条件渲染/异步加载期间可能短暂为空。
+// 所有尺寸观察统一先判空并校验 nodeType，避免一个控件异常扩散成全局错误。
+export function isElement(v) { return !!(v && v.nodeType === 1) }
+export function observeResize(el, callback) {
+  if (typeof ResizeObserver === 'undefined' || !isElement(el)) return null
+  const ro = new ResizeObserver(callback)
+  ro.observe(el)
+  return ro
+}
+
+// ---- 日期工具（均按本地时区，格式 YYYY-MM-DD）----
+const p2 = n => String(n).padStart(2, '0')
+export function toISODate(d) { return `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}` }
+export function parseDate(s) {
+  if (!s) return null
+  const m = String(s).match(/^(\d{4})-(\d{1,2})-(\d{1,2})/)
+  if (!m) return null
+  const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]))
+  return Number.isNaN(d.getTime()) ? null : d
+}
+export function addDays(d, n) { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate() + n); return x }
+export function daysBetween(a, b) { return Math.round((b.getTime() - a.getTime()) / 86400000) }
 
 export function fmtNumber(v, opts = {}) {
   if (v === null || v === undefined || v === '' || Number.isNaN(Number(v))) return '—'
@@ -25,6 +64,8 @@ export function fmtPercent(v, decimals = 1) {
   return n.toFixed(decimals) + '%'
 }
 export function fmtValue(v, format, opts = {}) {
+  // 未指定格式时，文本（含日期字符串）原样显示，不做数字格式化
+  if (!format && typeof v === 'string') return v === '' ? '—' : v
   if (format === 'percent') return fmtPercent(v, opts.decimals)
   if (format === 'date') return fmtDate(v)
   if (format === 'datetime') return fmtDateTime(v)
@@ -103,7 +144,7 @@ export async function copyText(text) {
 export function download(url, filename) {
   const a = document.createElement('a')
   a.href = url
-  if (filename) a.download = filename
+  a.download = filename || ''
   document.body.appendChild(a)
   a.click()
   document.body.removeChild(a)
@@ -132,7 +173,7 @@ function inline(s) {
   out = out.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (m, txt, url) => {
     const u = url.trim()
     if (/^(javascript:|data:|[a-z]+:)/i.test(u)) return txt
-    if (/^(\/|\.|#)/.test(u)) return `<a href="${esc(u)}">${txt}</a>`
+    if (/^(\/(?!\/)|\.|#)/.test(u)) return `<a href="${esc(u)}">${txt}</a>`
     return txt
   })
   return out

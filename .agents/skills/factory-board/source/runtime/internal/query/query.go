@@ -165,11 +165,12 @@ func Compile(q Query, p *spec.Project, filters map[string]any) (string, []any, [
 				}
 				expr := "CASE "
 				for _, sh := range shifts {
-					_, startErr := time.Parse("15:04", sh.Start)
-					_, endErr := time.Parse("15:04", sh.End)
+					startAt, startErr := time.Parse("15:04", sh.Start)
+					endAt, endErr := time.Parse("15:04", sh.End)
 					if startErr != nil || endErr != nil {
 						return "", nil, nil, fmt.Errorf("班次起止时间请使用 HH:MM")
 					}
+					sh.Start, sh.End = startAt.Format("15:04"), endAt.Format("15:04")
 					cond := "time(" + s + ") >= ? AND time(" + s + ") < ?"
 					date := "date(" + s + ")"
 					if sh.Start >= sh.End {

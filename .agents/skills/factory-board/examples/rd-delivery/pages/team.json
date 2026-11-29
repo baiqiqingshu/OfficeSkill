@@ -1,0 +1,362 @@
+{
+  "id": "team",
+  "title": "团队与人员",
+  "play": {
+    "include": true,
+    "duration": 30
+  },
+  "widgets": [
+    {
+      "id": "tm_radar",
+      "type": "radar",
+      "title": "团队问题根因分布雷达",
+      "grid": {
+        "x": 0,
+        "y": 0,
+        "w": 6,
+        "h": 8
+      },
+      "query": {
+        "dataset": "issues",
+        "dimensions": [
+          {
+            "field": "team"
+          },
+          {
+            "field": "root_cause"
+          }
+        ],
+        "measures": [
+          {
+            "agg": "count",
+            "as": "cnt",
+            "title": "问题数"
+          }
+        ],
+        "sort": [
+          {
+            "by": "team",
+            "dir": "asc"
+          }
+        ]
+      },
+      "props": {
+        "indicator": "root_cause",
+        "series": "team",
+        "value": "cnt"
+      }
+    },
+    {
+      "id": "tm_bar",
+      "type": "bar",
+      "title": "团队对比（近26周累计）",
+      "grid": {
+        "x": 6,
+        "y": 0,
+        "w": 6,
+        "h": 8
+      },
+      "query": {
+        "dataset": "delivery_weekly",
+        "dimensions": [
+          {
+            "field": "team"
+          }
+        ],
+        "measures": [
+          {
+            "field": "planned",
+            "agg": "sum",
+            "as": "planned",
+            "title": "计划交付"
+          },
+          {
+            "field": "delivered",
+            "agg": "sum",
+            "as": "delivered",
+            "title": "实际交付"
+          },
+          {
+            "field": "new_issues",
+            "agg": "sum",
+            "as": "new",
+            "title": "新增问题"
+          },
+          {
+            "field": "closed_issues",
+            "agg": "sum",
+            "as": "closed",
+            "title": "关闭问题"
+          }
+        ],
+        "sort": [
+          {
+            "by": "team",
+            "dir": "asc"
+          }
+        ]
+      },
+      "props": {
+        "x": "team",
+        "series": [
+          "planned",
+          "delivered",
+          "new",
+          "closed"
+        ]
+      }
+    },
+    {
+      "id": "tm_rank_done",
+      "type": "rank-list",
+      "title": "人员交付排行（已完成需求）",
+      "grid": {
+        "x": 0,
+        "y": 8,
+        "w": 4,
+        "h": 7
+      },
+      "query": {
+        "dataset": "requirements",
+        "dimensions": [
+          {
+            "field": "owner"
+          }
+        ],
+        "measures": [
+          {
+            "agg": "count",
+            "as": "cnt",
+            "title": "已完成需求"
+          }
+        ],
+        "filters": [
+          {
+            "field": "status",
+            "op": "eq",
+            "value": "已完成"
+          }
+        ],
+        "post": [
+          {
+            "type": "rank",
+            "measure": "cnt",
+            "dir": "desc"
+          }
+        ]
+      },
+      "props": {
+        "name": "owner",
+        "value": "cnt",
+        "top": 10,
+        "topN": 10,
+        "unit": "条"
+      }
+    },
+    {
+      "id": "tm_rank_closed",
+      "type": "rank-list",
+      "title": "人员问题关闭排行",
+      "grid": {
+        "x": 4,
+        "y": 8,
+        "w": 4,
+        "h": 7
+      },
+      "query": {
+        "dataset": "issues",
+        "dimensions": [
+          {
+            "field": "owner"
+          }
+        ],
+        "measures": [
+          {
+            "agg": "count",
+            "as": "cnt",
+            "title": "已关闭问题"
+          }
+        ],
+        "filters": [
+          {
+            "field": "status",
+            "op": "eq",
+            "value": "已关闭"
+          }
+        ],
+        "post": [
+          {
+            "type": "rank",
+            "measure": "cnt",
+            "dir": "desc"
+          }
+        ]
+      },
+      "props": {
+        "name": "owner",
+        "value": "cnt",
+        "top": 10,
+        "topN": 10,
+        "unit": "个"
+      }
+    },
+    {
+      "id": "tm_rank_open",
+      "type": "rank-list",
+      "title": "人员未关闭问题负载",
+      "grid": {
+        "x": 8,
+        "y": 8,
+        "w": 4,
+        "h": 7
+      },
+      "query": {
+        "dataset": "issues",
+        "dimensions": [
+          {
+            "field": "owner"
+          }
+        ],
+        "measures": [
+          {
+            "agg": "count",
+            "as": "cnt",
+            "title": "未关闭问题"
+          }
+        ],
+        "filters": [
+          {
+            "field": "status",
+            "op": "ne",
+            "value": "已关闭"
+          }
+        ],
+        "post": [
+          {
+            "type": "rank",
+            "measure": "cnt",
+            "dir": "desc"
+          }
+        ]
+      },
+      "props": {
+        "name": "owner",
+        "value": "cnt",
+        "top": 10,
+        "topN": 10,
+        "unit": "个",
+        "thresholds": [
+          {
+            "gt": 4,
+            "status": "alarm"
+          },
+          {
+            "gt": 2,
+            "status": "warn"
+          },
+          {
+            "status": "run"
+          }
+        ]
+      }
+    },
+    {
+      "id": "tm_heat_req",
+      "type": "heatmap",
+      "title": "人员需求负载热力图（未完成工作量，人日）",
+      "grid": {
+        "x": 0,
+        "y": 15,
+        "w": 6,
+        "h": 7
+      },
+      "query": {
+        "dataset": "requirements",
+        "dimensions": [
+          {
+            "field": "owner"
+          },
+          {
+            "field": "status"
+          }
+        ],
+        "measures": [
+          {
+            "field": "effort",
+            "agg": "sum",
+            "as": "effort",
+            "title": "工作量(人日)"
+          }
+        ],
+        "filters": [
+          {
+            "field": "status",
+            "op": "nin",
+            "value": [
+              "已完成",
+              "已取消"
+            ]
+          }
+        ],
+        "sort": [
+          {
+            "by": "owner",
+            "dir": "asc"
+          }
+        ]
+      },
+      "props": {
+        "x": "owner",
+        "y": "status",
+        "value": "effort"
+      }
+    },
+    {
+      "id": "tm_heat_issue",
+      "type": "heatmap",
+      "title": "人员问题负载热力图（未关闭问题数）",
+      "grid": {
+        "x": 6,
+        "y": 15,
+        "w": 6,
+        "h": 7
+      },
+      "query": {
+        "dataset": "issues",
+        "dimensions": [
+          {
+            "field": "owner"
+          },
+          {
+            "field": "severity"
+          }
+        ],
+        "measures": [
+          {
+            "agg": "count",
+            "as": "cnt",
+            "title": "问题数"
+          }
+        ],
+        "filters": [
+          {
+            "field": "status",
+            "op": "ne",
+            "value": "已关闭"
+          }
+        ],
+        "sort": [
+          {
+            "by": "owner",
+            "dir": "asc"
+          }
+        ]
+      },
+      "props": {
+        "x": "owner",
+        "y": "severity",
+        "value": "cnt"
+      }
+    }
+  ]
+}

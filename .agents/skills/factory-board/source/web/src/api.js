@@ -21,10 +21,11 @@ export const apiState = reactive({
 })()
 
 export class ApiError extends Error {
-  constructor(code, message, details) {
+  constructor(code, message, details, status) {
     super(message)
     this.code = code
     this.details = details
+    this.status = status
   }
 }
 
@@ -55,13 +56,25 @@ export async function api(path, { method = 'GET', body, form, timeout = 30000 } 
   let json
   try { json = await res.json() } catch (e) {
     if (res.status === 403) throw new ApiError('FORBIDDEN', '无权访问：管理端仅允许在运行看板的电脑上打开，或需要访问令牌')
-    throw new ApiError('BAD_RESPONSE', `服务返回异常（HTTP ${res.status}）`)
+    throw new ApiError('BAD_RESPONSE', `服务返回异常（HTTP ${res.status}）`, null, res.status)
   }
   if (!json.ok) {
     const err = json.error || {}
-    throw new ApiError(err.code || 'ERROR', err.message || '操作失败', err.details)
+    throw new ApiError(err.code || 'ERROR', err.message || '操作失败', err.details, res.status)
   }
   return json.data
+}
+
+// GET /api/admin/settings 返回 {settings:{…}, dataDir, upgradeAvailable, appliedSpecVersion}；这里摊平成一层，便于表单绑定
+export function flattenSettings(r) {
+  if (!r || typeof r !== 'object') return {}
+  const inner = r.settings && typeof r.settings === 'object' && !Array.isArray(r.settings) ? r.settings : r
+  return {
+    ...inner,
+    dataDir: r.dataDir !== undefined ? r.dataDir : inner.dataDir,
+    pendingUpgrade: r.upgradeAvailable ? true : inner.pendingUpgrade,
+    appliedSpecVersion: r.appliedSpecVersion
+  }
 }
 
 export const adminApi = {
@@ -84,7 +97,7 @@ export const adminApi = {
   updateWidget: (id, w) => api(`/api/admin/widgets/${id}`, { method: 'PATCH', body: w }),
   deleteWidget: id => api(`/api/admin/widgets/${id}`, { method: 'DELETE' }),
   widgetTypes: () => api('/api/admin/widget-types'),
-  settings: () => api('/api/admin/settings'),
+  settings: async () => flattenSettings(await api('/api/admin/settings')),
   saveSettings: s => api('/api/admin/settings', { method: 'PATCH', body: s }),
   audit: params => api('/api/admin/audit?' + new URLSearchParams(params || {})),
   snapshots: () => api('/api/admin/snapshots'),
@@ -101,5 +114,16 @@ export const adminApi = {
   exportUrl: id => `/api/admin/excel/${id}/export`,
   exportProject: () => api('/api/admin/export-project'),
   applyUpgrade: () => api('/api/admin/apply-spec-upgrade', { method: 'POST', body: {} }),
-  agentDatasets: () => api('/api/agent/datasets')
+  agentDatasets: () => api('/api/agent/datasets'),
+  // ---- 桌面信息（v2）----
+  desktop: () => api('/api/admin/desktop'),
+  openBrowser: () => api('/api/admin/desktop/open-browser', { method: 'POST', body: {} }),
+  // ---- Excel 快速编辑（v2，服务端单例会话）----
+  quickEditStatus: () => api('/api/admin/excel/quick-edit'),
+  quickEditStart: datasets => api('/api/admin/excel/quick-edit', { method: 'POST', body: { datasets: datasets || [] }, timeout: 120000 }),
+  quickEditReopen: () => api('/api/admin/excel/quick-edit/reopen', { method: 'POST', body: {} }),
+  quickEditCheck: () => api('/api/admin/excel/quick-edit/check', { method: 'POST', body: {}, timeout: 120000 }),
+  quickEditCommit: () => api('/api/admin/excel/quick-edit/commit', { method: 'POST', body: {}, timeout: 120000 }),
+  quickEditCancel: () => api('/api/admin/excel/quick-edit/cancel', { method: 'POST', body: {} }),
+  quickEditReportUrl: () => '/api/admin/excel/quick-edit/report'
 }

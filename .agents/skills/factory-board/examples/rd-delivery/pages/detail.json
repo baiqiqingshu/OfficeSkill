@@ -1,0 +1,352 @@
+{
+  "id": "detail",
+  "title": "明细数据",
+  "play": {
+    "include": false,
+    "duration": 20
+  },
+  "widgets": [
+    {
+      "id": "dt_projects",
+      "type": "table",
+      "title": "项目明细",
+      "grid": {
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 10
+      },
+      "query": {
+        "dataset": "projects",
+        "rows": {
+          "fields": [
+            "_rid",
+            "id",
+            "name",
+            "product_line",
+            "team",
+            "owner",
+            "plan_start",
+            "plan_end",
+            "milestone_count",
+            "progress",
+            "risk_level",
+            "status",
+            "delay_days"
+          ],
+          "page": 1,
+          "pageSize": 500
+        },
+        "sort": [
+          {
+            "by": "id",
+            "dir": "asc"
+          }
+        ]
+      },
+      "props": {
+        "columns": [
+          {
+            "key": "id",
+            "title": "项目编号",
+            "width": 80
+          },
+          {
+            "key": "name",
+            "title": "项目名称",
+            "width": 130
+          },
+          {
+            "key": "product_line",
+            "title": "产品线",
+            "width": 90
+          },
+          {
+            "key": "team",
+            "title": "团队",
+            "width": 60
+          },
+          {
+            "key": "owner",
+            "title": "负责人",
+            "width": 70
+          },
+          {
+            "key": "plan_start",
+            "title": "计划开始",
+            "format": "date",
+            "width": 96
+          },
+          {
+            "key": "plan_end",
+            "title": "计划结束",
+            "format": "date",
+            "width": 96
+          },
+          {
+            "key": "milestone_count",
+            "title": "里程碑数",
+            "format": "int",
+            "width": 70
+          },
+          {
+            "key": "progress",
+            "title": "完成进度",
+            "format": "percent",
+            "decimals": 0,
+            "width": 80
+          },
+          {
+            "key": "risk_level",
+            "title": "风险",
+            "width": 60
+          },
+          {
+            "key": "status",
+            "title": "状态",
+            "width": 70
+          },
+          {
+            "key": "delay_days",
+            "title": "最大延期(天)",
+            "format": "int",
+            "width": 90,
+            "thresholds": [
+              {
+                "gt": 14,
+                "status": "alarm"
+              },
+              {
+                "gt": 0,
+                "status": "warn"
+              },
+              {
+                "status": "run"
+              }
+            ]
+          }
+        ],
+        "pageSize": 10,
+        "sortable": true
+      }
+    },
+    {
+      "id": "dt_reqs",
+      "type": "table",
+      "title": "需求明细（编辑模式可就地修改）",
+      "grid": {
+        "x": 0,
+        "y": 10,
+        "w": 12,
+        "h": 13
+      },
+      "query": {
+        "dataset": "requirements",
+        "rows": {
+          "fields": [
+            "_rid",
+            "id",
+            "title",
+            "project_id",
+            "team",
+            "owner",
+            "priority",
+            "type",
+            "status",
+            "created_date",
+            "plan_date",
+            "done_date",
+            "effort"
+          ],
+          "page": 1,
+          "pageSize": 500
+        },
+        "sort": [
+          {
+            "by": "id",
+            "dir": "asc"
+          }
+        ]
+      },
+      "props": {
+        "columns": [
+          {
+            "key": "id",
+            "title": "需求编号",
+            "width": 90
+          },
+          {
+            "key": "title",
+            "title": "需求名称",
+            "width": 140
+          },
+          {
+            "key": "project_id",
+            "title": "项目",
+            "width": 80
+          },
+          {
+            "key": "team",
+            "title": "团队",
+            "width": 60
+          },
+          {
+            "key": "owner",
+            "title": "负责人",
+            "width": 70
+          },
+          {
+            "key": "priority",
+            "title": "优先级",
+            "width": 70
+          },
+          {
+            "key": "type",
+            "title": "类型",
+            "width": 80
+          },
+          {
+            "key": "status",
+            "title": "状态",
+            "width": 70
+          },
+          {
+            "key": "created_date",
+            "title": "创建日期",
+            "format": "date",
+            "width": 96
+          },
+          {
+            "key": "plan_date",
+            "title": "计划完成",
+            "format": "date",
+            "width": 96
+          },
+          {
+            "key": "done_date",
+            "title": "实际完成",
+            "format": "date",
+            "width": 96
+          },
+          {
+            "key": "effort",
+            "title": "工作量(人日)",
+            "format": "number",
+            "decimals": 1,
+            "width": 90
+          }
+        ],
+        "pageSize": 12,
+        "sortable": true
+      }
+    },
+    {
+      "id": "dt_issues",
+      "type": "table",
+      "title": "问题单明细（编辑模式可就地修改）",
+      "grid": {
+        "x": 0,
+        "y": 23,
+        "w": 12,
+        "h": 13
+      },
+      "query": {
+        "dataset": "issues",
+        "rows": {
+          "fields": [
+            "_rid",
+            "id",
+            "title",
+            "project_id",
+            "team",
+            "owner",
+            "severity",
+            "status",
+            "root_cause",
+            "found_phase",
+            "raised_date",
+            "closed_date",
+            "fix_days"
+          ],
+          "page": 1,
+          "pageSize": 500
+        },
+        "sort": [
+          {
+            "by": "id",
+            "dir": "asc"
+          }
+        ]
+      },
+      "props": {
+        "columns": [
+          {
+            "key": "id",
+            "title": "问题编号",
+            "width": 90
+          },
+          {
+            "key": "title",
+            "title": "问题简述",
+            "width": 160
+          },
+          {
+            "key": "project_id",
+            "title": "项目",
+            "width": 80
+          },
+          {
+            "key": "team",
+            "title": "团队",
+            "width": 60
+          },
+          {
+            "key": "owner",
+            "title": "负责人",
+            "width": 70
+          },
+          {
+            "key": "severity",
+            "title": "严重度",
+            "width": 80
+          },
+          {
+            "key": "status",
+            "title": "状态",
+            "width": 70
+          },
+          {
+            "key": "root_cause",
+            "title": "根因",
+            "width": 80
+          },
+          {
+            "key": "found_phase",
+            "title": "发现阶段",
+            "width": 80
+          },
+          {
+            "key": "raised_date",
+            "title": "提出日期",
+            "format": "date",
+            "width": 96
+          },
+          {
+            "key": "closed_date",
+            "title": "关闭日期",
+            "format": "date",
+            "width": 96
+          },
+          {
+            "key": "fix_days",
+            "title": "修复(天)",
+            "format": "int",
+            "width": 70
+          }
+        ],
+        "pageSize": 12,
+        "sortable": true
+      }
+    }
+  ]
+}

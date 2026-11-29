@@ -13,6 +13,7 @@ type parser struct {
 	i   int
 	tok string
 	d   spec.Dataset
+	dep int
 }
 
 func (p *parser) next() {
@@ -47,6 +48,11 @@ func Expr(s string, d spec.Dataset) (string, error) {
 	return v, e
 }
 func (p *parser) parse(min int) (string, error) {
+	p.dep++
+	defer func() { p.dep-- }()
+	if p.dep > 64 {
+		return "", fmt.Errorf("表达式嵌套过深")
+	}
 	t := p.tok
 	p.next()
 	var left string
@@ -72,7 +78,7 @@ func (p *parser) parse(min int) (string, error) {
 	case t == "*":
 		return "", fmt.Errorf("星号仅可用于 count(*)")
 	default:
-		if _, e := strconv.ParseFloat(t, 64); e == nil {
+		if _, e := strconv.ParseFloat(t, 64); e == nil && (t[0] >= '0' && t[0] <= '9' || t[0] == '.') {
 			left = t
 		} else if p.tok == "(" {
 			allowed := map[string]bool{"sum": true, "avg": true, "count": true, "count_distinct": true, "min": true, "max": true, "nullif": true, "coalesce": true, "round": true, "abs": true}

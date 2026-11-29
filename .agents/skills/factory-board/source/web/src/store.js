@@ -1,13 +1,14 @@
 // 全局状态：看板信息、页面、控件数据、主题、刷新、toast
-import { reactive, readonly } from 'vue'
-import { api, ApiError, apiState } from './api.js'
+import { reactive } from 'vue'
+import { api, ApiError } from './api.js'
+import { isDarkTheme } from './util.js'
 
 export const state = reactive({
   board: null,          // /api/board 返回 {boardId,title,theme,tokens,settings,pages:[{id,title}]}
   page: null,           // 当前页面完整定义 {id,title,filters,widgets,play,layout}
   widgetData: {},       // widgetId -> {loading,error,data,updatedAt}
   filters: {},          // 页面筛选值 key -> value
-  theme: 'steel',
+  theme: 'steel',       // 兼容旧值：steel=浅色 / graphite=深色
   online: true,
   updatedAt: null,
   customComponents: {}  // name -> registered component or 'error'
@@ -18,15 +19,18 @@ export const toasts = reactive([])
 let toastSeq = 0
 export function toast(message, type = 'info', ms = 4000) {
   const id = ++toastSeq
-  toasts.push({ id, message, type })
-  setTimeout(() => {
-    const i = toasts.findIndex(t => t.id === id)
-    if (i >= 0) toasts.splice(i, 1)
-  }, ms)
+  toasts.push({ id, message: String(message), type })
+  if (toasts.length > 5) toasts.splice(0, toasts.length - 5)
+  if (ms > 0) setTimeout(() => dismissToast(id), ms)
+  return id
+}
+export function dismissToast(id) {
+  const i = toasts.findIndex(t => t.id === id)
+  if (i >= 0) toasts.splice(i, 1)
 }
 export function toastError(e) {
   let msg = e && e.message ? e.message : String(e)
-  if (e instanceof ApiError && e.details && e.details.length) {
+  if (e instanceof ApiError && Array.isArray(e.details) && e.details.length) {
     const d = e.details.slice(0, 5).map(x => typeof x === 'string' ? x : (x.reason || x.message || JSON.stringify(x))).join('；')
     msg += '：' + d
   }
@@ -34,16 +38,22 @@ export function toastError(e) {
 }
 
 // ---------- 主题 ----------
+// board.json 的 theme 取值 steel/graphite 保持不变：steel=浅色（办公）、graphite=深色（大屏）。
+// DOM 上使用 data-theme="light|dark"。
+export function normalizeTheme(t) {
+  return isDarkTheme(t) ? 'graphite' : 'steel'
+}
 export function applyTheme(t, tokens) {
-  state.theme = t === 'graphite' ? 'graphite' : 'steel'
-  document.documentElement.setAttribute('data-theme', state.theme)
-  // tokens 覆盖
+  state.theme = normalizeTheme(t)
   const root = document.documentElement
+  root.setAttribute('data-theme', state.theme === 'graphite' ? 'dark' : 'light')
+  // tokens 覆盖（只允许 --fb-* 变量与短名）
   if (root._fbTokens) for (const k of root._fbTokens) root.style.removeProperty(k)
   root._fbTokens = []
   if (tokens && typeof tokens === 'object') {
     for (const [k, v] of Object.entries(tokens)) {
       const prop = k.startsWith('--') ? k : '--fb-' + k
+      if (!/^--fb-[a-z0-9-]+$/.test(prop) || typeof v !== 'string') continue
       root.style.setProperty(prop, v)
       root._fbTokens.push(prop)
     }
@@ -55,9 +65,18 @@ export function toggleTheme() {
 }
 
 // ---------- 数据加载 ----------
+// 按 board.json 的 pages 顺序排列（服务端返回顺序不保证与定义一致）
+export function orderPages(pages) {
+  const ids = state.board && state.board.board && state.board.board.pages
+  if (!Array.isArray(pages) || !Array.isArray(ids)) return pages
+  const idx = new Map(ids.map((id, i) => [id, i]))
+  return [...pages].sort((a, b) => (idx.has(a.id) ? idx.get(a.id) : 9999) - (idx.has(b.id) ? idx.get(b.id) : 9999))
+}
+
 export async function loadBoard() {
   const data = await api('/api/board')
   state.board = data
+  if (Array.isArray(data.pages)) data.pages = orderPages(data.pages)
   let saved = null
   try { saved = localStorage.getItem('fb-theme') } catch (e) {}
   applyTheme(saved || data.theme || 'steel', data.tokens)
@@ -67,35 +86,50 @@ export async function loadBoard() {
 export async function loadPage(pageId) {
   const data = await api(`/api/board/pages/${encodeURIComponent(pageId)}`)
   state.page = data
+  // 清理已不在当前页的控件数据，避免长期运行时累积
+  const keep = new Set()
+  const walk = ws => { for (const w of ws || []) { keep.add(w.id); walk(w.props && w.props.widgets) } }
+  walk(data.widgets)
+  for (const id of Object.keys(state.widgetData)) if (!keep.has(id)) delete state.widgetData[id]
   return data
 }
 
+let querySeq = 0
 export async function loadWidgetData(widget, filters) {
   const id = widget.id
-  const slot = state.widgetData[id] || (state.widgetData[id] = { loading: false, error: null, data: null, updatedAt: null })
+  if (!state.widgetData[id]) state.widgetData[id] = { loading: false, error: null, data: null, updatedAt: null, seq: 0 }
+  const slot = state.widgetData[id] // 取响应式代理，保证后续写入可触发更新
+  const mySeq = slot.seq = ++querySeq
   slot.loading = true
   try {
     const res = await api('/api/board/query', { method: 'POST', body: { widgetId: id, filters: filters || {} } })
+    if (slot.seq !== mySeq) return // 已有更新的请求，丢弃过期响应
     slot.data = res
     slot.error = null
     slot.updatedAt = new Date()
     state.online = true
   } catch (e) {
+    if (slot.seq !== mySeq) return
     if (e.code === 'NETWORK') {
       state.online = false // 断线保留旧数据
     } else {
       slot.error = e
     }
   } finally {
-    slot.loading = false
-    state.updatedAt = new Date()
+    if (slot.seq === mySeq) {
+      slot.loading = false
+      state.updatedAt = new Date()
+    }
   }
 }
+
+// 文本/面板/班次信息条/筛选栏没有查询，不需要请求数据
+export function hasQuery(w) { return !!(w && (w.query || (w.queries && Object.keys(w.queries).length))) }
 
 export function refreshPageWidgets() {
   if (!state.page || !state.page.widgets) return
   for (const w of state.page.widgets) {
-    loadWidgetData(w, state.filters)
+    if (hasQuery(w)) loadWidgetData(w, state.filters)
     // 面板内嵌子控件同样带查询
     const children = (w.props && w.props.widgets) || []
     for (const c of children) if (c.id && (c.query || c.queries)) loadWidgetData(c, state.filters)
@@ -106,8 +140,31 @@ let refreshTimer = null
 export function startAutoRefresh() {
   stopAutoRefresh()
   const sec = (state.board && state.board.settings && state.board.settings.refreshSeconds) || 60
-  if (sec > 0) refreshTimer = setInterval(() => refreshPageWidgets(), sec * 1000)
+  if (sec > 0) {
+    refreshTimer = setInterval(() => {
+      if (document.hidden) return // 页面不可见时不刷新，节省资源
+      refreshPageWidgets()
+    }, sec * 1000)
+  }
 }
 export function stopAutoRefresh() {
   if (refreshTimer) { clearInterval(refreshTimer); refreshTimer = null }
 }
+
+// ---------- 筛选器选项（过滤器定义只给 dataset/field 时，向后端取去重值）----------
+const optionCache = new Map()
+export async function loadFilterOptions(def) {
+  if (!def || !def.dataset || !def.field) return []
+  const key = def.dataset + '.' + def.field
+  if (optionCache.has(key)) return optionCache.get(key)
+  const p = api('/api/admin/query', {
+    method: 'POST',
+    body: { dataset: def.dataset, dimensions: [{ field: def.field }], sort: [{ by: def.field, dir: 'asc' }], limit: 200 }
+  }).then(res => {
+    const out = (res.rows || []).map(r => r[def.field]).filter(v => v !== null && v !== undefined && v !== '').map(String)
+    return out
+  }).catch(() => { optionCache.delete(key); return [] })
+  optionCache.set(key, p)
+  return p
+}
+export function clearFilterOptionCache() { optionCache.clear() }

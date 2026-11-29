@@ -44,7 +44,7 @@ func run(args []string) int {
 	}
 	args = clean
 	cmd := "serve"
-	if len(args) > 0 {
+	if len(args) > 0 && !strings.HasPrefix(args[0], "-") {
 		cmd = args[0]
 		args = args[1:]
 	}
@@ -87,7 +87,9 @@ func execute(cmd string, args []string, machine bool) (any, error) {
 	withData := fs.String("with-data", "", "当前数据目录")
 	port := fs.Int("port", 0, "端口")
 	lan := fs.Bool("lan", false, "局域网访问")
-	noBrowser := fs.Bool("no-browser", false, "不打开浏览器")
+	noBrowser := fs.Bool("no-browser", false, "不打开浏览器（同时不开窗口）")
+	noWindow := fs.Bool("no-window", false, "只启动服务，不打开窗口")
+	browser := fs.Bool("browser", false, "使用系统默认浏览器而不是桌面窗口")
 	if cmd == "widgets" && len(args) > 0 && !strings.HasPrefix(args[0], "-") {
 		if len(args) > 1 {
 			return nil, fmt.Errorf("widgets 只接受一个控件类型")
@@ -99,6 +101,12 @@ func execute(cmd string, args []string, machine bool) (any, error) {
 	}
 	if fs.NArg() > 0 {
 		return nil, fmt.Errorf("无法识别参数：%s", strings.Join(fs.Args(), " "))
+	}
+	mode := "window"
+	if *noBrowser || *noWindow {
+		mode = "none"
+	} else if *browser {
+		mode = "browser"
 	}
 	switch cmd {
 	case "version":
@@ -239,11 +247,11 @@ func execute(cmd string, args []string, machine bool) (any, error) {
 			if e != nil {
 				return nil, e
 			}
-			defer os.RemoveAll(temp)
+			defer removeAll(temp)
 			if !machine {
 				fmt.Println("预览使用临时数据库；原型不监听工程文件变化，修改后请重新启动预览。")
 			}
-			return nil, serve(p, *dir, temp, *port, *lan, *noBrowser, machine, false)
+			return nil, serve(p, *dir, temp, *port, *lan, mode, machine, false)
 		}
 		self, e := os.Executable()
 		if e != nil {
@@ -252,7 +260,7 @@ func execute(cmd string, args []string, machine bool) (any, error) {
 		packed, e := payload.Read(self)
 		if e != nil {
 			if strings.Contains(e.Error(), "无看板载荷") {
-				return nil, emptyServe(*port, *noBrowser, machine)
+				return nil, emptyServe(*port, mode, machine)
 			}
 			return nil, e
 		}
@@ -272,11 +280,23 @@ func execute(cmd string, args []string, machine bool) (any, error) {
 		if e != nil {
 			return nil, e
 		}
-		return nil, serve(p, temp, dd, *port, *lan, *noBrowser, machine, true)
+		return nil, serve(p, temp, dd, *port, *lan, mode, machine, true)
 	default:
 		return nil, fmt.Errorf("未知命令 %s；可用：new/validate/preview/pack/unpack/inspect/widgets/serve/version/excel-template", cmd)
 	}
 }
+
+func removeAll(dir string) {
+	for i := 0; i < 20; i++ {
+		if os.RemoveAll(dir) == nil {
+			return
+		}
+		time.Sleep(250 * time.Millisecond)
+	}
+}
+
+var componentName = regexp.MustCompile(`^[a-z][a-z0-9-]*$`)
+
 func validate(dir string) (*spec.Project, error) {
 	if dir == "" {
 		return nil, fmt.Errorf("请使用 --dir 指定含 board.json 的工程目录")
@@ -295,14 +315,14 @@ func validate(dir string) (*spec.Project, error) {
 			return nil, e
 		}
 		name := strings.TrimSuffix(filepath.Base(file), ".js")
-		if !regexp.MustCompile(`^[a-z][a-z0-9-]*$`).MatchString(name) || !strings.Contains(string(b), "export default") || !regexp.MustCompile(`name\s*:\s*['"]`+regexp.QuoteMeta(name)+`['"]`).Match(b) {
+		if !componentName.MatchString(name) || !strings.Contains(string(b), "export default") || !regexp.MustCompile(`name\s*:\s*['"]`+regexp.QuoteMeta(name)+`['"]`).Match(b) {
 			return nil, fmt.Errorf("%s：自定义控件需包含 export default，name 必须与 kebab-case 文件名一致", file)
 		}
 	}
 	for _, pg := range p.Pages {
 		for _, w := range pg.Widgets {
 			if _, e = widgets.Get(w.Type); e != nil {
-				if _, e = os.Stat(filepath.Join(dir, "components", w.Type+".js")); e != nil {
+				if _, e = os.Stat(filepath.Join(dir, "components", w.Type+".js")); e != nil || !componentName.MatchString(w.Type) {
 					return nil, fmt.Errorf("页面 %s 控件 %s：未知控件类型 %s", pg.ID, w.ID, w.Type)
 				}
 			}
@@ -354,6 +374,7 @@ func readSeeds(p *spec.Project) (map[string][]map[string]any, error) {
 					return nil, e
 				}
 				r := csv.NewReader(f)
+				r.FieldsPerRecord = -1
 				records, e := r.ReadAll()
 				f.Close()
 				if e != nil {
@@ -420,6 +441,9 @@ func createProject(out, title, template string) (any, error) {
 	if _, e := os.Stat(filepath.Join(out, "board.json")); e == nil {
 		return nil, fmt.Errorf("目标已包含 board.json，请选择空目录")
 	}
+	if !regexp.MustCompile(`^[A-Za-z0-9_-]+$`).MatchString(template) {
+		return nil, fmt.Errorf("模板名只能包含字母、数字、下划线和连字符")
+	}
 	self, _ := os.Executable()
 	root := filepath.Dir(filepath.Dir(self))
 	source := filepath.Join(root, "templates", template)
@@ -453,10 +477,27 @@ func createProject(out, title, template string) (any, error) {
 	os.MkdirAll(filepath.Join(out, "datasets"), 0755)
 	return "工程已创建：" + out, nil
 }
-func serve(p *spec.Project, dir, dd string, port int, lan, noBrowser, machine, useSeed bool) error {
+func waitExit(mode, title, url string) {
+	if mode != "none" && launcher.Headless() {
+		launcher.Notice(title, "看板服务正在运行：\n"+url+"\n\n点击“确定”将关闭服务并退出。")
+		return
+	}
+	ch := make(chan os.Signal, 1)
+	signal.Notify(ch, os.Interrupt)
+	defer signal.Stop(ch)
+	<-ch
+}
+func serve(p *spec.Project, dir, dd string, port int, lan bool, mode string, machine, useSeed bool) error {
 	if existing, ok := launcher.Existing(dd, p.Board.ID); ok {
-		if !noBrowser {
-			launcher.Browser("http://127.0.0.1:" + strconv.Itoa(existing))
+		url := "http://127.0.0.1:" + strconv.Itoa(existing)
+		if !machine {
+			fmt.Println("看板已在运行：" + url)
+		}
+		switch mode {
+		case "window":
+			launcher.OpenUI(url, p.Board.Title, dd, func(f string, a ...any) { fmt.Fprintf(os.Stderr, f+"\n", a...) })
+		case "browser":
+			launcher.Browser(url)
 		}
 		return nil
 	}
@@ -504,6 +545,9 @@ func serve(p *spec.Project, dir, dd string, port int, lan, noBrowser, machine, u
 	configured, _ := current.Board.Settings["lan"].(bool)
 	lan = lan || configured
 	if lan && !configured {
+		if current.Board.Settings == nil {
+			current.Board.Settings = map[string]any{}
+		}
 		current.Board.Settings["lan"] = true
 		e = s.Write("system", "lan-start", "board", false, func(tx *sql.Tx) error { return store.SaveProject(tx, current) })
 		if e != nil {
@@ -512,12 +556,20 @@ func serve(p *spec.Project, dir, dd string, port int, lan, noBrowser, machine, u
 	}
 	handler := api.New(s, p, version, dir)
 	handler.Log = launcher.Logger(dd)
+	defer handler.Close()
 	server, e := launcher.Start(handler, port, lan)
 	if e != nil {
 		return e
 	}
 	handler.Rebind = server.Rebind
-	defer server.HTTP.Close()
+	handler.Port = func() int { return server.Port }
+	defer func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+		defer cancel()
+		if server.Shutdown(ctx) != nil {
+			server.Close()
+		}
+	}()
 	if e = launcher.WriteLock(dd, p.Board.ID, server.Port); e != nil {
 		return e
 	}
@@ -528,20 +580,28 @@ func serve(p *spec.Project, dir, dd string, port int, lan, noBrowser, machine, u
 	} else {
 		fmt.Println("看板已启动：" + url + "；管理端：" + url + "/admin；按 Ctrl+C 退出。")
 	}
-	handler.Log.Printf("操作=启动 看板=%s 端口=%d", p.Board.ID, server.Port)
-	if !noBrowser {
+	handler.Log.Printf("操作=启动 看板=%s 端口=%d 模式=%s", p.Board.ID, server.Port, mode)
+	logf := func(f string, a ...any) {
+		handler.Log.Printf(f, a...)
+		if !machine {
+			fmt.Fprintf(os.Stderr, f+"\n", a...)
+		}
+	}
+	switch mode {
+	case "window":
+		handler.SetDesktop(true)
+		if launcher.OpenUI(url, p.Board.Title, dd, logf) {
+			handler.Log.Printf("操作=窗口关闭，服务退出")
+			return nil
+		}
+		handler.SetDesktop(false)
+	case "browser":
 		launcher.Browser(url)
 	}
-	launcher.TrayStub()
-	ch := make(chan os.Signal, 1)
-	signal.Notify(ch, os.Interrupt)
-	defer signal.Stop(ch)
-	<-ch
-	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
-	defer cancel()
-	return server.HTTP.Shutdown(ctx)
+	waitExit(mode, p.Board.Title, url)
+	return nil
 }
-func emptyServe(port int, noBrowser, machine bool) error {
+func emptyServe(port int, mode string, machine bool) error {
 	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		w.Header().Set("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'")
@@ -551,19 +611,22 @@ func emptyServe(port int, noBrowser, machine bool) error {
 	if e != nil {
 		return e
 	}
-	defer s.HTTP.Close()
+	defer s.Close()
 	url := "http://127.0.0.1:" + strconv.Itoa(s.Port)
 	if machine {
 		json.NewEncoder(os.Stdout).Encode(map[string]any{"ok": true, "data": map[string]string{"url": url, "message": "无看板"}})
 	} else {
 		fmt.Println("无看板，提示页：" + url)
 	}
-	if !noBrowser {
+	switch mode {
+	case "window":
+		dd := filepath.Join(os.TempDir(), "AsinaFactoryBoard-empty")
+		if launcher.OpenUI(url, "工业看板", dd, func(f string, a ...any) { fmt.Fprintf(os.Stderr, f+"\n", a...) }) {
+			return nil
+		}
+	case "browser":
 		launcher.Browser(url)
 	}
-	ch := make(chan os.Signal, 1)
-	signal.Notify(ch, os.Interrupt)
-	defer signal.Stop(ch)
-	<-ch
+	waitExit(mode, "工业看板", url)
 	return nil
 }

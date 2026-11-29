@@ -1,6 +1,7 @@
 package launcher
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -8,9 +9,7 @@ import (
 	"net"
 	"net/http"
 	"os"
-	"os/exec"
 	"path/filepath"
-	"runtime"
 	"strconv"
 	"strings"
 	"sync"
@@ -27,11 +26,6 @@ type Lock struct {
 	StartedAt string `json:"startedAt"`
 }
 
-func Browser(url string) {
-	if runtime.GOOS == "windows" {
-		exec.Command("rundll32", "url.dll,FileProtocolHandler", url).Start()
-	}
-}
 func DataDir(exe, id, override string) (string, error) {
 	if override != "" {
 		return override, os.MkdirAll(override, 0755)
@@ -105,7 +99,7 @@ func Start(handler http.Handler, port int, lan bool) (*Server, error) {
 		port = 18080
 	}
 	s := &Server{Handler: handler}
-	for i := 0; i <= 20; i++ {
+	for i := 0; i <= 20 && port+i <= 65535; i++ {
 		if e := s.listen(port+i, lan); e == nil {
 			return s, nil
 		}
@@ -124,9 +118,21 @@ func (s *Server) listen(port int, lan bool) error {
 	s.Port = port
 	s.LAN = lan
 	s.listener = l
-	s.HTTP = &http.Server{Handler: s.Handler, ReadHeaderTimeout: 5 * time.Second, IdleTimeout: 60 * time.Second}
+	s.HTTP = &http.Server{Handler: s.Handler, ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 5 * time.Minute, WriteTimeout: 5 * time.Minute, IdleTimeout: 60 * time.Second, MaxHeaderBytes: 1 << 20}
 	go s.HTTP.Serve(l)
 	return nil
+}
+func (s *Server) Shutdown(ctx context.Context) error {
+	s.mu.Lock()
+	h := s.HTTP
+	s.mu.Unlock()
+	return h.Shutdown(ctx)
+}
+func (s *Server) Close() error {
+	s.mu.Lock()
+	h := s.HTTP
+	s.mu.Unlock()
+	return h.Close()
 }
 func (s *Server) Rebind(lan bool) error {
 	s.mu.Lock()
@@ -134,16 +140,31 @@ func (s *Server) Rebind(lan bool) error {
 	if s.LAN == lan {
 		return nil
 	}
+	old := s.HTTP
 	s.listener.Close()
 	if e := s.listen(s.Port, lan); e != nil {
 		s.listen(s.Port, !lan)
 		return e
 	}
+	go func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		old.Shutdown(ctx)
+	}()
 	return nil
 }
 func WriteLock(dir, id string, port int) error {
 	b, _ := json.Marshal(Lock{os.Getpid(), port, id, Service, time.Now().Format(time.RFC3339)})
-	return os.WriteFile(filepath.Join(dir, "lock.json"), b, 0600)
+	target := filepath.Join(dir, "lock.json")
+	tmp := target + ".tmp"
+	if e := os.WriteFile(tmp, b, 0600); e != nil {
+		return e
+	}
+	if e := os.Rename(tmp, target); e != nil {
+		os.Remove(tmp)
+		return os.WriteFile(target, b, 0600)
+	}
+	return nil
 }
 func TrayStub() { /* 原型裁剪：不启动系统托盘，不引入图形库。 */ }
 

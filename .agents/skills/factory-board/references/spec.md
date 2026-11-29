@@ -27,7 +27,7 @@ my-board/
 | `boardId` | string | 是 | 看板唯一标识，见命名约定。数据目录与之绑定 |
 | `title` | string | 是 | 看板标题（中文） |
 | `specVersion` | int | 是 | 定义版本号，升级包用它比较新旧 |
-| `theme` | string | 否 | `steel`（浅色，办公）/ `graphite`（深色，大屏默认） |
+| `theme` | string | 否 | `steel`（浅色，办公）/ `graphite`（深色，大屏）；运行时会兼容并把旧值 `light/dark` 归一为 `steel/graphite` |
 | `tokens` | object | 否 | 覆盖 design.md 中的 CSS 变量，如 `{"--fb-accent":"#3A6EA5"}` |
 | `settings` | object | 否 | 见下 |
 | `pages` | string[] | 是 | 页面 id 列表，决定顺序与首页 |
@@ -72,7 +72,7 @@ my-board/
 | `description` | string | 否 | 说明文字 |
 | `primaryKey` | string[] | 否 | 业务主键列（建唯一索引，upsert/delete 默认匹配列） |
 | `columns` | array | 是 | 列定义，见下 |
-| `excel` | object | 否 | `{"sheetName":"数据","protectHeader":false}`，`protectHeader:true` 时模板仅锁表头 |
+| `excel` | object | 否 | 当前实现使用 `{"protectHeader":false}`；`protectHeader:true` 时模板仅锁表头。工作表名固定为 `数据` |
 | `options` | object | 否 | 其他选项（默认排序等） |
 
 ### 列定义 columns[i]
@@ -107,7 +107,7 @@ my-board/
     { "key": "good_qty", "title": "良品数", "type": "int", "rules": { "min": 0 } },
     { "key": "plan_qty", "title": "计划产量", "type": "int", "rules": { "min": 0 } }
   ],
-  "excel": { "sheetName": "数据", "protectHeader": false }
+  "excel": { "protectHeader": false }
 }
 ```
 
@@ -155,7 +155,7 @@ my-board/
 ]
 ```
 
-按顺序匹配，第一个满足条件的生效；`status` ∈ `run | warn | alarm | down | info`。
+按顺序匹配，第一个满足条件的生效；`status` ∈ `run | warn | alarm | stop | info`。
 
 完整控件示例：
 
@@ -191,7 +191,7 @@ my-board/
 
 ## assets/ 素材
 
-仅放图片（png/jpg/svg/webp），单个 ≤2MB。页面 `image` 控件或自定义控件通过 `/assets/<文件名>` 引用；禁止外链图片。
+仅放图片（png/jpg/svg/webp），单个 ≤2MB。自定义控件可通过 `/assets/<文件名>` 引用；禁止外链图片（当前内置控件清单未包含图片控件）。
 
 ## validate 检查项汇总
 
@@ -200,4 +200,4 @@ my-board/
 - 查询可编译（表达式白名单、聚合合法）；
 - 种子数据 schema 校验；
 - 外链扫描（白名单仅 `http://www.w3.org/...` 命名空间）；
-- 栅格越界、体积预算（图片 ≤2MB、工程总体积）。
+- 素材大小（单个 ≤2MB）与文件体积上限；栅格 `x/y/w/h` 的结构合法性由 JSON Schema 校验，排版时仍需自行保证 `x+w ≤ 12`。

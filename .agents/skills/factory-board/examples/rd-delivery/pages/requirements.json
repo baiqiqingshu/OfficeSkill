@@ -1,0 +1,576 @@
+{
+  "id": "requirements",
+  "title": "需求分析",
+  "play": {
+    "include": true,
+    "duration": 25
+  },
+  "filters": [
+    {
+      "key": "team",
+      "type": "enum",
+      "title": "团队",
+      "dataset": "requirements",
+      "field": "team",
+      "multiple": true
+    },
+    {
+      "key": "project_id",
+      "type": "enum",
+      "title": "项目",
+      "dataset": "requirements",
+      "field": "project_id",
+      "multiple": true
+    }
+  ],
+  "widgets": [
+    {
+      "id": "rq_total",
+      "type": "kpi",
+      "title": "需求总数",
+      "grid": {
+        "x": 0,
+        "y": 0,
+        "w": 3,
+        "h": 3
+      },
+      "query": {
+        "dataset": "requirements",
+        "measures": [
+          {
+            "agg": "count",
+            "as": "v"
+          }
+        ],
+        "filters": [
+          {
+            "field": "team",
+            "op": "in",
+            "value": "$filter.team"
+          },
+          {
+            "field": "project_id",
+            "op": "in",
+            "value": "$filter.project_id"
+          }
+        ]
+      },
+      "props": {
+        "value": "v",
+        "unit": "条"
+      }
+    },
+    {
+      "id": "rq_done",
+      "type": "kpi",
+      "title": "已完成需求",
+      "grid": {
+        "x": 3,
+        "y": 0,
+        "w": 3,
+        "h": 3
+      },
+      "query": {
+        "dataset": "requirements",
+        "measures": [
+          {
+            "agg": "count",
+            "as": "v"
+          }
+        ],
+        "filters": [
+          {
+            "field": "status",
+            "op": "eq",
+            "value": "已完成"
+          },
+          {
+            "field": "team",
+            "op": "in",
+            "value": "$filter.team"
+          },
+          {
+            "field": "project_id",
+            "op": "in",
+            "value": "$filter.project_id"
+          }
+        ]
+      },
+      "props": {
+        "value": "v",
+        "unit": "条"
+      }
+    },
+    {
+      "id": "rq_overdue",
+      "type": "kpi",
+      "title": "逾期未完成",
+      "grid": {
+        "x": 6,
+        "y": 0,
+        "w": 3,
+        "h": 3
+      },
+      "query": {
+        "dataset": "requirements",
+        "measures": [
+          {
+            "agg": "count",
+            "as": "v"
+          }
+        ],
+        "filters": [
+          {
+            "field": "status",
+            "op": "nin",
+            "value": [
+              "已完成",
+              "已取消"
+            ]
+          },
+          {
+            "field": "plan_date",
+            "op": "lt",
+            "value": "$today"
+          },
+          {
+            "field": "team",
+            "op": "in",
+            "value": "$filter.team"
+          },
+          {
+            "field": "project_id",
+            "op": "in",
+            "value": "$filter.project_id"
+          }
+        ]
+      },
+      "props": {
+        "value": "v",
+        "unit": "条",
+        "thresholds": [
+          {
+            "gt": 20,
+            "status": "alarm"
+          },
+          {
+            "gt": 0,
+            "status": "warn"
+          },
+          {
+            "status": "run"
+          }
+        ]
+      }
+    },
+    {
+      "id": "rq_effort",
+      "type": "kpi",
+      "title": "总工作量",
+      "grid": {
+        "x": 9,
+        "y": 0,
+        "w": 3,
+        "h": 3
+      },
+      "query": {
+        "dataset": "requirements",
+        "measures": [
+          {
+            "field": "effort",
+            "agg": "sum",
+            "as": "v",
+            "title": "总工作量"
+          }
+        ],
+        "filters": [
+          {
+            "field": "team",
+            "op": "in",
+            "value": "$filter.team"
+          },
+          {
+            "field": "project_id",
+            "op": "in",
+            "value": "$filter.project_id"
+          }
+        ]
+      },
+      "props": {
+        "value": "v",
+        "unit": "人日"
+      }
+    },
+    {
+      "id": "rq_status",
+      "type": "pie",
+      "title": "需求状态分布",
+      "grid": {
+        "x": 0,
+        "y": 3,
+        "w": 4,
+        "h": 6
+      },
+      "query": {
+        "dataset": "requirements",
+        "dimensions": [
+          {
+            "field": "status"
+          }
+        ],
+        "measures": [
+          {
+            "agg": "count",
+            "as": "cnt",
+            "title": "需求数"
+          }
+        ],
+        "filters": [
+          {
+            "field": "team",
+            "op": "in",
+            "value": "$filter.team"
+          },
+          {
+            "field": "project_id",
+            "op": "in",
+            "value": "$filter.project_id"
+          }
+        ]
+      },
+      "props": {
+        "name": "status",
+        "value": "cnt",
+        "donut": true
+      }
+    },
+    {
+      "id": "rq_prio",
+      "type": "bar",
+      "title": "优先级分布",
+      "grid": {
+        "x": 4,
+        "y": 3,
+        "w": 4,
+        "h": 6
+      },
+      "query": {
+        "dataset": "requirements",
+        "dimensions": [
+          {
+            "field": "priority"
+          }
+        ],
+        "measures": [
+          {
+            "agg": "count",
+            "as": "cnt",
+            "title": "需求数"
+          }
+        ],
+        "filters": [
+          {
+            "field": "team",
+            "op": "in",
+            "value": "$filter.team"
+          },
+          {
+            "field": "project_id",
+            "op": "in",
+            "value": "$filter.project_id"
+          }
+        ],
+        "sort": [
+          {
+            "by": "priority",
+            "dir": "asc"
+          }
+        ]
+      },
+      "props": {
+        "x": "priority",
+        "series": [
+          "cnt"
+        ]
+      }
+    },
+    {
+      "id": "rq_type",
+      "type": "pie",
+      "title": "需求类型占比",
+      "grid": {
+        "x": 8,
+        "y": 3,
+        "w": 4,
+        "h": 6
+      },
+      "query": {
+        "dataset": "requirements",
+        "dimensions": [
+          {
+            "field": "type"
+          }
+        ],
+        "measures": [
+          {
+            "agg": "count",
+            "as": "cnt",
+            "title": "需求数"
+          }
+        ],
+        "filters": [
+          {
+            "field": "team",
+            "op": "in",
+            "value": "$filter.team"
+          },
+          {
+            "field": "project_id",
+            "op": "in",
+            "value": "$filter.project_id"
+          }
+        ]
+      },
+      "props": {
+        "name": "type",
+        "value": "cnt",
+        "donut": false
+      }
+    },
+    {
+      "id": "rq_team",
+      "type": "combo",
+      "title": "团队对比：需求数与工作量",
+      "grid": {
+        "x": 0,
+        "y": 9,
+        "w": 6,
+        "h": 6
+      },
+      "query": {
+        "dataset": "requirements",
+        "dimensions": [
+          {
+            "field": "team"
+          }
+        ],
+        "measures": [
+          {
+            "agg": "count",
+            "as": "cnt",
+            "title": "需求数"
+          },
+          {
+            "field": "effort",
+            "agg": "sum",
+            "as": "effort",
+            "title": "工作量(人日)"
+          }
+        ],
+        "filters": [
+          {
+            "field": "team",
+            "op": "in",
+            "value": "$filter.team"
+          },
+          {
+            "field": "project_id",
+            "op": "in",
+            "value": "$filter.project_id"
+          }
+        ],
+        "sort": [
+          {
+            "by": "team",
+            "dir": "asc"
+          }
+        ]
+      },
+      "props": {
+        "x": "team",
+        "bars": [
+          "cnt"
+        ],
+        "lines": [
+          "effort"
+        ]
+      }
+    },
+    {
+      "id": "rq_burnup",
+      "type": "line",
+      "title": "累计交付进度：计划 vs 实际（需求累计）",
+      "grid": {
+        "x": 6,
+        "y": 9,
+        "w": 6,
+        "h": 6
+      },
+      "query": {
+        "dataset": "delivery_weekly",
+        "dimensions": [
+          {
+            "field": "week_start"
+          }
+        ],
+        "measures": [
+          {
+            "field": "planned",
+            "agg": "sum",
+            "as": "planned",
+            "title": "计划"
+          },
+          {
+            "field": "delivered",
+            "agg": "sum",
+            "as": "delivered",
+            "title": "实际"
+          }
+        ],
+        "filters": [
+          {
+            "field": "team",
+            "op": "in",
+            "value": "$filter.team"
+          }
+        ],
+        "sort": [
+          {
+            "by": "week_start",
+            "dir": "asc"
+          }
+        ],
+        "post": [
+          {
+            "type": "cumulative",
+            "measure": "planned",
+            "as": "累计计划"
+          },
+          {
+            "type": "cumulative",
+            "measure": "delivered",
+            "as": "累计交付"
+          }
+        ]
+      },
+      "props": {
+        "x": "week_start",
+        "series": [
+          "累计计划",
+          "累计交付"
+        ],
+        "area": false
+      }
+    },
+    {
+      "id": "rq_heat",
+      "type": "heatmap",
+      "title": "团队 × 需求状态",
+      "grid": {
+        "x": 0,
+        "y": 15,
+        "w": 6,
+        "h": 6
+      },
+      "query": {
+        "dataset": "requirements",
+        "dimensions": [
+          {
+            "field": "status"
+          },
+          {
+            "field": "team"
+          }
+        ],
+        "measures": [
+          {
+            "agg": "count",
+            "as": "cnt",
+            "title": "需求数"
+          }
+        ],
+        "filters": [
+          {
+            "field": "team",
+            "op": "in",
+            "value": "$filter.team"
+          },
+          {
+            "field": "project_id",
+            "op": "in",
+            "value": "$filter.project_id"
+          }
+        ]
+      },
+      "props": {
+        "x": "status",
+        "y": "team",
+        "value": "cnt"
+      }
+    },
+    {
+      "id": "rq_month",
+      "type": "combo",
+      "title": "月度需求计划与交付",
+      "grid": {
+        "x": 6,
+        "y": 15,
+        "w": 6,
+        "h": 6
+      },
+      "query": {
+        "dataset": "delivery_weekly",
+        "dimensions": [
+          {
+            "field": "week_start",
+            "bucket": "month"
+          }
+        ],
+        "measures": [
+          {
+            "field": "planned",
+            "agg": "sum",
+            "as": "planned",
+            "title": "计划交付"
+          },
+          {
+            "field": "delivered",
+            "agg": "sum",
+            "as": "delivered",
+            "title": "实际交付"
+          },
+          {
+            "expr": "sum(delivered)/nullif(sum(planned),0)",
+            "as": "rate",
+            "title": "达成率",
+            "format": "percent"
+          }
+        ],
+        "filters": [
+          {
+            "field": "team",
+            "op": "in",
+            "value": "$filter.team"
+          }
+        ],
+        "sort": [
+          {
+            "by": "week_start",
+            "dir": "asc"
+          }
+        ]
+      },
+      "props": {
+        "x": "week_start",
+        "bars": [
+          "planned",
+          "delivered"
+        ],
+        "lines": [
+          "rate"
+        ],
+        "rightAxisFormat": "percent"
+      }
+    }
+  ]
+}

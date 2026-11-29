@@ -1,0 +1,516 @@
+{
+  "id": "overview",
+  "title": "交付总览",
+  "play": {
+    "include": true,
+    "duration": 30
+  },
+  "filters": [
+    {
+      "key": "team",
+      "type": "enum",
+      "title": "团队",
+      "dataset": "projects",
+      "field": "team",
+      "multiple": true
+    }
+  ],
+  "widgets": [
+    {
+      "id": "ov_req",
+      "type": "kpi",
+      "title": "需求总数",
+      "grid": {
+        "x": 0,
+        "y": 0,
+        "w": 2,
+        "h": 3
+      },
+      "query": {
+        "dataset": "requirements",
+        "measures": [
+          {
+            "agg": "count",
+            "as": "v"
+          }
+        ],
+        "filters": [
+          {
+            "field": "team",
+            "op": "in",
+            "value": "$filter.team"
+          }
+        ]
+      },
+      "props": {
+        "value": "v",
+        "unit": "条"
+      }
+    },
+    {
+      "id": "ov_issue",
+      "type": "kpi",
+      "title": "问题单总数",
+      "grid": {
+        "x": 2,
+        "y": 0,
+        "w": 2,
+        "h": 3
+      },
+      "query": {
+        "dataset": "issues",
+        "measures": [
+          {
+            "agg": "count",
+            "as": "v"
+          }
+        ],
+        "filters": [
+          {
+            "field": "team",
+            "op": "in",
+            "value": "$filter.team"
+          }
+        ]
+      },
+      "props": {
+        "value": "v",
+        "unit": "个"
+      }
+    },
+    {
+      "id": "ov_sev",
+      "type": "kpi",
+      "title": "未关闭严重问题",
+      "grid": {
+        "x": 4,
+        "y": 0,
+        "w": 2,
+        "h": 3
+      },
+      "query": {
+        "dataset": "issues",
+        "measures": [
+          {
+            "agg": "count",
+            "as": "v"
+          }
+        ],
+        "filters": [
+          {
+            "field": "severity",
+            "op": "in",
+            "value": [
+              "S1-致命",
+              "S2-严重"
+            ]
+          },
+          {
+            "field": "status",
+            "op": "ne",
+            "value": "已关闭"
+          },
+          {
+            "field": "team",
+            "op": "in",
+            "value": "$filter.team"
+          }
+        ]
+      },
+      "props": {
+        "value": "v",
+        "unit": "个",
+        "thresholds": [
+          {
+            "gt": 10,
+            "status": "alarm"
+          },
+          {
+            "gt": 0,
+            "status": "warn"
+          },
+          {
+            "status": "run"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ov_progress",
+      "type": "kpi",
+      "title": "整体交付进度",
+      "grid": {
+        "x": 6,
+        "y": 0,
+        "w": 2,
+        "h": 3
+      },
+      "query": {
+        "dataset": "projects",
+        "measures": [
+          {
+            "field": "progress",
+            "agg": "avg",
+            "as": "v",
+            "title": "整体进度",
+            "format": "percent"
+          }
+        ],
+        "filters": [
+          {
+            "field": "team",
+            "op": "in",
+            "value": "$filter.team"
+          }
+        ]
+      },
+      "props": {
+        "value": "v",
+        "format": "percent"
+      }
+    },
+    {
+      "id": "ov_highrisk",
+      "type": "kpi",
+      "title": "高风险项目数",
+      "grid": {
+        "x": 8,
+        "y": 0,
+        "w": 2,
+        "h": 3
+      },
+      "query": {
+        "dataset": "projects",
+        "measures": [
+          {
+            "agg": "count",
+            "as": "v"
+          }
+        ],
+        "filters": [
+          {
+            "field": "risk_level",
+            "op": "eq",
+            "value": "高"
+          },
+          {
+            "field": "team",
+            "op": "in",
+            "value": "$filter.team"
+          }
+        ]
+      },
+      "props": {
+        "value": "v",
+        "unit": "个",
+        "thresholds": [
+          {
+            "gt": 0,
+            "status": "alarm"
+          },
+          {
+            "status": "run"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ov_overdue",
+      "type": "kpi",
+      "title": "逾期未完成需求",
+      "grid": {
+        "x": 10,
+        "y": 0,
+        "w": 2,
+        "h": 3
+      },
+      "query": {
+        "dataset": "requirements",
+        "measures": [
+          {
+            "agg": "count",
+            "as": "v"
+          }
+        ],
+        "filters": [
+          {
+            "field": "status",
+            "op": "nin",
+            "value": [
+              "已完成",
+              "已取消"
+            ]
+          },
+          {
+            "field": "plan_date",
+            "op": "lt",
+            "value": "$today"
+          },
+          {
+            "field": "team",
+            "op": "in",
+            "value": "$filter.team"
+          }
+        ]
+      },
+      "props": {
+        "value": "v",
+        "unit": "条",
+        "thresholds": [
+          {
+            "gt": 20,
+            "status": "alarm"
+          },
+          {
+            "gt": 0,
+            "status": "warn"
+          },
+          {
+            "status": "run"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ov_trend",
+      "type": "combo",
+      "title": "周交付趋势：计划 vs 实际（近26周）",
+      "grid": {
+        "x": 0,
+        "y": 3,
+        "w": 8,
+        "h": 6
+      },
+      "query": {
+        "dataset": "delivery_weekly",
+        "dimensions": [
+          {
+            "field": "week_start"
+          }
+        ],
+        "measures": [
+          {
+            "field": "planned",
+            "agg": "sum",
+            "as": "planned",
+            "title": "计划交付"
+          },
+          {
+            "field": "delivered",
+            "agg": "sum",
+            "as": "delivered",
+            "title": "实际交付"
+          },
+          {
+            "expr": "sum(delivered)/nullif(sum(planned),0)",
+            "as": "rate",
+            "title": "交付达成率",
+            "format": "percent"
+          }
+        ],
+        "filters": [
+          {
+            "field": "team",
+            "op": "in",
+            "value": "$filter.team"
+          }
+        ],
+        "sort": [
+          {
+            "by": "week_start",
+            "dir": "asc"
+          }
+        ]
+      },
+      "props": {
+        "x": "week_start",
+        "bars": [
+          "planned",
+          "delivered"
+        ],
+        "lines": [
+          "rate"
+        ],
+        "rightAxisFormat": "percent"
+      }
+    },
+    {
+      "id": "ov_risk_pie",
+      "type": "pie",
+      "title": "项目风险分布",
+      "grid": {
+        "x": 8,
+        "y": 3,
+        "w": 4,
+        "h": 6
+      },
+      "query": {
+        "dataset": "projects",
+        "dimensions": [
+          {
+            "field": "risk_level"
+          }
+        ],
+        "measures": [
+          {
+            "agg": "count",
+            "as": "cnt",
+            "title": "项目数"
+          }
+        ],
+        "filters": [
+          {
+            "field": "team",
+            "op": "in",
+            "value": "$filter.team"
+          }
+        ]
+      },
+      "props": {
+        "name": "risk_level",
+        "value": "cnt",
+        "donut": true
+      }
+    },
+    {
+      "id": "ov_progress_bar",
+      "type": "progress",
+      "title": "项目交付进度",
+      "grid": {
+        "x": 0,
+        "y": 9,
+        "w": 4,
+        "h": 6
+      },
+      "query": {
+        "dataset": "projects",
+        "dimensions": [
+          {
+            "field": "id"
+          }
+        ],
+        "measures": [
+          {
+            "field": "progress",
+            "agg": "avg",
+            "as": "progress",
+            "title": "完成进度",
+            "format": "percent"
+          }
+        ],
+        "filters": [
+          {
+            "field": "team",
+            "op": "in",
+            "value": "$filter.team"
+          }
+        ],
+        "sort": [
+          {
+            "by": "id",
+            "dir": "asc"
+          }
+        ]
+      },
+      "props": {
+        "label": "id",
+        "value": "progress",
+        "format": "percent"
+      }
+    },
+    {
+      "id": "ov_delay_bar",
+      "type": "bar",
+      "title": "项目最大延期天数（交付风险）",
+      "grid": {
+        "x": 4,
+        "y": 9,
+        "w": 4,
+        "h": 6
+      },
+      "query": {
+        "dataset": "projects",
+        "dimensions": [
+          {
+            "field": "id"
+          }
+        ],
+        "measures": [
+          {
+            "field": "delay_days",
+            "agg": "max",
+            "as": "delay",
+            "title": "最大延期天数"
+          }
+        ],
+        "filters": [
+          {
+            "field": "team",
+            "op": "in",
+            "value": "$filter.team"
+          }
+        ],
+        "sort": [
+          {
+            "by": "id",
+            "dir": "asc"
+          }
+        ]
+      },
+      "props": {
+        "x": "id",
+        "series": [
+          "delay"
+        ],
+        "unit": "天"
+      }
+    },
+    {
+      "id": "ov_risk_line",
+      "type": "line",
+      "title": "风险项数趋势（逾期需求+未关闭严重问题）",
+      "grid": {
+        "x": 8,
+        "y": 9,
+        "w": 4,
+        "h": 6
+      },
+      "query": {
+        "dataset": "delivery_weekly",
+        "dimensions": [
+          {
+            "field": "week_start"
+          }
+        ],
+        "measures": [
+          {
+            "field": "risk_items",
+            "agg": "sum",
+            "as": "risk",
+            "title": "风险项数"
+          }
+        ],
+        "filters": [
+          {
+            "field": "team",
+            "op": "in",
+            "value": "$filter.team"
+          }
+        ],
+        "sort": [
+          {
+            "by": "week_start",
+            "dir": "asc"
+          }
+        ]
+      },
+      "props": {
+        "x": "week_start",
+        "series": [
+          "risk"
+        ],
+        "area": true
+      }
+    }
+  ]
+}

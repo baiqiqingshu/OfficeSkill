@@ -1,0 +1,223 @@
+{
+  "id": "issues",
+  "title": "问题单",
+  "description": "缺陷/问题单。root_cause 为根因分类（柏拉图口径），found_phase 为发现阶段；已关闭问题需填写关闭日期与修复时长。",
+  "primaryKey": [
+    "id"
+  ],
+  "columns": [
+    {
+      "key": "id",
+      "title": "问题编号",
+      "type": "string",
+      "rules": {
+        "required": true,
+        "unique": true,
+        "pattern": "^BUG-[0-9]{4}$",
+        "maxLength": 10
+      },
+      "display": {
+        "width": 90
+      }
+    },
+    {
+      "key": "title",
+      "title": "问题简述",
+      "type": "string",
+      "rules": {
+        "required": true,
+        "maxLength": 60
+      },
+      "display": {
+        "width": 160
+      }
+    },
+    {
+      "key": "project_id",
+      "title": "项目编号",
+      "type": "enum",
+      "rules": {
+        "enum": [
+          "PRJ-A",
+          "PRJ-B",
+          "PRJ-C",
+          "PRJ-D",
+          "PRJ-E",
+          "PRJ-F",
+          "PRJ-G",
+          "PRJ-H",
+          "PRJ-I",
+          "PRJ-J"
+        ],
+        "required": true
+      },
+      "display": {
+        "width": 90
+      },
+      "indexed": true
+    },
+    {
+      "key": "team",
+      "title": "团队",
+      "type": "enum",
+      "rules": {
+        "enum": [
+          "T1",
+          "T2",
+          "T3",
+          "T4"
+        ],
+        "required": true
+      },
+      "display": {
+        "width": 70
+      },
+      "indexed": true
+    },
+    {
+      "key": "owner",
+      "title": "负责人",
+      "type": "enum",
+      "rules": {
+        "enum": [
+          "P01",
+          "P02",
+          "P03",
+          "P04",
+          "P05",
+          "P06",
+          "P07",
+          "P08",
+          "P09",
+          "P10",
+          "P11",
+          "P12",
+          "P13",
+          "P14",
+          "P15",
+          "P16",
+          "P17",
+          "P18",
+          "P19",
+          "P20"
+        ],
+        "required": true
+      },
+      "display": {
+        "width": 80
+      }
+    },
+    {
+      "key": "severity",
+      "title": "严重度",
+      "type": "enum",
+      "rules": {
+        "enum": [
+          "S1-致命",
+          "S2-严重",
+          "S3-一般",
+          "S4-提示"
+        ],
+        "required": true
+      },
+      "display": {
+        "width": 90
+      },
+      "indexed": true
+    },
+    {
+      "key": "status",
+      "title": "状态",
+      "type": "enum",
+      "rules": {
+        "enum": [
+          "新建",
+          "处理中",
+          "待验证",
+          "已关闭"
+        ],
+        "required": true
+      },
+      "display": {
+        "width": 80
+      },
+      "indexed": true
+    },
+    {
+      "key": "root_cause",
+      "title": "根因分类",
+      "type": "enum",
+      "rules": {
+        "enum": [
+          "编码错误",
+          "需求不清",
+          "设计缺陷",
+          "测试遗漏",
+          "工艺适配",
+          "环境",
+          "第三方"
+        ],
+        "required": true
+      },
+      "display": {
+        "width": 90
+      },
+      "indexed": true
+    },
+    {
+      "key": "found_phase",
+      "title": "发现阶段",
+      "type": "enum",
+      "rules": {
+        "enum": [
+          "设计评审",
+          "开发自测",
+          "集成测试",
+          "系统测试",
+          "产线试产",
+          "现场反馈"
+        ],
+        "required": true
+      },
+      "display": {
+        "width": 90
+      }
+    },
+    {
+      "key": "raised_date",
+      "title": "提出日期",
+      "type": "date",
+      "rules": {
+        "required": true
+      },
+      "display": {
+        "width": 100
+      }
+    },
+    {
+      "key": "closed_date",
+      "title": "关闭日期",
+      "type": "date",
+      "display": {
+        "width": 100
+      }
+    },
+    {
+      "key": "fix_days",
+      "title": "修复时长",
+      "type": "int",
+      "rules": {
+        "min": 0,
+        "max": 365
+      },
+      "display": {
+        "unit": "天",
+        "width": 80
+      }
+    }
+  ],
+  "excel": {
+    "sheetName": "数据",
+    "protectHeader": false
+  }
+}

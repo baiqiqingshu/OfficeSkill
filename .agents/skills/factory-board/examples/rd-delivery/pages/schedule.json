@@ -1,0 +1,430 @@
+{
+  "id": "schedule",
+  "title": "项目排期",
+  "play": {
+    "include": true,
+    "duration": 30
+  },
+  "filters": [
+    {
+      "key": "project_id",
+      "type": "enum",
+      "title": "项目",
+      "dataset": "milestones",
+      "field": "project_id",
+      "multiple": true
+    }
+  ],
+  "widgets": [
+    {
+      "id": "sc_total",
+      "type": "kpi",
+      "title": "里程碑总数",
+      "grid": {
+        "x": 0,
+        "y": 0,
+        "w": 3,
+        "h": 3
+      },
+      "query": {
+        "dataset": "milestones",
+        "measures": [
+          {
+            "agg": "count",
+            "as": "v"
+          }
+        ],
+        "filters": [
+          {
+            "field": "project_id",
+            "op": "in",
+            "value": "$filter.project_id"
+          }
+        ]
+      },
+      "props": {
+        "value": "v",
+        "unit": "个"
+      }
+    },
+    {
+      "id": "sc_done",
+      "type": "kpi",
+      "title": "已完成",
+      "grid": {
+        "x": 3,
+        "y": 0,
+        "w": 3,
+        "h": 3
+      },
+      "query": {
+        "dataset": "milestones",
+        "measures": [
+          {
+            "agg": "count",
+            "as": "v"
+          }
+        ],
+        "filters": [
+          {
+            "field": "status",
+            "op": "eq",
+            "value": "已完成"
+          },
+          {
+            "field": "project_id",
+            "op": "in",
+            "value": "$filter.project_id"
+          }
+        ]
+      },
+      "props": {
+        "value": "v",
+        "unit": "个"
+      }
+    },
+    {
+      "id": "sc_doing",
+      "type": "kpi",
+      "title": "进行中",
+      "grid": {
+        "x": 6,
+        "y": 0,
+        "w": 3,
+        "h": 3
+      },
+      "query": {
+        "dataset": "milestones",
+        "measures": [
+          {
+            "agg": "count",
+            "as": "v"
+          }
+        ],
+        "filters": [
+          {
+            "field": "status",
+            "op": "eq",
+            "value": "进行中"
+          },
+          {
+            "field": "project_id",
+            "op": "in",
+            "value": "$filter.project_id"
+          }
+        ]
+      },
+      "props": {
+        "value": "v",
+        "unit": "个"
+      }
+    },
+    {
+      "id": "sc_delayed",
+      "type": "kpi",
+      "title": "已延期（预警）",
+      "grid": {
+        "x": 9,
+        "y": 0,
+        "w": 3,
+        "h": 3
+      },
+      "query": {
+        "dataset": "milestones",
+        "measures": [
+          {
+            "agg": "count",
+            "as": "v"
+          }
+        ],
+        "filters": [
+          {
+            "field": "status",
+            "op": "eq",
+            "value": "已延期"
+          },
+          {
+            "field": "project_id",
+            "op": "in",
+            "value": "$filter.project_id"
+          }
+        ]
+      },
+      "props": {
+        "value": "v",
+        "unit": "个",
+        "thresholds": [
+          {
+            "gt": 5,
+            "status": "alarm"
+          },
+          {
+            "gt": 0,
+            "status": "warn"
+          },
+          {
+            "status": "run"
+          }
+        ]
+      }
+    },
+    {
+      "id": "sc_gantt",
+      "type": "gantt",
+      "title": "项目排期甘特（计划 / 实际 / 进度）",
+      "grid": {
+        "x": 0,
+        "y": 3,
+        "w": 12,
+        "h": 14
+      },
+      "query": {
+        "dataset": "milestones",
+        "rows": {
+          "fields": [
+            "project_id",
+            "phase",
+            "plan_start",
+            "plan_end",
+            "actual_start",
+            "actual_end",
+            "status",
+            "progress",
+            "delay_days"
+          ],
+          "page": 1,
+          "pageSize": 100
+        },
+        "filters": [
+          {
+            "field": "project_id",
+            "op": "in",
+            "value": "$filter.project_id"
+          }
+        ],
+        "sort": [
+          {
+            "by": "project_id",
+            "dir": "asc"
+          },
+          {
+            "by": "plan_start",
+            "dir": "asc"
+          }
+        ]
+      },
+      "props": {
+        "name": "phase",
+        "start": "plan_start",
+        "end": "plan_end",
+        "group": "project_id",
+        "progress": "progress",
+        "status": "status",
+        "actualStart": "actual_start",
+        "actualEnd": "actual_end"
+      }
+    },
+    {
+      "id": "sc_table",
+      "type": "table",
+      "title": "里程碑明细",
+      "grid": {
+        "x": 0,
+        "y": 17,
+        "w": 7,
+        "h": 9
+      },
+      "query": {
+        "dataset": "milestones",
+        "rows": {
+          "fields": [
+            "id",
+            "project_id",
+            "phase",
+            "plan_start",
+            "plan_end",
+            "actual_start",
+            "actual_end",
+            "status",
+            "progress",
+            "delay_days"
+          ],
+          "page": 1,
+          "pageSize": 100
+        },
+        "filters": [
+          {
+            "field": "project_id",
+            "op": "in",
+            "value": "$filter.project_id"
+          }
+        ],
+        "sort": [
+          {
+            "by": "project_id",
+            "dir": "asc"
+          },
+          {
+            "by": "plan_start",
+            "dir": "asc"
+          }
+        ]
+      },
+      "props": {
+        "columns": [
+          {
+            "key": "project_id",
+            "title": "项目",
+            "width": 70
+          },
+          {
+            "key": "phase",
+            "title": "阶段",
+            "width": 80
+          },
+          {
+            "key": "plan_start",
+            "title": "计划开始",
+            "format": "date",
+            "width": 96
+          },
+          {
+            "key": "plan_end",
+            "title": "计划结束",
+            "format": "date",
+            "width": 96
+          },
+          {
+            "key": "actual_end",
+            "title": "实际结束",
+            "format": "date",
+            "width": 96
+          },
+          {
+            "key": "status",
+            "title": "状态",
+            "width": 70
+          },
+          {
+            "key": "progress",
+            "title": "完成度",
+            "format": "percent",
+            "decimals": 0,
+            "width": 70
+          },
+          {
+            "key": "delay_days",
+            "title": "延期(天)",
+            "format": "int",
+            "width": 70,
+            "thresholds": [
+              {
+                "gt": 14,
+                "status": "alarm"
+              },
+              {
+                "gt": 0,
+                "status": "warn"
+              },
+              {
+                "status": "run"
+              }
+            ]
+          }
+        ],
+        "pageSize": 8,
+        "sortBy": "plan_start"
+      }
+    },
+    {
+      "id": "sc_warn",
+      "type": "table",
+      "title": "延期预警（按延期天数降序）",
+      "grid": {
+        "x": 7,
+        "y": 17,
+        "w": 5,
+        "h": 9
+      },
+      "query": {
+        "dataset": "milestones",
+        "rows": {
+          "fields": [
+            "project_id",
+            "phase",
+            "plan_end",
+            "progress",
+            "delay_days"
+          ],
+          "page": 1,
+          "pageSize": 50
+        },
+        "filters": [
+          {
+            "field": "status",
+            "op": "eq",
+            "value": "已延期"
+          },
+          {
+            "field": "project_id",
+            "op": "in",
+            "value": "$filter.project_id"
+          }
+        ],
+        "sort": [
+          {
+            "by": "delay_days",
+            "dir": "desc"
+          }
+        ]
+      },
+      "props": {
+        "columns": [
+          {
+            "key": "project_id",
+            "title": "项目",
+            "width": 70
+          },
+          {
+            "key": "phase",
+            "title": "阶段",
+            "width": 80
+          },
+          {
+            "key": "plan_end",
+            "title": "计划结束",
+            "format": "date",
+            "width": 96
+          },
+          {
+            "key": "progress",
+            "title": "完成度",
+            "format": "percent",
+            "decimals": 0,
+            "width": 70
+          },
+          {
+            "key": "delay_days",
+            "title": "延期(天)",
+            "format": "int",
+            "width": 70,
+            "thresholds": [
+              {
+                "gt": 14,
+                "status": "alarm"
+              },
+              {
+                "gt": 0,
+                "status": "warn"
+              },
+              {
+                "status": "run"
+              }
+            ]
+          }
+        ],
+        "pageSize": 8
+      }
+    }
+  ]
+}

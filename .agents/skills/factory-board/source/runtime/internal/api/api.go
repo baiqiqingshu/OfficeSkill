@@ -15,10 +15,12 @@ import (
 	"log"
 	"net"
 	"net/http"
+	"net/url"
 	"path"
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 )
 
@@ -35,13 +37,22 @@ type Server struct {
 	ProjectDir string
 	Log        *log.Logger
 	Rebind     func(bool) error
+	Port       func() int
+	desktop    atomic.Bool
 	mu         sync.Mutex
 	tokens     map[string]Confirmation
-	imports    map[string]*excel.Import
+	imports    map[string]*importSession
+	adminMu    sync.Mutex
+	quickMu    sync.Mutex
+	quick      *quickSession
+}
+type importSession struct {
+	imp     *excel.Import
+	expires time.Time
 }
 
 func New(s *store.Store, p *spec.Project, version, dir string) *Server {
-	return &Server{Store: s, Incoming: p, Version: version, ProjectDir: dir, tokens: map[string]Confirmation{}, imports: map[string]*excel.Import{}}
+	return &Server{Store: s, Incoming: p, Version: version, ProjectDir: dir, tokens: map[string]Confirmation{}, imports: map[string]*importSession{}}
 }
 func random() string { b := make([]byte, 32); rand.Read(b); return hex.EncodeToString(b) }
 func OK(w http.ResponseWriter, data any) {
@@ -53,6 +64,12 @@ func Fail(w http.ResponseWriter, status int, code string, e error) {
 	w.WriteHeader(status)
 	json.NewEncoder(w).Encode(map[string]any{"ok": false, "error": map[string]any{"code": code, "message": e.Error(), "details": []any{}}})
 }
+func FailDetails(w http.ResponseWriter, status int, code string, e error, details any) {
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	w.WriteHeader(status)
+	json.NewEncoder(w).Encode(map[string]any{"ok": false, "error": map[string]any{"code": code, "message": e.Error(), "details": details}})
+}
+func (s *Server) SetDesktop(v bool) { s.desktop.Store(v) }
 func decode(r *http.Request, v any) error {
 	d := json.NewDecoder(r.Body)
 	d.DisallowUnknownFields()
@@ -99,12 +116,26 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Referrer-Policy", "no-referrer")
 	defer func() {
 		if e := recover(); e != nil {
+			if e == http.ErrAbortHandler {
+				panic(e)
+			}
+			if s.Log != nil {
+				s.Log.Printf("请求处理异常 %s %s：%v", r.Method, r.URL.Path, e)
+			}
 			Fail(w, 500, "INTERNAL_ERROR", fmt.Errorf("服务处理失败，请检查字段与请求格式"))
 		}
 	}()
 	if !validHost(r.Host) {
 		Fail(w, 403, "INVALID_HOST", fmt.Errorf("访问地址不属于本机，请使用看板实际 IP 地址"))
 		return
+	}
+	if strings.HasPrefix(r.URL.Path, "/api/") {
+		w.Header().Set("Cache-Control", "no-store")
+	}
+	if r.Method != "GET" && r.Method != "HEAD" && strings.HasPrefix(r.URL.Path, "/api/admin") {
+		// 管理写操作整体读取-修改-保存看板定义，必须串行，否则并发请求会互相覆盖。
+		s.adminMu.Lock()
+		defer s.adminMu.Unlock()
 	}
 	local := Local(r)
 	p, e := s.Store.Project()
@@ -150,6 +181,15 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if r.Method != "GET" && r.Method != "HEAD" {
 		if r.Header.Get("X-FB-Request") != "1" {
 			Fail(w, 403, "REQUEST_HEADER_REQUIRED", fmt.Errorf("写请求必须添加 X-FB-Request: 1 请求头"))
+			return
+		}
+		if origin := r.Header.Get("Origin"); origin != "" && origin != "null" {
+			if u, e := url.Parse(origin); e != nil || u.Host != r.Host {
+				Fail(w, 403, "CROSS_ORIGIN", fmt.Errorf("拒绝跨站写请求"))
+				return
+			}
+		} else if origin == "null" {
+			Fail(w, 403, "CROSS_ORIGIN", fmt.Errorf("拒绝跨站写请求"))
 			return
 		}
 	}

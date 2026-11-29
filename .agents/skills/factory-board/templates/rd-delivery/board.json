@@ -1,0 +1,19 @@
+{
+  "boardId": "rd-delivery-demo",
+  "title": "研发交付看板",
+  "specVersion": 1,
+  "theme": "steel",
+  "tokens": {},
+  "settings": {
+    "port": 18080,
+    "refreshSeconds": 60
+  },
+  "pages": [
+    "overview",
+    "schedule",
+    "requirements",
+    "issues",
+    "team",
+    "detail"
+  ]
+}

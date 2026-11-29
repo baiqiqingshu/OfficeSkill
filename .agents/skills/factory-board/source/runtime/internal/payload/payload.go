@@ -74,24 +74,28 @@ func Read(path string) (*Payload, error) {
 		return nil, e
 	}
 	p := &Payload{Files: map[string][]byte{}, Offset: int64(off)}
-	var size uint64
+	var size, read uint64
 	for _, file := range zr.File {
 		clean := filepath.ToSlash(filepath.Clean(file.Name))
-		if clean != file.Name || strings.HasPrefix(clean, "../") || filepath.IsAbs(clean) || strings.Contains(clean, ":") {
+		if clean != file.Name || clean == "." || clean == ".." || strings.HasPrefix(clean, "../") || strings.HasPrefix(clean, "/") || filepath.IsAbs(clean) || strings.ContainsAny(clean, ":\\\x00") || strings.HasSuffix(clean, ".") || strings.HasSuffix(clean, " ") {
 			return nil, fmt.Errorf("载荷包含不安全路径")
 		}
 		size += file.UncompressedSize64
-		if size > 1<<30 {
-			return nil, fmt.Errorf("载荷解压大小超过限制")
+		if size > 1<<30 || len(zr.File) > 20000 {
+			return nil, fmt.Errorf("载荷解压大小或文件数超过限制")
 		}
 		rc, e := file.Open()
 		if e != nil {
 			return nil, e
 		}
-		data, e := io.ReadAll(io.LimitReader(rc, 1<<30))
+		data, e := io.ReadAll(io.LimitReader(rc, int64(1<<30)-int64(read)+1))
 		rc.Close()
 		if e != nil {
 			return nil, e
+		}
+		read += uint64(len(data))
+		if read > 1<<30 {
+			return nil, fmt.Errorf("载荷解压大小超过限制")
 		}
 		if _, exists := p.Files[file.Name]; exists {
 			return nil, fmt.Errorf("载荷包含重复文件 %s", file.Name)
@@ -118,11 +122,18 @@ func Read(path string) (*Payload, error) {
 	return p, nil
 }
 func (p *Payload) Extract(dir string) error {
+	root, e := filepath.Abs(dir)
+	if e != nil {
+		return e
+	}
 	for name, b := range p.Files {
 		if name == "manifest.json" {
 			continue
 		}
-		f := filepath.Join(dir, filepath.FromSlash(name))
+		f := filepath.Join(root, filepath.FromSlash(name))
+		if !strings.HasPrefix(f, root+string(os.PathSeparator)) {
+			return fmt.Errorf("载荷包含不安全路径：%s", name)
+		}
 		if e := os.MkdirAll(filepath.Dir(f), 0755); e != nil {
 			return e
 		}
@@ -195,7 +206,10 @@ func Pack(exe, dir, out, version string) (*Manifest, error) {
 	if sub+2 > len(base) || pe < 0 || string(base[pe:pe+4]) != "PE\x00\x00" {
 		return nil, fmt.Errorf("PE 文件头损坏")
 	}
+	// 打包产物改为 GUI 子系统（双击无控制台窗口），PE CheckSum 置 0（载荷追加在尾部，校验和本就失效）。
+	base = append([]byte(nil), base...)
 	binary.LittleEndian.PutUint16(base[sub:sub+2], 2)
+	binary.LittleEndian.PutUint32(base[pe+24+64:pe+24+68], 0)
 	tail := make([]byte, 32)
 	copy(tail, Magic)
 	binary.LittleEndian.PutUint64(tail[8:16], uint64(len(base)))
@@ -208,10 +222,12 @@ func Pack(exe, dir, out, version string) (*Manifest, error) {
 	for _, b := range [][]byte{base, buf.Bytes(), tail} {
 		if _, e = f.Write(b); e != nil {
 			f.Close()
+			os.Remove(out)
 			return nil, e
 		}
 	}
 	if e = f.Close(); e != nil {
+		os.Remove(out)
 		return nil, e
 	}
 	if _, e = Read(out); e != nil {

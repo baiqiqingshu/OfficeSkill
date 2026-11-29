@@ -1,299 +1,130 @@
 # 内置控件清单（widgets.md）
 
-> 运行时请以 `bin\asina_fb.exe widgets`（清单）与 `bin\asina_fb.exe widgets <type>`（props 说明 + 最小示例）输出为准，本文是设计基线，两者不一致时以命令输出为准。
+> 运行时以 `bin\asina_fb.exe widgets`（清单）与 `bin\asina_fb.exe widgets <type>`（props 说明 + 最小示例）为准。本文描述当前已实现版本；查询字段（`dimensions/measures/filters` 等）见 `query.md`，props 中引用的字段是查询输出的维度/度量 `as` 或 rows 模式列 key。
 
 ## 控件总表
 
-| 分类 | type | 名称 | 优先级 | 要点 |
-|---|---|---|---|---|
-| 指标 | `kpi` | 指标卡 | P1 | 数值、单位、对比目标/上期、迷你趋势线、阈值着色 |
-| 指标 | `kpi-group` | 指标组 | P1 | 多指标横排 |
-| 指标 | `gauge` | 仪表盘 | P1 | OEE、达成率；分段阈值 |
-| 指标 | `progress` | 进度条 | P1 | 计划达成；多行 |
-| 图表 | `line` | 折线/面积 | P1 | 多系列、目标线、标记点 |
-| 图表 | `bar` | 柱状/条形 | P1 | 分组、堆叠、横向、目标线 |
-| 图表 | `combo` | 柱线组合 | P1 | 双轴（产量 + 良率） |
-| 图表 | `pie` | 饼图/环形 | P1 | ≤6 类，其余合并"其他" |
-| 图表 | `pareto` | 柏拉图 | P1 | 不良/停机原因，80% 线 |
-| 图表 | `spc` | SPC 控制图 | P1* | X̄-R；超限点报警色；Cp/Cpk |
-| 图表 | `heatmap` | 热力图 | P1* | 工位×小时、班次×日期 |
-| 图表 | `histogram` | 直方图 | P2 | 规格上下限线 |
-| 图表 | `scatter` | 散点 | P2 | |
-| 图表 | `status-timeline` | 设备状态时间线 | P2 | 运行/待机/停机/报警色带 |
-| 表格 | `table` | 数据表 | P1 | 排序、分页、条件格式、合计行 |
-| 表格 | `pivot` | 透视表 | P2 | 行/列/值可切换，小计 |
-| 表格 | `rank-list` | 排行榜 | P1 | TopN + 内嵌条形 |
-| 面板 | `panel` | 容器 | P1 | 标题栏、内嵌子控件 |
-| 面板 | `text` | 文本说明 | P1 | 受限 Markdown（无 HTML、无外链） |
-| 面板 | `header-info` | 班次信息条 | P1 | 当前班次、时钟、更新时间 |
-| 面板 | `filter-bar` | 筛选栏 | P1 | 页面级筛选器展示 |
-| 面板 | `andon-grid` | 安灯矩阵 | P2 | 工位/设备状态方格 |
-| 面板 | `image` | 图片 | P2 | 仅载荷内素材 `/assets/...` |
-
-\* spc/heatmap 在后端 post 处理与控件渲染上按 P1 实现；其余 P2 控件第二批交付。若 `widgets` 命令中不存在某类型，说明该版本未实现，请改用已实现的控件或自定义控件。
-
-## P1 控件 props 说明与最小示例
-
-查询字段（`dimensions/measures/filters` 等）见 `query.md`；下列 `measures`/`dimensions` 的 `as` 值即 props 中引用的列名。
-
-### kpi 指标卡
-
-| prop | 类型 | 默认 | 说明 |
+| 分类 | type | 名称 | 要点 |
 |---|---|---|---|
-| `value` | string | — | 度量 as 名（必填） |
-| `unit` | string | "" | 单位文字 |
-| `format` | string | auto | `number`/`percent` |
-| `compare` | string | — | 对比度量 as 名（目标或上期） |
-| `compareLabel` | string | "目标" | 对比项标签 |
-| `trend` | string[] | — | 迷你趋势线数据列名（查询返回多行时） |
-| `thresholds` | array | — | 阈值着色（见 spec.md） |
+| 指标 | `kpi` | 指标卡 | 数值、单位、固定/查询目标、环比、迷你趋势线、阈值着色 |
+| 指标 | `kpi-group` | 指标组 | 多指标横排 |
+| 指标 | `gauge` | 仪表盘 | 比率/量程类指标，阈值底环 |
+| 指标 | `progress` | 进度条 | 多行进度、目标、阈值着色 |
+| 图表 | `line` | 折线/面积图 | 多系列、面积、堆叠、目标线 |
+| 图表 | `bar` | 柱状/条形图 | 多系列、堆叠、横向、系列类型覆盖、目标线 |
+| 图表 | `combo` | 柱线组合图 | 柱左轴、线右轴，适合数量+比率 |
+| 图表 | `pie` | 饼图/环形图 | 默认环形，超出扇区合并“其他” |
+| 图表 | `pareto` | 柏拉图 | 自动降序、累计占比、80% 线 |
+| 图表 | `spc` | SPC 控制图 | 均值与 UCL/LCL/CL，超限点报警色 |
+| 图表 | `heatmap` | 热力图 | 两个维度交叉的强度分布 |
+| 图表 | `radar` | 雷达图 | 维度轴 + 多系列轮廓 |
+| 图表 | `gantt` | 甘特图 | 计划/实际条、进度、今日线、延期标红、分组折叠 |
+| 表格 | `table` | 数据表 | 排序、分页、条件格式/状态胶囊、合计行 |
+| 表格 | `rank-list` | 排行榜 | TopN + 内嵌条形 |
+| 面板 | `panel` | 面板容器 | 内嵌子控件 |
+| 面板 | `text` | 文本说明 | 受限 Markdown，禁止 HTML/外链 |
+| 面板 | `header-info` | 班次信息条 | 当前班次、时钟、更新时间 |
+| 面板 | `filter-bar` | 筛选栏 | 把页面筛选器放进控件区域 |
+
+`histogram/scatter/status-timeline/pivot/andon-grid/image` 尚未实现；不要写入工程。
+
+## props 速查
+
+### kpi
+
+| prop | 说明 |
+|---|---|
+| `value` | 数值度量 as（必填） |
+| `unit` / `format` / `decimals` | 单位；`number/int/percent`；小数位 |
+| `target` / `targetField` | 固定目标值；或 `queries.target` 结果中的目标字段 |
+| `compare` / `lowerIsBetter` | 上期值（数字），显示环比；越低越好时反转颜色语义 |
+| `trend` | 查询多行时用于迷你趋势线的列名 |
+| `thresholds` | 状态阈值，`status` 取 `run/warn/alarm/stop/info` |
 
 ```json
-{
-  "id": "kpi_today", "type": "kpi", "title": "今日产量",
-  "grid": {"x":0,"y":0,"w":3,"h":3},
-  "query": {"dataset":"daily_output",
-    "measures":[{"field":"qty","agg":"sum","as":"v"}],
-    "filters":[{"field":"date","op":"eq","value":"$today"}]},
-  "props": {"value":"v","unit":"件"}
-}
+{"id":"kpi_today","type":"kpi","title":"今日产量","grid":{"x":0,"y":0,"w":3,"h":3},"query":{"dataset":"daily_output","measures":[{"field":"qty","agg":"sum","as":"v"}],"filters":[{"field":"date","op":"eq","value":"$today"}]},"props":{"value":"v","unit":"件"}}
 ```
 
-### kpi-group 指标组
+### kpi-group / gauge / progress
 
-| prop | 类型 | 默认 | 说明 |
-|---|---|---|---|
-| `items` | array | — | `[{"value":"<as>","label":"产量","unit":"件","format":"number","thresholds":[...]}]` |
+- `kpi-group.items`：`[{"value":"output","label":"产量","unit":"件","format":"number","thresholds":[...]}]`。
+- `gauge`：`value` 必填；`min/max/format/unit/decimals/thresholds`。比率类通常 `min:0,max:1,format:"percent"`。
+- `progress`：查询模式用 `label/value/target`；固定数据可写 `items:[{"label":"A","value":0.6,"target":1}]`；另有 `format/unit/thresholds`。
+
+### line / bar / combo
+
+| 控件 | props |
+|---|---|
+| `line` | `x`（必填）、`series[]`（必填）、`area`、`smooth`、`stack`、`targetLine:{value,label}` |
+| `bar` | `x`（必填）、`series[]`（必填）、`horizontal`、`stack`、`seriesTypes`（如 `{"rate":"line"}`）、`targetLine` |
+| `combo` | `x`（必填）、`bars[]`（左轴）、`lines[]`（右轴）、`rightAxisFormat:"percent"/"number"` |
 
 ```json
-{
-  "id":"kpi_g","type":"kpi-group","title":"今日核心指标","grid":{"x":0,"y":0,"w":12,"h":3},
-  "query":{"dataset":"daily_output",
-    "measures":[{"field":"qty","agg":"sum","as":"output"},
-                {"field":"plan_qty","agg":"sum","as":"plan"},
-                {"expr":"sum(good_qty)/nullif(sum(qty),0)","as":"yield","format":"percent"}],
-    "filters":[{"field":"date","op":"eq","value":"$today"}]},
-  "props":{"items":[
-    {"value":"output","label":"产量","unit":"件"},
-    {"value":"plan","label":"计划","unit":"件"},
-    {"value":"yield","label":"良率","format":"percent",
-     "thresholds":[{"lt":0.95,"status":"alarm"},{"lt":0.98,"status":"warn"},{"status":"run"}]}
-  ]}
-}
+{"id":"trend","type":"combo","title":"产量与良率","grid":{"x":0,"y":0,"w":12,"h":6},"query":{"dataset":"daily_output","dimensions":[{"field":"date","bucket":"day"}],"measures":[{"field":"qty","agg":"sum","as":"output","title":"产量"},{"expr":"sum(good_qty)/nullif(sum(qty),0)","as":"yield","title":"良率","format":"percent"}]},"props":{"x":"date","bars":["output"],"lines":["yield"],"rightAxisFormat":"percent"}}
 ```
 
-### gauge 仪表盘
+百分比比率既可以是 0~1/0~3 的比例值，也可以是百分点值；前端按数据量级统一处理坐标轴、tooltip 与标签。
 
-| prop | 类型 | 默认 | 说明 |
-|---|---|---|---|
-| `value` | string | — | 度量 as 名（0–1 或 0–100，见 `format`） |
-| `min`/`max` | number | 0/1 | 量程 |
-| `format` | string | percent | `percent`/`number` |
-| `unit` | string | "" | |
-| `thresholds` | array | — | 分段着色 |
+### pie / pareto / spc / heatmap / radar
+
+| 控件 | props |
+|---|---|
+| `pie` | `name`、`value`、`donut`（默认 true）、`maxSlices`（默认 6） |
+| `pareto` | `name`、`value`；控件自动降序并计算累计占比，无需 `lineFormat` |
+| `spc` | `x/mean/ucl/lcl/cl`；若查询带 `post:{type:"spc"}` 可直接使用返回的 meta |
+| `heatmap` | `x`、`y`、`value` |
+| `radar` | `indicator`（雷达轴维度）、`series`（系列字段，单系列可省略）、`value`、`max` |
+
+radar 示例：
 
 ```json
-{
-  "id":"oee","type":"gauge","title":"OEE","grid":{"x":0,"y":0,"w":4,"h":4},
-  "query":{"dataset":"equip_oee",
-    "measures":[{"expr":"avg(oee)","as":"oee"}],
-    "filters":[{"field":"date","op":"eq","value":"$today"}]},
-  "props":{"value":"oee","format":"percent",
-    "thresholds":[{"lt":0.6,"status":"alarm"},{"lt":0.85,"status":"warn"},{"status":"run"}]}
-}
+{"id":"tm_radar","type":"radar","title":"团队问题根因分布","grid":{"x":0,"y":0,"w":6,"h":8},"query":{"dataset":"issues","dimensions":[{"field":"team"},{"field":"root_cause"}],"measures":[{"agg":"count","as":"cnt","title":"问题数"}]},"props":{"indicator":"root_cause","series":"team","value":"cnt"}}
 ```
 
-### progress 进度条
+### gantt
 
-| prop | 类型 | 默认 | 说明 |
-|---|---|---|---|
-| `label` | string | — | 行标签列（维度 as 名） |
-| `value` | string | — | 数值列（已达成） |
-| `target` | string | — | 目标列；达成率 = value/target |
-| `thresholds` | array | — | 按达成率着色 |
+查询使用**行模式**（`rows`），每行一个任务/里程碑；日期列格式 `YYYY-MM-DD`。
+
+| prop | 说明 |
+|---|---|
+| `name` / `start` / `end` | 任务名称、计划开始/结束字段（必填） |
+| `group` | 分组字段（如项目），可折叠 |
+| `progress` | 进度字段，0~1 或 0~100 |
+| `status` | 状态字段；含“延期/完成/进行中/风险”等词时自动着色 |
+| `actualStart` / `actualEnd` | 实际起止；实际结束晚于计划结束判定延期（标红） |
+| `showActual` | 是否绘制实际条，默认 true |
 
 ```json
-{
-  "id":"plan_prog","type":"progress","title":"计划达成","grid":{"x":0,"y":0,"w":6,"h":4},
-  "query":{"dataset":"daily_output","dimensions":[{"field":"line"}],
-    "measures":[{"field":"qty","agg":"sum","as":"done"},{"field":"plan_qty","agg":"sum","as":"plan"}],
-    "filters":[{"field":"date","op":"eq","value":"$today"}]},
-  "props":{"label":"line","value":"done","target":"plan"}
-}
+{"id":"sc_gantt","type":"gantt","title":"项目里程碑排期","grid":{"x":0,"y":3,"w":12,"h":10},"query":{"dataset":"milestones","rows":{"fields":["phase","project_id","plan_start","plan_end","actual_start","actual_end","progress","status"],"pageSize":500}},"props":{"name":"phase","start":"plan_start","end":"plan_end","group":"project_id","progress":"progress","status":"status","actualStart":"actual_start","actualEnd":"actual_end"}}
 ```
 
-### line 折线/面积
+### table / rank-list
 
-| prop | 类型 | 默认 | 说明 |
-|---|---|---|---|
-| `x` | string | — | x 轴维度 as 名 |
-| `series` | string[] | — | 系列度量 as 名 |
-| `area` | bool | false | 面积填充 |
-| `target` | string | — | 目标线度量 as 名（用 `queries` 第二查询或常量） |
+- `table`：`columns`（数组，元素用 `field` 指定列，支持 `title/format/width/pill/statusMap/thresholds`）、`pageSize`、`showTotal`、`sortable`。
+- `rank-list`：`name`、`value`、`topN`（兼容别名 `top`）、`format`、`unit`。
 
 ```json
-{
-  "id":"rate_trend","type":"line","title":"批次合格率","grid":{"x":0,"y":0,"w":8,"h":5},
-  "query":{"dataset":"lot_quality","dimensions":[{"field":"date","bucket":"day"}],
-    "measures":[{"expr":"sum(good_qty)/nullif(sum(qty),0)","as":"rate","title":"合格率","format":"percent"}]},
-  "props":{"x":"date","series":["rate"]}
-}
-```
-
-### bar 柱状/条形
-
-| prop | 类型 | 默认 | 说明 |
-|---|---|---|---|
-| `x` | string | — | 维度 as 名 |
-| `series` | string[] | — | 度量 as 名 |
-| `stack` | bool | false | 堆叠 |
-| `horizontal` | bool | false | 横向条形 |
-
-```json
-{
-  "id":"shift_bar","type":"bar","title":"班次产量","grid":{"x":0,"y":0,"w":6,"h":5},
-  "query":{"dataset":"daily_output","dimensions":[{"field":"shift"},{"field":"line"}],
-    "measures":[{"field":"qty","agg":"sum","as":"output"}],
-    "filters":[{"field":"date","op":"between","value":["$today-6d","$today"]}]},
-  "props":{"x":"shift","series":["output"]}
-}
-```
-
-### combo 柱线组合
-
-| prop | 类型 | 默认 | 说明 |
-|---|---|---|---|
-| `x` | string | — | x 轴维度 as 名 |
-| `bars` | string[] | — | 柱状系列 |
-| `lines` | string[] | — | 折线系列（右轴） |
-| `rightAxisFormat` | string | number | `percent`/`number` |
-
-```json
-{
-  "id":"trend","type":"combo","title":"产量与良率","grid":{"x":0,"y":0,"w":12,"h":6},
-  "query":{"dataset":"daily_output","dimensions":[{"field":"date","bucket":"day"}],
-    "measures":[{"field":"qty","agg":"sum","as":"output","title":"产量"},
-                {"expr":"sum(good_qty)/nullif(sum(qty),0)","as":"yield","title":"良率","format":"percent"}]},
-  "props":{"x":"date","bars":["output"],"lines":["yield"],"rightAxisFormat":"percent"}
-}
-```
-
-### pie 饼图
-
-| prop | 类型 | 默认 | 说明 |
-|---|---|---|---|
-| `name` | string | — | 类别维度 as 名 |
-| `value` | string | — | 度量 as 名 |
-| `donut` | bool | true | 环形 |
-
-### pareto 柏拉图
-
-| prop | 类型 | 默认 | 说明 |
-|---|---|---|---|
-| `name` | string | — | 原因维度 as 名 |
-| `value` | string | — | 频次/时长度量 as 名 |
-| `lineFormat` | string | percent | 累计占比轴格式 |
-
-查询可带 `post:[{"type":"pareto","measure":"<value as>"}]`（控件默认也会做降序+累计占比）。
-
-```json
-{
-  "id":"defect_pareto","type":"pareto","title":"不良原因柏拉图","grid":{"x":0,"y":0,"w":7,"h":6},
-  "query":{"dataset":"defects","dimensions":[{"field":"reason"}],
-    "measures":[{"field":"qty","agg":"sum","as":"cnt"}],
-    "post":[{"type":"pareto","measure":"cnt"}]},
-  "props":{"name":"reason","value":"cnt"}
-}
-```
-
-### spc SPC 控制图
-
-查询中配 `post` `{type:"spc",chart:"xbar-r",field:"<测量列>",subgroupSize:5,usl,lsl}`，返回各子组均值/极差、CL/UCL/LCL、Cp/Cpk、超限点。
-
-```json
-{
-  "id":"spc_xbarr","type":"spc","title":"关键尺寸 X̄-R","grid":{"x":0,"y":0,"w":12,"h":7},
-  "query":{"dataset":"measurements","dimensions":[{"field":"subgroup"}],
-    "measures":[{"field":"value","agg":"avg","as":"value"}],
-    "post":[{"type":"spc","chart":"xbar-r","field":"value","subgroupSize":5,"usl":10.2,"lsl":9.8}]},
-  "props":{"usl":10.2,"lsl":9.8}
-}
-```
-
-### heatmap 热力图
-
-| prop | 类型 | 默认 | 说明 |
-|---|---|---|---|
-| `x` / `y` | string | — | 两个维度 as 名 |
-| `value` | string | — | 度量 as 名 |
-| `colorFormat` | string | number | `number`/`percent` |
-
-```json
-{
-  "id":"hm","type":"heatmap","title":"工位×小时产量","grid":{"x":0,"y":0,"w":8,"h":5},
-  "query":{"dataset":"station_output","dimensions":[{"field":"hour"},{"field":"station"}],
-    "measures":[{"field":"qty","agg":"sum","as":"qty"}]},
-  "props":{"x":"hour","y":"station","value":"qty"}
-}
-```
-
-### table 数据表
-
-| prop | 类型 | 默认 | 说明 |
-|---|---|---|---|
-| `columns` | array | 全部 | `[{"key":"<as 或明细列>","title":"中文","format":"number","width":120,"thresholds":[...]}]` |
-| `showTotal` | bool | false | 合计行 |
-| `pageSize` | int | 20 | 每页行数 |
-| `sortBy` | string | — | 默认排序列 |
-
-明细查询（`rows` 模式）或聚合查询都可用。
-
-```json
-{
-  "id":"tbl","type":"table","title":"停机明细","grid":{"x":0,"y":0,"w":12,"h":6},
-  "query":{"dataset":"downtime","rows":{"fields":["date","line","reason","minutes"],"pageSize":50},
-    "sort":[{"by":"minutes","dir":"desc"}]},
-  "props":{"columns":[
-    {"key":"date"},{"key":"line"},{"key":"reason"},
-    {"key":"minutes","title":"停机分钟","thresholds":[{"gt":60,"status":"alarm"},{"gt":30,"status":"warn"},{"status":"run"}]}
-  ],"pageSize":10}
-}
-```
-
-### rank-list 排行榜
-
-| prop | 类型 | 默认 | 说明 |
-|---|---|---|---|
-| `name` | string | — | 名称维度 as 名 |
-| `value` | string | — | 度量 as 名 |
-| `top` | int | 10 | 显示条数 |
-
-```json
-{
-  "id":"top_line","type":"rank-list","title":"产线产量排行","grid":{"x":0,"y":0,"w":4,"h":5},
-  "query":{"dataset":"daily_output","dimensions":[{"field":"line"}],
-    "measures":[{"field":"qty","agg":"sum","as":"output"}],
-    "post":[{"type":"rank","measure":"output","dir":"desc"}]},
-  "props":{"name":"line","value":"output","top":5}
-}
+{"id":"tbl","type":"table","title":"停机明细","grid":{"x":0,"y":0,"w":12,"h":6},"query":{"dataset":"downtime","rows":{"fields":["date","line","reason","minutes"],"pageSize":50},"sort":[{"by":"minutes","dir":"desc"}]},"props":{"columns":[{"field":"date"},{"field":"line"},{"field":"reason"},{"field":"minutes","title":"停机分钟","thresholds":[{"gt":60,"status":"alarm"},{"gt":30,"status":"warn"},{"status":"run"}]}],"pageSize":10}}
 ```
 
 ### panel / text / header-info / filter-bar
 
-- `panel`：`{"title":"分组标题"}`，作为视觉分组容器（不占查询）。
-- `text`：`{"markdown":"受限 Markdown 文本"}`，禁止 HTML 与外链。
-- `header-info`：无 props，显示当前班次、时钟、数据更新时间；一般放页面第一行 `w:12,h:1`。
-- `filter-bar`：可视化页面 filters；通常配合 `pages/*.json` 的 `filters` 声明使用。
+- `panel`：`widgets` 为子控件数组（结构同普通控件）。
+- `text`：`markdown` 支持受限 Markdown（标题、列表、加粗、表格、站内链接），不支持 HTML 与外链。
+- `header-info`：`showClock/showShift/showUpdated`，默认均开启。
+- `filter-bar`：无 props；配合页面 `filters` 使用。
 
 ## 通用 style 覆盖
 
 ```json
 "style": {
-  "background": "var(--fb-surface)", "border": true, "titleAlign": "left",
-  "padding": 12, "fontScale": 1.0, "accent": "#5B8DB8",
-  "palette": ["#4A6A8A","#7A8B99"],
-  "echartsPatch": { "grid": { "left": 8 } }
+  "background": "var(--fb-surface)",
+  "border": "#CBD2DC",
+  "titleAlign": "left",
+  "padding": 12,
+  "fontScale": 1.0,
+  "echartsPatch": {"grid": {"left": 8}}
 }
 ```
 
-`echartsPatch` 深度合并进最终 ECharts option（JSON 值，不允许代码）。视觉基准见 `design.md`。
+`background/border` 只接受颜色值（禁止 `url(...)`）；`echartsPatch` 深度合并进最终 ECharts option（JSON 值，不允许代码）。视觉基准见 `design.md`。

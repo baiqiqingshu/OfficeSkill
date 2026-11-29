@@ -1,0 +1,207 @@
+{
+  "id": "projects",
+  "title": "项目",
+  "description": "研发项目主表（脱敏代号 PRJ-A…）；完成进度由里程碑加权得出，风险等级由项目经理评定。",
+  "primaryKey": [
+    "id"
+  ],
+  "columns": [
+    {
+      "key": "id",
+      "title": "项目编号",
+      "type": "string",
+      "rules": {
+        "required": true,
+        "unique": true,
+        "pattern": "^PRJ-[A-Z]$",
+        "maxLength": 10
+      },
+      "display": {
+        "width": 90
+      }
+    },
+    {
+      "key": "name",
+      "title": "项目名称",
+      "type": "string",
+      "rules": {
+        "required": true,
+        "maxLength": 30
+      },
+      "display": {
+        "width": 140
+      }
+    },
+    {
+      "key": "product_line",
+      "title": "产品线",
+      "type": "enum",
+      "rules": {
+        "enum": [
+          "控制器固件",
+          "运动控制",
+          "视觉检测",
+          "工业网关",
+          "上位机软件",
+          "测试工装"
+        ],
+        "required": true
+      },
+      "display": {
+        "width": 100
+      }
+    },
+    {
+      "key": "team",
+      "title": "负责团队",
+      "type": "enum",
+      "rules": {
+        "enum": [
+          "T1",
+          "T2",
+          "T3",
+          "T4"
+        ],
+        "required": true
+      },
+      "display": {
+        "width": 80
+      },
+      "indexed": true
+    },
+    {
+      "key": "owner",
+      "title": "项目负责人",
+      "type": "enum",
+      "rules": {
+        "enum": [
+          "P01",
+          "P02",
+          "P03",
+          "P04",
+          "P05",
+          "P06",
+          "P07",
+          "P08",
+          "P09",
+          "P10",
+          "P11",
+          "P12",
+          "P13",
+          "P14",
+          "P15",
+          "P16",
+          "P17",
+          "P18",
+          "P19",
+          "P20"
+        ],
+        "required": true
+      },
+      "display": {
+        "width": 90
+      }
+    },
+    {
+      "key": "plan_start",
+      "title": "计划开始",
+      "type": "date",
+      "rules": {
+        "required": true
+      },
+      "display": {
+        "width": 100
+      }
+    },
+    {
+      "key": "plan_end",
+      "title": "计划结束",
+      "type": "date",
+      "rules": {
+        "required": true
+      },
+      "display": {
+        "width": 100
+      }
+    },
+    {
+      "key": "milestone_count",
+      "title": "里程碑数",
+      "type": "int",
+      "rules": {
+        "min": 0,
+        "max": 20
+      },
+      "display": {
+        "unit": "个",
+        "width": 80
+      }
+    },
+    {
+      "key": "progress",
+      "title": "完成进度",
+      "type": "number",
+      "rules": {
+        "required": true,
+        "min": 0,
+        "max": 1
+      },
+      "display": {
+        "format": "percent",
+        "decimals": 0,
+        "width": 90
+      }
+    },
+    {
+      "key": "risk_level",
+      "title": "风险等级",
+      "type": "enum",
+      "rules": {
+        "enum": [
+          "高",
+          "中",
+          "低"
+        ],
+        "required": true
+      },
+      "display": {
+        "width": 80
+      },
+      "indexed": true
+    },
+    {
+      "key": "status",
+      "title": "项目状态",
+      "type": "enum",
+      "rules": {
+        "enum": [
+          "规划中",
+          "进行中",
+          "已交付",
+          "暂停"
+        ],
+        "required": true
+      },
+      "display": {
+        "width": 90
+      }
+    },
+    {
+      "key": "delay_days",
+      "title": "最大延期天数",
+      "type": "int",
+      "rules": {
+        "min": 0,
+        "max": 365
+      },
+      "display": {
+        "unit": "天",
+        "width": 100
+      }
+    }
+  ],
+  "excel": {
+    "sheetName": "数据",
+    "protectHeader": false
+  }
+}

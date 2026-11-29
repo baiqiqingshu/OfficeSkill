@@ -7,6 +7,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 	"unicode/utf8"
 )
@@ -18,6 +19,18 @@ type Issue struct {
 	Reason string `json:"reason"`
 }
 
+var patterns sync.Map
+
+func pattern(expr string) (*regexp.Regexp, error) {
+	if r, ok := patterns.Load(expr); ok {
+		return r.(*regexp.Regexp), nil
+	}
+	r, e := regexp.Compile(expr)
+	if e == nil {
+		patterns.Store(expr, r)
+	}
+	return r, e
+}
 func Half(s string) string {
 	return strings.Map(func(r rune) rune {
 		if r == 0x3000 {
@@ -39,12 +52,33 @@ func Value(c spec.Column, v any) (any, error) {
 			return nil, nil
 		}
 	}
-	s := Half(fmt.Sprint(v))
+	text := fmt.Sprint(v)
+	if f, ok := v.(float64); ok {
+		text = strconv.FormatFloat(f, 'f', -1, 64)
+	}
+	raw := strings.TrimSpace(text)
+	s := raw
+	if c.Type != "string" {
+		s = Half(raw)
+	}
 	var out any = s
 	switch c.Type {
 	case "int", "number":
-		n, e := strconv.ParseFloat(strings.ReplaceAll(s, ",", ""), 64)
-		if e != nil || math.IsNaN(n) || math.IsInf(n, 0) {
+		clean := strings.ReplaceAll(s, ",", "")
+		if c.Type == "int" {
+			if i, e := strconv.ParseInt(clean, 10, 64); e == nil {
+				if c.Rules.Min != nil && float64(i) < *c.Rules.Min {
+					return nil, fmt.Errorf("不能小于 %v", *c.Rules.Min)
+				}
+				if c.Rules.Max != nil && float64(i) > *c.Rules.Max {
+					return nil, fmt.Errorf("不能大于 %v", *c.Rules.Max)
+				}
+				out = i
+				break
+			}
+		}
+		n, e := strconv.ParseFloat(clean, 64)
+		if e != nil || math.IsNaN(n) || math.IsInf(n, 0) || strings.ContainsAny(clean, "xXpP_") {
 			return nil, fmt.Errorf("请填写有效数字")
 		}
 		if c.Type == "int" && math.Trunc(n) != n {
@@ -76,7 +110,7 @@ func Value(c spec.Column, v any) (any, error) {
 	case "date", "datetime":
 		var t time.Time
 		ok := false
-		for _, layout := range []string{"2006-01-02 15:04:05", "2006-01-02T15:04:05", "2006-01-02T15:04:05Z07:00", "2006-1-2", "2006/1/2", "2006.1.2", "2006年1月2日", "1/2/06", "01-02-06"} {
+		for _, layout := range []string{"2006-01-02 15:04:05", "2006-01-02 15:04", "2006-01-02T15:04:05", "2006-01-02T15:04", "2006-01-02T15:04:05Z07:00", "2006/1/2 15:04:05", "2006/1/2 15:04", "2006-1-2", "2006/1/2", "2006.1.2", "2006年1月2日", "1/2/06", "01-02-06"} {
 			if tt, e := time.ParseInLocation(layout, s, time.Local); e == nil {
 				t = tt
 				ok = true
@@ -85,7 +119,9 @@ func Value(c spec.Column, v any) (any, error) {
 		}
 		if !ok {
 			if n, e := strconv.ParseFloat(s, 64); e == nil && n > 0 && n < 2958466 {
-				t = time.Date(1899, 12, 30, 0, 0, 0, 0, time.Local).Add(time.Duration(n*86400) * time.Second)
+				days := math.Floor(n)
+				secs := int(math.Round((n - days) * 86400))
+				t = time.Date(1899, 12, 30, 0, 0, 0, 0, time.UTC).AddDate(0, 0, int(days)).Add(time.Duration(secs) * time.Second)
 				ok = true
 			}
 		}
@@ -100,7 +136,7 @@ func Value(c spec.Column, v any) (any, error) {
 	case "enum":
 		found := false
 		for _, item := range c.Rules.Enum {
-			if s == item || (c.Rules.CaseInsensitive && strings.EqualFold(s, item)) {
+			if s == item || raw == item || (c.Rules.CaseInsensitive && (strings.EqualFold(s, item) || strings.EqualFold(raw, item))) {
 				out = item
 				found = true
 				break
@@ -114,7 +150,7 @@ func Value(c spec.Column, v any) (any, error) {
 		return nil, fmt.Errorf("长度不能超过 %d 个字符", c.Rules.MaxLength)
 	}
 	if c.Rules.Pattern != "" {
-		r, e := regexp.Compile(c.Rules.Pattern)
+		r, e := pattern(c.Rules.Pattern)
 		if e != nil {
 			return nil, e
 		}

@@ -1,0 +1,114 @@
+{
+  "id": "delivery_weekly",
+  "title": "周交付",
+  "description": "按周×团队的交付与问题汇总（周起始日为周一）；风险项数=当周末逾期未完成需求数+未关闭严重问题数。",
+  "primaryKey": [
+    "week_start",
+    "team"
+  ],
+  "columns": [
+    {
+      "key": "week_start",
+      "title": "周起始日",
+      "type": "date",
+      "rules": {
+        "required": true
+      },
+      "display": {
+        "width": 100
+      }
+    },
+    {
+      "key": "team",
+      "title": "团队",
+      "type": "enum",
+      "rules": {
+        "enum": [
+          "T1",
+          "T2",
+          "T3",
+          "T4"
+        ],
+        "required": true
+      },
+      "display": {
+        "width": 70
+      },
+      "indexed": true
+    },
+    {
+      "key": "planned",
+      "title": "计划交付需求数",
+      "type": "int",
+      "rules": {
+        "required": true,
+        "min": 0,
+        "max": 500
+      },
+      "display": {
+        "unit": "条",
+        "width": 110
+      }
+    },
+    {
+      "key": "delivered",
+      "title": "实际交付需求数",
+      "type": "int",
+      "rules": {
+        "required": true,
+        "min": 0,
+        "max": 500
+      },
+      "display": {
+        "unit": "条",
+        "width": 110
+      }
+    },
+    {
+      "key": "new_issues",
+      "title": "新增问题数",
+      "type": "int",
+      "rules": {
+        "required": true,
+        "min": 0,
+        "max": 500
+      },
+      "display": {
+        "unit": "个",
+        "width": 90
+      }
+    },
+    {
+      "key": "closed_issues",
+      "title": "关闭问题数",
+      "type": "int",
+      "rules": {
+        "required": true,
+        "min": 0,
+        "max": 500
+      },
+      "display": {
+        "unit": "个",
+        "width": 90
+      }
+    },
+    {
+      "key": "risk_items",
+      "title": "风险项数",
+      "type": "int",
+      "rules": {
+        "required": true,
+        "min": 0,
+        "max": 500
+      },
+      "display": {
+        "unit": "项",
+        "width": 80
+      }
+    }
+  ],
+  "excel": {
+    "sheetName": "数据",
+    "protectHeader": false
+  }
+}

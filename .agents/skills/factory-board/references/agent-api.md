@@ -25,6 +25,15 @@
 
 约束：仅本机默认可达；远程需"访问令牌"（请求头 `X-FB-Token`）。写接口需请求头 `X-FB-Request: 1`。统一响应 `{"ok":true,"data":…}` / `{"ok":false,"error":{"code","message","details"}}`。若 agent 是云端模型，提交/读取的数据会进入模型上下文，由用户自行判断。
 
+## v2 安全与行为边界
+
+- **CSRF / Origin 校验**：所有非 GET/HEAD 请求必须携带 `X-FB-Request: 1`；若浏览器自动携带 `Origin`，其 host 必须与请求 `Host` 相同，`Origin:null` 或跨站 Origin 会被 403 `CROSS_ORIGIN` 拒绝。服务端不开启 CORS。
+- **Host / 本机判定**：本机不仅要求 `RemoteAddr` 是回环地址，还要求 `Host` 是 `localhost/127.0.0.1/::1` 或本机网卡 IP，防 DNS 重绑定；`/api/health` 只允许本机访问。
+- **远程管理/agent**：开启局域网只意味着 viewer 只读页面可远程访问；`/admin`、`/api/admin`、`/api/agent` 仍需访问令牌。令牌可用 `X-FB-Token` 或首次 `/admin?token=…` 后写入的 `HttpOnly; SameSite=Strict` Cookie 携带。
+- **请求体限制**：一般 API ≤20MB；Excel 上传 ≤50MB；JSON 禁止未知字段且只能包含一个对象。
+- **Excel 上传会话**：管理端普通 Excel 上传返回的 `importId` 用于 commit/report，**30 分钟过期**；服务端最多保留 10 个待提交会话。快速编辑是另一类本机单例会话，见 `excel.md`。
+- **confirmToken**：agent dryRun 返回的确认令牌绑定相同 `mode/matchBy/rows` 的请求体哈希，10 分钟有效且只能成功提交一次。
+
 ## 写入请求
 
 ```json
@@ -101,12 +110,11 @@ curl -s -X POST http://127.0.0.1:18080/api/agent/datasets/daily_output/rows \
 
 | code | 含义 | 处理 |
 |---|---|---|
-| `DRY_RUN_REQUIRED` | 未 dryRun 或无 token | 先 dryRun |
-| `CONFIRM_TOKEN_INVALID` | token 过期/与请求体不符 | 重新 dryRun 再提交 |
+| `DRY_RUN_REQUIRED` | 未 dryRun；或 token 缺失、过期、与请求体哈希不符（统一 409） | 重新 dryRun，确认后再提交 |
 | `VALIDATION_FAILED` | 行校验失败 | 看 `details` 中 row/field/reason |
 | `DATASET_NOT_FOUND` | 数据集不存在 | 核对 id（`GET /api/agent/datasets`） |
 | `MATCH_KEY_REQUIRED` | 无主键且未给 matchBy | 补 `matchBy` |
 | `ROWS_LIMIT` | 超 50000 行 | 分批提交 |
-| `READ_DISABLED` | 明细读取未开启 | 请用户在设置中开 `agentReadRows` |
+| `ROWS_DISABLED` | 明细读取未开启 | 请用户在设置中开 `agentReadRows` |
 | `FORBIDDEN` | 非本机/无令牌 | 用令牌头 `X-FB-Token` 或回本机 |
 | `BODY_TOO_LARGE` | 请求体超限 | 减小 rows / 分批 |

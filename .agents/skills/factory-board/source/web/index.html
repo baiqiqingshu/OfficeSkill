@@ -5,13 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="referrer" content="no-referrer" />
   <title>工业看板</title>
-  <script>
-    (function () {
-      var t = 'steel'
-      try { t = localStorage.getItem('fb-theme') || document.documentElement.getAttribute('data-fb-theme') || 'steel' } catch (e) {}
-      document.documentElement.setAttribute('data-theme', t)
-    })()
-  </script>
+  <script src="/theme-init.js"></script>
 </head>
 <body>
   <div id="app"></div>

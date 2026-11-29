@@ -1,0 +1,154 @@
+{
+  "id": "milestones",
+  "title": "里程碑排期",
+  "description": "项目里程碑计划与实际起止，用于排期甘特与延期预警。project_id 引用 projects.id。",
+  "primaryKey": [
+    "id"
+  ],
+  "columns": [
+    {
+      "key": "id",
+      "title": "里程碑编号",
+      "type": "string",
+      "rules": {
+        "required": true,
+        "unique": true,
+        "pattern": "^MS-[A-Z]-[0-9]{1,2}$",
+        "maxLength": 10
+      },
+      "display": {
+        "width": 100
+      }
+    },
+    {
+      "key": "project_id",
+      "title": "项目编号",
+      "type": "enum",
+      "rules": {
+        "enum": [
+          "PRJ-A",
+          "PRJ-B",
+          "PRJ-C",
+          "PRJ-D",
+          "PRJ-E",
+          "PRJ-F",
+          "PRJ-G",
+          "PRJ-H",
+          "PRJ-I",
+          "PRJ-J"
+        ],
+        "required": true
+      },
+      "display": {
+        "width": 90
+      },
+      "indexed": true
+    },
+    {
+      "key": "phase",
+      "title": "阶段",
+      "type": "enum",
+      "rules": {
+        "enum": [
+          "需求冻结",
+          "方案设计",
+          "开发完成",
+          "系统测试",
+          "发布上线"
+        ],
+        "required": true
+      },
+      "display": {
+        "width": 90
+      }
+    },
+    {
+      "key": "plan_start",
+      "title": "计划开始",
+      "type": "date",
+      "rules": {
+        "required": true
+      },
+      "display": {
+        "width": 100
+      }
+    },
+    {
+      "key": "plan_end",
+      "title": "计划结束",
+      "type": "date",
+      "rules": {
+        "required": true
+      },
+      "display": {
+        "width": 100
+      }
+    },
+    {
+      "key": "actual_start",
+      "title": "实际开始",
+      "type": "date",
+      "display": {
+        "width": 100
+      }
+    },
+    {
+      "key": "actual_end",
+      "title": "实际结束",
+      "type": "date",
+      "display": {
+        "width": 100
+      }
+    },
+    {
+      "key": "status",
+      "title": "状态",
+      "type": "enum",
+      "rules": {
+        "enum": [
+          "未开始",
+          "进行中",
+          "已完成",
+          "已延期"
+        ],
+        "required": true
+      },
+      "display": {
+        "width": 80
+      },
+      "indexed": true
+    },
+    {
+      "key": "progress",
+      "title": "完成度",
+      "type": "number",
+      "rules": {
+        "required": true,
+        "min": 0,
+        "max": 1
+      },
+      "display": {
+        "format": "percent",
+        "decimals": 0,
+        "width": 80
+      }
+    },
+    {
+      "key": "delay_days",
+      "title": "延期天数",
+      "type": "int",
+      "rules": {
+        "min": 0,
+        "max": 365
+      },
+      "display": {
+        "unit": "天",
+        "width": 80
+      }
+    }
+  ],
+  "excel": {
+    "sheetName": "数据",
+    "protectHeader": false
+  }
+}
