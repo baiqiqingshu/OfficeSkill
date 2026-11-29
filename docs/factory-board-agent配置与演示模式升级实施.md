@@ -42,7 +42,7 @@
 
 ### 3.3 演示模式
 
-- 关闭进入演示时的默认定时切页：进入 `/play` 后默认手动停留；只有 URL `?auto=1` 或正数 `?interval=` 会进入即自动轮播。用户按 P/点击播放后开始轮播，此时使用页面 `play.duration`（缺省 30 秒）。
+- 关闭进入演示时的默认定时切页：进入 `/play` 后默认手动停留；只有 URL 正数 `?interval=` 或页面 `play.duration` 显式为正数时才创建自动切页计时器。没有正数时长时暂停按钮禁用并显示手动模式，不存在隐式 30 秒兜底。
 - 清理模板与研发交付示例中的默认 `duration`，让默认示例不自动切页；用户需要轮播时可自行恢复配置。
 - 修复全屏：
   - 前端兼容 `requestFullscreen` / `webkitRequestFullscreen`，并处理非 Promise 返回值。
@@ -56,7 +56,7 @@
 2. `/api/agent/guide?topic=config` 返回配置协作指南；`/api/agent/config/project` 可读取项目定义。
 3. 通过 `/api/agent/config/widgets/:id` 修改控件标题/布局后，`/api/agent/config/project` 与浏览端定义可见更新。
 4. 控件标题栏有复制 PNG 按钮；支持剪贴板的环境能写入 PNG，不支持时至少下载 PNG 并明确提示。
-5. `/play` 默认不自动切页；显式 `?auto=1`/`?interval=5` 或用户按 P 后才自动切页。
+5. `/play` 默认不自动切页；只有显式 `?interval=5` 或页面配置正数 `play.duration` 才自动切页。
 6. 超高页面在 `/play` 中可被拆成多屏，不再出现内容完全不可见。
 7. WebView2/浏览器中点击全屏按钮或按 F，窗口进入/退出全屏；Esc 仍优先退出全屏，非全屏时退出演示。
 
