@@ -117,7 +117,7 @@ my-board/
 |---|---|---|---|
 | `id` | string | 是 | 页面 id，与文件名一致，须出现在 `board.json.pages` |
 | `title` | string | 是 | 中文标题（页面切换标签） |
-| `play` | object | 否 | `{"include":true,"duration":30}`：是否进入轮播、停留秒数 |
+| `play` | object | 否 | `{"include":true,"duration":30}`：是否进入演示、显式自动轮播停留秒数；进入 `/play` 默认手动，省略 duration 时不自动切页 |
 | `filters` | array | 否 | 页面级筛选器，见下 |
 | `widgets` | array | 是 | 控件数组，见下 |
 
