@@ -65,7 +65,7 @@ export function splitPlaySlices(def, capacity = PLAY_ROWS) {
 export const PlayView = {
   components: { BoardGrid, Icon, ErrorState },
   data: () => ({
-    pages: [], idx: 0, paused: false,
+    pages: [], idx: 0, paused: true,
     scale: 1, offX: 0, offY: 0, progress: 0, controlsVisible: true,
     wakeWarn: false, err: null, ready: false, isFullscreen: false, showControls: true, showProgress: true
   }),
@@ -80,6 +80,9 @@ export const PlayView = {
       this.loop = q.loop !== '0'
       this.refreshSec = q.refresh ? Number(q.refresh) : 60
       this.want = q.pages ? String(q.pages).split(',') : null
+      // 默认绝不自动切页；即使旧数据里仍有 play.duration，也要用户按 P 或显式 auto/interval 后才启用。
+      this.explicitAuto = q.auto === '1' || q.autoplay === '1' || this.interval > 0
+      this.paused = !this.explicitAuto
       this.showControls = q.controls !== '0'
       this.showProgress = q.progress !== '0'
       this.pages = await this.fetchPages()
@@ -123,11 +126,12 @@ export const PlayView = {
       this.offX = (w - 1920 * this.scale) / 2
       this.offY = (h - 1080 * this.scale) / 2
     },
-    // 0 表示手动模式；只有 URL interval 或页面 play.duration 显式为正数时才自动切页
+    // 0 表示手动模式；duration 只在用户开始轮播后生效，显式 auto 且未配置 duration 时使用 30 秒
     pageDuration(def) {
       if (this.interval > 0) return this.interval
       const n = Number(def && def.play && def.play.duration)
-      return Number.isFinite(n) && n > 0 ? n : 0
+      if (Number.isFinite(n) && n > 0) return n
+      return this.explicitAuto ? 30 : 0
     },
     showPage(i) {
       if (this._gone) return
@@ -267,7 +271,7 @@ export const PlayView = {
       <button class="fb-iconbtn" v-tip="'上一页（←）'" @click="prev"><Icon name="chevron-left" :size="18" /></button>
       <button class="fb-iconbtn" :disabled="!autoEnabled" v-tip="!autoEnabled ? '手动模式：该页未设置轮播时长' : (paused ? '继续（P）' : '暂停（P）')" @click="togglePause"><Icon :name="autoEnabled && paused ? 'play' : 'pause'" :size="16" /></button>
       <button class="fb-iconbtn" v-tip="'下一页（→）'" @click="next"><Icon name="chevron-right" :size="18" /></button>
-      <span v-if="autoEnabled && showProgress" class="fb-play-progress"><i :style="{width:(progress*100)+'%'}"></i></span>
+      <span v-if="autoEnabled && showProgress && !paused" class="fb-play-progress"><i :style="{width:(progress*100)+'%'}"></i></span>
       <span v-else class="fb-play-spacer" aria-hidden="true"></span>
       <span class="fb-play-info">{{ idx+1 }} / {{ slides.length }}<template v-if="pageLabel">　{{ pageLabel }}</template></span>
       <span v-if="wakeWarn" class="fb-tag warn">请关闭电脑自动睡眠</span>
