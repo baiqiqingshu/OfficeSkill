@@ -667,7 +667,7 @@ function borderHugPenalty(a: Point, b: Point, containers: ContainerBox[]): numbe
 /** Grid lists reused by obstacleRouter: per row (horizontal grid edges) and per column (vertical grid edges). */
 interface RouterLine {
   interior: number[]; wall: number[];
-  parallel: number[]; crossing: number[]; border: number[];
+  parallel: number[]; crossing: number[]; border: number[]; ride: number[];
 }
 
 /** Reusable obstacleRouter buffers; stamps avoid clearing them on every call. */
@@ -692,12 +692,15 @@ function routerBuffers(vertexCount: number): typeof routerScratch {
 
 function routerLines(count: number): RouterLine[] {
   const lines: RouterLine[] = [];
-  for (let i = 0; i < count; i++) lines.push({ interior: [], wall: [], parallel: [], crossing: [], border: [] });
+  for (let i = 0; i < count; i++) lines.push({ interior: [], wall: [], parallel: [], crossing: [], border: [], ride: [] });
   return lines;
 }
 
-/** `shared` routes belong to the same port: running along them is free, only crossing them costs. */
-function obstacleRouter(start: Point, end: Point, obstacles: Rect[], used: Point[][], guards?: { startSide?: Side; endSide?: Side; turnBias?: 'early' | 'late' }, containers: ContainerBox[] = [], shared: Point[][] = []): Point[] | undefined {
+/**
+ * `shared` routes belong to the same port: running along them is free, only crossing them costs.
+ * `arms` are stubs at corners of shared routes (corner plus unit direction) where a junction would read as a kink.
+ */
+function obstacleRouter(start: Point, end: Point, obstacles: Rect[], used: Point[][], guards?: { startSide?: Side; endSide?: Side; turnBias?: 'early' | 'late' }, containers: ContainerBox[] = [], shared: Point[][] = [], arms: { x: number; y: number; dx: number; dy: number }[] = []): Point[] | undefined {
   const xs = new Set<number>([start.x, end.x]);
   const ys = new Set<number>([start.y, end.y]);
   const obsXs = new Set<number>(), obsYs = new Set<number>();
@@ -769,7 +772,7 @@ function obstacleRouter(start: Point, end: Point, obstacles: Rect[], used: Point
     for (let i = 0; i < obstacleCount; i++) {
       const box = obstacles[i];
       if (y > innerY0[i] && y < innerY1[i]) line.interior.push(i);
-      if (Math.abs(y - box.y) < 3 || Math.abs(y - (box.y + box.height)) < 3) line.wall.push(i);
+      if (Math.abs(y - box.y) < 1.5 || Math.abs(y - (box.y + box.height)) < 1.5) line.wall.push(i);
     }
     for (let i = 0; i < segmentCount; i++) {
       const cx = segCX[i], cy = segCY[i], dx = segDX[i], dy = segDY[i];
@@ -777,6 +780,7 @@ function obstacleRouter(start: Point, end: Point, obstacles: Rect[], used: Point
         const dist = Math.abs(y - cy);
         // Riding a shared trunk is free; running a few pixels beside it is not.
         if (dist < 16 && !(segShared[i] && dist < 0.1)) line.parallel.push(Math.min(cx, dx), Math.max(cx, dx), dist);
+        else if (segShared[i] && dist < 0.1) line.ride.push(Math.min(cx, dx), Math.max(cx, dx));
       }
       if (!(Math.abs(cy - dy) < 0.01) && y > Math.min(y, y, cy, dy) + 0.01 && y < Math.max(y, y, cy, dy) - 0.01) line.crossing.push(cx, Math.min(cx, dx), Math.max(cx, dx));
     }
@@ -794,13 +798,14 @@ function obstacleRouter(start: Point, end: Point, obstacles: Rect[], used: Point
     for (let i = 0; i < obstacleCount; i++) {
       const box = obstacles[i];
       if (x > innerX0[i] && x < innerX1[i]) line.interior.push(i);
-      if (Math.abs(x - box.x) < 3 || Math.abs(x - (box.x + box.width)) < 3) line.wall.push(i);
+      if (Math.abs(x - box.x) < 1.5 || Math.abs(x - (box.x + box.width)) < 1.5) line.wall.push(i);
     }
     for (let i = 0; i < segmentCount; i++) {
       const cx = segCX[i], cy = segCY[i], dx = segDX[i], dy = segDY[i];
       if (cx === dx) {
         const dist = Math.abs(x - cx);
         if (dist < 16 && !(segShared[i] && dist < 0.1)) line.parallel.push(Math.min(cy, dy), Math.max(cy, dy), dist);
+        else if (segShared[i] && dist < 0.1) line.ride.push(Math.min(cy, dy), Math.max(cy, dy));
       }
       if (Math.abs(cy - dy) < 0.01 && x > Math.min(x, x, cx, dx) + 0.01 && x < Math.max(x, x, cx, dx) - 0.01) line.crossing.push(cy, Math.min(cy, dy), Math.max(cy, dy));
     }
@@ -824,6 +829,13 @@ function obstacleRouter(start: Point, end: Point, obstacles: Rect[], used: Point
       }
       valid[row * columnsCount + column] = inside ? 0 : 1;
     }
+  }
+  const armMask = new Map<number, number>();
+  for (const arm of arms) {
+    const column = columns.indexOf(arm.x), row = rows.indexOf(arm.y);
+    if (column < 0 || row < 0) continue;
+    const vertex = row * columnsCount + column;
+    armMask.set(vertex, (armMask.get(vertex) ?? 0) | 1 << (arm.dx < 0 ? 0 : arm.dx > 0 ? 1 : arm.dy < 0 ? 2 : 3));
   }
   const startVertex = rows.indexOf(start.y) * columnsCount + columns.indexOf(start.x);
   const endVertex = rows.indexOf(end.y) * columnsCount + columns.indexOf(end.x);
@@ -852,7 +864,11 @@ function obstacleRouter(start: Point, end: Point, obstacles: Rect[], used: Point
       const value = crossing[k];
       if (value > Math.min(lo, crossing[k + 1]) + 0.01 && value < Math.max(hi, crossing[k + 2]) - 0.01) crossings++;
     }
-    const segLen = hi - lo;
+    // Between equally short routes, the one already drawn for a sibling wins over a new channel beside it.
+    let ridden = 0;
+    const ride = line.ride;
+    for (let k = 0; k < ride.length; k += 2) ridden = Math.max(ridden, Math.min(hi, ride[k + 1]) - Math.max(lo, ride[k]));
+    const segLen = hi - lo - Math.max(0, ridden) * 0.02;
     let hug = false;
     const wall = line.wall;
     for (let k = 0; k < wall.length; k++) {
@@ -888,6 +904,8 @@ function obstacleRouter(start: Point, end: Point, obstacles: Rect[], used: Point
   const endOut = guards?.endSide ? outward(guards.endSide) : undefined;
   const startAlignedHorizontal = guards?.startSide ? guards.startSide === 'left' || guards.startSide === 'right' : false;
   const turnBias = guards?.startSide ? guards.turnBias : undefined;
+  // The stem beyond the end is fixed: between otherwise equal routes, the one arriving in line with it saves a bend.
+  const endAxis = !guards?.endSide ? 0 : guards.endSide === 'left' || guards.endSide === 'right' ? 1 : 2;
   costs[startVertex * 3] = 0; costStamp[startVertex * 3] = epoch; previous[startVertex * 3] = -1;
   push(startVertex * 3, 0, Math.abs(start.x - end.x) + Math.abs(start.y - end.y));
   let finish = -1;
@@ -933,7 +951,8 @@ function obstacleRouter(start: Point, end: Point, obstacles: Rect[], used: Point
       const state = neighbor * 3 + direction;
       const bias = turnBias && vertex === startVertex
         && ((turnBias === 'early' && horizontal === startAlignedHorizontal) || (turnBias === 'late' && horizontal !== startAlignedHorizontal)) ? 0.5 : 0;
-      const cost = currentCost + values[at] + (currentDirection && currentDirection !== direction ? 28 : 0) + values[at + 1]
+      const kink = armMask.size && (((armMask.get(vertex) ?? 0) >> n & 1) || ((armMask.get(neighbor) ?? 0) >> (n ^ 1) & 1)) ? 36 : 0;
+      const cost = currentCost + values[at] + (currentDirection && currentDirection !== direction ? 28 : 0) + (neighbor === endVertex && endAxis && endAxis !== direction ? 1 : 0) + kink + values[at + 1]
         + values[at + 2] + values[at + 3] + values[at + 4] + values[at + 5] + bias;
       if (costStamp[state] === epoch && cost >= costs[state]) continue;
       costs[state] = cost; costStamp[state] = epoch; previous[state] = currentState;
@@ -1259,7 +1278,87 @@ function routeEdges(edges: EdgeRef[], result: LayoutResult, direction: 'TB' | 'L
     && ((a.from === b.from && quietHead(a) && quietHead(b)) || (a.to === b.to && quietTail(a) && quietTail(b)));
   const usedExits = new Set<string>();
   const usedEntries = new Set<string>();
-  for (const item of assignments) {
+  const portOf = (box: NodeBox, attach: Side): Point => {
+    const symbol = box.ref.symbol;
+    const bounds = symbol ? { x: box.x + symbol.x * box.width / box.ref.renderWidth, y: box.y + symbol.y * box.height / box.ref.renderHeight,
+      width: symbol.width * box.width / box.ref.renderWidth, height: symbol.height * box.height / box.ref.renderHeight } : box;
+    return { x: attach === 'left' ? bounds.x : attach === 'right' ? bounds.x + bounds.width : bounds.x + bounds.width * 0.5,
+      y: attach === 'top' ? bounds.y : attach === 'bottom' ? bounds.y + bounds.height : bounds.y + bounds.height * 0.5 };
+  };
+  /** Stub length of a side, and the cap that a container border or a facing node puts on it. */
+  const rawStub = (box: NodeBox, attach: Side): [number, number] => {
+    const { x, y } = portOf(box, attach);
+    const c = nodeClearance.get(box) ?? baseClearance;
+    let cap = Infinity;
+    for (const container of result.containers) {
+      if (box.x < container.x || box.x + box.width > container.x + container.width || box.y < container.y || box.y + box.height > container.y + container.height) continue;
+      const toEdge = attach === 'right' ? (container.x + container.width) - (box.x + box.width)
+        : attach === 'left' ? box.x - container.x
+        : attach === 'bottom' ? (container.y + container.height) - (box.y + box.height)
+        : box.y - container.y;
+      if (toEdge >= c + 18) cap = Math.min(cap, Math.floor(toEdge - 18));
+    }
+    for (const other of result.nodes) {
+      if (other === box) continue;
+      if (attach === 'right' && other.x > box.x + box.width && y > other.y - c && y < other.y + other.height + c) cap = Math.min(cap, Math.max(c + 1, Math.floor((other.x - (box.x + box.width)) / 2)));
+      else if (attach === 'left' && box.x > other.x + other.width && y > other.y - c && y < other.y + other.height + c) cap = Math.min(cap, Math.max(c + 1, Math.floor((box.x - (other.x + other.width)) / 2)));
+      else if (attach === 'bottom' && other.y > box.y + box.height && x > other.x - c && x < other.x + other.width + c) cap = Math.min(cap, Math.max(c + 1, Math.floor((other.y - (box.y + box.height)) / 2)));
+      else if (attach === 'top' && box.y > other.y + other.height && x > other.x - c && x < other.x + other.width + c) cap = Math.min(cap, Math.max(c + 1, Math.floor((box.y - (other.y + other.height)) / 2)));
+    }
+    return [Math.min(cap, Math.max(c + 2, Math.min(24, Math.round(theme.gap * 0.5)))), cap];
+  };
+  // A stub may cross only its own endpoint's expanded obstacle.
+  const stubClear = (box: NodeBox, port: Point, stub: Point): boolean => {
+    const ownIndex = nodeObstacleIndex.get(box);
+    return !obstacles.some((obstacle, obsIndex) => {
+      if (obsIndex === ownIndex) return false;
+      return port.y === stub.y
+        ? port.y > obstacle.y && port.y < obstacle.y + obstacle.height && Math.max(port.x, stub.x) > obstacle.x && Math.min(port.x, stub.x) < obstacle.x + obstacle.width
+        : port.x > obstacle.x && port.x < obstacle.x + obstacle.width && Math.max(port.y, stub.y) > obstacle.y && Math.min(port.y, stub.y) < obstacle.y + obstacle.height;
+    });
+  };
+  const stubPoint = (box: NodeBox, attach: Side, distance: number): Point => {
+    const { x, y } = portOf(box, attach);
+    return { x: attach === 'right' ? box.x + box.width + distance : attach === 'left' ? box.x - distance : x,
+      y: attach === 'bottom' ? box.y + box.height + distance : attach === 'top' ? box.y - distance : y };
+  };
+  // Stubs on open sides (no node or container border ahead) that end within a line spacing of each other are
+  // levelled to the outermost one: return routes of neighbouring nodes then turn into one channel instead of
+  // stepping between two channels a few pixels apart.
+  const stubLevels = new Map<Side, Map<NodeBox, number>>();
+  const stubLength = (box: NodeBox, attach: Side): number => {
+    let level = stubLevels.get(attach);
+    if (!level) {
+      stubLevels.set(attach, level = new Map());
+      const sign = attach === 'right' || attach === 'bottom' ? 1 : -1;
+      const entries = result.nodes.map(node => {
+        const [raw, cap] = rawStub(node, attach), point = stubPoint(node, attach, raw);
+        return { node, raw, cap, coord: attach === 'left' || attach === 'right' ? point.x : point.y };
+      }).sort((first, second) => (second.coord - first.coord) * sign);
+      let head: number | undefined;
+      for (const entry of entries) {
+        const longer = head === undefined ? Infinity : entry.raw + (head - entry.coord) * sign;
+        if (head !== undefined && longer - entry.raw <= 16 && entry.cap === Infinity && stubClear(entry.node, portOf(entry.node, attach), stubPoint(entry.node, attach, longer))) level.set(entry.node, longer);
+        else { level.set(entry.node, entry.raw); if (entry.cap === Infinity) head = entry.coord; }
+      }
+    }
+    return level.get(box)!;
+  };
+  // Relationships whose ports face each other with nothing in between are routed first: they stay straight, and
+  // their siblings bend around them instead of pushing them into a detour.
+  const straight = (item: typeof assignments[number]): boolean => {
+    if (item.source === item.target || item.targetSide !== opposite(item.side) || adjustments?.edges?.[item.ref.key]?.waypoints?.length) return false;
+    const a = portOf(item.source, item.side), b = portOf(item.target, item.targetSide);
+    const horizontal = item.side === 'left' || item.side === 'right';
+    if (Math.abs(horizontal ? a.y - b.y : a.x - b.x) > 0.5) return false;
+    const out = outward(item.side);
+    if ((b.x - a.x) * out.x + (b.y - a.y) * out.y <= 0) return false;
+    const own = [nodeObstacleIndex.get(item.source), nodeObstacleIndex.get(item.target)];
+    return !obstacles.some((box, index) => !own.includes(index) && segmentIntersectsRect(a, b, box));
+  };
+  const routingOrder = [...assignments.filter(straight), ...assignments.filter(item => !straight(item))];
+  const firstRouted = result.routes.length;
+  for (const item of routingOrder) {
     const waypoints = adjustments?.edges?.[item.ref.key]?.waypoints ?? [];
     if (type === 'usecase' && item.source !== item.target && !waypoints.length) {
       const route = [directEndpoint(item.source, item.target), directEndpoint(item.target, item.source)];
@@ -1270,6 +1369,8 @@ function routeEdges(edges: EdgeRef[], result: LayoutResult, direction: 'TB' | 'L
     }
     const sourceFanout = assignments.filter(candidate => candidate.source === item.source && candidate.side === item.side).length;
     const targetFanin = assignments.filter(candidate => candidate.target === item.target && candidate.targetSide === item.targetSide).length;
+    // A decision offers all four vertices to its branches: leaving by another vertex beats detouring around its guard text.
+    const sideSwitch = item.source.ref.kind === 'decision' ? 80 : 240;
     const sides: Side[] = [item.side, ...(['left', 'right', 'top', 'bottom'] as Side[]).filter(side => side !== item.side)];
     const targetSides: Side[] = [item.targetSide, ...(['left', 'right', 'top', 'bottom'] as Side[]).filter(side => side !== item.targetSide)];
     let best: { route: Point[]; exitKey: string; entryKey: string; sourceStem: [Point, Point]; targetStem: [Point, Point] } | undefined;
@@ -1280,43 +1381,13 @@ function routeEdges(edges: EdgeRef[], result: LayoutResult, direction: 'TB' | 'L
         if (item.source === item.target && side === targetSide) continue;
         const endpoints = [[item.source, side], [item.target, targetSide]] as const;
         const anchors = endpoints.map(([box, attach]) => {
-          const symbol = box.ref.symbol;
-          const bounds = symbol ? { x: box.x + symbol.x * box.width / box.ref.renderWidth, y: box.y + symbol.y * box.height / box.ref.renderHeight,
-            width: symbol.width * box.width / box.ref.renderWidth, height: symbol.height * box.height / box.ref.renderHeight } : box;
-          const x = attach === 'left' ? bounds.x : attach === 'right' ? bounds.x + bounds.width : bounds.x + bounds.width * 0.5;
-          const y = attach === 'top' ? bounds.y : attach === 'bottom' ? bounds.y + bounds.height : bounds.y + bounds.height * 0.5;
-          const c = nodeClearance.get(box) ?? baseClearance;
-          let distance = Math.max(c + 2, Math.min(24, Math.round(theme.gap * 0.5)));
-          for (const container of result.containers) {
-            if (box.x < container.x || box.x + box.width > container.x + container.width || box.y < container.y || box.y + box.height > container.y + container.height) continue;
-            const toEdge = attach === 'right' ? (container.x + container.width) - (box.x + box.width)
-              : attach === 'left' ? box.x - container.x
-              : attach === 'bottom' ? (container.y + container.height) - (box.y + box.height)
-              : box.y - container.y;
-            if (toEdge >= c + 18) distance = Math.min(distance, Math.floor(toEdge - 18));
-          }
-          for (const other of result.nodes) {
-            if (other === box) continue;
-            if (attach === 'right' && other.x > box.x + box.width && y > other.y - c && y < other.y + other.height + c) distance = Math.min(distance, Math.max(c + 1, Math.floor((other.x - (box.x + box.width)) / 2)));
-            else if (attach === 'left' && box.x > other.x + other.width && y > other.y - c && y < other.y + other.height + c) distance = Math.min(distance, Math.max(c + 1, Math.floor((box.x - (other.x + other.width)) / 2)));
-            else if (attach === 'bottom' && other.y > box.y + box.height && x > other.x - c && x < other.x + other.width + c) distance = Math.min(distance, Math.max(c + 1, Math.floor((other.y - (box.y + box.height)) / 2)));
-            else if (attach === 'top' && box.y > other.y + other.height && x > other.x - c && x < other.x + other.width + c) distance = Math.min(distance, Math.max(c + 1, Math.floor((box.y - (other.y + other.height)) / 2)));
-          }
+          const { x, y } = portOf(box, attach);
+          const distance = stubLength(box, attach);
           const stub = { x: attach === 'right' ? box.x + box.width + distance : attach === 'left' ? box.x - distance : x,
             y: attach === 'bottom' ? box.y + box.height + distance : attach === 'top' ? box.y - distance : y };
           return { port: { x, y }, stub };
         });
-        // A stub may cross only its own endpoint's expanded obstacle.
-        const clear = anchors.every((anchor, index) => {
-          const box = index ? item.target : item.source;
-          const ownIndex = nodeObstacleIndex.get(box);
-          return !obstacles.some((obstacle, obsIndex) => {
-            if (obsIndex === ownIndex) return false;
-            return anchor.port.y === anchor.stub.y
-              ? anchor.port.y > obstacle.y && anchor.port.y < obstacle.y + obstacle.height && Math.max(anchor.port.x, anchor.stub.x) > obstacle.x && Math.min(anchor.port.x, anchor.stub.x) < obstacle.x + obstacle.width
-              : anchor.port.x > obstacle.x && anchor.port.x < obstacle.x + obstacle.width && Math.max(anchor.port.y, anchor.stub.y) > obstacle.y && Math.min(anchor.port.y, anchor.stub.y) < obstacle.y + obstacle.height;
-          });
-        });
+        const clear = anchors.every((anchor, index) => stubClear(index ? item.target : item.source, anchor.port, anchor.stub));
         if (!clear) continue;
         // Lower bound of the score below: any path is at least the ports' Manhattan distance, needs a bend
         // when they are offset on both axes, and pays the fixed side penalties. Candidates that cannot win are not routed.
@@ -1324,7 +1395,7 @@ function routeEdges(edges: EdgeRef[], result: LayoutResult, direction: 'TB' | 'L
         const bound = portDx + portDy + (portDx > 1 && portDy > 1 ? 28 : 0)
           + (usedEntries.has(`${item.source.ref.id}:${side}`) ? 220 : 0)
           + (usedExits.has(`${item.target.ref.id}:${targetSide}`) ? 220 : 0)
-          + (side === item.side ? 0 : sourceFanout > 1 ? 240 : 32)
+          + (side === item.side ? 0 : sourceFanout > 1 ? sideSwitch : 32)
           + (targetSide === item.targetSide ? 0 : targetFanin > 1 ? 240 : (item.forwardFlow ? 96 : 32))
           + (item.target.ref.kind === 'end' && targetSide !== item.targetSide ? 200 : 0);
         combos.push({ side, targetSide, anchors, bound, order: combos.length });
@@ -1343,6 +1414,17 @@ function routeEdges(edges: EdgeRef[], result: LayoutResult, direction: 'TB' | 'L
       const sharesWith = (prev: typeof routed[number]) => siblings(item.ref.edge, prev.edge)
         && ((prev.edge!.from === item.ref.edge.from && prev.exitKey === exitKey) || (prev.edge!.to === item.ref.edge.to && prev.entryKey === entryKey));
       const trunks = routed.filter(sharesWith).map(prev => prev.path);
+      // A sibling trunk is joined along its run or from behind a corner, and left by continuing past one: the remaining
+      // stub at each corner would attach head-on. The corners at the shared port's own stem stay open.
+      const arms = routed.filter(sharesWith).flatMap(prev => {
+        const fanIn = prev.edge!.to === item.ref.edge.to && prev.entryKey === entryKey;
+        return prev.path.flatMap((corner, index) => {
+          if (index < 1 || index > prev.path.length - 2 || index === (fanIn ? prev.path.length - 2 : 1)) return [];
+          const before = prev.path[index - 1], after = prev.path[index + 1];
+          return [fanIn ? { x: corner.x, y: corner.y, dx: Math.sign(corner.x - before.x), dy: Math.sign(corner.y - before.y) }
+            : { x: corner.x, y: corner.y, dx: Math.sign(corner.x - after.x), dy: Math.sign(corner.y - after.y) }];
+        });
+      });
       const others = trunks.length ? routed.filter(prev => !sharesWith(prev)).map(prev => prev.path) : used;
       const turnBias: 'early' | 'late' | undefined = side !== opposite(targetSide) ? undefined
         : sourceFanout > 1 && side === item.side ? 'early'
@@ -1350,8 +1432,8 @@ function routeEdges(edges: EdgeRef[], result: LayoutResult, direction: 'TB' | 'L
       for (let index = 1; index < stops.length; index++) {
         const guards = { startSide: index === 1 ? side : undefined, endSide: index === stops.length - 1 ? targetSide : undefined,
           turnBias: stops.length === 2 ? turnBias : undefined };
-        const section = obstacleRouter(stops[index - 1], stops[index], obstacles, others, guards, result.containers, trunks)
-          ?? obstacleRouter(stops[index - 1], stops[index], obstacles, others, undefined, result.containers, trunks);
+        const section = obstacleRouter(stops[index - 1], stops[index], obstacles, others, guards, result.containers, trunks, arms)
+          ?? obstacleRouter(stops[index - 1], stops[index], obstacles, others, undefined, result.containers, trunks, arms);
         if (!section) { reachable = false; break; }
         middle.push(...(index === 1 ? section : section.slice(1)));
       }
@@ -1397,7 +1479,7 @@ function routeEdges(edges: EdgeRef[], result: LayoutResult, direction: 'TB' | 'L
       const score = length + Math.max(0, candidate.length - 2) * 28 + overlaps * 8 + crossings * 80 + borderHug * 0.5
         + (usedEntries.has(exitKey) ? 220 : 0)
         + (usedExits.has(entryKey) ? 220 : 0)
-        + (side === item.side ? 0 : sourceFanout > 1 ? 240 : 32)
+        + (side === item.side ? 0 : sourceFanout > 1 ? sideSwitch : 32)
         + (targetSide === item.targetSide ? 0 : targetFanin > 1 ? 240 : (item.forwardFlow ? 96 : 32))
         + (item.target.ref.kind === 'end' && targetSide !== item.targetSide ? 200 : 0);
       if (score < bestScore || (score === bestScore && order < bestOrder)) { bestScore = score; bestOrder = order; best = { route: candidate, exitKey, entryKey, sourceStem, targetStem }; }
@@ -1411,6 +1493,11 @@ function routeEdges(edges: EdgeRef[], result: LayoutResult, direction: 'TB' | 'L
     usedEntries.add(best.entryKey);
     result.routes.push({ ref: item.ref, paths: [best.route] });
   }
+  // Later stages and saved baselines rely on routes following the order of the relationships.
+  const edgeOrder = new Map(edges.map((ref, index) => [ref, index]));
+  const sequence = result.routes.slice(firstRouted).map((route, index) => ({ route, entry: routed[firstRouted + index] }))
+    .sort((first, second) => edgeOrder.get(first.route.ref)! - edgeOrder.get(second.route.ref)!);
+  sequence.forEach(({ route, entry }, index) => { result.routes[firstRouted + index] = route; routed[firstRouted + index] = entry; });
   // Fan-in merge: edges sharing one target port join the trunk route where they first
   // come alongside it, instead of running parallel channels into the same entry point.
   // Only identically styled edges that end in an arrowhead merge: the trunk carries the one

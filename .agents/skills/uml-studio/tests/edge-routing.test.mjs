@@ -280,3 +280,23 @@ test('merged fan-in branches show no arrowhead and join their trunk clear of its
     }
   }
 })
+
+test('aligned decision branches run straight and side branches take no detour around guard labels', async () => {
+  const login = JSON.parse(await readFile(new URL('./fixtures/login.json', import.meta.url), 'utf8')).activity
+  const spine = ['valid → query', 'exists → locked', 'locked → check', 'check → gen']
+  for (const theme of ['mint', 'modern', 'yunlong']) for (const mode of ['compact', 'balanced', 'spacious']) {
+    const { routes } = geometry((await renderDiagram({ ...login, theme, direction: 'LR', layout: { mode } })).svg)
+    for (const route of routes.values()) {
+      const context = `${theme}/${mode}: ${route.from} → ${route.to}`
+      const bends = corners(route.points)
+      if (spine.includes(`${route.from} → ${route.to}`)) {
+        assert.equal(bends.length, 2, `${context}: facing ports must connect with one straight line`)
+        assert.equal(route.arcs.length, 0, `${context}: a straight spine line needs no crossing bridge`)
+      }
+      // A branch leaves the spine once: no step sideways and back, and no short jog between two bends.
+      assert.ok(bends.length <= 4, `${context}: ${bends.length - 2} bends`)
+      for (let index = 2; index < bends.length - 1; index++)
+        assert.ok(distance(bends[index - 1], bends[index]) >= 15.9, `${context}: jog of ${distance(bends[index - 1], bends[index])}px`)
+    }
+  }
+})
