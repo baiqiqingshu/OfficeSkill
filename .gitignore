@@ -24,8 +24,8 @@ skills_hub/
 
 # 本地安装的设计技能（不入库）
 .agents/skills/huashu-design/
-# Factory Board skill build artifacts
-.agents/skills/factory-board/source/web/node_modules/
-.agents/skills/factory-board/source/web/dist/
-# Factory Board demo 运行产生的数据目录（不入库）
-.agents/skills/factory-board/demo/*.data/
+# Project Board skill build artifacts
+.agents/skills/project-board/source/web/node_modules/
+.agents/skills/project-board/source/web/dist/
+# Project Board demo 运行产生的数据目录（不入库）
+.agents/skills/project-board/demo/*.data/
