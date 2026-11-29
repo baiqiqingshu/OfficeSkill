@@ -1,0 +1,12 @@
+{
+  "boardId": "my-board",
+  "title": "我的看板",
+  "specVersion": 1,
+  "theme": "graphite",
+  "tokens": {},
+  "settings": {
+    "port": 18080,
+    "refreshSeconds": 60
+  },
+  "pages": ["main"]
+}

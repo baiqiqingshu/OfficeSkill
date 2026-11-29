@@ -1,0 +1,102 @@
+{
+  "id": "overview",
+  "title": "生产总览",
+  "play": { "include": true, "duration": 30 },
+  "filters": [
+    { "key": "line", "type": "enum", "title": "产线", "dataset": "daily_output", "field": "line", "multiple": true }
+  ],
+  "widgets": [
+    {
+      "id": "hd_overview", "type": "header-info", "grid": { "x": 0, "y": 0, "w": 12, "h": 1 }
+    },
+    {
+      "id": "kpi_g", "type": "kpi-group", "title": "今日核心指标",
+      "grid": { "x": 0, "y": 1, "w": 12, "h": 3 },
+      "query": {
+        "dataset": "daily_output",
+        "measures": [
+          { "field": "qty", "agg": "sum", "as": "output" },
+          { "field": "plan_qty", "agg": "sum", "as": "plan" },
+          { "expr": "sum(good_qty)/nullif(sum(qty),0)", "as": "yield", "format": "percent" },
+          { "expr": "sum(qty)-sum(good_qty)", "as": "ng" }
+        ],
+        "filters": [
+          { "field": "date", "op": "eq", "value": "$today" },
+          { "field": "line", "op": "in", "value": "$filter.line" }
+        ]
+      },
+      "props": {
+        "items": [
+          { "value": "output", "label": "今日产量", "unit": "件" },
+          { "value": "plan", "label": "计划产量", "unit": "件" },
+          { "value": "yield", "label": "良率", "format": "percent",
+            "thresholds": [{ "lt": 0.95, "status": "alarm" }, { "lt": 0.98, "status": "warn" }, { "status": "run" }] },
+          { "value": "ng", "label": "不良数", "unit": "件" }
+        ]
+      }
+    },
+    {
+      "id": "trend", "type": "combo", "title": "近30天产量与良率",
+      "grid": { "x": 0, "y": 4, "w": 8, "h": 6 },
+      "query": {
+        "dataset": "daily_output",
+        "dimensions": [{ "field": "date", "bucket": "day" }],
+        "measures": [
+          { "field": "qty", "agg": "sum", "as": "output", "title": "产量" },
+          { "expr": "sum(good_qty)/nullif(sum(qty),0)", "as": "yield", "title": "良率", "format": "percent" }
+        ],
+        "filters": [
+          { "field": "date", "op": "between", "value": ["$today-29d", "$today"] },
+          { "field": "line", "op": "in", "value": "$filter.line" }
+        ],
+        "sort": [{ "by": "date", "dir": "asc" }]
+      },
+      "props": { "x": "date", "bars": ["output"], "lines": ["yield"], "rightAxisFormat": "percent" }
+    },
+    {
+      "id": "capacity", "type": "line-capacity", "title": "今日产线产能达成",
+      "grid": { "x": 8, "y": 4, "w": 4, "h": 6 },
+      "query": {
+        "dataset": "daily_output",
+        "dimensions": [{ "field": "line" }],
+        "measures": [
+          { "field": "qty", "agg": "sum", "as": "output" },
+          { "field": "plan_qty", "agg": "sum", "as": "plan" }
+        ],
+        "filters": [{ "field": "date", "op": "eq", "value": "$today" }]
+      },
+      "props": {
+        "valueField": "output",
+        "targetField": "plan",
+        "thresholds": [{ "lt": 0.85, "status": "alarm" }, { "lt": 1.0, "status": "warn" }, { "status": "run" }]
+      }
+    },
+    {
+      "id": "line_rank", "type": "rank-list", "title": "近7天产线产量排行",
+      "grid": { "x": 0, "y": 10, "w": 4, "h": 5 },
+      "query": {
+        "dataset": "daily_output",
+        "dimensions": [{ "field": "line" }],
+        "measures": [{ "field": "qty", "agg": "sum", "as": "output" }],
+        "filters": [{ "field": "date", "op": "between", "value": ["$today-6d", "$today"] }],
+        "post": [{ "type": "rank", "measure": "output", "dir": "desc" }]
+      },
+      "props": { "name": "line", "value": "output", "top": 5 }
+    },
+    {
+      "id": "shift_bar", "type": "bar", "title": "近7天班次产量对比",
+      "grid": { "x": 4, "y": 10, "w": 8, "h": 5 },
+      "query": {
+        "dataset": "daily_output",
+        "dimensions": [{ "field": "date", "bucket": "day" }, { "field": "shift" }],
+        "measures": [{ "field": "qty", "agg": "sum", "as": "output", "title": "产量" }],
+        "filters": [
+          { "field": "date", "op": "between", "value": ["$today-6d", "$today"] },
+          { "field": "line", "op": "in", "value": "$filter.line" }
+        ],
+        "sort": [{ "by": "date", "dir": "asc" }]
+      },
+      "props": { "x": "date", "series": ["output"] }
+    }
+  ]
+}

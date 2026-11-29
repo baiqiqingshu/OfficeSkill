@@ -1,0 +1,11 @@
+{
+  "id": "sample_data",
+  "title": "示例数据",
+  "description": "最小骨架数据集，按需修改",
+  "primaryKey": ["name"],
+  "columns": [
+    { "key": "name", "title": "名称", "type": "string", "rules": { "required": true, "maxLength": 50 } },
+    { "key": "value", "title": "数值", "type": "number", "rules": { "required": true } }
+  ],
+  "excel": { "sheetName": "数据", "protectHeader": false }
+}

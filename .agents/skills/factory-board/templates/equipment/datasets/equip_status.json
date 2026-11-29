@@ -1,0 +1,13 @@
+{
+  "id": "equip_status",
+  "title": "设备状态记录",
+  "description": "设备状态事件日志",
+  "columns": [
+    { "key": "ts", "title": "时间", "type": "datetime", "rules": { "required": true } },
+    { "key": "equip", "title": "设备", "type": "enum", "rules": { "required": true, "enum": ["设备A", "设备B", "设备C", "设备D"] } },
+    { "key": "status", "title": "状态", "type": "enum", "rules": { "required": true, "enum": ["运行", "待机", "停机", "报警"] } },
+    { "key": "minutes", "title": "持续时长", "type": "int", "rules": { "min": 0 }, "display": { "unit": "分钟" } },
+    { "key": "note", "title": "备注", "type": "string", "rules": { "maxLength": 200 } }
+  ],
+  "excel": { "sheetName": "数据", "protectHeader": false }
+}

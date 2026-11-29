@@ -1,0 +1,40 @@
+{
+  "id": "utilization",
+  "title": "工位与状态",
+  "play": { "include": true, "duration": 20 },
+  "widgets": [
+    {
+      "id": "hd_ut", "type": "header-info", "grid": { "x": 0, "y": 0, "w": 12, "h": 1 }
+    },
+    {
+      "id": "hm", "type": "heatmap", "title": "今日工位×小时产量",
+      "grid": { "x": 0, "y": 1, "w": 8, "h": 7 },
+      "query": {
+        "dataset": "station_output",
+        "dimensions": [{ "field": "hour" }, { "field": "station" }],
+        "measures": [{ "field": "qty", "agg": "sum", "as": "qty" }],
+        "filters": [{ "field": "date", "op": "eq", "value": "$today" }]
+      },
+      "props": { "x": "hour", "y": "station", "value": "qty" }
+    },
+    {
+      "id": "st_table", "type": "table", "title": "最近设备状态事件",
+      "grid": { "x": 8, "y": 1, "w": 4, "h": 7 },
+      "query": {
+        "dataset": "equip_status",
+        "rows": { "fields": ["ts", "equip", "status", "minutes"], "pageSize": 50 },
+        "sort": [{ "by": "ts", "dir": "desc" }]
+      },
+      "props": {
+        "columns": [
+          { "key": "ts" },
+          { "key": "equip" },
+          { "key": "status" },
+          { "key": "minutes", "title": "时长",
+            "thresholds": [{ "gt": 60, "status": "alarm" }, { "gt": 30, "status": "warn" }, { "status": "run" }] }
+        ],
+        "pageSize": 10
+      }
+    }
+  ]
+}

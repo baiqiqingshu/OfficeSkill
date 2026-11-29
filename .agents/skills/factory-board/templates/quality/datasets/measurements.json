@@ -1,0 +1,12 @@
+{
+  "id": "measurements",
+  "title": "关键尺寸测量",
+  "description": "SPC 用关键尺寸抽测数据（脱敏）",
+  "columns": [
+    { "key": "date", "title": "日期", "type": "date", "rules": { "required": true } },
+    { "key": "subgroup", "title": "子组号", "type": "int", "rules": { "required": true, "min": 1 } },
+    { "key": "sample_no", "title": "样本序号", "type": "int", "rules": { "required": true, "min": 1, "max": 5 } },
+    { "key": "value", "title": "测量值", "type": "number", "rules": { "required": true, "min": 9.5, "max": 10.5 }, "display": { "unit": "mm", "decimals": 3 } }
+  ],
+  "excel": { "sheetName": "数据", "protectHeader": false }
+}

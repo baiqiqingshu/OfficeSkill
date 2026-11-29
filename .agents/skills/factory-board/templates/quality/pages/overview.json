@@ -1,0 +1,68 @@
+{
+  "id": "overview",
+  "title": "质量总览",
+  "play": { "include": true, "duration": 30 },
+  "filters": [
+    { "key": "line", "type": "enum", "title": "产线", "dataset": "lot_quality", "field": "line", "multiple": true }
+  ],
+  "widgets": [
+    {
+      "id": "hd", "type": "header-info", "grid": { "x": 0, "y": 0, "w": 12, "h": 1 }
+    },
+    {
+      "id": "kpi_g", "type": "kpi-group", "title": "今日质量指标",
+      "grid": { "x": 0, "y": 1, "w": 12, "h": 3 },
+      "query": {
+        "dataset": "lot_quality",
+        "measures": [
+          { "field": "check_qty", "agg": "sum", "as": "checked" },
+          { "expr": "sum(pass_qty)/nullif(sum(check_qty),0)", "as": "rate", "format": "percent" },
+          { "expr": "sum(check_qty)-sum(pass_qty)", "as": "ng" }
+        ],
+        "filters": [
+          { "field": "date", "op": "eq", "value": "$today" },
+          { "field": "line", "op": "in", "value": "$filter.line" }
+        ]
+      },
+      "props": {
+        "items": [
+          { "value": "checked", "label": "检验数", "unit": "件" },
+          { "value": "rate", "label": "合格率", "format": "percent",
+            "thresholds": [{ "lt": 0.95, "status": "alarm" }, { "lt": 0.98, "status": "warn" }, { "status": "run" }] },
+          { "value": "ng", "label": "不良数", "unit": "件" }
+        ]
+      }
+    },
+    {
+      "id": "rate_line", "type": "line", "title": "近30天批次合格率",
+      "grid": { "x": 0, "y": 4, "w": 5, "h": 6 },
+      "query": {
+        "dataset": "lot_quality",
+        "dimensions": [{ "field": "date", "bucket": "day" }],
+        "measures": [
+          { "expr": "sum(pass_qty)/nullif(sum(check_qty),0)", "as": "rate", "title": "合格率", "format": "percent" }
+        ],
+        "filters": [
+          { "field": "date", "op": "between", "value": ["$today-29d", "$today"] },
+          { "field": "line", "op": "in", "value": "$filter.line" }
+        ],
+        "sort": [{ "by": "date", "dir": "asc" }]
+      },
+      "props": { "x": "date", "series": ["rate"] }
+    },
+    {
+      "id": "defect_pareto", "type": "pareto", "title": "近30天不良现象柏拉图",
+      "grid": { "x": 5, "y": 4, "w": 7, "h": 6 },
+      "query": {
+        "dataset": "defects",
+        "dimensions": [{ "field": "defect" }],
+        "measures": [{ "field": "qty", "agg": "sum", "as": "cnt", "title": "不良数量" }],
+        "filters": [
+          { "field": "date", "op": "between", "value": ["$today-29d", "$today"] }
+        ],
+        "post": [{ "type": "pareto", "measure": "cnt" }]
+      },
+      "props": { "name": "defect", "value": "cnt" }
+    }
+  ]
+}

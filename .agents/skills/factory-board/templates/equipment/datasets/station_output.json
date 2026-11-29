@@ -1,0 +1,13 @@
+{
+  "id": "station_output",
+  "title": "工位小时产量",
+  "description": "各工位按小时产量（热力图数据）",
+  "primaryKey": ["date", "station", "hour"],
+  "columns": [
+    { "key": "date", "title": "日期", "type": "date", "rules": { "required": true } },
+    { "key": "station", "title": "工位", "type": "enum", "rules": { "required": true, "enum": ["S1", "S2", "S3", "S4", "S5", "S6"] } },
+    { "key": "hour", "title": "小时", "type": "int", "rules": { "required": true, "min": 0, "max": 23 }, "display": { "unit": "时" } },
+    { "key": "qty", "title": "产量", "type": "int", "rules": { "required": true, "min": 0 }, "display": { "unit": "件" } }
+  ],
+  "excel": { "sheetName": "数据", "protectHeader": false }
+}

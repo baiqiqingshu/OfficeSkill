@@ -1,0 +1,72 @@
+{
+  "id": "overview",
+  "title": "生产总览",
+  "play": { "include": true, "duration": 30 },
+  "filters": [
+    { "key": "line", "type": "enum", "title": "产线", "dataset": "daily_output", "field": "line", "multiple": true }
+  ],
+  "widgets": [
+    {
+      "id": "hd", "type": "header-info", "grid": { "x": 0, "y": 0, "w": 12, "h": 1 }
+    },
+    {
+      "id": "kpi_g", "type": "kpi-group", "title": "今日核心指标",
+      "grid": { "x": 0, "y": 1, "w": 12, "h": 3 },
+      "query": {
+        "dataset": "daily_output",
+        "measures": [
+          { "field": "qty", "agg": "sum", "as": "output" },
+          { "field": "plan_qty", "agg": "sum", "as": "plan" },
+          { "expr": "sum(good_qty)/nullif(sum(qty),0)", "as": "yield", "format": "percent" }
+        ],
+        "filters": [
+          { "field": "date", "op": "eq", "value": "$today" },
+          { "field": "line", "op": "in", "value": "$filter.line" }
+        ]
+      },
+      "props": {
+        "items": [
+          { "value": "output", "label": "今日产量", "unit": "件" },
+          { "value": "plan", "label": "计划产量", "unit": "件" },
+          { "value": "yield", "label": "良率", "format": "percent",
+            "thresholds": [{ "lt": 0.95, "status": "alarm" }, { "lt": 0.98, "status": "warn" }, { "status": "run" }] }
+        ]
+      }
+    },
+    {
+      "id": "trend", "type": "combo", "title": "近30天产量与良率",
+      "grid": { "x": 0, "y": 4, "w": 8, "h": 6 },
+      "query": {
+        "dataset": "daily_output",
+        "dimensions": [{ "field": "date", "bucket": "day" }],
+        "measures": [
+          { "field": "qty", "agg": "sum", "as": "output", "title": "产量" },
+          { "expr": "sum(good_qty)/nullif(sum(qty),0)", "as": "yield", "title": "良率", "format": "percent" }
+        ],
+        "filters": [
+          { "field": "date", "op": "between", "value": ["$today-29d", "$today"] },
+          { "field": "line", "op": "in", "value": "$filter.line" }
+        ],
+        "sort": [{ "by": "date", "dir": "asc" }]
+      },
+      "props": { "x": "date", "bars": ["output"], "lines": ["yield"], "rightAxisFormat": "percent" }
+    },
+    {
+      "id": "line_prog", "type": "progress", "title": "今日各产线计划达成",
+      "grid": { "x": 8, "y": 4, "w": 4, "h": 6 },
+      "query": {
+        "dataset": "daily_output",
+        "dimensions": [{ "field": "line" }],
+        "measures": [
+          { "field": "qty", "agg": "sum", "as": "done" },
+          { "field": "plan_qty", "agg": "sum", "as": "plan" }
+        ],
+        "filters": [
+          { "field": "date", "op": "eq", "value": "$today" },
+          { "field": "line", "op": "in", "value": "$filter.line" }
+        ]
+      },
+      "props": { "label": "line", "value": "done", "target": "plan" }
+    }
+  ]
+}

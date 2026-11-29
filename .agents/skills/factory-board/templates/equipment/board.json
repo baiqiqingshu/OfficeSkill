@@ -1,0 +1,16 @@
+{
+  "boardId": "equipment-board",
+  "title": "设备管理看板",
+  "specVersion": 1,
+  "theme": "graphite",
+  "tokens": {},
+  "settings": {
+    "port": 18080,
+    "refreshSeconds": 60,
+    "shifts": [
+      { "name": "白班", "start": "08:00", "end": "20:00" },
+      { "name": "夜班", "start": "20:00", "end": "08:00" }
+    ]
+  },
+  "pages": ["overview", "utilization"]
+}

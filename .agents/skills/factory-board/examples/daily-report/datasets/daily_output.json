@@ -1,0 +1,15 @@
+{
+  "id": "daily_output",
+  "title": "产线日产量",
+  "description": "各产线每班次产量记录",
+  "primaryKey": ["date", "line", "shift"],
+  "columns": [
+    { "key": "date", "title": "日期", "type": "date", "rules": { "required": true } },
+    { "key": "line", "title": "产线", "type": "enum", "rules": { "required": true, "enum": ["L1", "L2", "L3"] } },
+    { "key": "shift", "title": "班次", "type": "enum", "rules": { "required": true, "enum": ["白班", "夜班"] } },
+    { "key": "qty", "title": "产量", "type": "int", "rules": { "required": true, "min": 0 }, "display": { "unit": "件" } },
+    { "key": "good_qty", "title": "良品数", "type": "int", "rules": { "min": 0 }, "display": { "unit": "件" } },
+    { "key": "plan_qty", "title": "计划产量", "type": "int", "rules": { "min": 0 }, "display": { "unit": "件" } }
+  ],
+  "excel": { "sheetName": "数据", "protectHeader": false }
+}

@@ -1,0 +1,64 @@
+{
+  "id": "downtime",
+  "title": "停机分析",
+  "play": { "include": true, "duration": 20 },
+  "filters": [
+    { "key": "line", "type": "enum", "title": "产线", "dataset": "downtime", "field": "line", "multiple": true }
+  ],
+  "widgets": [
+    {
+      "id": "hd_downtime", "type": "header-info", "grid": { "x": 0, "y": 0, "w": 12, "h": 1 }
+    },
+    {
+      "id": "pareto_dt", "type": "pareto", "title": "近30天停机原因柏拉图",
+      "grid": { "x": 0, "y": 1, "w": 7, "h": 6 },
+      "query": {
+        "dataset": "downtime",
+        "dimensions": [{ "field": "reason" }],
+        "measures": [{ "field": "minutes", "agg": "sum", "as": "mins", "title": "停机时长" }],
+        "filters": [
+          { "field": "date", "op": "between", "value": ["$today-29d", "$today"] },
+          { "field": "line", "op": "in", "value": "$filter.line" }
+        ],
+        "post": [{ "type": "pareto", "measure": "mins" }]
+      },
+      "props": { "name": "reason", "value": "mins" }
+    },
+    {
+      "id": "dt_total", "type": "kpi", "title": "近30天总停机时长",
+      "grid": { "x": 7, "y": 1, "w": 5, "h": 3 },
+      "query": {
+        "dataset": "downtime",
+        "measures": [{ "field": "minutes", "agg": "sum", "as": "v" }],
+        "filters": [
+          { "field": "date", "op": "between", "value": ["$today-29d", "$today"] },
+          { "field": "line", "op": "in", "value": "$filter.line" }
+        ]
+      },
+      "props": { "value": "v", "unit": "分钟" }
+    },
+    {
+      "id": "dt_table", "type": "table", "title": "停机明细",
+      "grid": { "x": 7, "y": 4, "w": 5, "h": 6 },
+      "query": {
+        "dataset": "downtime",
+        "rows": { "fields": ["date", "line", "reason", "minutes", "note"], "pageSize": 50 },
+        "filters": [
+          { "field": "date", "op": "between", "value": ["$today-29d", "$today"] },
+          { "field": "line", "op": "in", "value": "$filter.line" }
+        ],
+        "sort": [{ "by": "minutes", "dir": "desc" }]
+      },
+      "props": {
+        "columns": [
+          { "key": "date" },
+          { "key": "line" },
+          { "key": "reason" },
+          { "key": "minutes", "title": "停机分钟",
+            "thresholds": [{ "gt": 60, "status": "alarm" }, { "gt": 30, "status": "warn" }, { "status": "run" }] }
+        ],
+        "pageSize": 8
+      }
+    }
+  ]
+}

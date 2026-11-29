@@ -1,0 +1,222 @@
+package payload
+
+import (
+	"archive/zip"
+	"bytes"
+	"crypto/sha256"
+	"encoding/binary"
+	"encoding/hex"
+	"encoding/json"
+	"factoryboard/internal/spec"
+	"fmt"
+	"hash/crc32"
+	"io"
+	"os"
+	"path/filepath"
+	"strings"
+	"time"
+)
+
+const Magic = "FBPAYLD1"
+
+type File struct {
+	Path   string `json:"path"`
+	SHA256 string `json:"sha256"`
+}
+type Manifest struct {
+	BoardID     string `json:"boardId"`
+	Title       string `json:"title"`
+	SpecVersion int    `json:"specVersion"`
+	FBVersion   string `json:"fbVersion"`
+	CreatedAt   string `json:"createdAt"`
+	Files       []File `json:"files"`
+}
+type Payload struct {
+	Manifest Manifest
+	Files    map[string][]byte
+	Offset   int64
+}
+
+func Hash(b []byte) string { s := sha256.Sum256(b); return hex.EncodeToString(s[:]) }
+func Read(path string) (*Payload, error) {
+	f, e := os.Open(path)
+	if e != nil {
+		return nil, e
+	}
+	defer f.Close()
+	st, e := f.Stat()
+	if e != nil {
+		return nil, e
+	}
+	if st.Size() < 32 {
+		return nil, fmt.Errorf("无看板载荷")
+	}
+	tail := make([]byte, 32)
+	if _, e = f.ReadAt(tail, st.Size()-32); e != nil {
+		return nil, e
+	}
+	if string(tail[:8]) != Magic {
+		return nil, fmt.Errorf("无看板载荷")
+	}
+	off, n := binary.LittleEndian.Uint64(tail[8:16]), binary.LittleEndian.Uint64(tail[16:24])
+	if off > uint64(st.Size()-32) || n != uint64(st.Size()-32)-off || n > 512<<20 {
+		return nil, fmt.Errorf("载荷长度损坏，请重新打包")
+	}
+	b := make([]byte, int(n))
+	if _, e = f.ReadAt(b, int64(off)); e != nil {
+		return nil, e
+	}
+	if crc32.ChecksumIEEE(b) != binary.LittleEndian.Uint32(tail[24:28]) {
+		return nil, fmt.Errorf("载荷 CRC 校验失败，请重新获取文件")
+	}
+	zr, e := zip.NewReader(bytes.NewReader(b), int64(n))
+	if e != nil {
+		return nil, e
+	}
+	p := &Payload{Files: map[string][]byte{}, Offset: int64(off)}
+	var size uint64
+	for _, file := range zr.File {
+		clean := filepath.ToSlash(filepath.Clean(file.Name))
+		if clean != file.Name || strings.HasPrefix(clean, "../") || filepath.IsAbs(clean) || strings.Contains(clean, ":") {
+			return nil, fmt.Errorf("载荷包含不安全路径")
+		}
+		size += file.UncompressedSize64
+		if size > 1<<30 {
+			return nil, fmt.Errorf("载荷解压大小超过限制")
+		}
+		rc, e := file.Open()
+		if e != nil {
+			return nil, e
+		}
+		data, e := io.ReadAll(io.LimitReader(rc, 1<<30))
+		rc.Close()
+		if e != nil {
+			return nil, e
+		}
+		if _, exists := p.Files[file.Name]; exists {
+			return nil, fmt.Errorf("载荷包含重复文件 %s", file.Name)
+		}
+		p.Files[file.Name] = data
+	}
+	if e = json.Unmarshal(p.Files["manifest.json"], &p.Manifest); e != nil {
+		return nil, e
+	}
+	if len(p.Manifest.Files)+1 != len(p.Files) {
+		return nil, fmt.Errorf("载荷清单与文件数量不符")
+	}
+	listed := map[string]bool{}
+	for _, f := range p.Manifest.Files {
+		if listed[f.Path] {
+			return nil, fmt.Errorf("载荷清单存在重复文件")
+		}
+		listed[f.Path] = true
+		b, ok := p.Files[f.Path]
+		if !ok || Hash(b) != f.SHA256 {
+			return nil, fmt.Errorf("文件 %s SHA256 校验失败", f.Path)
+		}
+	}
+	return p, nil
+}
+func (p *Payload) Extract(dir string) error {
+	for name, b := range p.Files {
+		if name == "manifest.json" {
+			continue
+		}
+		f := filepath.Join(dir, filepath.FromSlash(name))
+		if e := os.MkdirAll(filepath.Dir(f), 0755); e != nil {
+			return e
+		}
+		if e := os.WriteFile(f, b, 0644); e != nil {
+			return e
+		}
+	}
+	return nil
+}
+func Pack(exe, dir, out, version string) (*Manifest, error) {
+	p, e := spec.Load(dir)
+	if e != nil {
+		return nil, e
+	}
+	m := Manifest{BoardID: p.Board.ID, Title: p.Board.Title, SpecVersion: p.Board.SpecVersion, FBVersion: version, CreatedAt: time.Now().Format(time.RFC3339), Files: []File{}}
+	var buf bytes.Buffer
+	zw := zip.NewWriter(&buf)
+	e = filepath.WalkDir(dir, func(path string, d os.DirEntry, e error) error {
+		if e != nil {
+			return e
+		}
+		if d.IsDir() {
+			return nil
+		}
+		if d.Type()&os.ModeSymlink != 0 {
+			return fmt.Errorf("工程不能含符号链接：%s", path)
+		}
+		rel, _ := filepath.Rel(dir, path)
+		rel = filepath.ToSlash(rel)
+		if rel == "manifest.json" {
+			return nil
+		}
+		b, e := os.ReadFile(path)
+		if e != nil {
+			return e
+		}
+		m.Files = append(m.Files, File{rel, Hash(b)})
+		w, e := zw.Create(rel)
+		if e != nil {
+			return e
+		}
+		_, e = w.Write(b)
+		return e
+	})
+	if e != nil {
+		return nil, e
+	}
+	w, e := zw.Create("manifest.json")
+	if e != nil {
+		return nil, e
+	}
+	if e = json.NewEncoder(w).Encode(m); e != nil {
+		return nil, e
+	}
+	if e = zw.Close(); e != nil {
+		return nil, e
+	}
+	base, e := os.ReadFile(exe)
+	if e != nil {
+		return nil, e
+	}
+	if old, e := Read(exe); e == nil {
+		base = base[:old.Offset]
+	}
+	if len(base) < 64 || string(base[:2]) != "MZ" {
+		return nil, fmt.Errorf("打包必须使用 Windows 版 asina_fb.exe")
+	}
+	pe := int(binary.LittleEndian.Uint32(base[0x3c:0x40]))
+	sub := pe + 24 + 68
+	if sub+2 > len(base) || pe < 0 || string(base[pe:pe+4]) != "PE\x00\x00" {
+		return nil, fmt.Errorf("PE 文件头损坏")
+	}
+	binary.LittleEndian.PutUint16(base[sub:sub+2], 2)
+	tail := make([]byte, 32)
+	copy(tail, Magic)
+	binary.LittleEndian.PutUint64(tail[8:16], uint64(len(base)))
+	binary.LittleEndian.PutUint64(tail[16:24], uint64(buf.Len()))
+	binary.LittleEndian.PutUint32(tail[24:28], crc32.ChecksumIEEE(buf.Bytes()))
+	f, e := os.Create(out)
+	if e != nil {
+		return nil, e
+	}
+	for _, b := range [][]byte{base, buf.Bytes(), tail} {
+		if _, e = f.Write(b); e != nil {
+			f.Close()
+			return nil, e
+		}
+	}
+	if e = f.Close(); e != nil {
+		return nil, e
+	}
+	if _, e = Read(out); e != nil {
+		os.Remove(out)
+		return nil, e
+	}
+	return &m, nil
+}

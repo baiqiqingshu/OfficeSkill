@@ -1,0 +1,14 @@
+{
+  "id": "defects",
+  "title": "不良明细",
+  "description": "不良现象分类统计明细",
+  "primaryKey": ["date", "line", "defect", "shift"],
+  "columns": [
+    { "key": "date", "title": "日期", "type": "date", "rules": { "required": true } },
+    { "key": "line", "title": "产线", "type": "enum", "rules": { "required": true, "enum": ["L1", "L2", "L3"] } },
+    { "key": "shift", "title": "班次", "type": "enum", "rules": { "required": true, "enum": ["白班", "夜班"] } },
+    { "key": "defect", "title": "不良现象", "type": "enum", "rules": { "required": true, "enum": ["划伤", "尺寸超差", "毛刺", "脏污", "漏装", "变形", "其他"] } },
+    { "key": "qty", "title": "不良数量", "type": "int", "rules": { "required": true, "min": 1 }, "display": { "unit": "件" } }
+  ],
+  "excel": { "sheetName": "数据", "protectHeader": false }
+}

@@ -1,0 +1,15 @@
+{
+  "id": "equip_oee",
+  "title": "设备OEE记录",
+  "description": "每台设备每日 OEE 三项分解",
+  "primaryKey": ["date", "equip"],
+  "columns": [
+    { "key": "date", "title": "日期", "type": "date", "rules": { "required": true } },
+    { "key": "equip", "title": "设备", "type": "enum", "rules": { "required": true, "enum": ["设备A", "设备B", "设备C", "设备D"] } },
+    { "key": "availability", "title": "时间稼动率", "type": "number", "rules": { "required": true, "min": 0, "max": 1 }, "display": { "format": "percent" } },
+    { "key": "performance", "title": "性能稼动率", "type": "number", "rules": { "required": true, "min": 0, "max": 1 }, "display": { "format": "percent" } },
+    { "key": "quality", "title": "良品率", "type": "number", "rules": { "required": true, "min": 0, "max": 1 }, "display": { "format": "percent" } },
+    { "key": "oee", "title": "OEE", "type": "number", "rules": { "required": true, "min": 0, "max": 1 }, "display": { "format": "percent" } }
+  ],
+  "excel": { "sheetName": "数据", "protectHeader": false }
+}

@@ -1,0 +1,14 @@
+{
+  "id": "lot_quality",
+  "title": "批次检验",
+  "description": "每批次检验数与合格数",
+  "primaryKey": ["date", "lot"],
+  "columns": [
+    { "key": "date", "title": "日期", "type": "date", "rules": { "required": true } },
+    { "key": "lot", "title": "批次号", "type": "string", "rules": { "required": true, "maxLength": 40 } },
+    { "key": "line", "title": "产线", "type": "enum", "rules": { "required": true, "enum": ["L1", "L2", "L3"] } },
+    { "key": "check_qty", "title": "检验数", "type": "int", "rules": { "required": true, "min": 1 }, "display": { "unit": "件" } },
+    { "key": "pass_qty", "title": "合格数", "type": "int", "rules": { "required": true, "min": 0 }, "display": { "unit": "件" } }
+  ],
+  "excel": { "sheetName": "数据", "protectHeader": false }
+}

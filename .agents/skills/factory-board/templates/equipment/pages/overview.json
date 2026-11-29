@@ -1,0 +1,68 @@
+{
+  "id": "overview",
+  "title": "设备总览",
+  "play": { "include": true, "duration": 30 },
+  "filters": [
+    { "key": "equip", "type": "enum", "title": "设备", "dataset": "equip_oee", "field": "equip", "multiple": true }
+  ],
+  "widgets": [
+    {
+      "id": "hd", "type": "header-info", "grid": { "x": 0, "y": 0, "w": 12, "h": 1 }
+    },
+    {
+      "id": "oee_gauge", "type": "gauge", "title": "今日平均 OEE",
+      "grid": { "x": 0, "y": 1, "w": 4, "h": 5 },
+      "query": {
+        "dataset": "equip_oee",
+        "measures": [{ "field": "oee", "agg": "avg", "as": "v" }],
+        "filters": [
+          { "field": "date", "op": "eq", "value": "$today" },
+          { "field": "equip", "op": "in", "value": "$filter.equip" }
+        ]
+      },
+      "props": {
+        "value": "v", "format": "percent", "min": 0, "max": 1,
+        "thresholds": [{ "lt": 0.6, "status": "alarm" }, { "lt": 0.85, "status": "warn" }, { "status": "run" }]
+      }
+    },
+    {
+      "id": "oee_prog", "type": "progress", "title": "今日各设备 OEE",
+      "grid": { "x": 4, "y": 1, "w": 8, "h": 5 },
+      "query": {
+        "dataset": "equip_oee",
+        "dimensions": [{ "field": "equip" }],
+        "measures": [
+          { "field": "oee", "agg": "avg", "as": "oee" },
+          { "expr": "0.85", "as": "target" }
+        ],
+        "filters": [
+          { "field": "date", "op": "eq", "value": "$today" },
+          { "field": "equip", "op": "in", "value": "$filter.equip" }
+        ]
+      },
+      "props": {
+        "label": "equip", "value": "oee", "target": "target",
+        "thresholds": [{ "lt": 0.6, "status": "alarm" }, { "lt": 0.85, "status": "warn" }, { "status": "run" }]
+      }
+    },
+    {
+      "id": "oee_bar", "type": "bar", "title": "近7天 OEE 三项",
+      "grid": { "x": 0, "y": 6, "w": 12, "h": 6 },
+      "query": {
+        "dataset": "equip_oee",
+        "dimensions": [{ "field": "date", "bucket": "day" }],
+        "measures": [
+          { "field": "availability", "agg": "avg", "as": "a", "title": "时间稼动率", "format": "percent" },
+          { "field": "performance", "agg": "avg", "as": "p", "title": "性能稼动率", "format": "percent" },
+          { "field": "quality", "agg": "avg", "as": "q", "title": "良品率", "format": "percent" }
+        ],
+        "filters": [
+          { "field": "date", "op": "between", "value": ["$today-6d", "$today"] },
+          { "field": "equip", "op": "in", "value": "$filter.equip" }
+        ],
+        "sort": [{ "by": "date", "dir": "asc" }]
+      },
+      "props": { "x": "date", "series": ["a", "p", "q"] }
+    }
+  ]
+}

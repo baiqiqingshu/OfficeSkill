@@ -1,0 +1,16 @@
+{
+  "id": "main",
+  "title": "主页",
+  "play": { "include": true, "duration": 30 },
+  "widgets": [
+    {
+      "id": "kpi_total", "type": "kpi", "title": "合计数值",
+      "grid": { "x": 0, "y": 0, "w": 4, "h": 3 },
+      "query": {
+        "dataset": "sample_data",
+        "measures": [{ "field": "value", "agg": "sum", "as": "v" }]
+      },
+      "props": { "value": "v" }
+    }
+  ]
+}

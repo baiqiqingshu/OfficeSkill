@@ -1,0 +1,548 @@
+package api
+
+import (
+	"database/sql"
+	"encoding/json"
+	"factoryboard/internal/query"
+	"factoryboard/internal/schema"
+	"factoryboard/internal/spec"
+	"factoryboard/internal/store"
+	"factoryboard/internal/widgets"
+	"fmt"
+	"net/http"
+	"os"
+	"path/filepath"
+	"strings"
+)
+
+func (s *Server) save(p *spec.Project, action string, fn func(*sql.Tx) error) error {
+	if e := p.Validate(); e != nil {
+		return e
+	}
+	return s.Store.Write("admin", action, "board", true, func(tx *sql.Tx) error {
+		if fn != nil {
+			if e := fn(tx); e != nil {
+				return e
+			}
+		}
+		return store.SaveProject(tx, p)
+	})
+}
+func respond(w http.ResponseWriter, data any, e error) {
+	if e != nil {
+		Fail(w, 422, "VALIDATION_FAILED", e)
+	} else {
+		OK(w, data)
+	}
+}
+func (s *Server) admin(w http.ResponseWriter, r *http.Request, p *spec.Project, a []string) {
+	if len(a) == 0 {
+		Fail(w, 404, "NOT_FOUND", fmt.Errorf("请指定管理接口"))
+		return
+	}
+	id := ""
+	if len(a) > 1 {
+		id = a[1]
+	}
+	switch a[0] {
+	case "widget-types":
+		if r.Method == "GET" {
+			types := widgets.All()
+			rows, e := s.Store.DB.Query(`SELECT name FROM _meta_component ORDER BY name`)
+			if e == nil {
+				for rows.Next() {
+					var name string
+					rows.Scan(&name)
+					types = append(types, map[string]any{"type": name, "title": name, "custom": true, "source": "/custom/" + name + ".js", "propsSchema": map[string]any{"type": "object", "properties": map[string]any{}}})
+				}
+				rows.Close()
+			}
+			OK(w, types)
+			return
+		}
+	case "datasets":
+		s.datasets(w, r, p, a)
+		return
+	case "query":
+		if r.Method == "POST" {
+			var q query.Query
+			e := decode(r, &q)
+			if e != nil {
+				respond(w, nil, e)
+				return
+			}
+			res, e := query.Run(r.Context(), s.Store, p, q, nil)
+			respond(w, res, e)
+			return
+		}
+	case "pages", "widgets":
+		s.views(w, r, p, a)
+		return
+	case "settings":
+		if r.Method == "GET" {
+			pending := false
+			if s.Incoming != nil {
+				pending = s.Incoming.Board.SpecVersion > p.Board.SpecVersion
+			}
+			OK(w, map[string]any{"settings": p.Board.Settings, "dataDir": s.Store.Dir, "upgradeAvailable": pending, "appliedSpecVersion": p.Board.SpecVersion})
+			return
+		}
+		if r.Method == "PATCH" {
+			var changes map[string]any
+			if e := decode(r, &changes); e != nil {
+				respond(w, nil, e)
+				return
+			}
+			if p.Board.Settings == nil {
+				p.Board.Settings = map[string]any{}
+			}
+			if reset, _ := changes["resetToken"].(bool); reset {
+				changes["accessToken"] = random()
+				delete(changes, "resetToken")
+			}
+			for k, v := range changes {
+				p.Board.Settings[k] = v
+			}
+			if v, ok := changes["lan"].(bool); ok && s.Rebind != nil {
+				if e := s.Rebind(v); e != nil {
+					respond(w, nil, e)
+					return
+				}
+			}
+			respond(w, p.Board.Settings, s.save(p, "settings", nil))
+			return
+		}
+	case "excel":
+		s.excelAPI(w, r, p, a[1:])
+		return
+	case "audit", "snapshots":
+		if len(a) == 1 && r.Method == "GET" {
+			table := "_audit_log"
+			if a[0] == "snapshots" {
+				table = "_snapshot"
+			}
+			rows, e := s.Store.DB.Query("SELECT * FROM " + table + " ORDER BY id DESC LIMIT 1000")
+			if e != nil {
+				respond(w, nil, e)
+				return
+			}
+			out, e := store.ReadRows(rows)
+			rows.Close()
+			respond(w, out, e)
+			return
+		}
+		if a[0] == "snapshots" && len(a) == 3 && a[2] == "restore" && r.Method == "POST" {
+			e := s.restore(id)
+			respond(w, map[string]any{"restored": e == nil}, e)
+			return
+		}
+	case "export-project":
+		if r.Method == "GET" {
+			s.exportProject(w, r)
+			return
+		}
+	case "apply-spec-upgrade":
+		if r.Method == "POST" {
+			s.upgrade(w, r, p)
+			return
+		}
+	}
+	Fail(w, 404, "NOT_FOUND", fmt.Errorf("管理接口不存在或请求方法不正确"))
+}
+func (s *Server) datasets(w http.ResponseWriter, r *http.Request, p *spec.Project, a []string) {
+	id := ""
+	if len(a) > 1 {
+		id = a[1]
+	}
+	if len(a) == 1 {
+		if r.Method == "GET" {
+			OK(w, p.Datasets)
+			return
+		}
+		if r.Method == "POST" {
+			var d spec.Dataset
+			if e := decode(r, &d); e != nil {
+				respond(w, nil, e)
+				return
+			}
+			if _, e := p.Dataset(d.ID); e == nil {
+				respond(w, nil, fmt.Errorf("数据集 id 已存在"))
+				return
+			}
+			p.Datasets = append(p.Datasets, d)
+			respond(w, d, s.save(p, "dataset-create", func(tx *sql.Tx) error { return store.CreateDataset(tx, d) }))
+			return
+		}
+	}
+	d, e := p.Dataset(id)
+	if e != nil {
+		respond(w, nil, e)
+		return
+	}
+	if len(a) == 2 {
+		switch r.Method {
+		case "GET":
+			OK(w, d)
+		case "DELETE":
+			if r.URL.Query().Get("confirm") != id {
+				respond(w, nil, fmt.Errorf("删除数据集需添加 confirm=%s 确认参数", id))
+				return
+			}
+			for _, pg := range p.Pages {
+				for _, wd := range pg.Widgets {
+					if strings.Contains(string(wd.Query), `"`+id+`"`) {
+						respond(w, nil, fmt.Errorf("数据集被控件 %s 引用，请先移除控件", wd.ID))
+						return
+					}
+				}
+			}
+			for i, dd := range p.Datasets {
+				if dd.ID == id {
+					p.Datasets = append(p.Datasets[:i], p.Datasets[i+1:]...)
+					break
+				}
+			}
+			respond(w, nil, s.save(p, "dataset-delete", func(tx *sql.Tx) error { _, e := tx.Exec("DROP TABLE " + spec.Quote("ds_"+id)); return e }))
+		case "PATCH":
+			var changes struct {
+				Title       string         `json:"title"`
+				Description string         `json:"description"`
+				PrimaryKey  []string       `json:"primaryKey"`
+				Excel       map[string]any `json:"excel"`
+			}
+			if e := decode(r, &changes); e != nil {
+				respond(w, nil, e)
+				return
+			}
+			if changes.Title != "" {
+				d.Title = changes.Title
+			}
+			d.Description = changes.Description
+			if changes.PrimaryKey != nil {
+				d.PrimaryKey = changes.PrimaryKey
+			}
+			if changes.Excel != nil {
+				d.Excel = changes.Excel
+			}
+			for i := range p.Datasets {
+				if p.Datasets[i].ID == id {
+					p.Datasets[i] = d
+				}
+			}
+			respond(w, d, s.save(p, "dataset-edit", func(tx *sql.Tx) error {
+				if _, e := tx.Exec(`DROP INDEX IF EXISTS "pk_` + id + `"`); e != nil {
+					return e
+				}
+				return store.Indexes(tx, d)
+			}))
+		default:
+			Fail(w, 405, "METHOD_NOT_ALLOWED", fmt.Errorf("请求方法不支持"))
+		}
+		return
+	}
+	if a[2] == "columns" {
+		key := ""
+		if len(a) > 3 {
+			key = a[3]
+		}
+		action := "edit"
+		if r.Method == "DELETE" {
+			action = "delete"
+		}
+		var change store.ColumnChange
+		if r.Method == "PATCH" {
+			change.Column, _ = d.Column(key)
+		}
+		if r.Method != "DELETE" {
+			var raw json.RawMessage
+			if e := json.NewDecoder(r.Body).Decode(&raw); e != nil {
+				respond(w, nil, e)
+				return
+			}
+			var fields map[string]json.RawMessage
+			if e := json.Unmarshal(raw, &fields); e != nil {
+				respond(w, nil, e)
+				return
+			}
+			if _, nested := fields["column"]; nested {
+				if e := json.Unmarshal(raw, &change); e != nil {
+					respond(w, nil, e)
+					return
+				}
+			} else {
+				if e := json.Unmarshal(raw, &change.Column); e != nil {
+					respond(w, nil, e)
+					return
+				}
+			}
+			if v, ok := fields["sort"]; ok {
+				if e := json.Unmarshal(v, &change.Sort); e != nil {
+					respond(w, nil, e)
+					return
+				}
+			}
+			if v, ok := fields["onError"]; ok {
+				json.Unmarshal(v, &change.OnError)
+			}
+			if v, ok := fields["confirm"]; ok {
+				json.Unmarshal(v, &change.Confirm)
+			}
+		} else {
+			change.Confirm = r.URL.Query().Get("confirm") == key
+		}
+		if r.Method == "POST" {
+			action = "add"
+			key = change.Column.Key
+		}
+		out, e := s.Store.ChangeColumn(p, id, key, action, change, r.URL.Query().Get("preview") == "1")
+		respond(w, out, e)
+		return
+	}
+	if a[2] == "rows" {
+		if len(a) == 3 && r.Method == "GET" {
+			q := query.Query{Dataset: id, Rows: &query.RowMode{Page: parseInt(r.URL.Query().Get("page"), 1), PageSize: parseInt(r.URL.Query().Get("pageSize"), 50)}}
+			if x := r.URL.Query().Get("filters"); x != "" {
+				if e = json.Unmarshal([]byte(x), &q.Filters); e != nil {
+					respond(w, nil, e)
+					return
+				}
+			}
+			if field := r.URL.Query().Get("sortBy"); field != "" {
+				q.Sort = []query.Sort{{By: field, Dir: r.URL.Query().Get("sortDir")}}
+			}
+			if search := r.URL.Query().Get("search"); search != "" {
+				for _, c := range d.Columns {
+					if c.Type == "string" {
+						q.Filters = append(q.Filters, query.Filter{Field: c.Key, Op: "like", Value: "%" + search + "%"})
+						break
+					}
+				}
+			}
+			out, e := query.Run(r.Context(), s.Store, p, q, nil)
+			respond(w, out, e)
+			return
+		}
+		if len(a) == 4 && a[3] == "batch" && r.Method == "POST" {
+			var req struct {
+				Inserts []map[string]any `json:"inserts"`
+				Updates []map[string]any `json:"updates"`
+				Deletes []any            `json:"deletes"`
+			}
+			if e := decode(r, &req); e != nil {
+				respond(w, nil, e)
+				return
+			}
+			inserts, ie := schema.Rows(d, req.Inserts)
+			updates, ue := schema.Rows(d, req.Updates)
+			if len(ie)+len(ue) > 0 {
+				respond(w, nil, fmt.Errorf("数据校验失败：%s", store.JSON(append(ie, ue...))))
+				return
+			}
+			e = s.Store.Write("admin", "rows-batch", id, true, func(tx *sql.Tx) error {
+				if _, e := store.WriteRows(tx, d, store.WriteRequest{Mode: "insert", Rows: inserts}, "admin"); e != nil {
+					return e
+				}
+				if len(updates) > 0 {
+					if _, e := store.WriteRows(tx, d, store.WriteRequest{Mode: "upsert", MatchBy: []string{"_rid"}, Rows: updates}, "admin"); e != nil {
+						return e
+					}
+				}
+				for _, rid := range req.Deletes {
+					if _, e := tx.Exec("DELETE FROM "+spec.Quote("ds_"+id)+" WHERE _rid=?", rid); e != nil {
+						return e
+					}
+				}
+				return nil
+			})
+			respond(w, map[string]int{"insert": len(inserts), "update": len(updates), "delete": len(req.Deletes)}, e)
+			return
+		}
+	}
+	Fail(w, 404, "NOT_FOUND", fmt.Errorf("数据集接口不存在"))
+}
+func (s *Server) views(w http.ResponseWriter, r *http.Request, p *spec.Project, a []string) {
+	kind := a[0]
+	id := ""
+	if len(a) > 1 {
+		id = a[1]
+	}
+	if r.Method == "GET" {
+		if kind == "pages" {
+			if id == "" {
+				OK(w, p.Pages)
+				return
+			}
+			for _, pg := range p.Pages {
+				if pg.ID == id {
+					OK(w, pg)
+					return
+				}
+			}
+		} else {
+			all := []spec.Widget{}
+			for _, pg := range p.Pages {
+				for _, wd := range pg.Widgets {
+					if id == wd.ID {
+						OK(w, wd)
+						return
+					}
+					all = append(all, wd)
+				}
+			}
+			if id == "" {
+				OK(w, all)
+				return
+			}
+		}
+		respond(w, nil, fmt.Errorf("页面或控件不存在"))
+		return
+	}
+	if kind == "pages" {
+		var pg spec.Page
+		if r.Method == "PATCH" {
+			for _, old := range p.Pages {
+				if old.ID == id {
+					pg = old
+					break
+				}
+			}
+		}
+		if r.Method != "DELETE" {
+			if e := decode(r, &pg); e != nil {
+				respond(w, nil, e)
+				return
+			}
+		}
+		found := false
+		for i, old := range p.Pages {
+			if old.ID == id {
+				found = true
+				if r.Method == "DELETE" {
+					p.Pages = append(p.Pages[:i], p.Pages[i+1:]...)
+					ids := []string{}
+					for _, x := range p.Board.Pages {
+						if x != id {
+							ids = append(ids, x)
+						}
+					}
+					p.Board.Pages = ids
+				} else {
+					pg.ID = id
+					p.Pages[i] = pg
+				}
+				break
+			}
+		}
+		if !found && r.Method == "POST" {
+			p.Pages = append(p.Pages, pg)
+			p.Board.Pages = append(p.Board.Pages, pg.ID)
+		} else if !found {
+			respond(w, nil, fmt.Errorf("页面不存在"))
+			return
+		}
+		respond(w, pg, s.save(p, "page-edit", nil))
+		return
+	}
+	var req struct {
+		spec.Widget
+		PageID string `json:"pageId"`
+	}
+	if r.Method == "PATCH" {
+		req.Widget, _ = s.widget(p, id)
+	}
+	if r.Method != "DELETE" {
+		if e := decode(r, &req); e != nil {
+			respond(w, nil, e)
+			return
+		}
+	}
+	found := false
+	for i := range p.Pages {
+		for j, old := range p.Pages[i].Widgets {
+			if old.ID == id {
+				found = true
+				if r.Method == "DELETE" {
+					p.Pages[i].Widgets = append(p.Pages[i].Widgets[:j], p.Pages[i].Widgets[j+1:]...)
+				} else {
+					req.Widget.ID = id
+					p.Pages[i].Widgets[j] = req.Widget
+				}
+				break
+			}
+		}
+	}
+	if !found && r.Method == "POST" {
+		for i := range p.Pages {
+			if p.Pages[i].ID == req.PageID {
+				p.Pages[i].Widgets = append(p.Pages[i].Widgets, req.Widget)
+				found = true
+			}
+		}
+	}
+	if !found {
+		respond(w, nil, fmt.Errorf("控件或目标页面不存在"))
+		return
+	}
+	respond(w, req.Widget, s.save(p, "widget-edit", nil))
+}
+func (s *Server) restore(id string) error {
+	var name string
+	if e := s.Store.DB.QueryRow(`SELECT file FROM _snapshot WHERE id=?`, id).Scan(&name); e != nil {
+		return e
+	}
+	name = filepath.Base(name)
+	source := filepath.Join(s.Store.Dir, "backups", name)
+	if _, e := os.Stat(source); e != nil {
+		return e
+	}
+	s.Store.Mu.Lock()
+	defer s.Store.Mu.Unlock()
+	b, e := os.ReadFile(source)
+	if e != nil {
+		return e
+	}
+	if _, e := s.Store.Snapshot("restore-before"); e != nil {
+		return e
+	}
+	snapshotRows, e := s.Store.DB.Query(`SELECT * FROM _snapshot`)
+	if e != nil {
+		return e
+	}
+	registry, e := store.ReadRows(snapshotRows)
+	snapshotRows.Close()
+	if e != nil {
+		return e
+	}
+	if e = s.Store.DB.Close(); e != nil {
+		return e
+	}
+	dbpath := filepath.Join(s.Store.Dir, "board.db")
+	os.Remove(dbpath + "-wal")
+	os.Remove(dbpath + "-shm")
+	e = os.WriteFile(dbpath, b, 0600)
+	reopened, oe := store.Open(s.Store.Dir)
+	if oe != nil {
+		return oe
+	}
+	s.Store.DB = reopened.DB
+	if e != nil {
+		return e
+	}
+	tx, e := s.Store.DB.Begin()
+	if e != nil {
+		return e
+	}
+	defer tx.Rollback()
+	if _, e = tx.Exec(`DELETE FROM _snapshot`); e != nil {
+		return e
+	}
+	for _, snap := range registry {
+		if _, e = tx.Exec(`INSERT OR REPLACE INTO _snapshot(id,ts,reason,file,size) VALUES(?,?,?,?,?)`, snap["id"], snap["ts"], snap["reason"], snap["file"], snap["size"]); e != nil {
+			return e
+		}
+	}
+	if _, e = tx.Exec(`INSERT INTO _audit_log(ts,actor,channel,action,target,summary) VALUES(datetime('now'),'admin','admin','restore','board','恢复快照完成')`); e != nil {
+		return e
+	}
+	return tx.Commit()
+}

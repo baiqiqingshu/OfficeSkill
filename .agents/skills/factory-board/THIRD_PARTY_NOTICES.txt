@@ -1,0 +1,60 @@
+Factory Board (asina_fb) 第三方组件声明
+=========================================
+
+本 skill 的二进制与前端包含以下开源组件。完整许可证文本与最终依赖清单
+以实际 vendor 目录 / package-lock.json / go.mod 为准。
+
+前端依赖
+--------
+
+- Vue.js (v3)
+  License: MIT
+  Copyright (c) 2013-present, Yuxi (Evan) You
+
+- Apache ECharts
+  License: Apache License 2.0
+  Copyright The Apache Software Foundation and contributors
+
+- vue-router
+  License: MIT
+
+- Vite（仅构建期使用，产物不含运行时代码）
+  License: MIT
+
+Go 依赖
+-------
+
+- github.com/xuri/excelize/v2
+  License: BSD 3-Clause
+  Copyright (c) 2016 - present, xuri
+
+- modernc.org/sqlite
+  License: BSD 3-Clause
+  Copyright (c) modernc.org contributors
+
+- Go runtime / 标准库
+  License: BSD 3-Clause
+  Copyright (c) The Go Authors
+
+许可证全文
+----------
+
+MIT License:
+  Permission is hereby granted, free of charge, to any person obtaining a copy
+  of this software and associated documentation files (the "Software"), to deal
+  in the Software without restriction, including without limitation the rights
+  to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+  copies of the Software, subject to the inclusion of the above copyright
+  notice and this permission notice in all copies or substantial portions of
+  the Software.
+
+Apache License 2.0:
+  http://www.apache.org/licenses/LICENSE-2.0
+
+BSD 3-Clause License:
+  Redistribution and use in source and binary forms, with or without
+  modification, are permitted provided that the above copyright notice,
+  this list of conditions and the following disclaimer are retained;
+  neither the name of the copyright holder nor the names of its contributors
+  may be used to endorse or promote products derived from this software
+  without specific prior written permission.

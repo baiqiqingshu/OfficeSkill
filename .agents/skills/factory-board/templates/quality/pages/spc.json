@@ -1,0 +1,28 @@
+{
+  "id": "spc",
+  "title": "SPC 控制图",
+  "play": { "include": true, "duration": 20 },
+  "widgets": [
+    {
+      "id": "hd_spc", "type": "header-info", "grid": { "x": 0, "y": 0, "w": 12, "h": 1 }
+    },
+    {
+      "id": "spc_xbarr", "type": "spc", "title": "关键尺寸 X̄-R 控制图（规格 10.00±0.20mm）",
+      "grid": { "x": 0, "y": 1, "w": 12, "h": 8 },
+      "query": {
+        "dataset": "measurements",
+        "dimensions": [{ "field": "subgroup" }],
+        "measures": [{ "field": "value", "agg": "avg", "as": "value" }],
+        "filters": [{ "field": "date", "op": "between", "value": ["$today-6d", "$today"] }],
+        "sort": [{ "by": "subgroup", "dir": "asc" }],
+        "post": [{ "type": "spc", "chart": "xbar-r", "field": "value", "subgroupSize": 5, "usl": 10.2, "lsl": 9.8 }]
+      },
+      "props": { "usl": 10.2, "lsl": 9.8 }
+    },
+    {
+      "id": "note", "type": "text",
+      "grid": { "x": 0, "y": 9, "w": 12, "h": 2 },
+      "props": { "markdown": "规格上限 USL 10.200mm，下限 LSL 9.800mm；子组大小 5。超限点以报警色标出，关注 Cpk < 1.33 的工序。" }
+    }
+  ]
+}
