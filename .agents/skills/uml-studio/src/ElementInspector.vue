@@ -18,10 +18,8 @@ const props = defineProps<{
   spec: DiagramSpec;
   selectedKeys: string[];
   loading?: boolean;
-  /** 即时写回：检查器字段的每次修改都通过它应用到画布。 */
+  /** 写回画布：选择类字段即时提交，文本字段在回车或失焦后提交。 */
   onUpdate: (change: (spec: DiagramSpec) => void) => void;
-  /** 可选的合并提交通道：文本输入等高频修改走这里，由宿主防抖合并。 */
-  onUpdateDebounced?: (change: (spec: DiagramSpec) => void) => void;
 }>();
 const emit = defineEmits<{ "full-edit": []; delete: [keys: string[]] }>();
 
@@ -109,12 +107,11 @@ function patch(mutate: (item: any) => void): void {
     if (draft) mutate(draft);
   });
 }
-/** 文本输入的防抖提交：选中目标在提交时重新解析，避免引用过期。 */
+/** 文本输入在回车或失焦时提交：选中目标在提交时重新解析，避免引用过期。 */
 function dpatch(mutate: (item: any) => void): void {
   const found = target.value;
   if (!found) return;
-  const commit = props.onUpdateDebounced ?? props.onUpdate;
-  commit((spec) => {
+  props.onUpdate((spec) => {
     const draft = found.get(spec);
     if (draft) mutate(draft);
   });
@@ -226,13 +223,13 @@ function numberField<K extends string>(field: K) {
 function setTitle(event: Event): void {
   const value = (event.target as HTMLInputElement).value.trim();
   if (value)
-    (props.onUpdateDebounced ?? props.onUpdate)(
+    props.onUpdate(
       (spec) => void (spec.title = value),
     );
 }
 function setDescription(event: Event): void {
   const value = (event.target as HTMLTextAreaElement).value;
-  (props.onUpdateDebounced ?? props.onUpdate)((spec) => {
+  props.onUpdate((spec) => {
     if (value === "") delete spec.description;
     else spec.description = value;
   });
@@ -258,11 +255,11 @@ function removeSelection(): void {
         <div class="inspector-heading"><h3>图表属性</h3></div>
         <label class="inspector-field">
           <span>标题</span>
-          <input class="text-input" type="text" :value="spec.title" :disabled="loading" @input="setTitle" />
+          <input class="text-input" type="text" :value="spec.title" :disabled="loading" @change="setTitle" />
         </label>
         <label class="inspector-field">
           <span>说明</span>
-          <textarea class="text-input" rows="3" :value="spec.description ?? ''" :disabled="loading" placeholder="为这张图补充一句说明" @input="setDescription" />
+          <textarea class="text-input" rows="3" :value="spec.description ?? ''" :disabled="loading" placeholder="为这张图补充一句说明" @change="setDescription" />
         </label>
       </div>
       <div class="inspector-empty">
@@ -282,20 +279,20 @@ function removeSelection(): void {
         <!-- 节点 -->
         <template v-if="target.kind === 'node' && node">
           <label class="inspector-field"><span>名称</span
-            ><input class="text-input" type="text" :value="node.label" :disabled="loading" @input="dpatch((n: DiagramNode) => (n.label = ($event.target as HTMLInputElement).value))" /></label>
+            ><input class="text-input" type="text" :value="node.label" :disabled="loading" @change="dpatch((n: DiagramNode) => (n.label = ($event.target as HTMLInputElement).value))" /></label>
           <label class="inspector-field"><span>类型</span
             ><span class="select-wrap"><VSelect class="select-input" :value="node.kind ?? ''" :disabled="loading" @change="text('kind')($event)">
               <option value="">默认</option>
               <option v-for="kind in nodeKinds" :key="kind" :value="kind">{{ kindLabels[kind] ?? kind }} · {{ kind }}</option>
             </VSelect><svg class="select-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span></label>
           <label class="inspector-field"><span>详情</span
-            ><textarea class="text-input" rows="2" :value="node.detail ?? ''" :disabled="loading" @input="dtext('detail')($event)" /></label>
+            ><textarea class="text-input" rows="2" :value="node.detail ?? ''" :disabled="loading" @change="dtext('detail')($event)" /></label>
           <template v-if="node.kind === 'image'">
             <div class="inspector-row">
               <label class="inspector-field"><span>图片宽度</span
-                ><input class="text-input" type="number" min="8" max="10000" :value="node.width ?? 240" :disabled="loading" @input="numberField('width')($event)" /></label>
+                ><input class="text-input" type="number" min="8" max="10000" :value="node.width ?? 240" :disabled="loading" @change="numberField('width')($event)" /></label>
               <label class="inspector-field"><span>图片高度</span
-                ><input class="text-input" type="number" min="8" max="10000" :value="node.height ?? 160" :disabled="loading" @input="numberField('height')($event)" /></label>
+                ><input class="text-input" type="number" min="8" max="10000" :value="node.height ?? 160" :disabled="loading" @change="numberField('height')($event)" /></label>
             </div>
             <p class="inspector-hint">内嵌图片：{{ imageSrcSummary || '未设置 src' }}。在画布中 Ctrl+V 可粘贴新图片。</p>
           </template>
@@ -321,7 +318,7 @@ function removeSelection(): void {
         <template v-else-if="target.kind === 'edge' && edge">
           <p class="inspector-route">{{ edge.from }} → {{ edge.to }}</p>
           <label class="inspector-field"><span>标签</span
-            ><input class="text-input" type="text" :value="edge.label ?? ''" :disabled="loading" @input="dtext('label')($event)" /></label>
+            ><input class="text-input" type="text" :value="edge.label ?? ''" :disabled="loading" @change="dtext('label')($event)" /></label>
           <label class="inspector-field"><span>关系类型</span
             ><span class="select-wrap"><VSelect class="select-input" :value="edge.kind ?? ''" :disabled="loading" @change="text('kind')($event)">
               <option value="">默认 · 流程</option>
@@ -341,9 +338,9 @@ function removeSelection(): void {
           </div>
           <div class="inspector-row">
             <label class="inspector-field"><span>起点标签</span
-              ><input class="text-input" type="text" :value="edge.fromLabel ?? ''" :disabled="loading" @input="dtext('fromLabel')($event)" /></label>
+              ><input class="text-input" type="text" :value="edge.fromLabel ?? ''" :disabled="loading" @change="dtext('fromLabel')($event)" /></label>
             <label class="inspector-field"><span>终点标签</span
-              ><input class="text-input" type="text" :value="edge.toLabel ?? ''" :disabled="loading" @input="dtext('toLabel')($event)" /></label>
+              ><input class="text-input" type="text" :value="edge.toLabel ?? ''" :disabled="loading" @change="dtext('toLabel')($event)" /></label>
           </div>
           <label class="inspector-check"><input type="checkbox" :checked="edge.dashed === true" :disabled="loading" @change="check('dashed')($event)" /><span>虚线</span></label>
           <label class="inspector-check"><input type="checkbox" :checked="edge.thick === true" :disabled="loading" @change="check('thick')($event)" /><span>粗线</span></label>
@@ -353,7 +350,7 @@ function removeSelection(): void {
         <!-- 分组 / 泳道 -->
         <template v-else-if="target.kind === 'group'">
           <label class="inspector-field"><span>名称</span
-            ><input class="text-input" type="text" :value="(item as { label: string }).label" :disabled="loading" @input="dpatch((g: { label: string }) => (g.label = ($event.target as HTMLInputElement).value))" /></label>
+            ><input class="text-input" type="text" :value="(item as { label: string }).label" :disabled="loading" @change="dpatch((g: { label: string }) => (g.label = ($event.target as HTMLInputElement).value))" /></label>
           <label class="inspector-field"><span>容器类型</span
             ><span class="select-wrap"><VSelect class="select-input" :value="(item as { kind?: string }).kind ?? ''" :disabled="loading" @change="text('kind')($event)">
               <option value="">默认边界</option>
@@ -362,13 +359,13 @@ function removeSelection(): void {
         </template>
         <template v-else-if="target.kind === 'lane'">
           <label class="inspector-field"><span>泳道名称</span
-            ><input class="text-input" type="text" :value="(item as { label: string }).label" :disabled="loading" @input="dpatch((g: { label: string }) => (g.label = ($event.target as HTMLInputElement).value))" /></label>
+            ><input class="text-input" type="text" :value="(item as { label: string }).label" :disabled="loading" @change="dpatch((g: { label: string }) => (g.label = ($event.target as HTMLInputElement).value))" /></label>
         </template>
 
         <!-- 参与者 -->
         <template v-else-if="target.kind === 'participant' && participant">
           <label class="inspector-field"><span>名称</span
-            ><input class="text-input" type="text" :value="participant.label" :disabled="loading" @input="dpatch((p: Participant) => (p.label = ($event.target as HTMLInputElement).value))" /></label>
+            ><input class="text-input" type="text" :value="participant.label" :disabled="loading" @change="dpatch((p: Participant) => (p.label = ($event.target as HTMLInputElement).value))" /></label>
           <label class="inspector-field"><span>类型</span
             ><span class="select-wrap"><VSelect class="select-input" :value="participant.kind ?? ''" :disabled="loading" @change="text('kind')($event)">
               <option value="">默认参与者</option>
@@ -380,7 +377,7 @@ function removeSelection(): void {
         <template v-else-if="target.kind === 'message' && message">
           <p v-if="message.from || message.to" class="inspector-route">{{ message.from }} → {{ message.to }}</p>
           <label class="inspector-field"><span>标签</span
-            ><input class="text-input" type="text" :value="message.label" :disabled="loading" @input="dpatch((m: Message) => (m.label = ($event.target as HTMLInputElement).value))" /></label>
+            ><input class="text-input" type="text" :value="message.label" :disabled="loading" @change="dpatch((m: Message) => (m.label = ($event.target as HTMLInputElement).value))" /></label>
           <label class="inspector-field"><span>消息类型</span
             ><span class="select-wrap"><VSelect class="select-input" :value="message.kind ?? ''" :disabled="loading" @change="text('kind')($event)">
               <option value="">默认 · 同步</option>
@@ -413,14 +410,14 @@ function removeSelection(): void {
               <option v-for="kind in fragmentKinds" :key="kind" :value="kind">{{ kindLabels[kind] ?? kind }}</option>
             </VSelect><svg class="select-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span></label>
           <label class="inspector-field"><span>标签</span
-            ><input class="text-input" type="text" :value="fragment.label" :disabled="loading" @input="dpatch((f: Fragment) => (f.label = ($event.target as HTMLInputElement).value))" /></label>
+            ><input class="text-input" type="text" :value="fragment.label" :disabled="loading" @change="dpatch((f: Fragment) => (f.label = ($event.target as HTMLInputElement).value))" /></label>
           <p class="inspector-hint">片段范围（覆盖第 {{ fragment.from + 1 }}–{{ fragment.to + 1 }} 条消息）请在“完整编辑”中调整。</p>
         </template>
 
         <!-- 参与者分组框 -->
         <template v-else-if="target.kind === 'box'">
           <label class="inspector-field"><span>名称</span
-            ><input class="text-input" type="text" :value="(item as { label: string }).label" :disabled="loading" @input="dpatch((b: { label: string }) => (b.label = ($event.target as HTMLInputElement).value))" /></label>
+            ><input class="text-input" type="text" :value="(item as { label: string }).label" :disabled="loading" @change="dpatch((b: { label: string }) => (b.label = ($event.target as HTMLInputElement).value))" /></label>
           <div class="inspector-colors">
             <ColorInput :model-value="(item as { color?: string }).color ?? ''" label="框颜色" allow-transparent @update:model-value="patch((b: { color?: string }) => { if ($event) b.color = $event; else delete b.color; })" />
           </div>
@@ -429,12 +426,12 @@ function removeSelection(): void {
         <!-- 鱼骨图 -->
         <template v-else-if="target.kind === 'category' || target.kind === 'cause'">
           <label class="inspector-field"><span>{{ target.kind === 'category' ? '分类名称' : '原因' }}</span
-            ><input class="text-input" type="text" :value="(item as { label: string }).label" :disabled="loading" @input="dpatch((c: { label: string }) => (c.label = ($event.target as HTMLInputElement).value))" /></label>
+            ><input class="text-input" type="text" :value="(item as { label: string }).label" :disabled="loading" @change="dpatch((c: { label: string }) => (c.label = ($event.target as HTMLInputElement).value))" /></label>
           <p v-if="target.kind === 'cause'" class="inspector-hint">子原因（分叉分支）请在“完整编辑”中调整。</p>
         </template>
         <template v-else-if="target.kind === 'effect'">
           <label class="inspector-field"><span>鱼头结果</span
-            ><input class="text-input" type="text" :value="(item as { effect: string }).effect" :disabled="loading" @input="dpatch((f: { effect: string }) => (f.effect = ($event.target as HTMLInputElement).value))" /></label>
+            ><input class="text-input" type="text" :value="(item as { effect: string }).effect" :disabled="loading" @change="dpatch((f: { effect: string }) => (f.effect = ($event.target as HTMLInputElement).value))" /></label>
         </template>
 
         <div class="inspector-actions">

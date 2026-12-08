@@ -553,19 +553,6 @@ async function updateSpec(change: (spec: DiagramSpec) => void): Promise<void> {
     reportError(reason);
   }
 }
-/* 检查器文本输入防抖：连续输入合并为一次校验 + 排版。 */
-const queuedSpecChanges: ((spec: DiagramSpec) => void)[] = [];
-let updateSpecTimer: ReturnType<typeof setTimeout> | undefined;
-function updateSpecDebounced(change: (spec: DiagramSpec) => void): void {
-  queuedSpecChanges.push(change);
-  clearTimeout(updateSpecTimer);
-  updateSpecTimer = setTimeout(() => {
-    const batch = queuedSpecChanges.splice(0);
-    void updateSpec((spec) => {
-      for (const run of batch) run(spec);
-    });
-  }, 300);
-}
 function selectTheme(name: ThemeName): void {
   void updateSpec((spec) => {
     spec.theme = name;
@@ -1824,7 +1811,6 @@ onMounted(async () => {
 onBeforeUnmount(() => {
   revision++;
   clearTimeout(noticeTimer);
-  clearTimeout(updateSpecTimer);
   window.removeEventListener("beforeunload", beforeUnload);
   window.removeEventListener("paste", onPaste);
 });
@@ -2519,7 +2505,6 @@ defineExpose({
           :selected-keys="selectedKeys"
           :loading="loading"
           :on-update="updateSpec"
-          :on-update-debounced="updateSpecDebounced"
           @full-edit="toggleEditor"
           @delete="onRequestDelete"
         />
