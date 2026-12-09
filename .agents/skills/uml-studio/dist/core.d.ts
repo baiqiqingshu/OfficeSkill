@@ -168,6 +168,9 @@ export interface DiagramPoint {
 export interface ElementCenter {
     cx: number;
     cy: number;
+    /** Manual size of a node or group (corner drag); never smaller than the automatic size / members. */
+    width?: number;
+    height?: number;
 }
 export type ElementAdjustment = ElementCenter | {
     dx: number;
@@ -184,6 +187,8 @@ export interface DiagramLayoutOptions {
     mode?: 'compact' | 'balanced' | 'spacious' | 'grid';
     edgeCrossing?: 'bridge' | 'plain';
     horizontalStagger?: boolean;
+    /** Sibling regions: 'auto' arranges them by their relationships; 'row' keeps one row in declaration order. */
+    regionArrangement?: 'auto' | 'row';
     adjustments?: DiagramAdjustments;
     showTitle?: boolean;
     maxWidth?: number;

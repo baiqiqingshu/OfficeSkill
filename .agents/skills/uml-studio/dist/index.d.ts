@@ -42,6 +42,11 @@ export interface ElementMove {
         cx: number;
         cy: number;
     }[];
+    /** Corner-drag resize: the new outline size around (cx, cy). */
+    size?: {
+        width: number;
+        height: number;
+    };
 }
 /** One adjustable element of the current render, in layout-root coordinates. */
 export interface LayoutItem {

@@ -76,7 +76,7 @@ function updateStyle(key: keyof Theme, value: string | number | boolean): void {
 }
 function updateLayout(
   key: keyof DiagramLayoutOptions,
-  value: number | boolean | "bridge" | "plain",
+  value: number | boolean | "bridge" | "plain" | "auto" | "row",
 ): void {
   props.onUpdate((spec) => {
     spec.layout = { ...spec.layout, [key]: value };
@@ -313,6 +313,16 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown));
                   <option value="plain">直接交叉（无圆点）</option>
                 </VSelect><svg class="select-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span>
                 <p class="field-hint">拱桥或无圆点交叉均表示不相连。</p>
+                <template v-if="spec.groups?.length && !spec.lanes?.length && spec.type !== 'usecase'">
+                  <label class="field-label" for="region-arrangement">分组区域排列</label>
+                  <span class="select-wrap"><VSelect id="region-arrangement" class="select-input"
+                    :value="spec.layout?.regionArrangement ?? 'auto'"
+                    @change="updateLayout('regionArrangement', ($event.target as HTMLSelectElement).value as 'auto' | 'row')">
+                    <option value="auto">按区域关系自动排列（默认）</option>
+                    <option value="row">按声明顺序排成一行</option>
+                  </VSelect><svg class="select-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span>
+                  <p class="field-hint">自动排列按依赖方向分层，兼顾整图宽高比。</p>
+                </template>
               </template>
               <label class="field-label" for="layout-mode">布局模式</label>
               <span class="select-wrap"><VSelect

@@ -29,7 +29,7 @@ const adjustmentMap = (values: unknown) => ({
 const adjustments = object({
   elements: {
     ...adjustmentMap({ oneOf: [
-      { ...object({ cx: coordinate, cy: coordinate }, ['cx', 'cy']), description: '推荐：元素视觉中心的绝对坐标（图内逻辑坐标，即 [data-layout-root] 坐标系），元素被固定；其余元素自动布局并避让。' },
+      { ...object({ cx: coordinate, cy: coordinate, width: num(8, 100000), height: num(8, 100000) }, ['cx', 'cy']), description: '推荐：元素视觉中心的绝对坐标（图内逻辑坐标，即 [data-layout-root] 坐标系），元素被固定；其余元素自动布局并避让。节点 / 分组可另设 width、height 手动尺寸：节点不小于自动尺寸，分组不小于其成员范围。' },
       { ...object({ dx: coordinate, dy: coordinate }, ['dx', 'dy']), description: '兼容旧格式：相对自动布局位置的偏移，随自动布局漂移。' },
       { ...point, description: '兼容旧格式：元素左上角（时序/鱼骨为渲染锚点）的绝对坐标，元素被固定。' },
     ] }),
@@ -41,6 +41,7 @@ const layout = object({
   mode: { ...en(...layoutModes.map(mode => mode.value)), default: 'balanced' },
   edgeCrossing: { ...en('bridge', 'plain'), default: 'bridge', description: '节点图连线交叉表示：bridge 为拱桥形跳线，plain 为无圆点直接交叉；两者都表示不相连。' },
   horizontalStagger: { type: 'boolean', default: false, description: '流程、活动、泳道图中，跨列相连元素沿流程方向错开；false 保持水平对齐优先。' },
+  regionArrangement: { ...en('auto', 'row'), default: 'auto', description: '同级分组区域排列：auto 按区域间关系分行 / 分列并控制整图宽高比；row 按声明顺序排成一行（旧版行为）。' },
   adjustments,
   showTitle: { type: 'boolean', default: false }, maxWidth: num(0, 100000), maxHeight: num(0, 100000),
   regionGap: num(0, 600), elementGap: num(8, 400), maxPerColumn: integer(0, 30),

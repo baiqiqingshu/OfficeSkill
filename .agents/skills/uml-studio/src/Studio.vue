@@ -633,6 +633,9 @@ async function applyPositionChange(change: (spec: DiagramSpec) => void): Promise
   }
 }
 const isPinnedAdjustment = (value?: ElementAdjustment): boolean => !!value && ("cx" in value || "x" in value);
+/** A manual size survives later moves of the same element. */
+const keptSize = (value?: ElementAdjustment): { width?: number; height?: number } =>
+  value && "cx" in value ? { ...(value.width ? { width: value.width } : {}), ...(value.height ? { height: value.height } : {}) } : {};
 const roundCoordinate = (value: number) => Math.round(value * 100) / 100;
 /** Drag commit: the element is pinned at its new absolute centre `{cx, cy}`. */
 function adjustElement(change: ElementMove): void {
@@ -645,13 +648,15 @@ function adjustElement(change: ElementMove): void {
     const adjustments = spec.layout?.adjustments ?? {};
     const elements = { ...adjustments.elements };
     const old = elements[change.key];
-    elements[change.key] = !legacy ? { cx: change.cx, cy: change.cy }
+    elements[change.key] = change.size ? { cx: change.cx, cy: change.cy, ...change.size }
+      : !legacy ? { cx: change.cx, cy: change.cy, ...keptSize(old) }
       : old && "cx" in old ? { cx: old.cx + change.dx, cy: old.cy + change.dy }
       : old && "x" in old ? { x: old.x + change.dx, y: old.y + change.dy }
       : { dx: (old && "dx" in old ? old.dx : 0) + change.dx, dy: (old && "dy" in old ? old.dy : 0) + change.dy };
     // Pinned containers carry unpinned members; already pinned followers move explicitly.
+    // A resized group pins every member where it is, so resizing never shifts its content.
     for (const member of change.members ?? [])
-      if (isPinnedAdjustment(elements[member.key])) elements[member.key] = { cx: member.cx, cy: member.cy };
+      if (change.size || isPinnedAdjustment(elements[member.key])) elements[member.key] = { cx: member.cx, cy: member.cy, ...keptSize(elements[member.key]) };
     spec.layout = { ...spec.layout, adjustments: { ...adjustments, elements } };
   }).then((committed) => { if (committed && legacy) convertToCenters([change.key]); });
 }
@@ -1109,7 +1114,8 @@ function pinAdditions(spec: DiagramSpec, snapshot: LayoutSnapshot | undefined, a
   // A pinned group keeps its centre and grows symmetrically, which would sweep over neighbours
   // once its (now frozen) members change. Groups with node members drop the pin and hug them.
   for (const group of spec.groups ?? [])
-    if (isPinnedAdjustment(elements[`groups/${group.id}`]) && spec.nodes?.some((node) => node.group === group.id))
+    if (isPinnedAdjustment(elements[`groups/${group.id}`]) && !keptSize(elements[`groups/${group.id}`]).width && !keptSize(elements[`groups/${group.id}`]).height
+      && spec.nodes?.some((node) => node.group === group.id))
       delete elements[`groups/${group.id}`];
   for (const [key, point] of lane ? placeInLane(spec, snapshot, additions, lane) : placeAdditions(spec, snapshot, additions, containerKey))
     elements[key] = { cx: point.x, cy: point.y };

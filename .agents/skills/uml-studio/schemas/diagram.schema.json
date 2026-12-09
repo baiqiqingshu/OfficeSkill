@@ -217,6 +217,15 @@
           "default": false,
           "description": "流程、活动、泳道图中，跨列相连元素沿流程方向错开；false 保持水平对齐优先。"
         },
+        "regionArrangement": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "row"
+          ],
+          "default": "auto",
+          "description": "同级分组区域排列：auto 按区域间关系分行 / 分列并控制整图宽高比；row 按声明顺序排成一行（旧版行为）。"
+        },
         "adjustments": {
           "type": "object",
           "properties": {
@@ -241,6 +250,16 @@
                         "type": "number",
                         "minimum": -1000000,
                         "maximum": 1000000
+                      },
+                      "width": {
+                        "type": "number",
+                        "minimum": 8,
+                        "maximum": 100000
+                      },
+                      "height": {
+                        "type": "number",
+                        "minimum": 8,
+                        "maximum": 100000
                       }
                     },
                     "required": [
@@ -248,7 +267,7 @@
                       "cy"
                     ],
                     "additionalProperties": false,
-                    "description": "推荐：元素视觉中心的绝对坐标（图内逻辑坐标，即 [data-layout-root] 坐标系），元素被固定；其余元素自动布局并避让。"
+                    "description": "推荐：元素视觉中心的绝对坐标（图内逻辑坐标，即 [data-layout-root] 坐标系），元素被固定；其余元素自动布局并避让。节点 / 分组可另设 width、height 手动尺寸：节点不小于自动尺寸，分组不小于其成员范围。"
                   },
                   {
                     "type": "object",

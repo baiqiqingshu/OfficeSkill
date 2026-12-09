@@ -7,6 +7,8 @@ export interface ElementMove {
   exact: boolean;
   /** Followers of a container drag with their new centres. */
   members?: { key: string; cx: number; cy: number }[];
+  /** Corner-drag resize: the new outline size around (cx, cy). */
+  size?: { width: number; height: number };
 }
 /** One adjustable element of the current render, in layout-root coordinates. */
 export interface LayoutItem { key: string; box: LayoutBox; center: { x: number; y: number }; exact: boolean; pinned: boolean; container: boolean; groupId?: string; laneId?: string;
@@ -64,6 +66,8 @@ const supportsWaypoints = computed(() => props.spec.type !== 'sequence' && props
 type PositionPoint = { x: number; y: number };
 let positionDrag: { pointerId: number; origin: PositionPoint; clientX: number; clientY: number; moved: boolean; key: string; element?: SVGGraphicsElement; originalTransform?: string | null; pointIndex?: number; points?: PositionPoint[]; dx: number; dy: number; preview?: DragPreview; center?: PositionPoint } | undefined;
 let pan: { pointerId: number; x: number; y: number; left: number; top: number; target?: Element; moved: boolean; marquee?: Marquee } | undefined;
+type Corner = 'nw' | 'ne' | 'sw' | 'se';
+let resizeDrag: { pointerId: number; key: string; corner: Corner; start: PositionPoint; box: LayoutBox; current: LayoutBox; moved: boolean; element: SVGGraphicsElement; preview?: SVGRectElement } | undefined;
 interface Marquee { active: boolean; rightButton: boolean; startX: number; startY: number; x: number; y: number }
 // Retain the completed right-drag flag until its contextmenu (which may follow pointerup).
 let suppressContextMenu = false;
@@ -321,6 +325,118 @@ function refreshSelectionOverlay(): void {
   for (const [identity, rect] of existing) if (!retained.has(identity)) rect.remove();
   if (overlay.childElementCount) root.append(overlay);
   else overlay.remove();
+  refreshResizeHandles();
+}
+/* ---------- Corner-drag resize of the selected node or group ---------- */
+// Symbols with outside captions, actors, images and decisions keep their own proportions.
+const fixedShapes = new Set(['start', 'end', 'fork', 'join', 'actor', 'image', 'decision']);
+/** The renderer's outline of a node or group: its first drawn shape, without captions or labels. */
+function outlineBox(element: SVGGraphicsElement, inverse: DOMMatrix): Box | undefined {
+  const shape = [...element.children].find(child => !['title', 'defs', 'text'].includes(child.tagName)) as SVGGraphicsElement | undefined;
+  return shape && geometryBox(shape, inverse);
+}
+function resizeTarget(): SVGGraphicsElement | undefined {
+  if (!editingEnabled.value || props.selectedKeys?.length !== 1 || props.marqueeKeys?.length) return;
+  const selected = artboard.value?.querySelector<SVGGraphicsElement>(`[data-editor-key="${props.selectedKeys[0]!.replace(/"/g, '')}"]`);
+  const element = selected?.closest<SVGGraphicsElement>('[data-adjustment-key]');
+  const key = element?.getAttribute('data-adjustment-key') ?? '';
+  if (!element || element.closest('[data-selection-overlay], [data-resize-handles]')) return;
+  if (key.startsWith('groups/')) return element;
+  if (!key.startsWith('nodes/')) return;
+  const node = element.matches('.uml-node') ? element : element.querySelector('.uml-node');
+  const kind = [...(node?.classList ?? [])].find(name => name.startsWith('uml-node-'))?.slice(9);
+  return kind && !fixedShapes.has(kind) ? element : undefined;
+}
+function refreshResizeHandles(): void {
+  const root = layoutRoot();
+  root?.querySelector('[data-resize-handles]')?.remove();
+  if (!root || resizeDrag) return;
+  const element = resizeTarget(), inverse = root.getScreenCTM()?.inverse();
+  const box = element && inverse && outlineBox(element, inverse);
+  const a = layoutPoint(0, 0), b = layoutPoint(10, 0);
+  if (!element || !box || !a || !b) return;
+  const size = Math.abs(b.x - a.x);
+  const group = document.createElementNS(svgNamespace, 'g');
+  group.setAttribute('data-resize-handles', '');
+  group.setAttribute('data-resize-key', element.getAttribute('data-adjustment-key')!);
+  for (const corner of ['nw', 'ne', 'sw', 'se'] as const) {
+    const handle = document.createElementNS(svgNamespace, 'rect');
+    const x = corner.endsWith('w') ? box.left : box.right, y = corner.startsWith('n') ? box.top : box.bottom;
+    for (const [name, value] of Object.entries({ x: x - size / 2, y: y - size / 2, width: size, height: size })) handle.setAttribute(name, String(value));
+    handle.setAttribute('class', `canvas-resize-handle is-${corner}`);
+    handle.setAttribute('data-resize-corner', corner);
+    handle.setAttribute('role', 'button');
+    handle.setAttribute('aria-label', '拖动调整大小');
+    group.append(handle);
+  }
+  root.append(group);
+}
+function beginResizeDrag(event: PointerEvent): boolean {
+  if (pending.value || !(event.target instanceof Element)) return false;
+  const handle = event.target.closest<SVGRectElement>('[data-resize-corner]');
+  const key = handle?.closest('[data-resize-handles]')?.getAttribute('data-resize-key');
+  const element = resizeTarget(), inverse = layoutRoot()?.getScreenCTM()?.inverse();
+  const start = layoutPoint(event.clientX, event.clientY);
+  if (!handle || !key || !element || element.getAttribute('data-adjustment-key') !== key || !inverse || !start) return false;
+  const box = outlineBox(element, inverse);
+  if (!box) return false;
+  stage.value?.focus({ preventScroll: true });
+  stage.value?.setPointerCapture(event.pointerId);
+  resizeDrag = { pointerId: event.pointerId, key, corner: handle.getAttribute('data-resize-corner') as Corner, start, box, current: { ...box }, moved: false, element };
+  dragging.value = true;
+  event.preventDefault();
+  return true;
+}
+function moveResizeDrag(event: PointerEvent): boolean {
+  const drag = resizeDrag;
+  if (!drag || event.pointerId !== drag.pointerId) return false;
+  const point = layoutPoint(event.clientX, event.clientY);
+  if (!point) return true;
+  const dx = point.x - drag.start.x, dy = point.y - drag.start.y, minimum = 24;
+  if (!drag.moved && Math.hypot(dx, dy) < 2) return true;
+  drag.moved = true;
+  const { box } = drag, next = { ...box };
+  // The opposite corner stays fixed.
+  if (drag.corner.endsWith('w')) next.left = Math.min(box.left + dx, box.right - minimum); else next.right = Math.max(box.right + dx, box.left + minimum);
+  if (drag.corner.startsWith('n')) next.top = Math.min(box.top + dy, box.bottom - minimum); else next.bottom = Math.max(box.bottom + dy, box.top + minimum);
+  drag.current = next;
+  if (!drag.preview) {
+    layoutRoot()?.querySelector('[data-resize-handles]')?.remove();
+    drag.preview = document.createElementNS(svgNamespace, 'rect');
+    drag.preview.setAttribute('class', 'canvas-resize-preview');
+    drag.preview.setAttribute('data-resize-handles', '');
+    layoutRoot()?.append(drag.preview);
+  }
+  for (const [name, value] of Object.entries({ x: next.left, y: next.top, width: next.right - next.left, height: next.bottom - next.top })) drag.preview.setAttribute(name, String(value));
+  event.preventDefault();
+  return true;
+}
+function finishResizeDrag(event?: PointerEvent): boolean {
+  const drag = resizeDrag;
+  if (!drag || (event && event.pointerId !== drag.pointerId)) return false;
+  resizeDrag = undefined;
+  dragging.value = false;
+  if (stage.value?.hasPointerCapture(drag.pointerId)) stage.value.releasePointerCapture(drag.pointerId);
+  const inverse = layoutRoot()?.getScreenCTM()?.inverse();
+  if (event?.type !== 'pointerup' || !drag.moved || !inverse) { drag.preview?.remove(); refreshResizeHandles(); return true; }
+  const round = (value: number) => Math.round(value * 100) / 100;
+  const { left, top, right, bottom } = drag.current;
+  // Members of a resized group keep their current place: they are pinned where they are now.
+  const members: { key: string; cx: number; cy: number }[] = [];
+  if (drag.key.startsWith('groups/')) {
+    const groups = descendantGroups(drag.key.slice(7)), seen = new Set<string>();
+    artboard.value?.querySelectorAll<SVGGraphicsElement>('.uml-node[data-node-id], .uml-container[data-group-id]').forEach(item => {
+      const group = item.getAttribute('data-group-id'), target = item.closest<SVGGraphicsElement>('[data-adjustment-key]') ?? item;
+      const key = target.getAttribute('data-adjustment-key');
+      if (!group || !groups.has(group) || !key || key === drag.key || seen.has(key)) return;
+      const center = elementCenter(target, inverse);
+      if (center) { seen.add(key); members.push({ key, cx: round(center.x), cy: round(center.y) }); }
+    });
+  }
+  const cx = round((left + right) / 2), cy = round((top + bottom) / 2);
+  pendingAnchor = anchorFor({ x: cx, y: cy });
+  emit('adjustElement', { key: drag.key, cx, cy, dx: 0, dy: 0, exact: true, size: { width: round(right - left), height: round(bottom - top) }, ...(members.length ? { members } : {}) });
+  return true;
 }
 function clearConnectSource(): void {
   connectSource.value = '';
@@ -930,8 +1046,8 @@ function startPan(event: PointerEvent): void {
   // Leave the native scrollbars draggable rather than capturing their pointer.
   if (overScrollbar(viewport, event)) return;
   if (isChord(event)) { beginChordPan(event); return; }
-  if (pan || positionDrag) return;
-  const blank = !(event.target instanceof Element && event.target.closest('[data-editor-key], [data-adjustment-key], [data-waypoint-key], [data-position-handles], .canvas-edge-hit'));
+  if (pan || positionDrag || resizeDrag) return;
+  const blank = !(event.target instanceof Element && event.target.closest('[data-editor-key], [data-adjustment-key], [data-waypoint-key], [data-position-handles], [data-resize-handles], .canvas-edge-hit'));
   const rightButton = event.button === 2;
   if (rightButton) {
     if (!blank || !selectMode.value || pending.value) return;
@@ -940,7 +1056,7 @@ function startPan(event: PointerEvent): void {
       marquee: { active: false, rightButton: true, startX: event.clientX, startY: event.clientY, x: event.clientX, y: event.clientY } };
     return;
   }
-  if (beginPositionDrag(event)) return;
+  if (beginResizeDrag(event) || beginPositionDrag(event)) return;
   if (editingEnabled.value && event.target instanceof Element) {
     const edge = event.target.closest('[data-waypoint-key]');
     if (edge) {
@@ -974,8 +1090,8 @@ function movePan(event: PointerEvent): void {
     return;
   }
   if (isChord(event) && stage.value && diagram.value && event.isPrimary
-    && (positionDrag || pan || !overScrollbar(stage.value, event))) { beginChordPan(event); return; }
-  if (movePositionDrag(event)) return;
+    && (positionDrag || resizeDrag || pan || !overScrollbar(stage.value, event))) { beginChordPan(event); return; }
+  if (moveResizeDrag(event) || movePositionDrag(event)) return;
   if (!pan || pan.pointerId !== event.pointerId || !stage.value) return;
   const marquee = pan.marquee;
   if (marquee) {
@@ -1000,7 +1116,7 @@ function endPan(event?: PointerEvent): void {
     if (!event || event.pointerId === chordPan.pointerId) endChordPan(event);
     return;
   }
-  if (finishPositionDrag(event)) return;
+  if (finishResizeDrag(event) || finishPositionDrag(event)) return;
   if (!pan || (event && pan.pointerId !== event.pointerId)) return;
   const pointerId = pan.pointerId;
   const target = pan.target;
@@ -1043,6 +1159,8 @@ watch(() => [props.positionEditing, props.interactionMode], () => {
   finishPositionDrag(); endPan(); clearWaypointEdge(); clearConnectSource();
 });
 watch(() => [props.selectedKeys, props.marqueeKeys], () => refreshSelectionOverlay(), { deep: true });
+// Handles keep one on-screen size at every zoom level.
+watch(zoomValue, () => nextTick(refreshResizeHandles));
 onMounted(() => {
   if (!stage.value) return;
   measureStage();
@@ -1458,6 +1576,22 @@ defineExpose({ ready, getSpec, setSpec, getSvg, exportImage, saveHtml, layoutSna
   stroke-dasharray: 5 3;
   vector-effect: non-scaling-stroke;
 }
+.canvas-resize-handle {
+  fill: #ffffff;
+  stroke: var(--accent);
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}
+.canvas-resize-handle.is-nw, .canvas-resize-handle.is-se { cursor: nwse-resize; }
+.canvas-resize-handle.is-ne, .canvas-resize-handle.is-sw { cursor: nesw-resize; }
+.canvas-resize-preview {
+  fill: rgb(13 110 85 / 0.06);
+  stroke: var(--accent);
+  stroke-width: 1.5;
+  stroke-dasharray: 5 3;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
 .canvas-marquee-pick {
   fill: rgb(13 110 85 / 0.08);
   stroke: var(--accent);
@@ -1651,6 +1785,7 @@ defineExpose({ ready, getSpec, setSpec, getSvg, exportImage, saveHtml, layoutSna
   .canvas-footer,
   .canvas-position-tools,
   [data-position-handles],
+  [data-resize-handles],
   .canvas-edge-hit {
     display: none !important;
   }

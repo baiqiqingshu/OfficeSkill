@@ -1,4 +1,4 @@
-import { defineComponent, shallowRef, ref as ref$1, computed, getCurrentInstance, watch, onMounted, onBeforeUnmount, openBlock, createElementBlock, createElementVNode, normalizeClass, createTextVNode, toDisplayString, createCommentVNode, normalizeStyle, toRaw, nextTick } from "vue";
+import { defineComponent, shallowRef, ref as ref$1, computed, getCurrentInstance, watch, nextTick, onMounted, onBeforeUnmount, openBlock, createElementBlock, createElementVNode, normalizeClass, createTextVNode, toDisplayString, createCommentVNode, normalizeStyle, toRaw } from "vue";
 const diagramTypes = ["activity", "sequence", "swimlane", "flowchart", "usecase", "class", "state", "component", "package", "architecture", "module", "deployment", "logical", "development", "process", "physical", "scenario", "fishbone"];
 const fishboneHeadStyles = ["classic", "fish", "slim", "shark", "roundfish", "carp", "sunfish", "triangle", "rounded", "label"];
 var commonjsGlobal = typeof globalThis !== "undefined" ? globalThis : typeof window !== "undefined" ? window : typeof global !== "undefined" ? global : typeof self !== "undefined" ? self : {};
@@ -7024,7 +7024,7 @@ const adjustmentMap = (values) => ({
 const adjustments = object({
   elements: {
     ...adjustmentMap({ oneOf: [
-      { ...object({ cx: coordinate, cy: coordinate }, ["cx", "cy"]), description: "推荐：元素视觉中心的绝对坐标（图内逻辑坐标，即 [data-layout-root] 坐标系），元素被固定；其余元素自动布局并避让。" },
+      { ...object({ cx: coordinate, cy: coordinate, width: num(8, 1e5), height: num(8, 1e5) }, ["cx", "cy"]), description: "推荐：元素视觉中心的绝对坐标（图内逻辑坐标，即 [data-layout-root] 坐标系），元素被固定；其余元素自动布局并避让。节点 / 分组可另设 width、height 手动尺寸：节点不小于自动尺寸，分组不小于其成员范围。" },
       { ...object({ dx: coordinate, dy: coordinate }, ["dx", "dy"]), description: "兼容旧格式：相对自动布局位置的偏移，随自动布局漂移。" },
       { ...point, description: "兼容旧格式：元素左上角（时序/鱼骨为渲染锚点）的绝对坐标，元素被固定。" }
     ] }),
@@ -7036,6 +7036,7 @@ const layout = object({
   mode: { ...en(...layoutModes.map((mode) => mode.value)), default: "balanced" },
   edgeCrossing: { ...en("bridge", "plain"), default: "bridge", description: "节点图连线交叉表示：bridge 为拱桥形跳线，plain 为无圆点直接交叉；两者都表示不相连。" },
   horizontalStagger: { type: "boolean", default: false, description: "流程、活动、泳道图中，跨列相连元素沿流程方向错开；false 保持水平对齐优先。" },
+  regionArrangement: { ...en("auto", "row"), default: "auto", description: "同级分组区域排列：auto 按区域间关系分行 / 分列并控制整图宽高比；row 按声明顺序排成一行（旧版行为）。" },
   adjustments,
   showTitle: { type: "boolean", default: false },
   maxWidth: num(0, 1e5),
@@ -98416,6 +98417,195 @@ function stereotypeText(theme, value) {
 function emphasis(theme, weight) {
   return isYunlong(theme) ? 400 : weight;
 }
+const ratioBand = [1.25, 2.1];
+function arrangeBlocks(sizes, links, direction, gap) {
+  const count = sizes.length;
+  const horizontal = direction === "LR";
+  const along = (size) => horizontal ? size.height : size.width;
+  const across = (size) => horizontal ? size.width : size.height;
+  const directed = [], peers = [];
+  for (let a = 0; a < count; a++) for (let b = a + 1; b < count; b++) {
+    const forward = links[a]?.[b] ?? 0, backward = links[b]?.[a] ?? 0;
+    if (forward > backward) directed.push([a, b, forward + backward]);
+    else if (backward > forward) directed.push([b, a, forward + backward]);
+    else if (forward) peers.push([a, b, forward * 2]);
+  }
+  const layers = layer(count, directed, peers, sizes, along);
+  const scale = Math.sqrt(sizes.reduce((sum, size) => sum + (size.width + gap) * (size.height + gap), 0) / Math.max(1, count));
+  const place = (lines) => {
+    const positions2 = sizes.map(() => ({ x: 0, y: 0 }));
+    const extents = lines.map((line2) => line2.reduce((sum, index) => sum + along(sizes[index]), 0) + gap * Math.max(0, line2.length - 1));
+    const depths = lines.map((line2) => Math.max(0, ...line2.map((index) => across(sizes[index]))));
+    const length = Math.max(0, ...extents);
+    let offset = 0;
+    lines.forEach((line2, row) => {
+      let cursor = (length - extents[row]) / 2;
+      for (const index of line2) {
+        const size = sizes[index];
+        const shift = horizontal ? (depths[row] - size.width) / 2 : 0;
+        positions2[index] = horizontal ? { x: offset + shift, y: cursor } : { x: cursor, y: offset };
+        cursor += along(size) + gap;
+      }
+      offset += depths[row] + gap;
+    });
+    const depth = Math.max(0, offset - gap);
+    return { positions: positions2, width: horizontal ? depth : length, height: horizontal ? length : depth };
+  };
+  const score = (lines) => {
+    const { positions: positions2, width: width2, height: height2 } = place(lines);
+    const line2 = /* @__PURE__ */ new Map();
+    lines.forEach((members, index) => members.forEach((member) => line2.set(member, index)));
+    const centre = (index) => ({ x: positions2[index].x + sizes[index].width / 2, y: positions2[index].y + sizes[index].height / 2 });
+    const ratio = Math.max(1, width2) / Math.max(1, height2);
+    let cost = Math.max(0, Math.log(ratioBand[0] / ratio), Math.log(ratio / ratioBand[1])) * 3;
+    const used = sizes.reduce((sum, size) => sum + size.width * size.height, 0);
+    cost += Math.log(Math.max(1, width2 * height2) / Math.max(1, used));
+    const pairs = [...directed, ...peers];
+    for (const [from, to] of pairs) {
+      const a = centre(from), b = centre(to);
+      cost += (Math.abs(a.x - b.x) + Math.abs(a.y - b.y)) / scale * 0.6 / pairs.length;
+    }
+    for (const [from, to] of directed) {
+      const step = line2.get(to) - line2.get(from);
+      cost += step < 0 ? 2.4 : step === 0 ? 0.9 : (step - 1) * 0.3;
+    }
+    return cost;
+  };
+  const ordered = [...new Set(layers)].sort((a, b) => a - b).map((value) => sizes.map((_, index) => index).filter((index) => layers[index] === value));
+  orderLines(ordered, directed, peers);
+  const candidates = [ordered, [ordered.flat()]];
+  for (let limit = 1; limit < count; limit++) {
+    const wrapped = [];
+    for (const members of ordered) for (let start = 0; start < members.length; start += limit) wrapped.push(members.slice(start, start + limit));
+    candidates.push(wrapped);
+    const flat = ordered.flat(), rows = [];
+    for (let start = 0; start < flat.length; start += limit) rows.push(flat.slice(start, start + limit));
+    candidates.push(rows);
+  }
+  let best = candidates[0], bestScore = score(best);
+  for (const candidate of candidates.slice(1)) {
+    const value = score(candidate);
+    if (value < bestScore - 1e-9) {
+      best = candidate;
+      bestScore = value;
+    }
+  }
+  const clone = (lines) => lines.map((line2) => [...line2]);
+  for (let round = 0; round < 60; round++) {
+    let improved, improvedScore = bestScore - 1e-6;
+    const consider = (lines) => {
+      const compact = lines.filter((line2) => line2.length);
+      const value = score(compact);
+      if (value < improvedScore) {
+        improved = compact;
+        improvedScore = value;
+      }
+    };
+    for (let block = 0; block < count; block++) {
+      const base2 = clone(best);
+      const row = base2.findIndex((line2) => line2.includes(block));
+      base2[row].splice(base2[row].indexOf(block), 1);
+      for (let target = 0; target <= base2.length; target++) {
+        if (target < base2.length) for (let slot = 0; slot <= base2[target].length; slot++) {
+          const lines2 = clone(base2);
+          lines2[target].splice(slot, 0, block);
+          consider(lines2);
+        }
+        const lines = clone(base2);
+        lines.splice(target, 0, [block]);
+        consider(lines);
+      }
+      for (let other = block + 1; other < count; other++) {
+        const lines = clone(best);
+        const a = lines.findIndex((line2) => line2.includes(block)), b = lines.findIndex((line2) => line2.includes(other));
+        const ia = lines[a].indexOf(block), ib = lines[b].indexOf(other);
+        lines[a][ia] = other;
+        lines[b][ib] = block;
+        consider(lines);
+      }
+    }
+    if (!improved) break;
+    best = improved;
+    bestScore = improvedScore;
+  }
+  const { positions, width, height } = place(best);
+  const stacks = horizontal ? best.map((line2) => line2.map((index) => [index])) : [best];
+  return { positions, width, height, stacks };
+}
+function layer(count, directed, peers, sizes, along) {
+  const outgoing = sizes.map(() => []);
+  const state = sizes.map(() => 0), kept = [];
+  for (const [from, to] of directed) outgoing[from].push(to);
+  const visit = (node) => {
+    state[node] = 1;
+    for (const next of outgoing[node]) {
+      if (state[next] === 1) kept.push([next, node]);
+      else {
+        kept.push([node, next]);
+        if (!state[next]) visit(next);
+      }
+    }
+    state[node] = 2;
+  };
+  for (let node = 0; node < count; node++) if (!state[node]) visit(node);
+  const preds = sizes.map(() => []), succs = sizes.map(() => []);
+  for (const [from, to] of kept) {
+    preds[to].push(from);
+    succs[from].push(to);
+  }
+  const layers = sizes.map(() => -1);
+  const depth = (node) => {
+    if (layers[node] >= 0) return layers[node];
+    layers[node] = 0;
+    return layers[node] = Math.max(0, ...preds[node].map((pred) => depth(pred) + 1));
+  };
+  for (let node = 0; node < count; node++) depth(node);
+  for (const node of [...layers.keys()].sort((a, b) => layers[b] - layers[a])) {
+    if (!preds[node].length && succs[node].length) layers[node] = Math.min(...succs[node].map((next) => layers[next])) - 1;
+  }
+  const related = new Set(kept.flat());
+  for (let pass = 0; pass < count; pass++) for (const [a, b] of peers) {
+    if (related.has(a) && !related.has(b)) {
+      layers[b] = layers[a];
+      related.add(b);
+    } else if (related.has(b) && !related.has(a)) {
+      layers[a] = layers[b];
+      related.add(a);
+    }
+  }
+  if (related.size) {
+    for (let node = 0; node < count; node++) if (!related.has(node)) {
+      const totals = /* @__PURE__ */ new Map();
+      for (const other of related) totals.set(layers[other], (totals.get(layers[other]) ?? 0) + along(sizes[other]));
+      layers[node] = [...totals].sort((a, b) => a[1] - b[1] || a[0] - b[0])[0][0];
+      related.add(node);
+    }
+  } else layers.fill(0);
+  const minimum = Math.min(...layers);
+  return layers.map((value) => value - minimum);
+}
+function orderLines(lines, directed, peers) {
+  const neighbours = /* @__PURE__ */ new Map();
+  for (const [a, b] of [...directed, ...peers]) {
+    neighbours.set(a, [...neighbours.get(a) ?? [], b]);
+    neighbours.set(b, [...neighbours.get(b) ?? [], a]);
+  }
+  const position = /* @__PURE__ */ new Map();
+  const index = () => lines.forEach((line2) => line2.forEach((member, slot) => position.set(member, (slot + 0.5) / line2.length)));
+  index();
+  for (let sweep = 0; sweep < 4; sweep++) {
+    const order = sweep % 2 ? [...lines.keys()].reverse() : [...lines.keys()];
+    for (const row of order) {
+      const adjacent = /* @__PURE__ */ new Set([...lines[row - 1] ?? [], ...lines[row + 1] ?? []]);
+      const key = (member) => {
+        const values = (neighbours.get(member) ?? []).filter((other) => adjacent.has(other)).map((other) => position.get(other));
+        return values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : position.get(member);
+      };
+      lines[row].sort((a, b) => key(a) - key(b));
+      index();
+    }
+  }
+}
 let graphNumber = 0;
 let layoutEngine;
 function numeric(value) {
@@ -98775,8 +98965,9 @@ function buildGraph(rootId, refs, groups, edges, spec, theme, containers, lane, 
   }
   return root;
 }
-async function layoutRegions(root, spec, elk, refs, columns, automaticColumns) {
+async function layoutRegions(root, spec, elk, refs, columns, automaticColumns, stacking) {
   const elementGap = spec.layout?.elementGap ?? 24, regionGap = spec.layout?.regionGap ?? 40;
+  const arranged = !!stacking && !spec.lanes?.length && spec.layout?.regionArrangement !== "row";
   const edges = root.edges ?? [];
   const outgoing = /* @__PURE__ */ new Map();
   const incoming = /* @__PURE__ */ new Set();
@@ -98808,7 +98999,9 @@ async function layoutRegions(root, spec, elk, refs, columns, automaticColumns) {
   const terminal = (node) => ["start", "end"].includes(refs.get(node.id)?.kind ?? "");
   const natural = /* @__PURE__ */ new Map();
   const minimumSizes = /* @__PURE__ */ new Map();
-  async function place(region, columnLimit = spec.layout?.maxPerColumn ?? 0) {
+  const leafIds = (node) => node.children ? node.children.flatMap(leafIds) : terminal(node) ? [] : [node.id];
+  const containerIds = (node) => node.children ? [node.id, ...node.children.flatMap(containerIds)] : [];
+  async function place(region, columnLimit = spec.layout?.maxPerColumn ?? 0, depth = 0) {
     if (!minimumSizes.has(region.id)) minimumSizes.set(region.id, { width: region.width ?? 0, height: region.height ?? 0 });
     const inset = { top: 24, left: 24, bottom: 24, right: 24 };
     for (const side of ["top", "left", "bottom", "right"]) {
@@ -98830,13 +99023,13 @@ async function layoutRegions(root, spec, elk, refs, columns, automaticColumns) {
         preds.set(target, list);
       }
       const dist = /* @__PURE__ */ new Map(), parent = /* @__PURE__ */ new Map();
-      const depth = (id2, seen) => {
+      const depth2 = (id2, seen) => {
         if (dist.has(id2)) return dist.get(id2);
         if (seen.has(id2)) return 1;
         seen.add(id2);
         let best = 0, via;
         for (const pred of preds.get(id2) ?? []) {
-          const value = depth(pred, seen);
+          const value = depth2(pred, seen);
           if (value > best) {
             best = value;
             via = pred;
@@ -98850,7 +99043,7 @@ async function layoutRegions(root, spec, elk, refs, columns, automaticColumns) {
       };
       let tip, length = 0;
       for (const child of leaves) {
-        const value = depth(child.id, /* @__PURE__ */ new Set());
+        const value = depth2(child.id, /* @__PURE__ */ new Set());
         if (value > length) {
           length = value;
           tip = child.id;
@@ -98952,28 +99145,96 @@ async function layoutRegions(root, spec, elk, refs, columns, automaticColumns) {
         columns.set(child.id, `${region.id}-column${column}`);
       });
     } else for (const child of placed) columns.set(child.id, region.id);
-    for (const child of placed) {
-      child.x = (child.x ?? 0) + inset.left;
-      child.y = (child.y ?? 0) + inset.top;
-    }
-    for (const child of nested) await place(child);
+    const folded = columnLimit > 0 && placed.length > columnLimit;
+    for (const child of nested) await place(child, void 0, depth + 1);
     if (automaticColumns && !columnLimit && nested.length > 1) {
       for (const child of nested) {
         const count = (child.children ?? []).filter((node) => !node.children && !terminal(node)).length;
         const peers = nested.filter((peer) => peer !== child).map((peer) => peer.height ?? 0).sort((a, b) => a - b);
         const typical = peers[Math.floor((peers.length - 1) / 2)] ?? 0;
         if (count > 6 && typical > 0 && (child.height ?? 0) > typical * 2) {
-          await place(child, Math.max(3, Math.ceil(count / Math.ceil((child.height ?? 0) / typical))));
+          await place(child, Math.max(3, Math.ceil(count / Math.ceil((child.height ?? 0) / typical))), depth + 1);
         }
       }
     }
-    let right = inset.left + width, bottom = inset.top + height;
-    for (const child of nested) {
-      child.x = right + (right > inset.left ? regionGap : 0);
-      child.y = inset.top;
-      right = child.x + (child.width ?? 0);
-      bottom = Math.max(bottom, child.y + (child.height ?? 0));
+    const blocks = [];
+    if (placed.length && arranged && nested.length && !folded) {
+      const parent = new Map(placed.map((child) => [child.id, child.id]));
+      const root2 = (id2) => parent.get(id2) === id2 ? id2 : root2(parent.get(id2));
+      for (const edge of edges) {
+        const source = edge.sources[0], target = edge.targets[0];
+        if (parent.has(source) && parent.has(target)) parent.set(root2(source), root2(target));
+      }
+      const clusters = /* @__PURE__ */ new Map();
+      for (const child of placed) {
+        const key = root2(child.id);
+        clusters.set(key, [...clusters.get(key) ?? [], child]);
+      }
+      [...clusters.values()].forEach((leaves2, index) => {
+        let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+        for (const child of leaves2) {
+          const x = child.x ?? 0, y = child.y ?? 0;
+          minX = Math.min(minX, x);
+          minY = Math.min(minY, y);
+          maxX = Math.max(maxX, x + (child.width ?? 0));
+          maxY = Math.max(maxY, y + (child.height ?? 0));
+          for (const label2 of child.labels ?? []) {
+            minX = Math.min(minX, x + (label2.x ?? 0));
+            minY = Math.min(minY, y + (label2.y ?? 0));
+            maxX = Math.max(maxX, x + (label2.x ?? 0) + (label2.width ?? 0));
+            maxY = Math.max(maxY, y + (label2.y ?? 0) + (label2.height ?? 0));
+          }
+          if (clusters.size > 1) columns.set(child.id, `${region.id}-part${index}`);
+        }
+        blocks.push({ leaves: leaves2, x: minX, y: minY, width: maxX - minX, height: maxY - minY, ids: leaves2.map((child) => child.id) });
+      });
+    } else if (placed.length) blocks.push({ leaves: placed, x: 0, y: 0, width, height, ids: placed.map((child) => child.id) });
+    for (const child of nested) blocks.push({ leaves: [], region: child, x: 0, y: 0, width: child.width ?? 0, height: child.height ?? 0, ids: leafIds(child) });
+    let positions, stacks, contentWidth = 0, contentHeight = 0;
+    if (arranged && blocks.length > 1) {
+      const owner = new Map(blocks.flatMap((block, index) => block.ids.map((id2) => [id2, index])));
+      const links = blocks.map(() => blocks.map(() => 0));
+      for (const edge of edges) {
+        const from = owner.get(edge.sources[0]), to = owner.get(edge.targets[0]);
+        if (from !== void 0 && to !== void 0 && from !== to) links[from][to]++;
+      }
+      const arrangement = arrangeBlocks(blocks, links, spec.direction ?? "TB", regionGap);
+      ({ positions, stacks } = arrangement);
+      contentWidth = arrangement.width;
+      contentHeight = arrangement.height;
+    } else {
+      let cursor = 0;
+      positions = blocks.map((block) => {
+        const position = { x: cursor, y: 0 };
+        contentWidth = cursor + block.width;
+        contentHeight = Math.max(contentHeight, block.height);
+        cursor = contentWidth + (contentWidth > 0 ? regionGap : 0);
+        return position;
+      });
+      stacks = [[blocks.map((_, index) => index)]];
     }
+    blocks.forEach((block, index) => {
+      const x = inset.left + positions[index].x, y = inset.top + positions[index].y;
+      if (block.region) {
+        block.region.x = x;
+        block.region.y = y;
+      }
+      for (const child of block.leaves) {
+        child.x = (child.x ?? 0) - block.x + x;
+        child.y = (child.y ?? 0) - block.y + y;
+      }
+      if (!stacking) return;
+      const key = `${region.id}#${index}`;
+      for (const id2 of block.ids) {
+        const membership = stacking.memberships.get(id2) ?? /* @__PURE__ */ new Map();
+        membership.set(region.id, index);
+        stacking.memberships.set(id2, membership);
+      }
+      stacking.rects.set(key, { x, y, width: block.width, height: block.height });
+      stacking.blocks.set(key, { nodes: block.ids, containers: block.region ? containerIds(block.region) : [] });
+    });
+    if (stacking) stacking.regions.set(region.id, { depth, stacks: stacks.map((stack) => stack.map((tier) => tier.map((index) => `${region.id}#${index}`))) });
+    const right = inset.left + contentWidth, bottom = inset.top + contentHeight;
     const terminals = (region.children ?? []).filter(terminal);
     region.children = [...placed, ...nested, ...terminals];
     region.width = Math.max(minimumSizes.get(region.id).width, right + inset.right);
@@ -99533,26 +99794,26 @@ function layoutUsecases(refs, edges, spec, theme) {
     const layers = [...new Set(leaves.map((box) => ranks.get(box.ref.node.id)))].sort((first, second) => first - second).map((rank) => leaves.filter((box) => ranks.get(box.ref.node.id) === rank).sort((first, second) => {
       const firstOwner = owner.get(first.ref.node.id), secondOwner = owner.get(second.ref.node.id);
       return (firstOwner === void 0 ? actors.length : firstOwner % Math.max(1, actors.length)) - (secondOwner === void 0 ? actors.length : secondOwner % Math.max(1, actors.length));
-    })).flatMap((layer) => {
+    })).flatMap((layer2) => {
       const limit = spec.layout?.maxPerColumn ?? 0;
-      return limit > 0 ? Array.from({ length: Math.ceil(layer.length / limit) }, (_, index) => layer.slice(index * limit, (index + 1) * limit)) : [layer];
+      return limit > 0 ? Array.from({ length: Math.ceil(layer2.length / limit) }, (_, index) => layer2.slice(index * limit, (index + 1) * limit)) : [layer2];
     });
-    const rows = Math.max(0, ...layers.map((layer) => layer.length));
+    const rows = Math.max(0, ...layers.map((layer2) => layer2.length));
     const rowSize = Math.max(1, ...leaves.map((box) => box[size]));
     const rowGap = Math.max(gap, ...edges.flatMap((ref2) => ref2.labels.map((label2) => (horizontal ? label2.height : label2.width) + 16)));
     const fan = Math.max(1, ...leaves.map((box) => relations.filter(([source, target]) => source === box.ref.node.id || target === box.ref.node.id).length));
     const layerGap = Math.max(regionGap, ...edges.flatMap((ref2) => ref2.labels.map((label2) => (horizontal ? label2.width : label2.height) + 24 + Math.max(0, fan - 2) * 32)));
     const grids = [];
     let extent = 0;
-    for (const layer of layers) {
-      const alongSize = Math.max(...layer.map((box) => horizontal ? box.width : box.height));
+    for (const layer2 of layers) {
+      const alongSize = Math.max(...layer2.map((box) => horizontal ? box.width : box.height));
       const slots = Array.from({ length: rows }, (_, index) => (horizontal ? top : padding) + rowSize / 2 + index * (rowSize + rowGap));
-      for (const [index, box] of layer.entries()) {
-        box[axis] = slots[index + Math.floor((rows - layer.length) / 2)] - box[size] / 2;
+      for (const [index, box] of layer2.entries()) {
+        box[axis] = slots[index + Math.floor((rows - layer2.length) / 2)] - box[size] / 2;
         if (horizontal) box.x = padding + extent + (alongSize - box.width) / 2;
         else box.y = top + extent + (alongSize - box.height) / 2;
       }
-      grids.push({ boxes: layer, slots });
+      grids.push({ boxes: layer2, slots });
       extent += alongSize + layerGap;
     }
     const across = rows ? rows * rowSize + (rows - 1) * rowGap : 0;
@@ -100232,7 +100493,7 @@ function renderNode(box, spec, adjustmentMetadata = true) {
   const { x, y, width: w, height: h, ref: ref2 } = box;
   const { theme, kind, node } = ref2;
   const metadata2 = adjustmentMetadata ? ` data-adjustment-key="nodes/${esc(node.id)}" data-layout-x="${numeric(x)}" data-layout-y="${numeric(y)}"${layoutCenterMetadata(spec, `nodes/${node.id}`, box)}` : "";
-  if (w !== ref2.renderWidth || h !== ref2.renderHeight) {
+  if ((w !== ref2.renderWidth || h !== ref2.renderHeight) && !(box.resized && w >= ref2.renderWidth && h >= ref2.renderHeight)) {
     const scaleX = w / ref2.renderWidth, scaleY = h / ref2.renderHeight;
     const virtual = { ...box, x: 0, y: 0, width: ref2.renderWidth, height: ref2.renderHeight, caption: void 0 };
     const caption = box.caption ? text(x + box.caption.x + box.caption.width / 2, y + box.caption.y + 2 + box.caption.size, box.caption.value, theme, { size: box.caption.size, fill: theme.muted }) : "";
@@ -100718,7 +100979,68 @@ function equalizeLaneExtents(result, direction) {
   );
   for (const lane of lanes) lane[size] = end - lane[axis];
 }
-function alignConnectedNodes(result, edges, columns, spec) {
+function sideBySide(stacking, first, second) {
+  const a = stacking?.memberships.get(first), b = stacking?.memberships.get(second);
+  if (!a || !b) return true;
+  for (const [region, block] of a) {
+    const other = b.get(region);
+    if (other === void 0 || other === block) continue;
+    const one = stacking.rects.get(`${region}#${block}`), two = stacking.rects.get(`${region}#${other}`);
+    return Math.min(one.y + one.height, two.y + two.height) > Math.max(one.y, two.y);
+  }
+  return true;
+}
+function restackRegions(result, stacking, spec) {
+  const nodes = new Map(result.nodes.map((box) => [box.ref.id, box]));
+  const containers = new Map(result.containers.map((box) => [box.ref.id, box]));
+  const pad = containerPad(spec);
+  const members = (key) => {
+    const block = stacking.blocks.get(key);
+    return { nodes: block.nodes.flatMap((id2) => nodes.get(id2) ?? []), containers: block.containers.flatMap((id2) => containers.get(id2) ?? []) };
+  };
+  const extent = (keys) => {
+    let top = Infinity, bottom = -Infinity;
+    for (const key of keys) {
+      const { nodes: boxes, containers: regions } = members(key);
+      for (const rect of [...boxes.map(occupiedNode), ...regions]) {
+        top = Math.min(top, rect.y);
+        bottom = Math.max(bottom, rect.y + rect.height);
+      }
+    }
+    return { top, bottom };
+  };
+  const original = (keys) => ({
+    top: Math.min(...keys.map((key) => stacking.rects.get(key).y)),
+    bottom: Math.max(...keys.map((key) => {
+      const rect = stacking.rects.get(key);
+      return rect.y + rect.height;
+    }))
+  });
+  let dirty = false;
+  for (const [region, info] of [...stacking.regions].sort((a, b) => b[1].depth - a[1].depth)) {
+    let moved = false;
+    for (const stack of info.stacks) {
+      for (let tier = 1; tier < stack.length; tier++) {
+        const above = extent(stack[tier - 1]), current = extent(stack[tier]);
+        if (!Number.isFinite(above.bottom) || !Number.isFinite(current.top)) continue;
+        const delta = above.bottom + original(stack[tier]).top - original(stack[tier - 1]).bottom - current.top;
+        if (Math.abs(delta) < 0.5) continue;
+        moved = true;
+        for (const key of stack[tier]) {
+          const { nodes: boxes, containers: regions } = members(key);
+          for (const box of [...boxes, ...regions]) box.y += delta;
+        }
+      }
+    }
+    const container = containers.get(region);
+    dirty ||= moved;
+    if (!dirty || !container) continue;
+    let bottom = container.y + container.ref.header + 64 - pad;
+    for (const key of info.stacks.flat(2)) bottom = Math.max(bottom, extent([key]).bottom);
+    container.height = bottom + pad - container.y;
+  }
+}
+function alignConnectedNodes(result, edges, columns, spec, stacking) {
   const stagger = staggerConnections(spec);
   const horizontal = Boolean(spec.lanes?.length) && spec.direction === "LR";
   const axis = horizontal ? "x" : "y", cross2 = horizontal ? "y" : "x";
@@ -100802,13 +101124,13 @@ function alignConnectedNodes(result, edges, columns, spec) {
       const from = index.get(edge.edge.from), to = index.get(edge.edge.to);
       if (from === void 0 || to === void 0 || from === to) continue;
       if (columns.get(nodes[from].ref.id) === columns.get(nodes[to].ref.id) && Math.abs(center(from) - center(to)) >= 0.01) continue;
-      if (reachable(adjacency(), to, from)) continue;
+      if (!sideBySide(stacking, nodes[from].ref.id, nodes[to].ref.id) || reachable(adjacency(), to, from)) continue;
       constraints.push({ from, to, distance: Math.max(24, gap) });
     }
   } else {
     for (const candidate of candidates) {
       const from = find(candidate.from), to = find(candidate.to);
-      if (from === to) continue;
+      if (from === to || !sideBySide(stacking, nodes[candidate.from].ref.id, nodes[candidate.to].ref.id)) continue;
       const graph = adjacency();
       if (!reachable(graph, from, to) && !reachable(graph, to, from)) parents[to] = from;
     }
@@ -100957,6 +101279,12 @@ function adjustmentDelta(box, adjustment) {
   if ("cx" in adjustment) return { x: adjustment.cx - (box.x + box.width / 2), y: adjustment.cy - (box.y + box.height / 2) };
   return "dx" in adjustment ? { x: adjustment.dx, y: adjustment.dy } : { x: adjustment.x - box.x, y: adjustment.y - box.y };
 }
+function manualSize(adjustment) {
+  return adjustment && "cx" in adjustment && (adjustment.width || adjustment.height) ? { width: adjustment.width, height: adjustment.height } : void 0;
+}
+function resizable(ref2) {
+  return !ref2.symbol && !ref2.internalCaption && !captioned(ref2.kind, ref2.theme) && !["actor", "image", "decision"].includes(ref2.kind);
+}
 function isPinned(adjustment) {
   return !!adjustment && ("cx" in adjustment || "x" in adjustment);
 }
@@ -100973,7 +101301,7 @@ function applyManualElements(result, spec, direction, edges = [], fontSize = 14)
   const adjustments2 = spec.layout?.adjustments?.elements;
   if (!adjustments2 || !Object.keys(adjustments2).length) return;
   const flowAxis = direction === "LR" ? "x" : "y";
-  const pinnedNodes = /* @__PURE__ */ new Set(), pinnedContainers = /* @__PURE__ */ new Set();
+  const pinnedNodes = /* @__PURE__ */ new Set(), pinnedContainers = /* @__PURE__ */ new Set(), sizedContainers = /* @__PURE__ */ new Set();
   const parents = new Map((spec.groups ?? []).map((group) => [group.id, group.parent]));
   const withinGroup = (id2, ancestor) => {
     while (id2) {
@@ -100997,6 +101325,16 @@ function applyManualElements(result, spec, direction, edges = [], fontSize = 14)
       pinnedContainers.add(container);
       if (container.ref.kind === "lane") delta[flowAxis] = 0;
     }
+    const size = container.ref.kind === "lane" ? void 0 : manualSize(adjustment);
+    if (size) {
+      moved = true;
+      sizedContainers.add(container);
+      const cx = container.x + delta.x + container.width / 2, cy = container.y + delta.y + container.height / 2;
+      container.width = size.width ?? container.width;
+      container.height = size.height ?? container.height;
+      container.x = cx - container.width / 2 - delta.x;
+      container.y = cy - container.height / 2 - delta.y;
+    }
     if (!delta.x && !delta.y) continue;
     moved = true;
     container.x += delta.x;
@@ -101017,6 +101355,18 @@ function applyManualElements(result, spec, direction, edges = [], fontSize = 14)
     if (delta.x || delta.y) moved = true;
     node.x += delta.x;
     node.y += delta.y;
+    const size = manualSize(adjustment);
+    if (size && resizable(node.ref)) {
+      const width = Math.max(node.width, size.width ?? 0), height = Math.max(node.height, size.height ?? 0);
+      if (width !== node.width || height !== node.height) {
+        moved = true;
+        node.resized = true;
+        node.x -= (width - node.width) / 2;
+        node.y -= (height - node.height) / 2;
+        node.width = width;
+        node.height = height;
+      }
+    }
   }
   const labelPins = [];
   for (const edge of edges) for (const label2 of edge.labels) {
@@ -101065,7 +101415,7 @@ function applyManualElements(result, spec, direction, edges = [], fontSize = 14)
     for (const [axis, size] of [["x", "width"], ["y", "height"]]) {
       const [low, high] = bounds[axis];
       const band = container.ref.kind === "lane" && axis === flowAxis;
-      if (pinnedBox && !band) {
+      if (pinnedBox && !band && !sizedContainers.has(container)) {
         const center = container[axis] + container[size] / 2, half = Math.max(container[size] / 2, center - low, high - center);
         container[axis] = center - half;
         container[size] = half * 2;
@@ -101326,6 +101676,7 @@ async function renderGraphWithSpacing(spec, suppliedTheme, labelPass, crowdingPa
   const containers = /* @__PURE__ */ new Map();
   const columns = /* @__PURE__ */ new Map();
   const elk = layoutEngine ??= new ELK();
+  const stacking = { memberships: /* @__PURE__ */ new Map(), rects: /* @__PURE__ */ new Map(), blocks: /* @__PURE__ */ new Map(), regions: /* @__PURE__ */ new Map() };
   let result;
   const restored = baseline?.entry ? restoreBaseline(baseline.entry, refs) : void 0;
   const cached = restored ? baseline.entry : void 0;
@@ -101384,11 +101735,14 @@ async function renderGraphWithSpacing(spec, suppliedTheme, labelPass, crowdingPa
     result.height = direction === "TB" ? crossSize : offset;
   } else {
     const input = buildGraph("root", nodes, spec.groups ?? [], edges, spec, theme, containers);
-    const output = await layoutRegions(input, spec, elk, refs, columns, automaticColumns);
+    const output = await layoutRegions(input, spec, elk, refs, columns, automaticColumns, stacking);
     result = collectLayout(output, refs, containers);
   }
   if (!cached) {
-    if (spec.type !== "usecase" && !alignLaneFlow(result, edges, spec, theme)) alignConnectedNodes(result, edges, columns, spec);
+    if (spec.type !== "usecase" && !alignLaneFlow(result, edges, spec, theme)) {
+      alignConnectedNodes(result, edges, columns, spec, stacking);
+      restackRegions(result, stacking, spec);
+    }
     if (spec.lanes?.length) equalizeLaneExtents(result, direction);
     placeFlowTerminals(result, edges, direction, spec.layout?.elementGap ?? 24);
     if (spec.type !== "usecase") snapNearAligned(result, edges, spec);
@@ -102591,6 +102945,7 @@ const _sfc_main = /* @__PURE__ */ defineComponent({
     const supportsWaypoints = computed(() => props.spec.type !== "sequence" && props.spec.type !== "fishbone");
     let positionDrag;
     let pan;
+    let resizeDrag;
     let suppressContextMenu = false;
     function canvasContextMenu(event) {
       if (!suppressContextMenu || event.button !== 2) return;
@@ -102857,6 +103212,122 @@ const _sfc_main = /* @__PURE__ */ defineComponent({
       for (const [identity, rect] of existing) if (!retained.has(identity)) rect.remove();
       if (overlay.childElementCount) root.append(overlay);
       else overlay.remove();
+      refreshResizeHandles();
+    }
+    const fixedShapes = /* @__PURE__ */ new Set(["start", "end", "fork", "join", "actor", "image", "decision"]);
+    function outlineBox(element, inverse) {
+      const shape = [...element.children].find((child) => !["title", "defs", "text"].includes(child.tagName));
+      return shape && geometryBox(shape, inverse);
+    }
+    function resizeTarget() {
+      if (!editingEnabled.value || props.selectedKeys?.length !== 1 || props.marqueeKeys?.length) return;
+      const selected = artboard.value?.querySelector(`[data-editor-key="${props.selectedKeys[0].replace(/"/g, "")}"]`);
+      const element = selected?.closest("[data-adjustment-key]");
+      const key = element?.getAttribute("data-adjustment-key") ?? "";
+      if (!element || element.closest("[data-selection-overlay], [data-resize-handles]")) return;
+      if (key.startsWith("groups/")) return element;
+      if (!key.startsWith("nodes/")) return;
+      const node = element.matches(".uml-node") ? element : element.querySelector(".uml-node");
+      const kind = [...node?.classList ?? []].find((name) => name.startsWith("uml-node-"))?.slice(9);
+      return kind && !fixedShapes.has(kind) ? element : void 0;
+    }
+    function refreshResizeHandles() {
+      const root = layoutRoot();
+      root?.querySelector("[data-resize-handles]")?.remove();
+      if (!root || resizeDrag) return;
+      const element = resizeTarget(), inverse = root.getScreenCTM()?.inverse();
+      const box = element && inverse && outlineBox(element, inverse);
+      const a = layoutPoint(0, 0), b = layoutPoint(10, 0);
+      if (!element || !box || !a || !b) return;
+      const size = Math.abs(b.x - a.x);
+      const group = document.createElementNS(svgNamespace, "g");
+      group.setAttribute("data-resize-handles", "");
+      group.setAttribute("data-resize-key", element.getAttribute("data-adjustment-key"));
+      for (const corner of ["nw", "ne", "sw", "se"]) {
+        const handle = document.createElementNS(svgNamespace, "rect");
+        const x = corner.endsWith("w") ? box.left : box.right, y = corner.startsWith("n") ? box.top : box.bottom;
+        for (const [name, value] of Object.entries({ x: x - size / 2, y: y - size / 2, width: size, height: size })) handle.setAttribute(name, String(value));
+        handle.setAttribute("class", `canvas-resize-handle is-${corner}`);
+        handle.setAttribute("data-resize-corner", corner);
+        handle.setAttribute("role", "button");
+        handle.setAttribute("aria-label", "拖动调整大小");
+        group.append(handle);
+      }
+      root.append(group);
+    }
+    function beginResizeDrag(event) {
+      if (pending.value || !(event.target instanceof Element)) return false;
+      const handle = event.target.closest("[data-resize-corner]");
+      const key = handle?.closest("[data-resize-handles]")?.getAttribute("data-resize-key");
+      const element = resizeTarget(), inverse = layoutRoot()?.getScreenCTM()?.inverse();
+      const start = layoutPoint(event.clientX, event.clientY);
+      if (!handle || !key || !element || element.getAttribute("data-adjustment-key") !== key || !inverse || !start) return false;
+      const box = outlineBox(element, inverse);
+      if (!box) return false;
+      stage.value?.focus({ preventScroll: true });
+      stage.value?.setPointerCapture(event.pointerId);
+      resizeDrag = { pointerId: event.pointerId, key, corner: handle.getAttribute("data-resize-corner"), start, box, current: { ...box }, moved: false, element };
+      dragging.value = true;
+      event.preventDefault();
+      return true;
+    }
+    function moveResizeDrag(event) {
+      const drag = resizeDrag;
+      if (!drag || event.pointerId !== drag.pointerId) return false;
+      const point2 = layoutPoint(event.clientX, event.clientY);
+      if (!point2) return true;
+      const dx = point2.x - drag.start.x, dy = point2.y - drag.start.y, minimum = 24;
+      if (!drag.moved && Math.hypot(dx, dy) < 2) return true;
+      drag.moved = true;
+      const { box } = drag, next = { ...box };
+      if (drag.corner.endsWith("w")) next.left = Math.min(box.left + dx, box.right - minimum);
+      else next.right = Math.max(box.right + dx, box.left + minimum);
+      if (drag.corner.startsWith("n")) next.top = Math.min(box.top + dy, box.bottom - minimum);
+      else next.bottom = Math.max(box.bottom + dy, box.top + minimum);
+      drag.current = next;
+      if (!drag.preview) {
+        layoutRoot()?.querySelector("[data-resize-handles]")?.remove();
+        drag.preview = document.createElementNS(svgNamespace, "rect");
+        drag.preview.setAttribute("class", "canvas-resize-preview");
+        drag.preview.setAttribute("data-resize-handles", "");
+        layoutRoot()?.append(drag.preview);
+      }
+      for (const [name, value] of Object.entries({ x: next.left, y: next.top, width: next.right - next.left, height: next.bottom - next.top })) drag.preview.setAttribute(name, String(value));
+      event.preventDefault();
+      return true;
+    }
+    function finishResizeDrag(event) {
+      const drag = resizeDrag;
+      if (!drag || event && event.pointerId !== drag.pointerId) return false;
+      resizeDrag = void 0;
+      dragging.value = false;
+      if (stage.value?.hasPointerCapture(drag.pointerId)) stage.value.releasePointerCapture(drag.pointerId);
+      const inverse = layoutRoot()?.getScreenCTM()?.inverse();
+      if (event?.type !== "pointerup" || !drag.moved || !inverse) {
+        drag.preview?.remove();
+        refreshResizeHandles();
+        return true;
+      }
+      const round = (value) => Math.round(value * 100) / 100;
+      const { left, top, right, bottom } = drag.current;
+      const members = [];
+      if (drag.key.startsWith("groups/")) {
+        const groups = descendantGroups(drag.key.slice(7)), seen = /* @__PURE__ */ new Set();
+        artboard.value?.querySelectorAll(".uml-node[data-node-id], .uml-container[data-group-id]").forEach((item) => {
+          const group = item.getAttribute("data-group-id"), target = item.closest("[data-adjustment-key]") ?? item;
+          const key = target.getAttribute("data-adjustment-key");
+          if (!group || !groups.has(group) || !key || key === drag.key || seen.has(key)) return;
+          const center = elementCenter(target, inverse);
+          if (center) {
+            seen.add(key);
+            members.push({ key, cx: round(center.x), cy: round(center.y) });
+          }
+        });
+      }
+      const cx = round((left + right) / 2), cy = round((top + bottom) / 2);
+      pendingAnchor = anchorFor({ x: cx, y: cy });
+      emit("adjustElement", { key: drag.key, cx, cy, dx: 0, dy: 0, exact: true, size: { width: round(right - left), height: round(bottom - top) }, ...members.length ? { members } : {} });
+      return true;
     }
     function clearConnectSource() {
       connectSource.value = "";
@@ -103492,8 +103963,8 @@ const _sfc_main = /* @__PURE__ */ defineComponent({
         beginChordPan(event);
         return;
       }
-      if (pan || positionDrag) return;
-      const blank = !(event.target instanceof Element && event.target.closest("[data-editor-key], [data-adjustment-key], [data-waypoint-key], [data-position-handles], .canvas-edge-hit"));
+      if (pan || positionDrag || resizeDrag) return;
+      const blank = !(event.target instanceof Element && event.target.closest("[data-editor-key], [data-adjustment-key], [data-waypoint-key], [data-position-handles], [data-resize-handles], .canvas-edge-hit"));
       const rightButton = event.button === 2;
       if (rightButton) {
         if (!blank || !selectMode.value || pending.value) return;
@@ -103509,7 +103980,7 @@ const _sfc_main = /* @__PURE__ */ defineComponent({
         };
         return;
       }
-      if (beginPositionDrag(event)) return;
+      if (beginResizeDrag(event) || beginPositionDrag(event)) return;
       if (editingEnabled.value && event.target instanceof Element) {
         const edge = event.target.closest("[data-waypoint-key]");
         if (edge) {
@@ -103544,11 +104015,11 @@ const _sfc_main = /* @__PURE__ */ defineComponent({
         event.preventDefault();
         return;
       }
-      if (isChord(event) && stage.value && diagram.value && event.isPrimary && (positionDrag || pan || !overScrollbar(stage.value, event))) {
+      if (isChord(event) && stage.value && diagram.value && event.isPrimary && (positionDrag || resizeDrag || pan || !overScrollbar(stage.value, event))) {
         beginChordPan(event);
         return;
       }
-      if (movePositionDrag(event)) return;
+      if (moveResizeDrag(event) || movePositionDrag(event)) return;
       if (!pan || pan.pointerId !== event.pointerId || !stage.value) return;
       const marquee = pan.marquee;
       if (marquee) {
@@ -103574,7 +104045,7 @@ const _sfc_main = /* @__PURE__ */ defineComponent({
         if (!event || event.pointerId === chordPan.pointerId) endChordPan(event);
         return;
       }
-      if (finishPositionDrag(event)) return;
+      if (finishResizeDrag(event) || finishPositionDrag(event)) return;
       if (!pan || event && pan.pointerId !== event.pointerId) return;
       const pointerId = pan.pointerId;
       const target = pan.target;
@@ -103622,6 +104093,7 @@ const _sfc_main = /* @__PURE__ */ defineComponent({
       clearConnectSource();
     });
     watch(() => [props.selectedKeys, props.marqueeKeys], () => refreshSelectionOverlay(), { deep: true });
+    watch(zoomValue, () => nextTick(refreshResizeHandles));
     onMounted(() => {
       if (!stage.value) return;
       measureStage();

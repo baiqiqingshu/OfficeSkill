@@ -7,6 +7,7 @@ import { crossingPaths } from './crossings';
 import { gradientDefs, luminance, mix, notePaint, paintFor, paletteOf, regionPaint } from './palette';
 import type { ElementPaint, PaletteMember } from './palette';
 import { emphasis, isYunlong, stereotypeText, yunlong, yunlongDefs, yunlongFill, yunlongNodeFill } from './yunlong';
+import { arrangeBlocks } from './regions';
 
 type Kind = NonNullable<DiagramNode['kind']>;
 type Side = 'left' | 'right' | 'top' | 'bottom';
@@ -31,7 +32,7 @@ interface NodeRef {
   operationHeight: number;
   paint?: ElementPaint;
 }
-interface NodeBox extends Rect { ref: NodeRef; caption?: LabelBox }
+interface NodeBox extends Rect { ref: NodeRef; caption?: LabelBox; resized?: boolean }
 interface ContainerRef {
   id: string;
   label: string;
@@ -46,6 +47,16 @@ interface Route { ref: EdgeRef; paths: Point[][]; merged?: boolean }
 interface LabelBox extends Rect { value: string; size: number }
 interface EdgeLabelBox extends LabelBox { ref: EdgeRef; role: 'main' | 'from' | 'to'; anchor: Point; leader?: boolean }
 interface LayoutResult { nodes: NodeBox[]; containers: ContainerBox[]; routes: Route[]; width: number; height: number }
+/**
+ * How sibling blocks of every region were arranged: blocks of one tier sit side by side, tiers of
+ * one stack are placed above each other. Keys are `${regionId}#${blockIndex}`; ids are ELK ids.
+ */
+interface RegionStacking {
+  memberships: Map<string, Map<string, number>>;
+  rects: Map<string, Rect>;
+  blocks: Map<string, { nodes: string[]; containers: string[] }>;
+  regions: Map<string, { depth: number; stacks: string[][][] }>;
+}
 
 let graphNumber = 0;
 let layoutEngine: InstanceType<typeof ELK> | undefined;
@@ -397,9 +408,10 @@ function buildGraph(
 /** Lay out connections inside each region, then compose sibling regions horizontally. */
 async function layoutRegions(
   root: ElkNode, spec: DiagramSpec, elk: InstanceType<typeof ELK>, refs: Map<string, NodeRef>,
-  columns: Map<string, string>, automaticColumns: boolean,
+  columns: Map<string, string>, automaticColumns: boolean, stacking?: RegionStacking,
 ): Promise<ElkNode> {
   const elementGap = spec.layout?.elementGap ?? 24, regionGap = spec.layout?.regionGap ?? 40;
+  const arranged = !!stacking && !spec.lanes?.length && spec.layout?.regionArrangement !== 'row';
   const edges = root.edges ?? [];
   const outgoing = new Map<string, typeof edges>();
   const incoming = new Set<string>();
@@ -428,7 +440,9 @@ async function layoutRegions(
   const terminal = (node: ElkNode) => ['start', 'end'].includes(refs.get(node.id)?.kind ?? '');
   const natural = new Map<string, { children: ElkNode[]; width: number; height: number }>();
   const minimumSizes = new Map<string, { width: number; height: number }>();
-  async function place(region: ElkNode, columnLimit = spec.layout?.maxPerColumn ?? 0): Promise<void> {
+  const leafIds = (node: ElkNode): string[] => node.children ? node.children.flatMap(leafIds) : terminal(node) ? [] : [node.id];
+  const containerIds = (node: ElkNode): string[] => node.children ? [node.id, ...node.children.flatMap(containerIds)] : [];
+  async function place(region: ElkNode, columnLimit = spec.layout?.maxPerColumn ?? 0, depth = 0): Promise<void> {
     if (!minimumSizes.has(region.id)) minimumSizes.set(region.id, { width: region.width ?? 0, height: region.height ?? 0 });
     const inset = { top: 24, left: 24, bottom: 24, right: 24 };
     for (const side of ['top', 'left', 'bottom', 'right'] as const) {
@@ -563,23 +577,81 @@ async function layoutRegions(
         columns.set(child.id, `${region.id}-column${column}`);
       });
     } else for (const child of placed) columns.set(child.id, region.id);
-    for (const child of placed) { child.x = (child.x ?? 0) + inset.left; child.y = (child.y ?? 0) + inset.top; }
-    for (const child of nested) await place(child);
+    const folded = columnLimit > 0 && placed.length > columnLimit;
+    for (const child of nested) await place(child, undefined, depth + 1);
     if (automaticColumns && !columnLimit && nested.length > 1) {
       for (const child of nested) {
         const count = (child.children ?? []).filter(node => !node.children && !terminal(node)).length;
         const peers = nested.filter(peer => peer !== child).map(peer => peer.height ?? 0).sort((a, b) => a - b);
         const typical = peers[Math.floor((peers.length - 1) / 2)] ?? 0;
         if (count > 6 && typical > 0 && (child.height ?? 0) > typical * 2) {
-          await place(child, Math.max(3, Math.ceil(count / Math.ceil((child.height ?? 0) / typical))));
+          await place(child, Math.max(3, Math.ceil(count / Math.ceil((child.height ?? 0) / typical))), depth + 1);
         }
       }
     }
-    let right = inset.left + width, bottom = inset.top + height;
-    for (const child of nested) {
-      child.x = right + (right > inset.left ? regionGap : 0); child.y = inset.top;
-      right = child.x + (child.width ?? 0); bottom = Math.max(bottom, child.y + (child.height ?? 0));
+    // Blocks: loose element clusters (split per connected cluster beside nested regions) and nested regions.
+    interface Block { leaves: ElkNode[]; region?: ElkNode; x: number; y: number; width: number; height: number; ids: string[] }
+    const blocks: Block[] = [];
+    if (placed.length && arranged && nested.length && !folded) {
+      const parent = new Map(placed.map(child => [child.id, child.id]));
+      const root = (id: string): string => parent.get(id) === id ? id : root(parent.get(id)!);
+      for (const edge of edges) {
+        const source = edge.sources[0], target = edge.targets[0];
+        if (parent.has(source) && parent.has(target)) parent.set(root(source), root(target));
+      }
+      const clusters = new Map<string, ElkNode[]>();
+      for (const child of placed) { const key = root(child.id); clusters.set(key, [...(clusters.get(key) ?? []), child]); }
+      [...clusters.values()].forEach((leaves, index) => {
+        let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+        for (const child of leaves) {
+          const x = child.x ?? 0, y = child.y ?? 0;
+          minX = Math.min(minX, x); minY = Math.min(minY, y); maxX = Math.max(maxX, x + (child.width ?? 0)); maxY = Math.max(maxY, y + (child.height ?? 0));
+          for (const label of child.labels ?? []) {
+            minX = Math.min(minX, x + (label.x ?? 0)); minY = Math.min(minY, y + (label.y ?? 0));
+            maxX = Math.max(maxX, x + (label.x ?? 0) + (label.width ?? 0)); maxY = Math.max(maxY, y + (label.y ?? 0) + (label.height ?? 0));
+          }
+          if (clusters.size > 1) columns.set(child.id, `${region.id}-part${index}`);
+        }
+        blocks.push({ leaves, x: minX, y: minY, width: maxX - minX, height: maxY - minY, ids: leaves.map(child => child.id) });
+      });
+    } else if (placed.length) blocks.push({ leaves: placed, x: 0, y: 0, width, height, ids: placed.map(child => child.id) });
+    for (const child of nested) blocks.push({ leaves: [], region: child, x: 0, y: 0, width: child.width ?? 0, height: child.height ?? 0, ids: leafIds(child) });
+    let positions: { x: number; y: number }[], stacks: number[][][], contentWidth = 0, contentHeight = 0;
+    if (arranged && blocks.length > 1) {
+      const owner = new Map(blocks.flatMap((block, index) => block.ids.map(id => [id, index] as const)));
+      const links = blocks.map(() => blocks.map(() => 0));
+      for (const edge of edges) {
+        const from = owner.get(edge.sources[0]), to = owner.get(edge.targets[0]);
+        if (from !== undefined && to !== undefined && from !== to) links[from][to]++;
+      }
+      const arrangement = arrangeBlocks(blocks, links, spec.direction ?? 'TB', regionGap);
+      ({ positions, stacks } = arrangement); contentWidth = arrangement.width; contentHeight = arrangement.height;
+    } else {
+      // One row in declaration order (also the explicit `regionArrangement: "row"` layout).
+      let cursor = 0;
+      positions = blocks.map(block => {
+        const position = { x: cursor, y: 0 };
+        contentWidth = cursor + block.width; contentHeight = Math.max(contentHeight, block.height);
+        cursor = contentWidth + (contentWidth > 0 ? regionGap : 0);
+        return position;
+      });
+      stacks = [[blocks.map((_, index) => index)]];
     }
+    blocks.forEach((block, index) => {
+      const x = inset.left + positions[index].x, y = inset.top + positions[index].y;
+      if (block.region) { block.region.x = x; block.region.y = y; }
+      for (const child of block.leaves) { child.x = (child.x ?? 0) - block.x + x; child.y = (child.y ?? 0) - block.y + y; }
+      if (!stacking) return;
+      const key = `${region.id}#${index}`;
+      for (const id of block.ids) {
+        const membership = stacking.memberships.get(id) ?? new Map<string, number>();
+        membership.set(region.id, index); stacking.memberships.set(id, membership);
+      }
+      stacking.rects.set(key, { x, y, width: block.width, height: block.height });
+      stacking.blocks.set(key, { nodes: block.ids, containers: block.region ? containerIds(block.region) : [] });
+    });
+    if (stacking) stacking.regions.set(region.id, { depth, stacks: stacks.map(stack => stack.map(tier => tier.map(index => `${region.id}#${index}`))) });
+    const right = inset.left + contentWidth, bottom = inset.top + contentHeight;
     const terminals = (region.children ?? []).filter(terminal);
     // Terminals are collected here, but positioned in global bands after connection alignment.
     region.children = [...placed, ...nested, ...terminals];
@@ -1791,7 +1863,8 @@ function renderNode(box: NodeBox, spec: DiagramSpec, adjustmentMetadata = true):
   const { x, y, width: w, height: h, ref } = box;
   const { theme, kind, node } = ref;
   const metadata = adjustmentMetadata ? ` data-adjustment-key="nodes/${esc(node.id)}" data-layout-x="${numeric(x)}" data-layout-y="${numeric(y)}"${layoutCenterMetadata(spec, `nodes/${node.id}`, box)}` : '';
-  if (w !== ref.renderWidth || h !== ref.renderHeight) {
+  // A manually enlarged node draws its shape at the new size around the unscaled text.
+  if ((w !== ref.renderWidth || h !== ref.renderHeight) && !(box.resized && w >= ref.renderWidth && h >= ref.renderHeight)) {
     const scaleX = w / ref.renderWidth, scaleY = h / ref.renderHeight;
     const virtual = { ...box, x: 0, y: 0, width: ref.renderWidth, height: ref.renderHeight, caption: undefined };
     const caption = box.caption ? text(x + box.caption.x + box.caption.width / 2, y + box.caption.y + 2 + box.caption.size, box.caption.value, theme, { size: box.caption.size, fill: theme.muted }) : '';
@@ -2266,7 +2339,69 @@ function equalizeLaneExtents(result: LayoutResult, direction: 'TB' | 'LR'): void
 }
 
 /** Same-row constraints are accepted only when they preserve every column's node order. */
-function alignConnectedNodes(result: LayoutResult, edges: EdgeRef[], columns: Map<string, string>, spec: DiagramSpec): void {
+/** Nodes may share one row only when their blocks sit side by side in the region that separates them. */
+function sideBySide(stacking: RegionStacking | undefined, first: string, second: string): boolean {
+  const a = stacking?.memberships.get(first), b = stacking?.memberships.get(second);
+  if (!a || !b) return true;
+  for (const [region, block] of a) {
+    const other = b.get(region);
+    if (other === undefined || other === block) continue;
+    const one = stacking!.rects.get(`${region}#${block}`)!, two = stacking!.rects.get(`${region}#${other}`)!;
+    return Math.min(one.y + one.height, two.y + two.height) > Math.max(one.y, two.y);
+  }
+  return true;
+}
+
+/**
+ * Alignment changes container heights. Re-stack the tiers of every arranged region inside-out so a grown
+ * block cannot run into the tier below it (and a shortened one does not leave a hole), keeping the gaps.
+ */
+function restackRegions(result: LayoutResult, stacking: RegionStacking, spec: DiagramSpec): void {
+  const nodes = new Map(result.nodes.map(box => [box.ref.id, box]));
+  const containers = new Map(result.containers.map(box => [box.ref.id, box]));
+  const pad = containerPad(spec);
+  const members = (key: string) => {
+    const block = stacking.blocks.get(key)!;
+    return { nodes: block.nodes.flatMap(id => nodes.get(id) ?? []), containers: block.containers.flatMap(id => containers.get(id) ?? []) };
+  };
+  const extent = (keys: string[]) => {
+    let top = Infinity, bottom = -Infinity;
+    for (const key of keys) {
+      const { nodes: boxes, containers: regions } = members(key);
+      for (const rect of [...boxes.map(occupiedNode), ...regions]) { top = Math.min(top, rect.y); bottom = Math.max(bottom, rect.y + rect.height); }
+    }
+    return { top, bottom };
+  };
+  const original = (keys: string[]) => ({
+    top: Math.min(...keys.map(key => stacking.rects.get(key)!.y)),
+    bottom: Math.max(...keys.map(key => { const rect = stacking.rects.get(key)!; return rect.y + rect.height; })),
+  });
+  let dirty = false;
+  for (const [region, info] of [...stacking.regions].sort((a, b) => b[1].depth - a[1].depth)) {
+    let moved = false;
+    for (const stack of info.stacks) {
+      for (let tier = 1; tier < stack.length; tier++) {
+        const above = extent(stack[tier - 1]), current = extent(stack[tier]);
+        if (!Number.isFinite(above.bottom) || !Number.isFinite(current.top)) continue;
+        const delta = above.bottom + original(stack[tier]).top - original(stack[tier - 1]).bottom - current.top;
+        if (Math.abs(delta) < 0.5) continue;
+        moved = true;
+        for (const key of stack[tier]) {
+          const { nodes: boxes, containers: regions } = members(key);
+          for (const box of [...boxes, ...regions]) box.y += delta;
+        }
+      }
+    }
+    const container = containers.get(region);
+    dirty ||= moved;
+    if (!dirty || !container) continue;
+    let bottom = container.y + container.ref.header + 64 - pad;
+    for (const key of info.stacks.flat(2)) bottom = Math.max(bottom, extent([key]).bottom);
+    container.height = bottom + pad - container.y;
+  }
+}
+
+function alignConnectedNodes(result: LayoutResult, edges: EdgeRef[], columns: Map<string, string>, spec: DiagramSpec, stacking?: RegionStacking): void {
   const stagger = staggerConnections(spec);
   const horizontal = Boolean(spec.lanes?.length) && spec.direction === 'LR';
   const axis = horizontal ? 'x' : 'y', cross = horizontal ? 'y' : 'x';
@@ -2354,13 +2489,13 @@ function alignConnectedNodes(result: LayoutResult, edges: EdgeRef[], columns: Ma
       if (from === undefined || to === undefined || from === to) continue;
       if (columns.get(nodes[from].ref.id) === columns.get(nodes[to].ref.id)
         && Math.abs(center(from) - center(to)) >= 0.01) continue;
-      if (reachable(adjacency(), to, from)) continue;
+      if (!sideBySide(stacking, nodes[from].ref.id, nodes[to].ref.id) || reachable(adjacency(), to, from)) continue;
       constraints.push({ from, to, distance: Math.max(24, gap) });
     }
   } else {
     for (const candidate of candidates) {
       const from = find(candidate.from), to = find(candidate.to);
-      if (from === to) continue;
+      if (from === to || !sideBySide(stacking, nodes[candidate.from].ref.id, nodes[candidate.to].ref.id)) continue;
       const graph = adjacency();
       if (!reachable(graph, from, to) && !reachable(graph, to, from)) parents[to] = from;
     }
@@ -2504,6 +2639,16 @@ function adjustmentDelta(box: Rect, adjustment?: ElementAdjustment): Point {
   return 'dx' in adjustment ? { x: adjustment.dx, y: adjustment.dy } : { x: adjustment.x - box.x, y: adjustment.y - box.y };
 }
 
+/** Manual width / height of a pinned node or group. */
+function manualSize(adjustment?: ElementAdjustment): { width?: number; height?: number } | undefined {
+  return adjustment && 'cx' in adjustment && (adjustment.width || adjustment.height) ? { width: adjustment.width, height: adjustment.height } : undefined;
+}
+
+/** Box-like node shapes; symbols with outside captions, actors and images keep their own proportions. */
+function resizable(ref: NodeRef): boolean {
+  return !ref.symbol && !ref.internalCaption && !captioned(ref.kind, ref.theme) && !['actor', 'image', 'decision'].includes(ref.kind);
+}
+
 function isPinned(adjustment?: ElementAdjustment): boolean {
   return !!adjustment && ('cx' in adjustment || 'x' in adjustment);
 }
@@ -2531,7 +2676,7 @@ function applyManualElements(result: LayoutResult, spec: DiagramSpec, direction:
   const adjustments = spec.layout?.adjustments?.elements;
   if (!adjustments || !Object.keys(adjustments).length) return;
   const flowAxis = direction === 'LR' ? 'x' : 'y';
-  const pinnedNodes = new Set<NodeBox>(), pinnedContainers = new Set<ContainerBox>();
+  const pinnedNodes = new Set<NodeBox>(), pinnedContainers = new Set<ContainerBox>(), sizedContainers = new Set<ContainerBox>();
   const parents = new Map((spec.groups ?? []).map(group => [group.id, group.parent]));
   const withinGroup = (id: string | undefined, ancestor: string): boolean => {
     while (id) { if (id === ancestor) return true; id = parents.get(id); }
@@ -2555,6 +2700,14 @@ function applyManualElements(result: LayoutResult, spec: DiagramSpec, direction:
       // A lane is a band: its pin positions it across the flow, while all lanes share one flow extent.
       if (container.ref.kind === 'lane') delta[flowAxis] = 0;
     }
+    const size = container.ref.kind === 'lane' ? undefined : manualSize(adjustment);
+    if (size) {
+      // Resize about the pinned centre; members keep their positions (their own pins move them).
+      moved = true; sizedContainers.add(container);
+      const cx = container.x + delta.x + container.width / 2, cy = container.y + delta.y + container.height / 2;
+      container.width = size.width ?? container.width; container.height = size.height ?? container.height;
+      container.x = cx - container.width / 2 - delta.x; container.y = cy - container.height / 2 - delta.y;
+    }
     if (!delta.x && !delta.y) continue;
     moved = true;
     container.x += delta.x; container.y += delta.y;
@@ -2567,6 +2720,16 @@ function applyManualElements(result: LayoutResult, spec: DiagramSpec, direction:
     const delta = adjustmentDelta(node, adjustment);
     if (delta.x || delta.y) moved = true;
     node.x += delta.x; node.y += delta.y;
+    const size = manualSize(adjustment);
+    if (size && resizable(node.ref)) {
+      // Text was laid out for the automatic size, so a node only grows beyond it.
+      const width = Math.max(node.width, size.width ?? 0), height = Math.max(node.height, size.height ?? 0);
+      if (width !== node.width || height !== node.height) {
+        moved = true; node.resized = true;
+        node.x -= (width - node.width) / 2; node.y -= (height - node.height) / 2;
+        node.width = width; node.height = height;
+      }
+    }
   }
   // Pinned edge labels are known before routing; unpinned nodes avoid them as well.
   const labelPins: Rect[] = [];
@@ -2616,7 +2779,7 @@ function applyManualElements(result: LayoutResult, spec: DiagramSpec, direction:
     for (const [axis, size] of [['x', 'width'], ['y', 'height']] as const) {
       const [low, high] = bounds[axis];
       const band = container.ref.kind === 'lane' && axis === flowAxis;
-      if (pinnedBox && !band) {
+      if (pinnedBox && !band && !sizedContainers.has(container)) {
         const center = container[axis] + container[size] / 2, half = Math.max(container[size] / 2, center - low, high - center);
         container[axis] = center - half; container[size] = half * 2;
       } else if (tight && !band) {
@@ -2908,6 +3071,7 @@ async function renderGraphWithSpacing(spec: DiagramSpec, suppliedTheme: Theme, l
   const containers = new Map<string, ContainerRef>();
   const columns = new Map<string, string>();
   const elk = layoutEngine ??= new ELK();
+  const stacking: RegionStacking = { memberships: new Map(), rects: new Map(), blocks: new Map(), regions: new Map() };
   let result: LayoutResult;
   const restored = baseline?.entry ? restoreBaseline(baseline.entry, refs) : undefined;
   const cached = restored ? baseline!.entry : undefined;
@@ -2955,11 +3119,14 @@ async function renderGraphWithSpacing(spec: DiagramSpec, suppliedTheme: Theme, l
     result.height = direction === 'TB' ? crossSize : offset;
   } else {
     const input = buildGraph('root', nodes, spec.groups ?? [], edges, spec, theme, containers);
-    const output = await layoutRegions(input, spec, elk, refs, columns, automaticColumns);
+    const output = await layoutRegions(input, spec, elk, refs, columns, automaticColumns, stacking);
     result = collectLayout(output, refs, containers);
   }
   if (!cached) {
-    if (spec.type !== 'usecase' && !alignLaneFlow(result, edges, spec, theme)) alignConnectedNodes(result, edges, columns, spec);
+    if (spec.type !== 'usecase' && !alignLaneFlow(result, edges, spec, theme)) {
+      alignConnectedNodes(result, edges, columns, spec, stacking);
+      restackRegions(result, stacking, spec);
+    }
     if (spec.lanes?.length) equalizeLaneExtents(result, direction);
     placeFlowTerminals(result, edges, direction, spec.layout?.elementGap ?? 24);
     if (spec.type !== 'usecase') snapNearAligned(result, edges, spec);

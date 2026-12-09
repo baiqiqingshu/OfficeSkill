@@ -53,7 +53,11 @@ export interface DiagramPoint { x: number; y: number }
  * `{cx, cy}` pins the element's visual centre (recommended); legacy `{dx, dy}` offsets follow
  * the automatic layout and legacy `{x, y}` pins the top-left corner (renderer anchor).
  */
-export interface ElementCenter { cx: number; cy: number }
+export interface ElementCenter {
+  cx: number; cy: number
+  /** Manual size of a node or group (corner drag); never smaller than the automatic size / members. */
+  width?: number; height?: number
+}
 export type ElementAdjustment = ElementCenter | { dx: number; dy: number } | DiagramPoint
 export interface EdgeAdjustment { waypoints: DiagramPoint[] }
 export interface DiagramAdjustments {
@@ -64,6 +68,8 @@ export interface DiagramLayoutOptions {
   mode?: 'compact' | 'balanced' | 'spacious' | 'grid'
   edgeCrossing?: 'bridge' | 'plain'
   horizontalStagger?: boolean
+  /** Sibling regions: 'auto' arranges them by their relationships; 'row' keeps one row in declaration order. */
+  regionArrangement?: 'auto' | 'row'
   adjustments?: DiagramAdjustments
   showTitle?: boolean; maxWidth?: number; maxHeight?: number
   regionGap?: number; elementGap?: number; maxPerColumn?: number

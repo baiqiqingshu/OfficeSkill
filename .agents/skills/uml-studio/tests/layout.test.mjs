@@ -155,6 +155,59 @@ test('nested sibling regions are horizontal and direct cross-region links align 
   }
 })
 
+/** Container outlines of any kind (rectangle, package tab, 3D node) as bounding boxes. */
+function containerBoxes(svg) {
+  const boxes = new Map()
+  for (const [, id, body] of svg.matchAll(/<g\b[^>]*class="uml-container[^"]*"[^>]*data-group-id="([^"]+)"[^>]*>([\s\S]*?)<\/g>/g)) {
+    const rect = body.match(/<rect\b[^>]*x="([\d.-]+)"[^>]*y="([\d.-]+)"[^>]*width="([\d.-]+)"[^>]*height="([\d.-]+)"/)
+    if (rect) { boxes.set(id, { x: +rect[1], y: +rect[2], width: +rect[3], height: +rect[4] }); continue }
+    const xs = [], ys = []
+    let x = 0, y = 0
+    for (const [, command, values] of body.match(/<path\b[^>]*\sd="([^"]+)"/)[1].matchAll(/([MLHV])([\d. -]+)/g)) {
+      const numbers = values.trim().split(/\s+/).map(Number)
+      if (command === 'H') x = numbers[0]; else if (command === 'V') y = numbers[0]; else [x, y] = numbers
+      xs.push(x); ys.push(y)
+    }
+    boxes.set(id, { x: Math.min(...xs), y: Math.min(...ys), width: Math.max(...xs) - Math.min(...xs), height: Math.max(...ys) - Math.min(...ys) })
+  }
+  return boxes
+}
+
+test('sibling regions follow their relationships into tiers instead of one long row', async () => {
+  const overlaps = (a, b) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height
+  for (const id of ['commerce-development', 'commerce-architecture', 'commerce-physical', 'monorepo-packages', 'checkout-components']) {
+    const spec = await scenario(id)
+    const rendered = await renderDiagram(validateSpec(spec))
+    const graph = geometry(rendered.svg), containers = containerBoxes(rendered.svg)
+    assert.ok(rendered.width / rendered.height <= 2.2, `${id} is ${rendered.width}×${rendered.height}`)
+    const parents = new Map(spec.groups.map(group => [group.id, group.parent]))
+    for (const a of spec.groups) for (const b of spec.groups) {
+      if (a.id >= b.id || parents.get(a.id) !== parents.get(b.id)) continue
+      assert.ok(!overlaps(containers.get(a.id), containers.get(b.id)), `${id}: ${a.id} overlaps ${b.id}`)
+    }
+    for (const node of spec.nodes.filter(node => node.group && graph.nodes.has(node.id))) {
+      const box = graph.nodes.get(node.id), group = containers.get(node.group)
+      assert.ok(box.x >= group.x && box.y >= group.y && box.x + box.width <= group.x + group.width && box.y + box.height <= group.y + group.height, `${id}: ${node.id} escapes ${node.group}`)
+    }
+  }
+  // Callers sit above the regions they depend on; storage and integration share the lowest tier.
+  const architecture = containerBoxes((await renderDiagram(validateSpec(await scenario('commerce-architecture')))).svg)
+  const [clients, services, storage, integration] = ['clients', 'services', 'storage', 'integration'].map(id => architecture.get(id))
+  assert.ok(clients.y + clients.height < services.y && services.y + services.height < storage.y)
+  assert.equal(storage.y, integration.y)
+  // The load balancer feeds both zones from above; both zones archive into the store below them.
+  const physicalSvg = (await renderDiagram(validateSpec(await scenario('commerce-physical')))).svg
+  const physical = { nodes: geometry(physicalSvg).nodes, containers: containerBoxes(physicalSvg) }
+  const lb = physical.nodes.get('lb'), objects = physical.nodes.get('objects')
+  for (const zone of ['zone-a', 'zone-b'].map(id => physical.containers.get(id))) assert.ok(lb.y + lb.height < zone.y && zone.y + zone.height < objects.y)
+  // The legacy single row remains available.
+  const row = await scenario('commerce-architecture')
+  row.layout = { regionArrangement: 'row' }
+  const legacy = containerBoxes((await renderDiagram(validateSpec(row))).svg)
+  const boxes = ['clients', 'services', 'storage', 'integration'].map(id => legacy.get(id))
+  for (let i = 1; i < boxes.length; i++) { assert.equal(boxes[i].y, boxes[0].y); assert.ok(boxes[i - 1].x + boxes[i - 1].width < boxes[i].x) }
+})
+
 test('disproportionately tall regions fold automatically unless unlimited columns are explicit', async () => {
   const base = { version: 1, type: 'component', title: '不均衡区域', groups: [{ id: 'long', label: '长流程' }, { id: 'short', label: '短流程' }],
     nodes: [...Array.from({ length: 12 }, (_, i) => ({ id: `n${i}`, label: `步骤 ${i}`, kind: 'action', group: 'long' })), { id: 'peer', label: '处理', kind: 'action', group: 'short' }],
@@ -274,4 +327,26 @@ test('usecase relationships are direct lines and sequence databases use cylinder
   const sequence = { version: 1, type: 'sequence', title: '数据库', participants: [{ id: 'db', label: '数据库', kind: 'database' }, { id: 'user', label: '用户' }], messages: [{ from: 'user', to: 'db', label: '写入' }] }
   const svg = (await renderDiagram(validateSpec(sequence))).svg
   assert.match(svg, /M [^\"]+ A [^\"]+ V [^\"]+ A [^\"]+ Z/)
+})
+
+test('manual sizes enlarge nodes and groups about their pins but never clip text or members', async () => {
+  const spec = { version: 1, type: 'component', title: '尺寸', groups: [{ id: 'g', label: '系统' }],
+    nodes: [{ id: 'a', label: 'A', kind: 'component', group: 'g' }, { id: 'b', label: 'B', kind: 'database', group: 'g' }, { id: 'c', label: '外部', kind: 'component' }],
+    edges: [{ from: 'a', to: 'b' }, { from: 'c', to: 'a' }] }
+  const natural = containerBoxes((await renderDiagram(validateSpec(spec))).svg)
+  const rect = (svg, id) => {
+    const match = svg.match(new RegExp(`data-node-id="${id}"[^>]*><title>[^<]*</title><rect x="([\\d.-]+)" y="([\\d.-]+)" width="([\\d.-]+)" height="([\\d.-]+)"`))
+    return { x: +match[1], y: +match[2], width: +match[3], height: +match[4] }
+  }
+  const sized = structuredClone(spec)
+  sized.layout = { adjustments: { elements: { 'nodes/a': { cx: 300, cy: 150, width: 320, height: 120 }, 'groups/g': { cx: 300, cy: 300, width: 900, height: 640 } } } }
+  const svg = (await renderDiagram(validateSpec(sized))).svg
+  assert.deepEqual(rect(svg, 'a'), { x: 140, y: 90, width: 320, height: 120 })
+  assert.deepEqual(containerBoxes(svg).get('g'), { x: -150, y: -20, width: 900, height: 640 })
+  const small = structuredClone(spec)
+  small.layout = { adjustments: { elements: { 'nodes/a': { cx: 300, cy: 150, width: 10, height: 10 }, 'groups/g': { cx: 300, cy: 300, width: 20, height: 20 } } } }
+  const tiny = (await renderDiagram(validateSpec(small))).svg
+  const node = rect(tiny, 'a'), group = containerBoxes(tiny).get('g')
+  assert.ok(node.width >= 100 && node.height >= 40, 'nodes keep their automatic size as a minimum')
+  assert.ok(group.width < natural.get('g').width * 2 && node.x >= group.x && node.y >= group.y && node.x + node.width <= group.x + group.width && node.y + node.height <= group.y + group.height)
 })
