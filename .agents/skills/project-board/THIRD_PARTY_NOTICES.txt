@@ -2,7 +2,8 @@ Project Board（project_board）第三方组件声明
 =========================================
 
 本 skill 的二进制与前端包含以下开源组件。完整许可证文本与最终依赖清单以
-runtime/vendor 目录、source/web/package-lock.json、runtime/go.mod 为准。
+仓库 project-board-src/runtime/vendor 目录、project-board-src/web/package-lock.json、
+project-board-src/runtime/go.mod 为准。
 
 前端组件
 --------
@@ -47,6 +48,11 @@ Go 组件
 - Go runtime / 标准库
   License: BSD 3-Clause
   Copyright (c) The Go Authors
+
+- UPX（运行时 exe 经其压缩；压缩器本身不随 skill 分发，仅维护者构建使用）
+  License: GPL v2+（UPX 特殊例外条款：经 UPX 压缩的可执行文件可自由分发，
+  不受 GPL 约束；许可证全文见 project-board-src/tools/upx/COPYING 与 LICENSE）
+  Copyright (c) 1996-2024 Markus Oberhumer, Laszlo Molnar & John Reiser
 
 许可证全文
 ----------

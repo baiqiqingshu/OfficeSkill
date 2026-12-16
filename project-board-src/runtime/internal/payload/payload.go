@@ -208,15 +208,6 @@ func Pack(exe, dir, out, version string, opts PackOptions) (*Manifest, error) {
 	if len(base) < 64 || string(base[:2]) != "MZ" {
 		return nil, fmt.Errorf("打包必须使用 Windows 版 project_board.exe")
 	}
-	if opts.IconPath != "" {
-		base, e = peres.PatchBytes(base, opts.IconPath)
-		if e != nil {
-			return nil, fmt.Errorf("应用自定义图标失败：%w", e)
-		}
-	}
-	if len(base) < 64 || string(base[:2]) != "MZ" {
-		return nil, fmt.Errorf("写入图标后 PE 文件头损坏")
-	}
 	pe := int(binary.LittleEndian.Uint32(base[0x3c:0x40]))
 	sub := pe + 24 + 68
 	if sub+2 > len(base) || pe < 0 || string(base[pe:pe+4]) != "PE\x00\x00" {
@@ -226,25 +217,50 @@ func Pack(exe, dir, out, version string, opts PackOptions) (*Manifest, error) {
 	base = append([]byte(nil), base...)
 	binary.LittleEndian.PutUint16(base[sub:sub+2], 2)
 	binary.LittleEndian.PutUint32(base[pe+24+64:pe+24+68], 0)
-	tail := make([]byte, 32)
-	copy(tail, Magic)
-	binary.LittleEndian.PutUint64(tail[8:16], uint64(len(base)))
-	binary.LittleEndian.PutUint64(tail[16:24], uint64(buf.Len()))
-	binary.LittleEndian.PutUint32(tail[24:28], crc32.ChecksumIEEE(buf.Bytes()))
+	fail := func(err error) (*Manifest, error) {
+		os.Remove(out)
+		return nil, err
+	}
+	// 图标通过 Windows 资源更新 API 写入已落盘的 exe，再追加看板载荷。
+	// 顺序必须如此：资源 API 会按 PE 结构重写文件，载荷（overlay）一旦先写入
+	// 无法保证被保留；且载荷偏移只能取图标写入后的实际文件大小。
 	f, e := os.Create(out)
 	if e != nil {
 		return nil, e
 	}
-	for _, b := range [][]byte{base, buf.Bytes(), tail} {
+	if _, e = f.Write(base); e != nil {
+		f.Close()
+		return fail(e)
+	}
+	if e = f.Close(); e != nil {
+		return fail(e)
+	}
+	if opts.IconPath != "" {
+		if e = peres.PatchFileInPlace(out, opts.IconPath); e != nil {
+			return fail(fmt.Errorf("应用自定义图标失败：%w", e))
+		}
+	}
+	st, e := os.Stat(out)
+	if e != nil {
+		return fail(e)
+	}
+	tail := make([]byte, 32)
+	copy(tail, Magic)
+	binary.LittleEndian.PutUint64(tail[8:16], uint64(st.Size()))
+	binary.LittleEndian.PutUint64(tail[16:24], uint64(buf.Len()))
+	binary.LittleEndian.PutUint32(tail[24:28], crc32.ChecksumIEEE(buf.Bytes()))
+	f, e = os.OpenFile(out, os.O_WRONLY|os.O_APPEND, 0)
+	if e != nil {
+		return fail(e)
+	}
+	for _, b := range [][]byte{buf.Bytes(), tail} {
 		if _, e = f.Write(b); e != nil {
 			f.Close()
-			os.Remove(out)
-			return nil, e
+			return fail(e)
 		}
 	}
 	if e = f.Close(); e != nil {
-		os.Remove(out)
-		return nil, e
+		return fail(e)
 	}
 	if _, e = Read(out); e != nil {
 		os.Remove(out)

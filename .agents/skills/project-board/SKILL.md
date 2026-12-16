@@ -11,7 +11,7 @@ description: 在企业内网创建离线数据看板，交付为可双击弹出�
 
 ## 一句话原理
 
-`bin\project_board.exe` 是预编译好的看板程序：你编写看板工程目录（JSON + 种子数据）→ `validate` 校验 → `preview` 截图自查 → `pack` 生成单个 `board_<boardId>.exe`（或自定义文件名）交付。**使用 skill 和运行产物都不需要 Go、Node 或任何编译环境**；`source/` 只是维护者源码。
+`bin\project_board.exe` 是预编译好的看板程序：你编写看板工程目录（JSON + 种子数据）→ `validate` 校验 → `preview` 截图自查 → `pack` 生成单个 `board_<boardId>.exe`（或自定义文件名）交付。**使用 skill 和运行产物都不需要 Go、Node 或任何编译环境**；维护者源码不在 skill 内（仓库中位于 `project-board-src/`，与本 skill 无关的交付场景可忽略）。
 
 > 快速演示/调试：`demo\研发交付看板示例.exe` 是已打包好的成品看板（工业制造研发团队的“研发交付看板”：需求/问题单/交付风险/项目排期甘特/团队雷达，含脱敏种子数据），双击弹出桌面窗口；对应工程源码在 `examples\rd-delivery\`，同款模板为 `templates\rd-delivery\`。
 
@@ -122,7 +122,7 @@ bin\project_board.exe pack --dir D:\Work\my-board --process-name "mes-board" --i
 ## 硬性约束
 
 - **零外链**：工程 JSON、自定义控件、种子数据中禁止出现任何 `http://`/`https://` 外部 URL（`http://www.w3.org` XML 命名空间除外），`validate` 会扫描并拒绝。
-- **不要修改 `source/` 目录**，也不要尝试编译运行时；你只用 `bin\project_board.exe` 和工程目录工作。
+- skill 内不含运行时源码，**不要尝试编译或修复 `bin\project_board.exe`**；你只用它和工程目录工作。维护者构建见仓库 `project-board-src/`。
 - **只用 `project_board widgets` 能查到的控件类型**，或按 `references/custom-widget.md` 编写自定义控件（同样零外链、无 fetch）。
 - **视觉遵守 `references/design.md`**：现代克制的工业看板设计规范；纯色、边框承载层级、颜色只表达状态，不使用渐变/发光/3D/上浮动效。
 - **示例与种子数据必须脱敏**：用 `L1/L2`、设备 A/B、团队 T1 等代号，不得含真实人名、客户、供应商、产品型号等敏感信息。
