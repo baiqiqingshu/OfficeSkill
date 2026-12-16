@@ -36,7 +36,7 @@ def audit_prepared(prepared):
                 detail = f"页脚元素 {element['id']} 超出页脚保留区（起点 {bottom:.0f}px）"
             if detail:
                 issues.append({"page": page["id"], "pageIndex": index, "kind": "reservedRegion", "elements": [element["id"]],
-                               "detail": detail, "suggestions": ["移动或缩小元素至所属区域内", "核实 masterRegions 高度；封面装饰可显式指定 region: full"]})
+                               "detail": detail, "suggestions": ["将元素移至所属区域内", "核实 masterRegions 高度；封面装饰可显式指定 region: full"]})
     return _finish(issues, masterRegions=regions,
                    method="声明式场景几何、文字/表格高度估算及母版保留区检查；并非 PowerPoint 像素渲染。")
 
@@ -59,17 +59,10 @@ def _native_nodes(shape, prefix):
             for key, attr in (("x", "left"), ("y", "top"), ("w", "width"), ("h", "height"))}
     if rect["w"] <= 0 or rect["h"] <= 0:
         return []
-    node = {"elementId": prefix, **rect, "style": {}}
-    if getattr(shape, "has_text_frame", False) and shape.text.strip():
-        node.update(type="text", style=pptx_backend._shape_style(shape), runs=pptx_backend._frame_runs(shape.text_frame))
-    elif getattr(shape, "has_table", False):
-        node.update(type="table", rows=[[pptx_backend._frame_runs(c.text_frame) for c in row.cells] for row in shape.table.rows],
-                    rowHeights=[row.height / pptx_backend.EMU_PX for row in shape.table.rows])
-    elif shape.shape_type == MSO_SHAPE_TYPE.PICTURE:
-        node["type"] = "image"
-    else:
-        node["type"] = "rect"
-    return [node]
+    # Use the saved shape box without re-estimating content from scene defaults.
+    content = (shape.shape_type == MSO_SHAPE_TYPE.PICTURE or getattr(shape, "has_table", False)
+               or (getattr(shape, "has_text_frame", False) and bool(shape.text.strip())))
+    return [{"elementId": prefix, "type": "rect", "nativeContent": content, **rect}]
 
 
 def _fixed_content_overlaps(pages, existing, static_counts):
@@ -90,12 +83,12 @@ def _fixed_content_overlaps(pages, existing, static_counts):
                     continue
                 fixed_content = [entry for entry in (left, right)
                                  if (static_counts is None or entry["id"].startswith(("template-", "layout-", "master-")))
-                                 and any(node["type"] in {"text", "image", "table"} for node in entry["nodes"])]
+                                 and any(node["nativeContent"] for node in entry["nodes"])]
                 if not fixed_content:
                     continue
                 # Preserve intentional decoration rectangles behind their
                 # children. Only a containing content object loses exemption.
-                if not components._contains(lb, rb) or not any(node["type"] in {"text", "image", "table"} for node in left["nodes"]):
+                if not components._contains(lb, rb) or not any(node["nativeContent"] for node in left["nodes"]):
                     continue
                 width = min(lb["x"] + lb["w"], rb["x"] + rb["w"]) - max(lb["x"], rb["x"])
                 height = min(lb["y"] + lb["h"], rb["y"] + rb["h"]) - max(lb["y"], rb["y"])

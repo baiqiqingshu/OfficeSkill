@@ -72,7 +72,7 @@
       "minimum": 8,
       "maximum": 24,
       "default": 12,
-      "description": "Floor used by layout-check font-size suggestions and autoFitFonts shrinking, in px."
+      "description": "Small-font warning threshold and autoFitFonts floor, in px."
     },
     "pages": {
       "type": "array",

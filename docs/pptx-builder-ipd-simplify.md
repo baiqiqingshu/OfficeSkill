@@ -1,5 +1,7 @@
 # pptx-builder IPD 串讲示例简化实施文档
 
+> 仅适用于存量 JSON 示例，不是新演示文稿的结构要求。新流程见[自由排版与编辑实施方案](演示文稿自由排版与编辑实施方案.md)。
+
 ## 目标
 
 简化 `examples/ipd-walkthrough.json`（IPD SR/AR 需求串讲示例），适配「一个 SR 下辖约十个 AR」的实际场景：

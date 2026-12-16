@@ -20,7 +20,7 @@ from PIL import Image, ImageOps
 from pptx import Presentation
 from pptx.dml.color import RGBColor
 from pptx.enum.shapes import MSO_SHAPE, MSO_SHAPE_TYPE, MSO_CONNECTOR
-from pptx.enum.text import MSO_ANCHOR, PP_ALIGN
+from pptx.enum.text import MSO_ANCHOR, MSO_AUTO_SIZE, PP_ALIGN
 from pptx.oxml.xmlchemy import OxmlElement
 from pptx.util import Pt
 
@@ -336,7 +336,7 @@ def _runs(value):
 def _text(tf, value, style, scale, paragraphs=None):
     tf.clear()
     tf.word_wrap = True
-    tf.auto_size = None
+    tf.auto_size = MSO_AUTO_SIZE.NONE
     padding = style.get("padding", 0)
     if isinstance(padding, (list, tuple)):
         paddings = list(padding) if len(padding) == 4 else [padding[0]] * 4
@@ -630,6 +630,9 @@ def render_pptx(master_path, pages, page_size, out_path):
     for slide, page in zip(prs.slides, pages):
         if page.get("id"):
             slide.name = str(page["id"])
+        if page.get("background"):
+            slide.background.fill.solid()
+            slide.background.fill.fore_color.rgb = _color(page["background"])
         for node in page.get("nodes", []):
             existing_count = len(slide.shapes)
             _render_node(slide, node, sx, sy)

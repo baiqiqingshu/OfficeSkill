@@ -1016,15 +1016,15 @@ _PAGE_TOLERANCE = 0.5
 _OVERFLOW_TOLERANCE = 2.0
 _OVERLAP_MIN_AREA = 4.0
 _CONTAIN_TOLERANCE = 1.0
-# Smallest font size layout suggestions / auto-fit are willing to go to.
+# Default small-font threshold and auto-fit floor.
 MIN_FONT_PX = 12
 
 _LAYOUT_SUGGESTIONS = {
-    "overlap": ["将其中一个元素上/下/左/右偏移 8–16px", "缩小或调整元素 box 尺寸", "重新布局该页元素", "将其中一个元素拆分到下一页"],
-    "outOfPage": ["上移/左移元素或缩小 box", "精简文案或降低字号/行距", "拆分到下一页"],
-    "textOverflow": ["精简文案或拆成多级要点", "降低字号/行距或增大 box 高", "拆分到下一页"],
-    "tableOverflow": ["将表格拆成多页", "加宽表格或减少列数", "精简单元格文案或降低字号", "调整表格 box 或页面布局"],
-    "smallFont": ["增大元素 box 使缩放接近组件原始尺寸", "将 run 的 fontSize 提高到下限以上", "换用本身字号更大的组件", "精简文案后拆分到两页"],
+    "overlap": ["移动元素以留出间距", "重新布局或拆页"],
+    "outOfPage": ["将元素移回页内", "精简内容或拆页"],
+    "textOverflow": ["精简文案，保持同层级字号一致", "增大文字可用空间或拆页"],
+    "tableOverflow": ["精简单元格文案，保持同层级字号一致", "增大表格可用空间或拆表分页"],
+    "smallFont": ["同层级字号保持一致且不低于下限", "精简内容、增大可用空间或拆页"],
 }
 
 
@@ -1106,8 +1106,7 @@ def audit_layout(pages, page_size, min_font=None):
     the table renderer, uses real table row heights, and ignores containers that
     fully hold their children, so a clean deck reports zero issues.
 
-    ``min_font`` (default :data:`MIN_FONT_PX`) floors the concrete font-size
-    suggestion inserted at the head of every overflow issue's suggestions.
+    ``min_font`` (default :data:`MIN_FONT_PX`) sets the small-font threshold.
     """
     if min_font is None:
         min_font = MIN_FONT_PX
@@ -1148,24 +1147,15 @@ def audit_layout(pages, page_size, min_font=None):
                 over, required, box, node = text_worst
                 detail = (f"元素 {element['id']} 的文字约需 {required:.0f}px 高，box 仅 {box:.0f}px，溢出 {over:.0f}px"
                           f"（文字节点 w={_num(node.get('w', 0)):.0f}px）")
-                issue = _layout_issue(page_id, index, "textOverflow", [element["id"]], detail)
-                suggestion = _overflow_font_suggestion(node, required, box, min_font)
-                if suggestion:
-                    issue["suggestions"].insert(0, suggestion)
-                issues.append(issue)
+                issues.append(_layout_issue(page_id, index, "textOverflow", [element["id"]], detail))
             if table_worst:
                 over, total, box, node, rows = table_worst
                 detail = (f"元素 {element['id']} 的表格 {rows} 行内容约需 {total:.0f}px 高，box 仅 {box:.0f}px，溢出 {over:.0f}px"
                           f"（表格节点 w={_num(node.get('w', 0)):.0f}px）")
-                issue = _layout_issue(page_id, index, "tableOverflow", [element["id"]], detail)
-                suggestion = _overflow_font_suggestion(node, total, box, min_font, table=True)
-                if suggestion:
-                    issue["suggestions"].insert(0, suggestion)
-                issues.append(issue)
+                issues.append(_layout_issue(page_id, index, "tableOverflow", [element["id"]], detail))
             small = _element_min_font(element)
             if small is not None and small < min_font - 0.01:
-                detail = (f"元素 {element['id']} 的有效字号最小约 {small:.0f}px，低于下限 {min_font}px"
-                          "（组件被缩进较小 box 或 run 显式小字号都会触发，投影/打印场景难以辨认）")
+                detail = f"元素 {element['id']} 的有效字号最小约 {small:.0f}px，低于下限 {min_font}px"
                 issues.append(_layout_issue(page_id, index, "smallFont", [element["id"]], detail))
         for first in range(len(entries)):
             for second in range(first + 1, len(entries)):
@@ -1191,20 +1181,6 @@ def audit_layout(pages, page_size, min_font=None):
                 issues.append(_layout_issue(page_id, index, "overlap", [left_element["id"], right_element["id"]], detail))
     issues.sort(key=lambda issue: (issue["pageIndex"], issue["kind"]))
     return {"issueCount": len(issues), "issues": issues}
-
-
-def _node_font_size(node):
-    """Return the font size an overflow estimate should measure against.
-
-    Text and table heights use the node style's ``fontSize`` (fallback 24) as
-    their paragraph/cell default; the same fallback keeps the concrete font
-    suggestion consistent with the measured overflow.
-    """
-    style = node.get("style") or {}
-    font_size = style.get("fontSize", 24)
-    if isinstance(font_size, bool) or not isinstance(font_size, (int, float)) or not math.isfinite(font_size) or font_size <= 0:
-        return 24.0
-    return float(font_size)
 
 
 def _valid_font(value):
@@ -1262,26 +1238,6 @@ def _element_min_font(element):
             elif base is not None:
                 sizes.append(base)
     return min(sizes) if sizes else None
-
-
-def _overflow_font_suggestion(node, required, box, min_font, table=False):
-    """Compose the concrete font-size suggestion for one overflowing node.
-
-    Returns the leading suggestion listing the largest shrink that fits
-    (``floor(F * H / N)``) or the minimum-font fallback; ``None`` when the
-    node carries no usable numbers. The generic suggestions are untouched.
-    """
-    if required <= 0 or box <= 0:
-        return None
-    font_size = _node_font_size(node)
-    suggested = math.floor(font_size * box / required)
-    if table:
-        if suggested >= min_font:
-            return f"可将表格字号调小至 {suggested}px（最小 {min_font}px）"
-        return f"最小字号 {min_font}px 仍无法容纳，需精简单元格文案或拆表"
-    if suggested >= min_font:
-        return f"可将字号调小至 {suggested}px（最小 {min_font}px）即可容纳"
-    return f"最小字号 {min_font}px 仍无法容纳，需精简文案或拆页"
 
 
 def _shrink_font(target, factor, min_font):

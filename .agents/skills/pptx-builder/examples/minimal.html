@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<title>周报自动化 · 示例数据</title>
+<style>
+body, h1, p { margin: 0; font-family: "Microsoft YaHei", sans-serif; }
+.slide {
+  box-sizing: border-box; width: 1280px; height: 720px; padding: 96px;
+  display: grid; grid-template-columns: 1fr 420px; align-items: center; gap: 48px;
+  background: #f7f6ee; color: #123e39;
+}
+h1 { font-size: 48px; line-height: 68px; }
+p { font-size: 26px; line-height: 42px; margin-top: 20px; }
+.value { font-size: 100px; line-height: 140px; font-weight: bold; }
+.panel { padding: 84px 0; text-align: center; background: #d5f3cf; border: 2px solid #99ceac; border-radius: 28px; }
+.annual { display: flex; flex-direction: column; justify-content: center; align-items: start; gap: 24px; background: #123e39; color: #ffffff; }
+.annual .value { color: #d5f3cf; }
+</style>
+<body>
+<section class="slide">
+  <div>
+    <h1 data-role="title">周报整理从一天缩到两小时</h1>
+    <p data-role="body">系统自动合并各组数据，团队只需核对异常。</p>
+  </div>
+  <div class="value panel" data-role="metric">−75%</div>
+</section>
+<section class="slide annual">
+  <h1 data-role="title">一年能省下多少时间？</h1>
+  <div class="value" data-role="metric">288 小时</div>
+  <p data-role="body">按全年编制 48 期周报估算，每期节省 6 小时。</p>
+</section>
+</body>
+</html>

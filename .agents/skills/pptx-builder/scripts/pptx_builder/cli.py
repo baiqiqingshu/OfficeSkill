@@ -292,32 +292,26 @@ def _auto_place_page(page, libraries, size, safe_regions):
         elif layout_hint == "3cols" and cw <= 380:
             max_cols = 3
         row = [(el, cw, ch)]
+        row_w = cw
         while len(row) < max_cols and idx + len(row) < len(body_queue):
             nxt_el, nxt_w, nxt_h = body_queue[idx + len(row)]
-            if abs(nxt_w - cw) <= 16 and abs(nxt_h - ch) <= 40:
-                row.append((nxt_el, nxt_w, nxt_h))
-            else:
+            if abs(nxt_w - cw) > 16 or abs(nxt_h - ch) > 40 or row_w + nxt_w + 16.0 * len(row) > content_w:
                 break
+            row.append((nxt_el, nxt_w, nxt_h))
+            row_w += nxt_w
         row_h = max(item[2] for item in row)
-        if cursor_y + row_h > body_bottom and cursor_y < body_bottom - 48:
-            row_h = max(48.0, body_bottom - cursor_y)
+        if row_w > content_w or cursor_y + row_h > body_bottom:
+            raise ValueError(f"页面 {page.get('id', '未命名')} 正文自动排版溢出（行首元素：{el.get('id', el.get('component'))}），请重排或拆页")
         n = len(row)
         if n == 1:
-            w0 = min(cw, content_w)
-            x0 = margin if w0 >= content_w - 40 else round((W - w0) / 2, 1)
-            row[0][0]["box"] = {"x": x0, "y": round(cursor_y, 1), "w": w0, "h": round(min(row[0][2], row_h), 1)}
+            x0 = margin if cw >= content_w - 40 else round((W - cw) / 2, 1)
+            el["box"] = {"x": x0, "y": round(cursor_y, 1), "w": cw, "h": ch}
         else:
-            gap = (content_w - sum(item[1] for item in row)) / max(n - 1, 1)
-            if gap < 16:
-                col_w = (content_w - 24.0 * (n - 1)) / n
-                gap = 24.0
-            else:
-                col_w = None
+            gap = (content_w - row_w) / (n - 1)
             cx = margin
             for r_el, r_w, r_h in row:
-                rw = col_w if col_w is not None else r_w
-                r_el["box"] = {"x": round(cx, 1), "y": round(cursor_y, 1), "w": round(rw, 1), "h": round(min(r_h, row_h), 1)}
-                cx += rw + gap
+                r_el["box"] = {"x": round(cx, 1), "y": round(cursor_y, 1), "w": r_w, "h": r_h}
+                cx += r_w + gap
         cursor_y += row_h + 24.0
         idx += n
 
@@ -522,8 +516,20 @@ def starter(destination, overwrite, strict_layout=False):
 
 
 def parser():
-    root = argparse.ArgumentParser(description="PPTX Builder：JSON + 原生 PPTX 母版 + 离线声明式元素库")
+    root = argparse.ArgumentParser(description="PPTX Builder：本地 HTML 转 PPTX、PPTX 布局审查与文本编辑，兼容 JSON 配置和原生母版")
     commands = root.add_subparsers(dest="command", required=True)
+    html = commands.add_parser("html", help="将本地 HTML 导出为 PPTX")
+    audit = commands.add_parser("audit", help="检查现有 PPTX 的布局问题")
+    edit = commands.add_parser("edit", help="替换指定页的文本并另存为新 PPTX")
+    for command in (html, audit, edit):
+        command.add_argument("source", metavar="SOURCE")
+        command.add_argument("--strict-layout", action="store_true", help="布局问题导致非零退出，仍输出诊断")
+    html.add_argument("--out", required=True, metavar="DIR")
+    html.add_argument("--overwrite", action="store_true")
+    edit.add_argument("--out", required=True, metavar="NEW.pptx")
+    edit.add_argument("--page", required=True, type=int, help="页码（从 1 开始）")
+    edit.add_argument("--old", required=True, help="原文本")
+    edit.add_argument("--new", required=True, help="替换文本")
     catalog = commands.add_parser("catalog", help="查看可用组件及输入")
     catalog.add_argument("--library", action="append", default=[], help="本地 library.json 或 studio，可重复")
     catalog.add_argument("--compact", action="store_true", help="精简输出（仅 ID/尺寸/槽位签名，节省模型上下文）")
@@ -538,13 +544,13 @@ def parser():
     render_cmd.add_argument("config")
     quick = commands.add_parser("quick", help="一步生成/更新 PPTX（支持零坐标自动排版、内联 JSON 与内置模板）")
     quick.add_argument("--out", required=True)
-    quick.add_argument("--template", default="technical-report", help="基础示例模板名（当未提供 pages 时使用）")
+    quick.add_argument("--template", help="基础示例模板名（未提供 pages 时必填）")
     quick.add_argument("--theme", help="主题 ID")
     quick.add_argument("--title", help="演示标题")
     quick.add_argument("--config", help="本地 JSON 文件路径或 -（stdin）")
     quick.add_argument("--json", help="内联 JSON 配置")
     quick.add_argument("--set", action="append", default=[], help="点路径覆盖，如 --set theme=navy")
-    quick.add_argument("--no-auto-fit", action="store_true", help="禁用轻度字号自适应")
+    quick.add_argument("--no-auto-fit", action="store_true", help="强制关闭字号自适应，覆盖配置中的 autoFitFonts=true")
     quick.add_argument("--overwrite", action="store_true")
     quick.add_argument("--strict-layout", action="store_true")
     patch = commands.add_parser("patch", help="增量修改已有 deck.json，可选直接重新渲染")
@@ -576,7 +582,18 @@ def main(argv=None):
     args = parser().parse_args(argv)
     try:
         from . import components, layout_checks, master_regions, pptx_backend
-        if args.command == "catalog":
+        if args.command == "html":
+            from . import html_export
+            result = html_export.render_html(_local_argument(args.source), _local_argument(args.out),
+                                             args.overwrite, args.strict_layout)
+        elif args.command == "audit":
+            from . import pptx_edit
+            result = pptx_edit.audit(_local_argument(args.source), args.strict_layout)
+        elif args.command == "edit":
+            from . import pptx_edit
+            result = pptx_edit.edit(_local_argument(args.source), _local_argument(args.out), args.page,
+                                    args.old, args.new, args.strict_layout)
+        elif args.command == "catalog":
             lib_paths = [STUDIO_LIBRARY if p == "studio" else _local_argument(p) for p in args.library]
             result = components.catalog(components.load_libraries(lib_paths), compact=args.compact, filter_text=args.filter, comp_id=args.id)
         elif args.command == "validate":
@@ -601,9 +618,8 @@ def main(argv=None):
                     raise ValueError("quick 输入配置必须是对象")
                 if args.config and args.config != "-" and not args.config.strip().startswith("{"):
                     base_dir = _local_argument(args.config).parent
-            if "pages" in override:
-                config = override
-            else:
+            config = override
+            if "pages" not in override and args.template:
                 tpl = SKILL_ROOT / "examples" / f"{args.template}.json"
                 if not tpl.is_file():
                     raise ValueError(f"未知示例模板：{args.template}")
@@ -613,8 +629,10 @@ def main(argv=None):
             if args.title:
                 config["title"] = args.title
             config = _apply_sets(config, args.set)
-            if not args.no_auto_fit and "autoFitFonts" not in config:
-                config["autoFitFonts"] = True
+            if "pages" not in config:
+                raise ValueError("quick 缺少 pages，请提供页面或显式指定 --template")
+            if args.no_auto_fit:
+                config["autoFitFonts"] = False
             config.setdefault("masterRegions", {"detect": True, "titleHeight": 96, "footerHeight": 32})
             dest = _local_argument(args.out)
             overwrite = args.overwrite or (dest / ".pptx-builder-output").is_file()

@@ -1,5 +1,7 @@
 # PPTX Builder 更名与清理实施文档
 
+> 历史记录。当前新建、编辑和审查流程见[自由排版与编辑实施方案](演示文稿自由排版与编辑实施方案.md)。旧组件库不再是默认入口。
+
 ## 范围
 
 将技能统一命名为 `pptx-builder`，主体迁移至 `.agents/skills/pptx-builder`。按用户要求移除 `.agents/skills/native-ppt` 与 `.agents/skills/intranet-ppt`，不保留旧技能或旧命令转发目录。
