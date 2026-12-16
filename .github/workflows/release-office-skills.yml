@@ -1,0 +1,132 @@
+name: Release Office Skills bundle
+
+on:
+  push:
+    branches:
+      - master
+    paths:
+      - .agents/skills/pptx-builder/**
+      - .agents/skills/project-board/**
+      - .agents/skills/ssh-configuration/**
+      - .agents/skills/tech-poster/**
+      - .agents/skills/ucd-studio/**
+      - .agents/skills/uml-studio/**
+      - .agents/skills/webapp-testing/**
+      - .agents/skills/docx/**
+      - release/office-skills-bundle.json
+      - scripts/release/**
+      - .github/workflows/release-office-skills.yml
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Optional bundle version (x.y.z); defaults to the next patch version
+        required: false
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: office-skills-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Resolve release version
+        id: release
+        shell: bash
+        env:
+          REQUESTED_VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          existing_at_head="$(git tag --points-at "$GITHUB_SHA" --list 'office-skills-v*' | head -n1)"
+          prev="$(git tag --list 'office-skills-v*' --sort=-v:refname | grep -E '^office-skills-v[0-9]+\.[0-9]+\.[0-9]+$' | head -n1 || true)"
+
+          if [ -n "${REQUESTED_VERSION}" ]; then
+            version="${REQUESTED_VERSION#v}"
+            if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+              echo "::error::Version must use x.y.z format: $REQUESTED_VERSION"
+              exit 1
+            fi
+            tag="office-skills-v${version}"
+            if git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then
+              echo "::error::Tag already exists: $tag"
+              exit 1
+            fi
+          else
+            if [ -n "$existing_at_head" ]; then
+              echo "Commit $GITHUB_SHA is already released as $existing_at_head; skipping."
+              echo "skip=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            if [ -z "$prev" ]; then
+              version="1.0.0"
+            else
+              base="${prev#office-skills-v}"
+              IFS='.' read -r major minor patch <<< "$base"
+              version="${major}.${minor}.$((patch + 1))"
+            fi
+            tag="office-skills-v${version}"
+          fi
+
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "prev=$prev" >> "$GITHUB_OUTPUT"
+          echo "skip=false" >> "$GITHUB_OUTPUT"
+          echo "Prepared full bundle release $tag (previous bundle: ${prev:-none})"
+
+      - name: Build full bundle
+        if: steps.release.outputs.skip != 'true'
+        env:
+          VERSION: ${{ steps.release.outputs.version }}
+        run: node scripts/release/build-office-skills-bundle.mjs --version "$VERSION" --out-dir dist/release
+
+      - name: Publish GitHub release
+        if: steps.release.outputs.skip != 'true'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ steps.release.outputs.version }}
+          TAG: ${{ steps.release.outputs.tag }}
+          PREV: ${{ steps.release.outputs.prev }}
+        run: |
+          set -euo pipefail
+          base="dist/release/office-skills-v${VERSION}"
+          zip="${base}.zip"
+          manifest="${base}-manifest.json"
+          sums="${base}-SHA256SUMS.txt"
+          archive_sha="$(awk 'NR==1{print $1}' "$sums")"
+          notes="dist/release/release-notes.md"
+
+          {
+            printf '## Office Skills v%s\n\n' "$VERSION"
+            printf 'Office Skills 统一全量发布包，包含全部 8 个 skill。任一 skill 变更都会发布完整快照，不拆分增量包。\n\n'
+            printf '### 安装\n\n'
+            printf '将压缩包解压到项目根目录或用户目录根路径；包内已保留 `.agents/skills/<name>/` 布局。\n\n'
+            printf '### 发布资产\n\n'
+            printf -- '- `%s`：全量 zip 包\n' "$(basename "$zip")"
+            printf -- '- `%s`：版本、源提交、skill 文件数与大小清单\n' "$(basename "$manifest")"
+            printf -- '- `%s`：zip 与 manifest 的 SHA256\n\n' "$(basename "$sums")"
+            printf -- '- ZIP SHA256：`%s`\n\n' "$archive_sha"
+            if [ -n "$PREV" ]; then
+              printf '### 自 %s 以来的提交\n\n' "$PREV"
+              git log --pretty=format:'- %s (%h)' "$PREV..$GITHUB_SHA"
+              printf '\n\n**Full Changelog**: https://github.com/%s/compare/%s...%s\n' "$GITHUB_REPOSITORY" "$PREV" "$TAG"
+            else
+              printf '### 本次发布\n\n- 首个 Office Skills 统一全量发布包。\n'
+            fi
+          } > "$notes"
+
+          gh release create "$TAG" "$zip" "$manifest" "$sums" \
+            --target "$GITHUB_SHA" \
+            --title "Office Skills v${VERSION}" \
+            --notes-file "$notes" \
+            --latest

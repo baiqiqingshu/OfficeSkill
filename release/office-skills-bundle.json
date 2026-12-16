@@ -1,0 +1,37 @@
+{
+  "name": "office-skills",
+  "skills": [
+    {
+      "name": "pptx-builder",
+      "path": ".agents/skills/pptx-builder"
+    },
+    {
+      "name": "project-board",
+      "path": ".agents/skills/project-board"
+    },
+    {
+      "name": "ssh-configuration",
+      "path": ".agents/skills/ssh-configuration"
+    },
+    {
+      "name": "tech-poster",
+      "path": ".agents/skills/tech-poster"
+    },
+    {
+      "name": "ucd-studio",
+      "path": ".agents/skills/ucd-studio"
+    },
+    {
+      "name": "uml-studio",
+      "path": ".agents/skills/uml-studio"
+    },
+    {
+      "name": "webapp-testing",
+      "path": ".agents/skills/webapp-testing"
+    },
+    {
+      "name": "docx",
+      "path": ".agents/skills/docx"
+    }
+  ]
+}

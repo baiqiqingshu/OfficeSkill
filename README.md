@@ -4,6 +4,18 @@
 
 本项目新增 **`.agents/skills/uml-studio`**：模型提供 JSON，组件负责自动布局、UML 图元、样式和图片导出。参考 FishboneStudio 的数据 / 渲染 / Vue / 导出分层，独立实现，不依赖 `D:\WorkProject\FishboneStudio`，不替换已有绘图 SKILL。
 
+## 统一发布包
+
+以下 8 个 skill 作为单个全量包发布：
+
+`pptx-builder`、`project-board`、`ssh-configuration`、`tech-poster`、`ucd-studio`、`uml-studio`、`webapp-testing`、`docx`
+
+- 标签格式：`office-skills-vX.Y.Z`
+- 发布资产：`office-skills-vX.Y.Z.zip`、`office-skills-vX.Y.Z-manifest.json`、`office-skills-vX.Y.Z-SHA256SUMS.txt`
+- 安装：将 zip 解压到项目根目录或用户目录根路径，包内已保留 `.agents/skills/<name>/` 布局。
+- 任意 skill 或发布配置变更推送到 `master` 后，GitHub Actions 自动递增 patch 版本并发布完整 8 个 skill；也可手动执行 `workflow_dispatch` 并指定版本。
+- 发布范围配置：[release/office-skills-bundle.json](release/office-skills-bundle.json)；本地构建脚本：`node scripts/release/build-office-skills-bundle.mjs --version 1.0.0`。
+
 ## 直接体验
 
 双击打开：**[离线多图 Demo](.agents/skills/uml-studio/demo-dist/index.html)**，包含 26 张图：20 个复杂业务场景、3 个布局与样式对照、3 个入门用例，覆盖全部 18 类图。
