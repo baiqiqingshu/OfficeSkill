@@ -55,9 +55,16 @@ const layoutControls = [
 ] as const;
 
 const currentTheme = computed(() => resolveTheme(props.spec));
+const isMilestone = computed(() => props.spec.type === "milestone");
 const graphDiagram = computed(
-  () => props.spec.type !== "sequence" && props.spec.type !== "fishbone",
+  () => props.spec.type !== "sequence" && props.spec.type !== "fishbone" && !isMilestone.value,
 );
+const visibleNumericControls = computed(() => isMilestone.value
+  ? numericControls.filter(({ key }) => key !== "nodeWidth" && key !== "nodeHeight")
+  : numericControls);
+const visibleLayoutControls = computed(() => isMilestone.value
+  ? layoutControls.filter(({ key }) => key === "maxWidth" || key === "maxHeight")
+  : layoutControls);
 const selectedFont = computed(() =>
   fontPresets.some((font) => font.value === currentTheme.value.fontFamily)
     ? currentTheme.value.fontFamily
@@ -183,7 +190,7 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown));
             </button>
           </div>
 
-          <div class="palette-controls">
+          <div v-if="!isMilestone" class="palette-controls">
             <label class="field-label" for="palette-mode">多色模式<span class="select-wrap"><VSelect
               id="palette-mode"
               class="select-input"
@@ -209,7 +216,7 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown));
                   v-for="control in colorControls"
                   :key="control.key"
                   :model-value="currentTheme[control.key]"
-                  :label="control.label"
+                  :label="isMilestone && control.key === 'surface' ? '表格填色' : control.label"
                   :allow-transparent="control.key === 'background' || control.key === 'surface'"
                   @update:model-value="updateStyle(control.key, $event)"
                 />
@@ -273,7 +280,7 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown));
               </div>
               <div class="number-grid">
                 <label
-                  v-for="control in numericControls"
+                  v-for="control in visibleNumericControls"
                   :key="control.key"
                   class="number-control"
                   ><span>{{ control.label }} <small>px</small></span
@@ -324,22 +331,24 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown));
                   <p class="field-hint">自动排列按依赖方向分层，兼顾整图宽高比。</p>
                 </template>
               </template>
-              <label class="field-label" for="layout-mode">布局模式</label>
-              <span class="select-wrap"><VSelect
-                id="layout-mode"
-                class="select-input layout-mode-select"
-                :value="spec.layout?.mode ?? 'balanced'"
-                @change="selectLayoutMode(($event.target as HTMLSelectElement).value as NonNullable<DiagramLayoutOptions['mode']>)"
-              >
-                <option v-for="mode in layoutModes" :key="mode.value" :value="mode.value">{{ mode.label }}</option>
-              </VSelect><svg class="select-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span>
-              <p class="control-hint">切换模式会恢复该模式的元素 / 区域间距，保留尺寸上限等设置。</p>
+              <template v-if="!isMilestone">
+                <label class="field-label" for="layout-mode">布局模式</label>
+                <span class="select-wrap"><VSelect
+                  id="layout-mode"
+                  class="select-input layout-mode-select"
+                  :value="spec.layout?.mode ?? 'balanced'"
+                  @change="selectLayoutMode(($event.target as HTMLSelectElement).value as NonNullable<DiagramLayoutOptions['mode']>)"
+                >
+                  <option v-for="mode in layoutModes" :key="mode.value" :value="mode.value">{{ mode.label }}</option>
+                </VSelect><svg class="select-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span>
+                <p class="control-hint">切换模式会恢复该模式的元素 / 区域间距，保留尺寸上限等设置。</p>
+              </template>
               <label class="checkbox-control">
                 <input type="checkbox" :checked="spec.layout?.showTitle === true" @change="updateLayout('showTitle', ($event.target as HTMLInputElement).checked)" />
                 <span>在图中显示标题和说明</span>
               </label>
-              <label class="field-label" for="layout-direction">布局方向</label>
-              <span class="select-wrap"><VSelect
+              <label v-if="!isMilestone" class="field-label" for="layout-direction">布局方向</label>
+              <span v-if="!isMilestone" class="select-wrap"><VSelect
                 id="layout-direction"
                 class="select-input"
                 :value="spec.direction ?? (spec.type === 'usecase' ? 'LR' : 'TB')"
@@ -349,10 +358,10 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown));
                 <option value="TB">从上到下</option>
                 <option value="LR">从左到右</option>
               </VSelect><svg class="select-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span>
-              <p v-if="!graphDiagram" class="control-hint">方向、节点尺寸及每列节点数只用于节点图；时序图和鱼骨图采用专用布局。</p>
+              <p v-if="!graphDiagram && !isMilestone" class="control-hint">方向、节点尺寸及每列节点数只用于节点图；时序图和鱼骨图采用专用布局。</p>
               <div class="number-grid layout-number-grid">
                 <label
-                  v-for="control in layoutControls"
+                  v-for="control in visibleLayoutControls"
                   :key="control.key"
                   class="number-control"
                   ><span>{{ control.label }}</span

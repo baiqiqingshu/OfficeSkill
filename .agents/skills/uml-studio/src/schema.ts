@@ -1,4 +1,4 @@
-import { diagramTypes, fishboneHeadStyles } from './types'
+import { diagramTypes, fishboneHeadStyles, milestonePriorities, milestoneStatuses } from './types'
 import { layoutModes, themes } from './themes'
 const str = { type: 'string' }
 const label = { type: 'string', minLength: 1 }
@@ -49,6 +49,19 @@ const layout = object({
   autonumber: { type: 'boolean', default: true, description: '时序图消息编号；Mermaid 导入默认关闭。' },
 })
 const cause = object({ label, children: array({ $ref: '#/definitions/cause' }) }, ['label'])
+// Draft-07 validators need no format plugin: match Gregorian month lengths and leap days directly.
+const nonzeroMultipleOfFour = '(?:0[48]|[2468][048]|[13579][26])'
+const leapYear = `(?:[0-9]{2}${nonzeroMultipleOfFour}|${nonzeroMultipleOfFour}00)`
+const calendarDate = {
+  type: 'string', minLength: 10, maxLength: 10,
+  pattern: `^(?!0000)(?:[0-9]{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12][0-9]|3[01])|(?:0[469]|11)-(?:0[1-9]|[12][0-9]|30)|02-(?:0[1-9]|1[0-9]|2[0-8]))|${leapYear}-02-29)$`,
+  description: '有效的 YYYY-MM-DD 日历日期，年份从 0001 起。',
+}
+const milestoneItem = object({
+  id, label, plannedDate: calendarDate, actualDate: calendarDate, progress: num(0, 100),
+  status: en(...milestoneStatuses), owner: str, phase: str, note: str,
+  deliverable: str, priority: en(...milestonePriorities),
+}, ['id', 'label', 'plannedDate'])
 const specSchema = {
   ...object({
     version: { const: 1 }, id, type: { type: 'string', enum: diagramTypes }, title: label, description: str,
@@ -62,11 +75,17 @@ const specSchema = {
     messages: array(object({ from: id, to: id, label: str, kind: en('sync', 'async', 'return', 'create', 'destroy', 'note', 'divider'), activate: { type: 'boolean' }, deactivate: { type: 'boolean' }, arrow: en('filled', 'open', 'none', 'cross'), dashed: { type: 'boolean' }, bidirectional: { type: 'boolean' }, position: en('left', 'right', 'over') }, ['from', 'to', 'label'])),
     fragments: array(object({ kind: en('alt', 'opt', 'loop', 'par', 'critical', 'break', 'rect'), label: str, from: { type: 'integer', minimum: 0 }, to: { type: 'integer', minimum: 0 }, elseAt: { type: 'integer', minimum: 0 }, elseLabel: str, elses: array(object({ at: { type: 'integer', minimum: 0 }, label: str }, ['at'])), color }, ['kind', 'label', 'from', 'to'])),
     fishbone: object({ effect: label, headStyle: { ...en(...fishboneHeadStyles), default: 'classic', description: '默认保留原版鱼头与比例；其余轮廓仅在显式选择时应用，不改变原因结构。' }, categories: array(object({ id, label, causes: array({ $ref: '#/definitions/cause' }, 1) }, ['id', 'label', 'causes']), 1) }, ['effect', 'categories']),
+    milestone: object({ asOfDate: calendarDate, items: { ...array(milestoneItem, 1), description: '每项里程碑的 ID 必须唯一。' } }, ['items']),
   }, ['version', 'type', 'title']),
   allOf: [
     { if: { properties: { type: { const: 'sequence' } } }, then: { required: ['participants', 'messages'], properties: { participants: { minItems: 1 }, messages: { minItems: 1 } } } },
     { if: { properties: { type: { const: 'fishbone' } } }, then: { required: ['fishbone'] } },
-    { if: { properties: { type: { not: { enum: ['sequence', 'fishbone'] } } } }, then: { required: ['nodes'], properties: { nodes: { minItems: 1 } } } },
+    {
+      if: { properties: { type: { const: 'milestone' } } },
+      then: { required: ['milestone'], properties: { nodes: false, edges: false, groups: false, lanes: false, participants: false, messages: false, boxes: false, fragments: false, fishbone: false } },
+      else: { properties: { milestone: false } },
+    },
+    { if: { properties: { type: { not: { enum: ['sequence', 'fishbone', 'milestone'] } } } }, then: { required: ['nodes'], properties: { nodes: { minItems: 1 } } } },
     { if: { properties: { type: { const: 'swimlane' } } }, then: { required: ['lanes'], properties: { lanes: { minItems: 1 } } } },
   ],
 }

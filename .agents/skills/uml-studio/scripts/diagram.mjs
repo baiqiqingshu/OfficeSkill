@@ -16,6 +16,7 @@ node scripts/diagram.mjs saved.html --diagram 2 --image activity.png
 node scripts/diagram.mjs saved.html --all --out-dir images --format webp
 node scripts/diagram.mjs --presets
 node scripts/diagram.mjs --example flowchart
+node scripts/diagram.mjs --example milestone | node scripts/diagram.mjs - --out milestone.html --image milestone.svg
 node scripts/diagram.mjs local.mmd --out out.html --image out.png      # Mermaid / Markdown（含 mermaid 代码块）
 node scripts/diagram.mjs --mermaid 'sequenceDiagram\\n A->>B: hi' --out out.html
 
@@ -157,6 +158,27 @@ function normalizeSpecTolerant(raw, index = 0) {
     }
     return spec
   }
+  if (spec.type === 'milestone') {
+    if (Array.isArray(spec.milestone?.items)) {
+      const items = spec.milestone.items
+      const reserved = new Set()
+      for (const item of items) {
+        if (item && typeof item === 'object' && !Array.isArray(item)) {
+          if (typeof item.id === 'number') item.id = String(item.id)
+          if (typeof item.id === 'string' && item.id !== '') reserved.add(item.id)
+        }
+      }
+      items.forEach((item, i) => {
+        if (!item || typeof item !== 'object' || Array.isArray(item) || (item.id != null && item.id !== '')) return
+        const base = `m${i + 1}`
+        let id = base
+        for (let suffix = 2; reserved.has(id); suffix++) id = `${base}_${suffix}`
+        item.id = id
+        reserved.add(id)
+      })
+    }
+    return spec
+  }
   const nodeLabelMap = new Map()
   if (Array.isArray(spec.groups)) {
     spec.groups = spec.groups.map((g, i) => ({
@@ -226,6 +248,9 @@ function presetsInfo() {
       },
       fishbone: {
         shape: '{"type":"fishbone","title":"根因分析","fishbone":{"effect":"问题","categories":[{"label":"分类","causes":[{"label":"原因"}]}]}}',
+      },
+      milestone: {
+        shape: '{"type":"milestone","title":"发布里程碑","milestone":{"items":[{"id":"m1","label":"灰度上线","plannedDate":"2026-06-18"}]}}',
       },
     },
     quickCommand: 'node scripts/diagram.mjs --json \'<JSON>\' --out output.html --image output.png',

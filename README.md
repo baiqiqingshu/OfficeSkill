@@ -18,9 +18,9 @@
 
 ## 直接体验
 
-双击打开：**[离线多图 Demo](.agents/skills/uml-studio/demo-dist/index.html)**，包含 26 张图：20 个复杂业务场景、3 个布局与样式对照、3 个入门用例，覆盖全部 18 类图。
+双击打开：**[离线多图 Demo](.agents/skills/uml-studio/demo-dist/index.html)**，包含复杂业务场景、布局与样式对照和入门用例，覆盖全部 19 类图。
 
-场景包括登录多重判断、发布并行汇合、四方报销泳道、嵌套时序片段、订单领域基数、跨区域部署、死信重放与递归鱼骨。每张图的说明列出观察点；[场景与验证索引](.agents/skills/uml-studio/references/demo-coverage.md) 说明覆盖范围和运行方式。
+场景包括登录多重判断、发布并行汇合、四方报销泳道、嵌套时序片段、订单领域基数、跨区域部署、死信重放、递归鱼骨和项目里程碑。每张图的说明列出观察点；[场景与验证索引](.agents/skills/uml-studio/references/demo-coverage.md) 说明覆盖范围和运行方式。
 
 默认海蓝视觉风格、均衡布局，不显示图内标题。工作台以画布为中心，顶部“编辑图表”和“调整样式”按需展开对应区域；图片导出与复制集中在画布上方，文档 JSON 等低频操作收进“更多导出”。左侧管理图表，编辑区支持表单与 JSON 源码切换，进阶参数分组折叠。每张图独立保存数据与设置，未应用草稿和待保存 HTML 状态分别提示。预览可滚轮定点缩放、按住拖拽平移、用滚动条浏览、恢复原始大小 / 适应画布，不改变导出内容。详见 [工作台说明](.agents/skills/uml-studio/SKILL.md) 和 [设计约定](docs/uml-studio-redesign.md)。
 
@@ -63,6 +63,9 @@ npm run diagram -- .agents/skills/uml-studio/examples/documents/gallery.json --o
 # 仅校验 / 查看支持类型
 npm run diagram -- .agents/skills/uml-studio/examples/activity.json --validate
 npm run diagram -- --list
+
+# 查看项目里程碑图的最小 JSON 结构
+npm run diagram -- --example milestone
 ```
 
 使用自有 JSON 时替换输入路径。输出路径相对调用目录，输出目录自动创建；错误以非零状态退出，不用其它格式冒充，也不静默丢弃节点或关系。`--theme` 设置基础主题，JSON 中的 `style` 仍拥有更高优先级；网页选择预设主题会清除全局自定义覆盖。
@@ -75,6 +78,7 @@ npm run diagram -- --list
 | 系统设计 | 系统架构、功能模块、部署 |
 | 4+1 架构视图 | 逻辑、开发、进程、物理、场景；五个示例分别表达结构、代码组织、运行协作、部署位置与业务交互 |
 | 原因分析 | 鱼骨图，支持递归原因；默认使用原版鱼头，扩展造型可按需选择 |
+| 项目管理 | 项目里程碑图：单条横向时间轴，展示交付内容、责任人、优先级、进度、状态、计划与实际交付日期，以及日期偏差和逾期 |
 | 图片 | SVG、PNG、JPEG（含 `.jpg`）、WebP |
 | 主题 | 默认海蓝；纯白、暖纸、森林绿、工程蓝图、午夜、薰衣草、玫瑰、琥珀、岩灰、薄荷；支持独立样式覆盖 |
 
@@ -106,14 +110,14 @@ HTML 包含完整多图文档的文字、样式和位置调整；保存按钮会
 
 ## 组件库与数据契约
 
-技术栈：**Vue 3 + TypeScript + SVG + ELK.js**，Node 图片后端为 **resvg + sharp**，HTML 数据解析使用 parse5。普通图支持分层正交布局 / 区域分栏布局；时序和鱼骨使用专用布局。JSON Schema 与 Ajv 检查结构，并检查 ID、引用、分组循环和消息索引。
+技术栈：**Vue 3 + TypeScript + SVG + ELK.js**，Node 图片后端为 **resvg + sharp**，HTML 数据解析使用 parse5。普通图支持分层正交布局 / 区域分栏布局；时序、鱼骨、里程碑使用专用布局。JSON Schema 与 Ajv 检查结构，运行时还会检查 ID、引用、分组循环、消息索引及里程碑日历日期。
 
 | 路径 | 用途 |
 |---|---|
 | [SKILL.md](.agents/skills/uml-studio/SKILL.md) | Agent 路由、生成步骤、完整使用约定 |
 | [schemas/diagram.schema.json](.agents/skills/uml-studio/schemas/diagram.schema.json) | 可供模型和编辑器使用的 JSON Schema |
 | [schemas/document.schema.json](.agents/skills/uml-studio/schemas/document.schema.json) | 多图文档 Schema，可包含同类多图 |
-| [examples/](.agents/skills/uml-studio/examples/) | 13 类简明模板、20 个复杂场景（含 4+1 视图）与多图设计册 |
+| [examples/](.agents/skills/uml-studio/examples/) | 简明模板、复杂业务场景（含 4+1 视图和项目里程碑）与多图设计册 |
 | `.agents/skills/uml-studio/src/` | Vue 组件、类型、校验器、布局与导出源码 |
 | `.agents/skills/uml-studio/dist/` | Node 渲染器、Vue 组件模块、组件 CSS 与类型声明 |
 | `.agents/skills/uml-studio/assets/` | 可内联进单个 HTML 的完整工作台运行资源 |

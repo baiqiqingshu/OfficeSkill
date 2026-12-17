@@ -7,6 +7,7 @@ import {
   ref,
   shallowRef,
   toRaw,
+  watch,
 } from "vue";
 import DiagramCanvas from "./DiagramCanvas.vue";
 import FormEditor from "./FormEditor.vue";
@@ -34,6 +35,7 @@ import {
 } from "./filesystem-save";
 import type { LocalDirectory, LocalHtmlTarget } from "./filesystem-save";
 import { isMermaidSource, mermaidToDocument } from "./mermaid";
+import { milestoneKey, newMilestoneItem } from "./milestone-editor";
 import { layoutModes, resolveTheme, themeLabels, themes } from "./themes";
 import { normalizeDocument, validateDocument } from "./document";
 import { validateSpec } from "./validate";
@@ -92,11 +94,12 @@ const labels: Record<DiagramType, string> = {
   physical: "物理视图",
   scenario: "场景视图",
   fishbone: "鱼骨图",
+  milestone: "项目里程碑图",
 };
 const families: { label: string; types: DiagramType[] }[] = [
   {
     label: "分析与流程",
-    types: ["fishbone", "flowchart", "activity", "swimlane"],
+    types: ["fishbone", "flowchart", "activity", "swimlane", "milestone"],
   },
   {
     label: "UML 建模",
@@ -150,6 +153,7 @@ const collection = shallowRef<DiagramDocument>(initial);
 const savedSnapshot = ref(json(initial));
 const activeIndex = ref(0);
 const applied = computed(() => collection.value.diagrams[activeIndex.value]!);
+const isMilestone = computed(() => applied.value.type === "milestone");
 const sourceDrafts = ref(initial.diagrams.map(json));
 const documentDraft = ref(json(initial));
 const sourceScope = ref<"diagram" | "document">("diagram");
@@ -229,16 +233,20 @@ void (async () => {
   defaultDirectory = directory;
   defaultDirectoryName.value = directory?.name ?? "";
 })();
-const adjustmentCount = computed(() => Object.keys(applied.value.layout?.adjustments?.elements ?? {}).length + Object.keys(applied.value.layout?.adjustments?.edges ?? {}).length);
+const adjustmentCount = computed(() => isMilestone.value ? 0 :
+  Object.keys(applied.value.layout?.adjustments?.elements ?? {}).length + Object.keys(applied.value.layout?.adjustments?.edges ?? {}).length);
 const adjustmentsJson = computed(() => json(applied.value.layout?.adjustments ?? { elements: {}, edges: {} }));
 const pendingSave = computed(() => json(collection.value) !== savedSnapshot.value);
 const formDirty = computed(() => !!formEditor.value?.hasChanges());
 async function toggleEditor(): Promise<void> {
   editorOpen.value = !editorOpen.value;
   if (!editorOpen.value) return;
+  const key = isMilestone.value ? selectedKeys.value[0] : undefined;
+  if (key) editorMode.value = "form";
   await nextTick();
   const panel = document.getElementById("diagram-editor");
   panel?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')?.focus({ preventScroll: true });
+  if (key) await formEditor.value?.focusElement(key);
 }
 const editorMode = ref<"form" | "source">("form");
 const sidebarOpen = ref(false);
@@ -250,13 +258,26 @@ const addType = ref<DiagramType>("fishbone");
 const format = ref<NonNullable<ExportOptions["format"]>>("png");
 const scale = ref(2);
 const quality = ref(0.94);
-const itemCount = computed(() =>
-  applied.value.type === "fishbone"
-    ? `${applied.value.fishbone?.categories.length ?? 0} 个分析维度`
-    : applied.value.type === "sequence"
-      ? `${applied.value.participants?.length ?? 0} 位参与者 · ${applied.value.messages?.length ?? 0} 条消息`
-      : `${applied.value.nodes?.length ?? 0} 个节点 · ${applied.value.edges?.length ?? 0} 条连线`,
-);
+const itemCount = computed(() => {
+  const spec = applied.value;
+  if (spec.type === "milestone") return `${spec.milestone?.items.length ?? 0} 个里程碑`;
+  if (spec.type === "fishbone") return `${spec.fishbone?.categories.length ?? 0} 个分析维度`;
+  if (spec.type === "sequence") return `${spec.participants?.length ?? 0} 位参与者 · ${spec.messages?.length ?? 0} 条消息`;
+  return `${spec.nodes?.length ?? 0} 个节点 · ${spec.edges?.length ?? 0} 条连线`;
+});
+const canDeleteSelection = computed(() => !!selectedKeys.value.length &&
+  (!isMilestone.value || (applied.value.milestone?.items.length ?? 0) > selectedKeys.value.length));
+watch([applied, activeIndex], ([spec, index], [previous, previousIndex]) => {
+  if (spec.type !== "milestone" && previous.type !== "milestone") return;
+  if (spec.type === "milestone" && previous.type === "milestone" && spec.id === previous.id && index === previousIndex) {
+    const keys = new Set(spec.milestone?.items.map(item => milestoneKey(item.id)));
+    selectedKeys.value = selectedKeys.value.filter(key => keys.has(key));
+  } else {
+    selectedKeys.value = [];
+  }
+  marqueeKeys.value = [];
+  interactionMode.value = "select";
+});
 let revision = 0;
 let importRequest = 0;
 let idSequence = 0;
@@ -538,7 +559,7 @@ async function applyForm(candidate: DiagramSpec): Promise<void> {
     reportError(reason);
   }
 }
-async function updateSpec(change: (spec: DiagramSpec) => void): Promise<void> {
+async function updateSpec(change: (spec: DiagramSpec) => void): Promise<boolean> {
   try {
     const source = sourceDrafts.value[activeIndex.value]!;
     const candidate = activeDirty.value
@@ -547,10 +568,12 @@ async function updateSpec(change: (spec: DiagramSpec) => void): Promise<void> {
     frozenOrigins.length = 0;
     change(candidate);
     const frozen = frozenOrigins.splice(0);
-    await applySpec(candidate, source);
-    if (frozen.length) convertToCenters(frozen);
+    const updated = await applySpec(candidate, source);
+    if (updated && frozen.length) convertToCenters(frozen);
+    return updated;
   } catch (reason) {
     reportError(reason);
+    return false;
   }
 }
 function selectTheme(name: ThemeName): void {
@@ -590,9 +613,7 @@ async function applyThemeToAll(): Promise<void> {
     if (ticket === revision) reportError(reason);
   }
 }
-const graphDiagram = computed(
-  () => applied.value.type !== "sequence" && applied.value.type !== "fishbone",
-);
+const graphDiagram = computed(() => isNodeGraph(applied.value));
 const staggerSupported = computed(() =>
   ["activity", "flowchart", "swimlane"].includes(applied.value.type),
 );
@@ -893,6 +914,21 @@ function dropElement(spec: DiagramSpec, key: string): void {
 }
 function onRequestDelete(keys: string[]): void {
   if (!keys.length) return;
+  if (isMilestone.value) {
+    const removedKeys = new Set(keys);
+    void updateSpec((spec) => {
+      if (spec.type !== "milestone" || !spec.milestone)
+        throw new Error("请先应用或重置当前 JSON 草稿，再删除里程碑。");
+      const kept = spec.milestone.items.filter(item => !removedKeys.has(milestoneKey(item.id)));
+      if (!kept.length) throw new Error("里程碑图至少保留一个里程碑。");
+      if (kept.length === spec.milestone.items.length)
+        throw new Error("未找到所选里程碑，请检查当前 JSON 草稿。");
+      spec.milestone.items = kept;
+    }).then((updated) => {
+      if (updated) showNotice("已删除里程碑");
+    });
+    return;
+  }
   const order = [
     "edges",
     "messages",
@@ -912,7 +948,8 @@ function onRequestDelete(keys: string[]): void {
   });
   void updateSpec((spec) => {
     for (const key of sorted) dropElement(spec, key);
-  }).then(() => {
+  }).then((updated) => {
+    if (!updated) return;
     selectedKeys.value = [];
     marqueeKeys.value = [];
     showNotice(`已删除 ${sorted.length} 个元素`);
@@ -938,7 +975,7 @@ interface Addition { key: string; size: PlacedSize; offset: { x: number; y: numb
 /** Clearance kept between new elements and existing content (layout units). */
 const PLACE_GAP = 64;
 function isNodeGraph(spec: DiagramSpec): boolean {
-  return spec.type !== "sequence" && spec.type !== "fishbone";
+  return spec.type !== "sequence" && spec.type !== "fishbone" && spec.type !== "milestone";
 }
 function textWidth(value: string, size: number): number {
   return Math.max(0, ...value.replace(/\r\n?/g, "\n").split("\n").map((line) =>
@@ -1165,8 +1202,17 @@ function currentLayout(): LayoutSnapshot | undefined {
 }
 function onAddElement(payload: AddElementPayload): void {
   const snapshot = currentLayout();
+  let addedMilestoneKey: string | undefined;
   void updateSpec((spec) => {
-    if (payload.element === "group") {
+    if (payload.element === "milestone") {
+      if (spec.type !== "milestone" || !spec.milestone)
+        throw new Error("请先应用或重置当前 JSON 草稿，再添加里程碑。");
+      const item = newMilestoneItem(spec.milestone, payload.label, payload.plannedDate);
+      spec.milestone.items.push(item);
+      addedMilestoneKey = milestoneKey(item.id);
+    } else if (spec.type === "milestone") {
+      throw new Error("里程碑图只支持添加里程碑。");
+    } else if (payload.element === "group") {
       const id = uniqueElementId(spec, "group");
       (spec.groups ??= []).push({
         id,
@@ -1217,7 +1263,11 @@ function onAddElement(payload: AddElementPayload): void {
       pinAdditions(spec, snapshot, [{ key: `nodes/${node.id}`, size: estimateNodeSize(spec, node), offset: { x: 0, y: 0 } }],
         payload.group ? `groups/${payload.group}` : undefined);
     }
-  }).then(() => showNotice("已添加元素"));
+  }).then((updated) => {
+    if (!updated) return;
+    if (addedMilestoneKey) onSelectElement(addedMilestoneKey);
+    showNotice(addedMilestoneKey ? "已添加里程碑" : "已添加元素");
+  });
 }
 /* ---------- 外部粘贴：图片 / UML JSON / Mermaid / 纯文本 ---------- */
 const MAX_IMAGE_DATA_URL = 7_340_032; // 约 5MB 图片二进制
@@ -1264,6 +1314,10 @@ function makeImageNode(spec: DiagramSpec | undefined, src: string, size?: { widt
   };
 }
 async function pasteImage(src: string): Promise<void> {
+  if (isMilestone.value) {
+    showNotice("里程碑图不支持粘贴图片。");
+    return;
+  }
   if (!src.startsWith("data:image/"))
     throw new Error("剪贴板中的图片不是可内嵌的 data:image/ 数据。");
   if (src.length > MAX_IMAGE_DATA_URL)
@@ -1324,6 +1378,10 @@ async function pasteText(raw: string): Promise<void> {
     await importMermaid(text, "剪贴板");
     return;
   }
+  if (isMilestone.value) {
+    showNotice("里程碑图不支持把纯文本粘贴为节点。请在里程碑表单中编辑文字。");
+    return;
+  }
   const label = text.replace(/\s+/g, " ").trim();
   const truncated = label.length > 60 ? `${label.slice(0, 60)}…` : label;
   if (applied.value.nodes) {
@@ -1364,6 +1422,10 @@ async function onPaste(event: ClipboardEvent): Promise<void> {
   const text = file || htmlImage ? "" : data.getData("text/plain");
   if (!file && !htmlImage && !text.trim()) return;
   event.preventDefault();
+  if (isMilestone.value && (file || htmlImage)) {
+    showNotice("里程碑图不支持粘贴图片。");
+    return;
+  }
   try {
     if (file) await pasteImage(await readBlobAsDataUrl(file));
     else if (htmlImage) await pasteImage(htmlImage);
@@ -1385,14 +1447,14 @@ function newDiagramEntries(): MenuEntry[] {
 function buildMenu(canvas: boolean): MenuEntry[] {
   const entries: MenuEntry[] = [
     { label: "新建图表", children: newDiagramEntries() },
-    { label: "添加元素…", action: () => void (addDialogOpen.value = true) },
+    { label: isMilestone.value ? "添加里程碑…" : "添加元素…", action: () => void (addDialogOpen.value = true) },
   ];
   if (canvas)
     entries.push({
       label: "删除所选",
       hint: selectedKeys.value.length ? `${selectedKeys.value.length} 项` : "",
       danger: true,
-      disabled: !selectedKeys.value.length,
+      disabled: !canDeleteSelection.value,
       action: () => onRequestDelete(selectedKeys.value),
     });
   entries.push(
@@ -2370,7 +2432,7 @@ defineExpose({
             ref="canvas"
             :spec="initialSpec"
             :runtime="runtime"
-            :position-editing="true"
+            :position-editing="!isMilestone"
             :element-selection="true"
             :interaction-mode="interactionMode"
             :selected-keys="selectedKeys"
@@ -2385,7 +2447,7 @@ defineExpose({
             @error="reportError"
           />
           <div class="canvas-float-tools" role="toolbar" aria-label="画布工具">
-            <div class="float-group">
+            <div v-if="!isMilestone" class="float-group">
               <button
                 class="float-button"
                 type="button"
@@ -2407,29 +2469,39 @@ defineExpose({
                 连线
               </button>
             </div>
-            <span class="float-divider"></span>
+            <span v-if="!isMilestone" class="float-divider"></span>
             <div class="float-group">
               <button
                 class="float-button"
                 type="button"
-                title="添加元素（节点 / 容器 / 参与者 / 分类）"
+                :title="isMilestone ? '添加里程碑' : '添加元素（节点 / 容器 / 参与者 / 分类）'"
                 :disabled="loading"
                 @click="addDialogOpen = true"
               >
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-                添加
+                {{ isMilestone ? "添加里程碑" : "添加" }}
+              </button>
+              <button
+                v-if="isMilestone"
+                class="float-button"
+                type="button"
+                :disabled="loading"
+                @click="editorMode = 'form'; toggleEditor()"
+              >
+                {{ selectedKeys.length ? "编辑所选" : "里程碑表单" }}
               </button>
               <button
                 class="float-button danger"
                 type="button"
-                title="删除所选元素（Delete）"
-                :disabled="loading || !selectedKeys.length"
+                :title="isMilestone && selectedKeys.length && !canDeleteSelection ? '里程碑图至少保留一个里程碑' : '删除所选元素（Delete）'"
+                :disabled="loading || !canDeleteSelection"
                 @click="onRequestDelete(selectedKeys)"
               >
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4.5A1.5 1.5 0 0 1 9.5 3h5A1.5 1.5 0 0 1 16 4.5V6"/><path d="M19 6l-.8 12.4a2 2 0 0 1-2 1.6H7.8a2 2 0 0 1-2-1.6L5 6"/><path d="M10 11v5M14 11v5"/></svg>
                 删除{{ selectedKeys.length > 1 ? ` ${selectedKeys.length} 项` : "" }}
               </button>
               <button
+                v-if="!isMilestone"
                 class="float-button"
                 type="button"
                 title="清空全部位置调整，恢复自动布局"

@@ -1,8 +1,9 @@
 <script lang="ts">
 export interface AddElementPayload {
   label: string;
-  /** node:xxx | group | lane | participant:xxx | category */
+  /** node:xxx | group | lane | participant:xxx | category | milestone */
   element: string;
+  plannedDate?: string;
   group: string;
   /** 框选中的节点 key（nodes/<i>），选择容器类型时归入新分组。 */
   memberKeys: string[];
@@ -28,9 +29,11 @@ const emit = defineEmits<{
 const label = ref("");
 const element = ref("");
 const group = ref("");
+const plannedDate = ref("");
 
+const isMilestone = computed(() => props.spec.type === "milestone");
 const isGraph = computed(
-  () => props.spec.type !== "sequence" && props.spec.type !== "fishbone",
+  () => props.spec.type !== "sequence" && props.spec.type !== "fishbone" && !isMilestone.value,
 );
 const nodeKindGroups: { label: string; types: DiagramSpec["type"][]; kinds: [string, string][] }[] = [
   {
@@ -72,14 +75,16 @@ const groups = computed(() => props.spec.groups ?? []);
 function defaultElement(): string {
   if (props.spec.type === "sequence") return "participant:participant";
   if (props.spec.type === "fishbone") return "category";
+  if (isMilestone.value) return "milestone";
   return "node:action";
 }
 watch(
-  () => props.open,
-  (open) => {
+  () => [props.open, props.spec.type] as const,
+  ([open]) => {
     if (!open) return;
     label.value = "";
     group.value = "";
+    plannedDate.value = "";
     element.value = defaultElement();
   },
 );
@@ -87,6 +92,7 @@ function confirm(): void {
   emit("submit", {
     label: label.value.trim(),
     element: element.value,
+    ...(isMilestone.value && plannedDate.value ? { plannedDate: plannedDate.value } : {}),
     group: group.value,
     memberKeys: isContainer.value ? memberNodes.value : [],
   });
@@ -97,9 +103,9 @@ function confirm(): void {
 <template>
   <Teleport to="body">
     <div v-if="open" class="dialog-scrim" @pointerdown.self="emit('close')">
-      <section class="add-dialog" role="dialog" aria-modal="true" aria-label="添加元素">
+      <section class="add-dialog" role="dialog" aria-modal="true" :aria-label="isMilestone ? '添加里程碑' : '添加元素'">
         <header class="dialog-head">
-          <h2>添加元素</h2>
+          <h2>{{ isMilestone ? "添加里程碑" : "添加元素" }}</h2>
           <button class="icon-button dialog-close" type="button" aria-label="关闭" @click="emit('close')">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18 18 6M6 6l12 12"/></svg>
           </button>
@@ -111,12 +117,16 @@ function confirm(): void {
               v-model="label"
               class="text-input"
               type="text"
-              placeholder="元素显示名称"
+              :placeholder="isMilestone ? '里程碑名称' : '元素显示名称'"
               autofocus
               @keydown.enter="confirm"
             />
           </label>
-          <label class="inspector-field">
+          <label v-if="isMilestone" class="inspector-field">
+            <span>计划交付日期（留空使用基准日期或今天）</span>
+            <input v-model="plannedDate" class="text-input" type="date" @keydown.enter="confirm" />
+          </label>
+          <label v-else class="inspector-field">
             <span>类型</span>
             <span class="select-wrap"><VSelect v-model="element" class="select-input">
               <template v-if="isGraph">

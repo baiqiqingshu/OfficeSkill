@@ -1,6 +1,8 @@
 import { defineComponent, shallowRef, ref as ref$1, computed, getCurrentInstance, watch, nextTick, onMounted, onBeforeUnmount, openBlock, createElementBlock, createElementVNode, normalizeClass, createTextVNode, toDisplayString, createCommentVNode, normalizeStyle, toRaw } from "vue";
-const diagramTypes = ["activity", "sequence", "swimlane", "flowchart", "usecase", "class", "state", "component", "package", "architecture", "module", "deployment", "logical", "development", "process", "physical", "scenario", "fishbone"];
+const diagramTypes = ["activity", "sequence", "swimlane", "flowchart", "usecase", "class", "state", "component", "package", "architecture", "module", "deployment", "logical", "development", "process", "physical", "scenario", "fishbone", "milestone"];
 const fishboneHeadStyles = ["classic", "fish", "slim", "shark", "roundfish", "carp", "sunfish", "triangle", "rounded", "label"];
+const milestoneStatuses = ["not-started", "in-progress", "blocked", "completed"];
+const milestonePriorities = ["normal", "high", "critical"];
 var commonjsGlobal = typeof globalThis !== "undefined" ? globalThis : typeof window !== "undefined" ? window : typeof global !== "undefined" ? global : typeof self !== "undefined" ? self : {};
 function getDefaultExportFromCjs(x) {
   return x && x.__esModule && Object.prototype.hasOwnProperty.call(x, "default") ? x["default"] : x;
@@ -7049,6 +7051,28 @@ const layout = object({
   autonumber: { type: "boolean", default: true, description: "时序图消息编号；Mermaid 导入默认关闭。" }
 });
 const cause = object({ label, children: array({ $ref: "#/definitions/cause" }) }, ["label"]);
+const nonzeroMultipleOfFour = "(?:0[48]|[2468][048]|[13579][26])";
+const leapYear = `(?:[0-9]{2}${nonzeroMultipleOfFour}|${nonzeroMultipleOfFour}00)`;
+const calendarDate = {
+  type: "string",
+  minLength: 10,
+  maxLength: 10,
+  pattern: `^(?!0000)(?:[0-9]{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12][0-9]|3[01])|(?:0[469]|11)-(?:0[1-9]|[12][0-9]|30)|02-(?:0[1-9]|1[0-9]|2[0-8]))|${leapYear}-02-29)$`,
+  description: "有效的 YYYY-MM-DD 日历日期，年份从 0001 起。"
+};
+const milestoneItem = object({
+  id,
+  label,
+  plannedDate: calendarDate,
+  actualDate: calendarDate,
+  progress: num(0, 100),
+  status: en(...milestoneStatuses),
+  owner: str,
+  phase: str,
+  note: str,
+  deliverable: str,
+  priority: en(...milestonePriorities)
+}, ["id", "label", "plannedDate"]);
 const specSchema = {
   ...object({
     version: { const: 1 },
@@ -7068,12 +7092,18 @@ const specSchema = {
     boxes: array(object({ label: str, participants: array(id, 1), color }, ["label", "participants"])),
     messages: array(object({ from: id, to: id, label: str, kind: en("sync", "async", "return", "create", "destroy", "note", "divider"), activate: { type: "boolean" }, deactivate: { type: "boolean" }, arrow: en("filled", "open", "none", "cross"), dashed: { type: "boolean" }, bidirectional: { type: "boolean" }, position: en("left", "right", "over") }, ["from", "to", "label"])),
     fragments: array(object({ kind: en("alt", "opt", "loop", "par", "critical", "break", "rect"), label: str, from: { type: "integer", minimum: 0 }, to: { type: "integer", minimum: 0 }, elseAt: { type: "integer", minimum: 0 }, elseLabel: str, elses: array(object({ at: { type: "integer", minimum: 0 }, label: str }, ["at"])), color }, ["kind", "label", "from", "to"])),
-    fishbone: object({ effect: label, headStyle: { ...en(...fishboneHeadStyles), default: "classic", description: "默认保留原版鱼头与比例；其余轮廓仅在显式选择时应用，不改变原因结构。" }, categories: array(object({ id, label, causes: array({ $ref: "#/definitions/cause" }, 1) }, ["id", "label", "causes"]), 1) }, ["effect", "categories"])
+    fishbone: object({ effect: label, headStyle: { ...en(...fishboneHeadStyles), default: "classic", description: "默认保留原版鱼头与比例；其余轮廓仅在显式选择时应用，不改变原因结构。" }, categories: array(object({ id, label, causes: array({ $ref: "#/definitions/cause" }, 1) }, ["id", "label", "causes"]), 1) }, ["effect", "categories"]),
+    milestone: object({ asOfDate: calendarDate, items: { ...array(milestoneItem, 1), description: "每项里程碑的 ID 必须唯一。" } }, ["items"])
   }, ["version", "type", "title"]),
   allOf: [
     { if: { properties: { type: { const: "sequence" } } }, then: { required: ["participants", "messages"], properties: { participants: { minItems: 1 }, messages: { minItems: 1 } } } },
     { if: { properties: { type: { const: "fishbone" } } }, then: { required: ["fishbone"] } },
-    { if: { properties: { type: { not: { enum: ["sequence", "fishbone"] } } } }, then: { required: ["nodes"], properties: { nodes: { minItems: 1 } } } },
+    {
+      if: { properties: { type: { const: "milestone" } } },
+      then: { required: ["milestone"], properties: { nodes: false, edges: false, groups: false, lanes: false, participants: false, messages: false, boxes: false, fragments: false, fishbone: false } },
+      else: { properties: { milestone: false } }
+    },
+    { if: { properties: { type: { not: { enum: ["sequence", "fishbone", "milestone"] } } } }, then: { required: ["nodes"], properties: { nodes: { minItems: 1 } } } },
     { if: { properties: { type: { const: "swimlane" } } }, then: { required: ["lanes"], properties: { lanes: { minItems: 1 } } } }
   ]
 };
@@ -7149,6 +7179,13 @@ function validateSpec(value) {
   if (spec.type !== "fishbone" && spec.fishbone) throw new Error("只有 fishbone 可以使用 fishbone 数据");
   if (spec.type === "sequence" || spec.type === "fishbone") {
     if (spec.nodes || spec.edges || spec.groups || spec.lanes) throw new Error(`${spec.type} 不能包含图节点、连线或分组字段`);
+  }
+  if (spec.type === "milestone") {
+    const { items: items2 } = spec.milestone;
+    unique(items2, "里程碑");
+    for (const item of items2) if (item.progress !== void 0 && !Number.isFinite(item.progress)) {
+      throw new Error(`里程碑 ${item.id} 的 progress 必须是 0–100 的有限数值`);
+    }
   }
   return spec;
 }
@@ -98183,7 +98220,7 @@ function frame(spec, theme, width, height, body) {
   const scale = Math.min(1, spec.layout?.maxWidth ? spec.layout.maxWidth / w : 1, spec.layout?.maxHeight ? spec.layout.maxHeight / h : 1);
   const physicalWidth = w * scale, physicalHeight = h * scale;
   const prefix = `uml-figure-${++figureNumber}`;
-  const summary = spec.type === "sequence" ? `${spec.title}，包含 ${(spec.participants ?? []).length} 位参与者、${(spec.messages ?? []).length} 条消息的时序图。` : spec.type === "fishbone" ? `${spec.title}，以“${spec.fishbone?.effect ?? spec.title}”为结果，包含 ${(spec.fishbone?.categories ?? []).length} 个原因类别的鱼骨图。` : `${spec.title}，包含 ${(spec.nodes ?? []).length} 个节点、${(spec.edges ?? []).length} 条关系的 ${spec.type} 图。`;
+  const summary = spec.type === "sequence" ? `${spec.title}，包含 ${(spec.participants ?? []).length} 位参与者、${(spec.messages ?? []).length} 条消息的时序图。` : spec.type === "fishbone" ? `${spec.title}，以“${spec.fishbone?.effect ?? spec.title}”为结果，包含 ${(spec.fishbone?.categories ?? []).length} 个原因类别的鱼骨图。` : spec.type === "milestone" ? `${spec.title}，包含 ${spec.milestone?.items.length ?? 0} 个里程碑的项目里程碑图。` : `${spec.title}，包含 ${(spec.nodes ?? []).length} 个节点、${(spec.edges ?? []).length} 条关系的 ${spec.type} 图。`;
   const description2 = spec.description || summary;
   const ids = /* @__PURE__ */ new Map();
   for (const element of body.matchAll(/<[^>]*>/g)) {
@@ -102029,6 +102066,284 @@ async function renderGraphWithSpacing(spec, suppliedTheme, labelPass, crowdingPa
   const body = `${markerDefinitions(prefix, theme)}${paletteDefs}<defs>${maskDefinitions}</defs>${heading2.svg}<g data-layout-root="" transform="translate(${numeric(32 - minX)} ${numeric(heading2.contentTop - minY)})">${groupShapes}${paths}${labelShapes}${nodeShapes}</g>`;
   return frame(spec, theme, width, height, body);
 }
+const dayMs = 864e5;
+const utcDay = (date) => Date.parse(`${date}T00:00:00Z`) / dayMs;
+const formatDay = (day) => new Date(day * dayMs).toISOString().slice(0, 10);
+const statusLabels = {
+  "not-started": "未开始",
+  "in-progress": "进行中",
+  blocked: "阻塞",
+  completed: "已完成"
+};
+const priorityLabels = { normal: "普通", high: "高优", critical: "关键" };
+function resolveItem(item, asOfDay) {
+  const plannedDay = utcDay(item.plannedDate);
+  const actualDay = item.actualDate === void 0 ? void 0 : utcDay(item.actualDate);
+  const status = actualDay !== void 0 || item.progress === 100 ? "completed" : item.status ?? ((item.progress ?? 0) > 0 ? "in-progress" : "not-started");
+  const progress = status === "completed" ? 100 : item.progress;
+  const overdue = status !== "completed" && asOfDay !== void 0 && plannedDay < asOfDay;
+  const delta = actualDay === void 0 ? void 0 : actualDay - plannedDay;
+  const variance = delta === void 0 ? status === "completed" ? "无实际日期" : "—" : delta === 0 ? "准时" : delta < 0 ? `提前 ${-delta} 天` : `延迟 ${delta} 天`;
+  return { item, plannedDay, status, progress, overdue, variance, priority: item.priority ?? "normal" };
+}
+function wrap$1(value, width, size) {
+  const charWidth = (char) => size * (/[^\x00-\xff]/.test(char) ? 1.1 : /[MW@%]/.test(char) ? 1 : 0.68);
+  const lines = [];
+  for (const paragraph of value.replace(/\r\n?/g, "\n").split("\n")) {
+    let line2 = "", used = 0, space = false;
+    const flush = () => {
+      lines.push(line2);
+      line2 = "";
+      used = 0;
+    };
+    for (const token of paragraph.match(/[^\S\n]+|[!-~]+|./gu) ?? []) {
+      if (/^\s/.test(token)) {
+        space = !!line2;
+        continue;
+      }
+      const chars = Array.from(token);
+      const advance = chars.reduce((sum, char) => sum + charWidth(char), 0);
+      const gap = space ? charWidth(" ") : 0;
+      if (line2 && used + gap + advance > width) flush();
+      if (space && line2) {
+        line2 += " ";
+        used += gap;
+      }
+      space = false;
+      if (advance <= width) {
+        line2 += token;
+        used += advance;
+        continue;
+      }
+      for (const char of chars) {
+        const step = charWidth(char);
+        if (line2 && used + step > width) flush();
+        line2 += char;
+        used += step;
+      }
+    }
+    flush();
+  }
+  return lines;
+}
+function gray(color2) {
+  const rgb = parseHex(color2);
+  if (!rgb) return color2;
+  const ink = 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
+  return toHex([ink, ink, ink]);
+}
+function ownerSlot(owner) {
+  let hash = 2166136261;
+  for (let i = 0; i < owner.length; i++) hash = Math.imul(hash ^ owner.charCodeAt(i), 16777619);
+  return hash >>> 0;
+}
+function readableAccent(color2, surface) {
+  const against = luminance(surface);
+  const contrast = (ink) => (Math.max(against, luminance(ink)) + 0.05) / (Math.min(against, luminance(ink)) + 0.05);
+  const target = against > 0.179 ? "#000000" : "#ffffff";
+  for (let step = 0; step < 10; step++) {
+    const ink = mix(color2, target, step / 10);
+    if (contrast(ink) >= 4.5) return ink;
+  }
+  return target;
+}
+function priorityMarker(priority, x, y, r, fill) {
+  if (priority === "normal") return `<circle cx="${x}" cy="${y}" r="${r * 0.76}" fill="${fill}"/>`;
+  if (priority === "high") return `<path d="M ${x} ${y - r} L ${x + r} ${y} L ${x} ${y + r} L ${x - r} ${y} Z" fill="${fill}"/>`;
+  const points = Array.from({ length: 10 }, (_, index) => {
+    const angle = index * Math.PI / 5 - Math.PI / 2, radius = index % 2 ? r * 0.44 : r;
+    return `${x + Math.cos(angle) * radius},${y + Math.sin(angle) * radius}`;
+  });
+  return `<polygon points="${points.join(" ")}" fill="${fill}"/>`;
+}
+function placeCards(cards, width, left, right, radius, u) {
+  const placed = [];
+  const gap = 14 * u, layerGap = 18 * u, firstDepth = 46 * u, half = width / 2;
+  const through = (lead, box) => {
+    const end = Math.min(lead.leadDepth, box.depth + box.card.height);
+    if (end <= box.depth) return false;
+    const xAt = (d) => lead.card.anchor + (lead.leadX - lead.card.anchor) * d / lead.leadDepth;
+    const a = xAt(box.depth), b = xAt(end);
+    return Math.max(a, b) > box.x + 1e-3 && Math.min(a, b) < box.x + width - 1e-3;
+  };
+  for (const [index, card] of cards.entries()) {
+    const { anchor, height } = card;
+    const crowded = [cards[index - 1], cards[index + 1]].some((neighbor) => neighbor && Math.abs(neighbor.anchor - anchor) < width * 0.64);
+    const towardRoom = anchor <= (left + right) / 2 ? 1 : -1;
+    const preferred = crowded ? towardRoom * (half + 14 * u) : 0;
+    const shifts = [preferred, 0, 28 * u, 56 * u, 94 * u, half + 14 * u, half + 34 * u];
+    const positions = [...new Set(shifts.flatMap((shift) => [shift, -shift]).map((shift) => Math.max(left, Math.min(right - width, anchor - half + shift))))];
+    const depths = [.../* @__PURE__ */ new Set([firstDepth, ...placed.map((other) => other.depth + other.card.height + layerGap)])].sort((a, b) => a - b);
+    let best, bestObstructions = Infinity;
+    candidates: for (const depth of depths) {
+      for (const x of positions) {
+        if (placed.some((other) => x < other.x + width + gap && x + width + gap > other.x && depth < other.depth + other.card.height + layerGap - 1e-3 && depth + height + layerGap > other.depth + 1e-3)) continue;
+        const edgeX = Math.max(x + radius, Math.min(x + width - radius, anchor));
+        const ends = [[x + half, depth], [edgeX, depth], [x, depth + radius], [x + width, depth + radius]];
+        if (crowded) ends.sort((a, b) => Math.abs(a[0] - anchor) - Math.abs(b[0] - anchor));
+        for (const [leadX, leadDepth] of ends) {
+          const attempt = { card, x, depth, leadX, leadDepth };
+          const obstructions = placed.reduce((count, other) => count + Number(through(attempt, other)) + Number(through(other, attempt)), 0);
+          if (obstructions < bestObstructions) {
+            best = attempt;
+            bestObstructions = obstructions;
+          }
+          if (!obstructions) break candidates;
+        }
+      }
+    }
+    placed.push(best);
+  }
+  return placed;
+}
+function renderMilestone(spec, theme) {
+  const data = spec.milestone;
+  const mono = spec.theme === "mono";
+  if (mono) theme = {
+    ...theme,
+    background: gray(theme.background),
+    surface: gray(theme.surface),
+    border: gray(theme.border),
+    primary: gray(theme.primary),
+    secondary: gray(theme.secondary),
+    text: gray(theme.text),
+    muted: gray(theme.muted)
+  };
+  const asOfDay = data.asOfDate === void 0 ? void 0 : utcDay(data.asOfDate);
+  const rows = data.items.map((item) => resolveItem(item, asOfDay)).sort((a, b) => a.plannedDay - b.plannedDay);
+  const minDay = Math.min(rows[0].plannedDay, asOfDay ?? Infinity);
+  const maxDay = Math.max(rows[rows.length - 1].plannedDay, asOfDay ?? -Infinity);
+  const span = maxDay - minDay;
+  const u = theme.fontSize / 14;
+  const pad = 28 * u, inset = 14 * u, cardWidth = 250 * u, small = 11 * u;
+  const radius = Math.min(12 * u, theme.radius), stroke = Math.min(1.3 * u, theme.lineWidth);
+  const axisSpan = Math.max(560, Math.min(1420, 118 * rows.length)) * u;
+  const axisMin = pad + cardWidth / 2, axisMax = axisMin + axisSpan, width = axisMax + axisMin;
+  const xAt = (day) => span ? axisMin + (day - minDay) / span * axisSpan : width / 2;
+  const surface = esc(theme.surface), border = esc(theme.border), primary = esc(theme.primary), muted = esc(theme.muted);
+  const palette = mono ? ["#474747", "#646464", "#737373", "#535353", "#343434"] : paletteOf(theme)?.colors ?? defaultPalette;
+  const surfaceColor = theme.surface !== "transparent" ? theme.surface : theme.background;
+  const accentFor = (owner) => owner ? readableAccent(palette[ownerSlot(owner) % palette.length], surfaceColor) : theme.primary;
+  const line2 = (x1, y1, x2, y2, color2, lineWidth = stroke, dash = false) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${color2}" stroke-width="${lineWidth}" stroke-linecap="round"${dash ? ` stroke-dasharray="${4 * u} ${4 * u}"` : ""}/>`;
+  const label2 = (x, y, value, size, weight = 400, fill = theme.text, anchor = "start") => textBlock(x, y, value, theme, { anchor, size, weight, fill });
+  const axisLabel = (x, y, value, weight = 400) => {
+    const text2 = label2(x, y, value, small, weight, theme.muted, "middle");
+    return theme.background === "transparent" ? text2 : `<g paint-order="stroke" stroke="${esc(theme.background)}" stroke-width="${3 * u}" stroke-linejoin="round">${text2}</g>`;
+  };
+  const above = [], below = [];
+  const days = /* @__PURE__ */ new Map();
+  let completed = 0, overdue = 0, blocked = 0;
+  for (const [index, row] of rows.entries()) {
+    const { item, plannedDay, status, progress, variance, priority } = row;
+    if (status === "completed") completed++;
+    if (row.overdue) overdue++;
+    if (status === "blocked") blocked++;
+    const shared = days.get(plannedDay);
+    if (shared) {
+      shared.count++;
+      if (milestonePriorities.indexOf(priority) > milestonePriorities.indexOf(shared.priority)) shared.priority = priority;
+    } else days.set(plannedDay, { priority, count: 1 });
+    const owner = item.owner?.trim() ?? "", accent = accentFor(owner), color2 = esc(accent);
+    const content = [];
+    let offset = 11 * u;
+    const add = (value, size = small, weight = 400, fill = theme.text) => {
+      const lines = wrap$1(value, cardWidth - inset * 2, size), top2 = offset;
+      content.push((x, y) => label2(x + inset, y + top2, lines.join("\n"), size, weight, fill));
+      offset += lines.length * textLineHeight(size) + 2 * u;
+    };
+    const metaTop = offset;
+    content.push((x, y) => priorityMarker(priority, x + inset + 5 * u, y + metaTop + 7 * u, 6 * u, primary) + label2(x + inset + 16 * u, y + metaTop, priorityLabels[priority], small, 650, theme.primary) + label2(
+      x + cardWidth - inset,
+      y + metaTop,
+      `${statusLabels[status]}${row.overdue ? " · 已逾期" : ""}`,
+      small,
+      650,
+      row.overdue || status === "blocked" ? theme.primary : theme.muted,
+      "end"
+    ));
+    offset += textLineHeight(small) + 4 * u;
+    add(item.label, theme.fontSize, 700);
+    add(`交付：${item.deliverable?.trim() || "—"}`);
+    add(`负责人：${owner || "—"}`, small, 650, owner ? accent : theme.muted);
+    const dateTop = offset;
+    content.push((x, y) => label2(x + inset, y + dateTop, `计划 ${item.plannedDate}`, small) + label2(x + cardWidth / 2 + 4 * u, y + dateTop, `实际 ${item.actualDate ?? "—"}`, small));
+    offset += textLineHeight(small) + 2 * u;
+    add(`进度：${progress === void 0 ? "未知" : `${progress}%`} · 偏差：${variance}`);
+    if (progress !== void 0) {
+      const barTop = offset + 2 * u, barWidth = cardWidth - inset * 2;
+      const bar = (x, y, w, fill) => `<rect x="${x + inset}" y="${y + barTop}" width="${w}" height="${4 * u}" rx="${2 * u}" fill="${fill}"/>`;
+      content.push((x, y) => bar(x, y, barWidth, border) + (progress > 0 ? bar(x, y, barWidth * progress / 100, color2) : ""));
+      offset += 9 * u;
+    }
+    if (item.phase) add(`阶段：${item.phase}`, small, 400, theme.muted);
+    if (item.note) add(`备注：${item.note}`, small, 400, theme.muted);
+    const height = offset + 10 * u;
+    const card = {
+      anchor: xAt(plannedDay),
+      height,
+      accent: owner ? color2 : muted,
+      render: (x, y) => `<g class="uml-milestone-card" data-editor-key="${esc(`milestone:${item.id}`)}"><title>${esc(item.label)}</title><rect x="${x}" y="${y}" width="${cardWidth}" height="${height}" rx="${radius}" fill="${surface}" stroke="${border}" stroke-width="${stroke}" pointer-events="all"/>` + line2(x + 3 * u, y + Math.max(8 * u, radius), x + 3 * u, y + height - Math.max(8 * u, radius), color2, 2.6 * u) + content.map((render) => render(x, y)).join("") + "</g>"
+    };
+    const side = index % 2 ? below : above;
+    side.push(card);
+  }
+  const report = [label2(pad, pad, "项目里程碑 · 自然日时间轴", theme.fontSize, 700, theme.primary)];
+  let top = pad + textLineHeight(theme.fontSize) + 5 * u;
+  if (spec.layout?.showTitle === true) {
+    const size = 24 * u, title2 = wrap$1(spec.title, width - pad * 2, size);
+    report.push(label2(pad, top, title2.join("\n"), size, 700));
+    top += title2.length * textLineHeight(size) + 4 * u;
+    if (spec.description) {
+      const description2 = wrap$1(spec.description, width - pad * 2, theme.fontSize);
+      report.push(label2(pad, top, description2.join("\n"), theme.fontSize, 400, theme.muted));
+      top += description2.length * textLineHeight(theme.fontSize) + 4 * u;
+    }
+  }
+  report.push(label2(pad, top, `共 ${rows.length} 项  ·  已完成 ${completed}  ·  阻塞 ${blocked}  ·  逾期 ${asOfDay === void 0 ? "—" : overdue}`, small, 650));
+  top += textLineHeight(small) + 6 * u;
+  for (const [index, priority] of milestonePriorities.entries()) {
+    const x = pad + index * 64 * u;
+    report.push(
+      priorityMarker(priority, x + 6 * u, top + 7 * u, 6 * u, primary),
+      label2(x + 17 * u, top, priorityLabels[priority], small)
+    );
+  }
+  report.push(label2(pad + 194 * u, top, data.asOfDate === void 0 ? "未设置基准日 · 不判定逾期" : `基准日 ${data.asOfDate}`, small, 400, theme.muted));
+  report.push(label2(width - pad, top, "落点为计划日 · 同日共用落点", small, 400, theme.muted, "end"));
+  top += textLineHeight(small) + 18 * u;
+  const upper = placeCards(above, cardWidth, pad, width - pad, radius, u);
+  const lower = placeCards(below, cardWidth, pad, width - pad, radius, u);
+  const extent = (cards) => cards.reduce((depth, card) => Math.max(depth, card.depth + card.card.height), 46 * u);
+  const axisY = top + extent(upper);
+  const guides = [], leads = [], tiles = [];
+  for (const [layer2, side] of [[upper, -1], [lower, 1]]) {
+    for (const { card, x, depth, leadX, leadDepth } of layer2) {
+      leads.push(line2(card.anchor, axisY, leadX, axisY + side * leadDepth, card.accent));
+      tiles.push(card.render(x, side === -1 ? axisY - depth - card.height : axisY + depth));
+    }
+  }
+  if (asOfDay !== void 0) {
+    const x = xAt(asOfDay);
+    guides.push(`<g class="uml-milestone-baseline">${line2(x, axisY - 19 * u, x, axisY + 8 * u, muted, 1.5 * u, true)}` + axisLabel(x, axisY - 37 * u, `基准日 ${data.asOfDate}`, 650) + "</g>");
+  }
+  const start = axisMin - 22 * u, end = axisMax + 22 * u;
+  guides.push(`<g class="uml-milestone-axis">${line2(start, axisY, end, axisY, primary, 1.8 * u)}<path d="M ${end - 7 * u} ${axisY - 4 * u} L ${end} ${axisY} L ${end - 7 * u} ${axisY + 4 * u}" fill="none" stroke="${primary}" stroke-width="${1.8 * u}" stroke-linejoin="round"/></g>`);
+  const tickSteps = Math.min(4, span);
+  for (let i = 0; i <= tickSteps; i++) {
+    const day = tickSteps ? minDay + Math.round(i * span / tickSteps) : minDay;
+    const x = xAt(day);
+    guides.push(line2(x, axisY + 3 * u, x, axisY + 9 * u, muted), axisLabel(x, axisY + 14 * u, formatDay(day)));
+  }
+  const anchors = [...days.entries()];
+  for (const [index, [day, { priority, count }]] of anchors.entries()) {
+    const x = xAt(day);
+    const before = anchors[index - 1]?.[0], after = anchors[index + 1]?.[0];
+    const spacing = Math.min(before === void 0 ? Infinity : x - xAt(before), after === void 0 ? Infinity : xAt(after) - x);
+    const r = Math.max(1.2 * u, Math.min(7 * u, spacing * 0.44));
+    guides.push(`<g class="uml-milestone-planned"><title>${formatDay(day)} · ${count} 项</title>` + priorityMarker(priority, x, axisY, r, primary) + "</g>");
+  }
+  return frame(spec, theme, width, axisY + extent(lower) + pad, `<g data-layout-root="" class="uml-milestone-timeline">${report.join("")}<g class="uml-milestone-leaders" pointer-events="none">${leads.join("")}</g>${guides.join("")}${tiles.join("")}</g>`);
+}
 class SpecialPositions {
   constructor(spec) {
     this.spec = spec;
@@ -103063,6 +103378,7 @@ async function renderDiagram(input) {
   const spec = validateSpec(input), theme = resolveTheme(spec);
   if (spec.type === "sequence") return renderSequence(spec, theme);
   if (spec.type === "fishbone") return renderFishbone(spec, theme);
+  if (spec.type === "milestone") return renderMilestone(spec, theme);
   return renderGraph(spec, theme);
 }
 const checkDocument = new Ajv({
@@ -103323,16 +103639,19 @@ const _sfc_main = /* @__PURE__ */ defineComponent({
     const zoomValue = computed(() => zoom.value === "fit" ? Math.min(1, Math.max(0.05, Math.min(availableWidth.value / (diagram.value?.width ?? 900), availableHeight.value / (diagram.value?.height ?? 600)))) : zoom.value);
     const transparent = computed(() => applied.value ? resolveTheme(applied.value).background === "transparent" : false);
     const dragging = ref$1(false);
-    const selectMode = computed(() => props.interactionMode === "select");
-    const connectMode = computed(() => props.interactionMode === "connect");
-    const editingEnabled = computed(() => selectMode.value);
+    const activeType = computed(() => applied.value?.type ?? props.spec.type);
+    const isMilestone = computed(() => activeType.value === "milestone");
+    const connectMode = computed(() => !isMilestone.value && props.interactionMode === "connect");
+    const selectMode = computed(() => !connectMode.value);
+    const editingEnabled = computed(() => selectMode.value && !isMilestone.value && props.positionEditing !== false);
     const selectedEdge = ref$1("");
     const selectedEdgeKey = ref$1("");
     const connectSource = ref$1("");
     const marqueeBox = ref$1();
     const selectedPoint = ref$1(-1);
     const selectedWaypoints = computed(() => applied.value?.layout?.adjustments?.edges?.[selectedEdge.value]?.waypoints ?? []);
-    const supportsWaypoints = computed(() => props.spec.type !== "sequence" && props.spec.type !== "fishbone");
+    const supportsWaypoints = computed(() => activeType.value !== "sequence" && activeType.value !== "fishbone" && !isMilestone.value);
+    const interactionHint = computed(() => isMilestone.value ? "单击选中里程碑 · 拖动平移画布 · 滚轮缩放" : connectMode.value ? "依次点击两个节点创建连线 · 左右键同按拖动平移 · 滚轮缩放" : "单击选中 · 拖动调整 · 右键拖动框选（或 Shift+左键） · 左右键同按拖动平移 · 滚轮缩放");
     let positionDrag;
     let pan;
     let resizeDrag;
@@ -103579,7 +103898,7 @@ const _sfc_main = /* @__PURE__ */ defineComponent({
       if (!inverse) return;
       const draw = (keys, cls) => {
         for (const key of keys ?? []) {
-          const element = artboard.value?.querySelector(`[data-editor-key="${key.replace(/"/g, "")}"]`);
+          const element = artboard.value?.querySelector(`[data-editor-key="${CSS.escape(key)}"]`);
           if (!element || element.closest("[data-selection-overlay]")) continue;
           const box = layoutBox(element, inverse);
           if (!box) continue;
@@ -104391,6 +104710,7 @@ const _sfc_main = /* @__PURE__ */ defineComponent({
         clearConnectSource();
         clearWaypointEdge();
         event.preventDefault();
+        if (isMilestone.value) emit("selectElement", "");
         return;
       }
       if (event.key !== "Delete" && event.key !== "Backspace") return;
@@ -104471,7 +104791,7 @@ const _sfc_main = /* @__PURE__ */ defineComponent({
       const blank = !(event.target instanceof Element && event.target.closest("[data-editor-key], [data-adjustment-key], [data-waypoint-key], [data-position-handles], [data-resize-handles], .canvas-edge-hit"));
       const rightButton = event.button === 2;
       if (rightButton) {
-        if (!blank || !selectMode.value || pending.value) return;
+        if (isMilestone.value || !blank || !selectMode.value || pending.value) return;
         pan = {
           pointerId: event.pointerId,
           x: event.clientX,
@@ -104501,7 +104821,7 @@ const _sfc_main = /* @__PURE__ */ defineComponent({
       }
       viewport.setPointerCapture(event.pointerId);
       pan = { pointerId: event.pointerId, x: event.clientX, y: event.clientY, left: viewport.scrollLeft, top: viewport.scrollTop, target: event.target instanceof Element ? event.target : void 0, moved: false };
-      if (blank && selectMode.value && !pending.value && event.shiftKey) {
+      if (!isMilestone.value && blank && selectMode.value && !pending.value && event.shiftKey) {
         pan.marquee = { active: false, rightButton: false, startX: event.clientX, startY: event.clientY, x: event.clientX, y: event.clientY };
       }
       dragging.value = true;
@@ -104576,6 +104896,7 @@ const _sfc_main = /* @__PURE__ */ defineComponent({
       if (!selectMode.value || !target) return;
       const element = target.closest("[data-editor-key]");
       const key = element?.getAttribute("data-editor-key");
+      if (isMilestone.value) stage.value?.focus({ preventScroll: true });
       emit("selectElement", key ?? "");
       emit("selectionChange", []);
     }
@@ -104590,7 +104911,7 @@ const _sfc_main = /* @__PURE__ */ defineComponent({
       void setSpec(value).catch(() => {
       });
     }, { immediate: true, deep: true });
-    watch(() => [props.positionEditing, props.interactionMode], () => {
+    watch(() => [props.positionEditing, props.interactionMode, isMilestone.value], () => {
       finishPositionDrag();
       endPan();
       clearWaypointEdge();
@@ -104799,7 +105120,7 @@ const _sfc_main = /* @__PURE__ */ defineComponent({
           ref: stage,
           class: normalizeClass(["canvas-stage", { "is-dragging": dragging.value, "is-panning": panning.value, "can-select-elements": selectMode.value, "is-position-editing": editingEnabled.value, "is-connect-mode": connectMode.value }]),
           tabindex: "0",
-          "aria-label": connectMode.value ? "连线模式，依次点击两个节点创建连线，同时按住左右键拖动可平移视窗" : "选择画布，单击选中元素，拖动调整位置，空白处右键拖动或 Shift+左键拖动框选，同时按住左右键拖动可平移视窗，双击连线添加途经点，滚轮缩放",
+          "aria-label": isMilestone.value ? interactionHint.value : connectMode.value ? "连线模式，依次点击两个节点创建连线，同时按住左右键拖动可平移视窗" : "选择画布，单击选中元素，拖动调整位置，空白处右键拖动或 Shift+左键拖动框选，同时按住左右键拖动可平移视窗，双击连线添加途经点，滚轮缩放",
           onPointerdown: startPan,
           onPointermove: movePan,
           onPointerup: endPan,
@@ -104889,7 +105210,7 @@ const _sfc_main = /* @__PURE__ */ defineComponent({
           createElementVNode(
             "span",
             null,
-            toDisplayString(connectMode.value ? "依次点击两个节点创建连线 · 左右键同按拖动平移 · 滚轮缩放" : "单击选中 · 拖动调整 · 右键拖动框选（或 Shift+左键） · 左右键同按拖动平移 · 滚轮缩放"),
+            toDisplayString(interactionHint.value),
             1
             /* TEXT */
           ),
@@ -104917,6 +105238,8 @@ export {
   fishboneHeadStyles,
   fontPresets,
   layoutModes,
+  milestonePriorities,
+  milestoneStatuses,
   normalizeDocument,
   renderDiagram,
   resolveLayout,

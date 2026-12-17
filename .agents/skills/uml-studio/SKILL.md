@@ -1,9 +1,9 @@
 ---
 name: uml-studio
-description: 用结构化 JSON 绘制 UML 各类图、系统架构、4+1 视图与鱼骨图，输出可编辑 HTML 及 SVG/PNG/JPEG/WebP 图片。支持 Mermaid 导入、多主题与多色渐变（默认云龙）；可先提供 ASCII 文字草稿。
+description: 用结构化 JSON 绘制 UML 各类图、系统架构、4+1 视图、鱼骨图与项目里程碑图，输出可编辑 HTML 及 SVG/PNG/JPEG/WebP 图片。支持 Mermaid 导入、多主题与多色渐变（默认云龙）；可先提供 ASCII 文字草稿。
 license: MIT
 metadata:
-  version: "2.3.0"
+  version: "2.4.0"
 ---
 
 # UML Studio
@@ -21,10 +21,11 @@ metadata:
 | 系统架构、功能模块、部署 | `architecture` / `module` / `deployment` | `nodes`, `edges`, 可选嵌套 `groups` | `examples/templates.json` |
 | 4+1：逻辑、开发、进程、物理、场景 | `logical` / `development` / `process` / `physical` / `scenario` | `nodes`, `edges`, 可选 `groups` | `examples/scenarios.json` 同名类型 |
 | 原因分析、鱼骨图 | `fishbone` | `fishbone.effect`, `fishbone.categories` | `examples/templates.json` |
+| 项目交付节点、责任人、优先级、计划与实际日期 | `milestone` | `milestone.items`，可选 `milestone.asOfDate` | `--example milestone` |
 
 4+1 是架构视角，不是五种新的 UML 记法。选择视角后，以有明确语义的类、组件、包、部署节点或业务场景表达；不要把同一张架构图改标题充当五个视图。
 
-## 极速生成与工作流（一步出图，无需先读 894 行 Schema）
+## 极速生成与工作流（一步出图，无需先读完整 Schema）
 
 先判断交付阶段：用户说“先给草稿”“先看文字流程”“先不生成文件”等时，进入下方的**纯文本草稿模式**，本轮不执行 HTML / 图片生成。用户直接要求成品时，直接用 `--json`（或 `-` stdin）一步出图，**不必先读 `schemas/*.schema.json` 或写临时中间文件**：
 
@@ -35,9 +36,10 @@ node scripts/diagram.mjs --json '{"type":"flowchart","title":"需求评审","nod
 # 2. 对已有 HTML 或 JSON 直接增量修改并重导出（支持 --set 与 --patch）
 node scripts/diagram.mjs output.html --set theme=industrial --set title="更新标题" --out output.html --image output.png
 
-# 3. 速查 18 类图 / 21 套主题（含黑白 mono、7 套多色与云龙 yunlong，默认云龙）/ 4 类最小结构（约 1KB，无需读完整 Schema）
+# 3. 速查 19 类图 / 21 套主题（含黑白 mono、7 套多色与云龙 yunlong，默认云龙）/ 5 类最小结构
 node scripts/diagram.mjs --presets
 node scripts/diagram.mjs --example sequence
+node scripts/diagram.mjs --example milestone
 
 # 4. 已有 Mermaid 直接迁移：.mmd / .mermaid / .md（可含多个 mermaid 代码块）或 --mermaid 源码
 node scripts/diagram.mjs local.mmd --out output.html --image output.png
@@ -53,11 +55,12 @@ node scripts/diagram.mjs --mermaid 'sequenceDiagram\n A->>B: hi' --save-json out
 - 状态图：`[*]`、`state "x" as a`、`a : 描述`、复合状态（转为分组，内部 `[*]` 作为入口/出口）、`<<choice/fork/join>>`、`note`、`direction`。类图：类成员、泛型、注解、全部关系与基数、`namespace`、`note for`。
 - 网页：“导入”可选 `.mmd/.md`（追加为新图）；侧栏“粘贴 Mermaid 新增”；JSON 源码框直接粘贴 Mermaid 后“应用”会自动转换。示例见 `examples/mermaid/samples.md`。
 
-四类数据家族最小结构（其余常用命令如 `--diagram 2`、`--all --out-dir`、`--format svg|png|jpeg|webp`、`--scale 2`、`--theme ocean` 均支持）：
+五类数据家族最小结构（其余常用命令如 `--diagram 2`、`--all --out-dir`、`--format svg|png|jpeg|webp`、`--scale 2`、`--theme ocean` 均支持）：
 1. **节点连线图**（`activity|flowchart|usecase|class|state|component|package|architecture|module|deployment|logical|development|process|physical|scenario`）：`{"type":"flowchart","title":"标题","nodes":[{"id":"a","label":"步骤","kind":"action"}],"edges":[{"from":"a","to":"b","label":"条件"}],"groups":[{"id":"g1","label":"分组"}]}`
 2. **泳道图**（`swimlane`）：在节点连线图基础上加 `"lanes":[{"id":"l1","label":"角色"}]`，节点加 `"lane":"l1"`。
 3. **时序图**（`sequence`）：`{"type":"sequence","title":"标题","participants":[{"id":"u","label":"用户","kind":"actor"},{"id":"s","label":"服务"}],"messages":[{"from":"u","to":"s","label":"请求","kind":"sync"}],"fragments":[{"kind":"alt","label":"条件","from":0,"to":1,"elseAt":1,"elseLabel":"否则"}]}`
 4. **鱼骨图**（`fishbone`）：`{"type":"fishbone","title":"标题","fishbone":{"effect":"问题","categories":[{"label":"分类","causes":[{"label":"原因","children":[{"label":"子因"}]}]}]}}`
+5. **项目里程碑图**（`milestone`）：`{"type":"milestone","title":"发布里程碑","milestone":{"items":[{"id":"m1","label":"灰度上线","plannedDate":"2026-06-18"}]}}`
 
 多图文档使用 `{"version":1,"title":"文档名","diagrams":[...]}`；同类图可重复，每张独立保存主题与布局。仅当需要冷门进阶字段（如 `layout.adjustments`、`style` 细项）时，再按需查阅 `schemas/diagram.schema.json` 或 `examples/`。
 
@@ -107,7 +110,7 @@ node scripts/diagram.mjs saved.html --all --out-dir images --format webp --scale
 npm install
 # 修改组件源码后才需要重新构建
 npm run build
-# 开发 30 图场景册，覆盖全部 18 类与复杂布局对照
+# 开发 31 图场景册，覆盖全部 19 类与复杂布局对照
 npm run dev
 # 导出逐图 SVG / PNG、检查报告和视觉拼图至工作区 temp/
 npm run demo:verify
@@ -119,11 +122,11 @@ npm run demo:verify
 
 完整构建将公开类型声明归并为 `dist/core.d.ts`、`dist/index.d.ts`、`dist/native.d.ts`，三个包入口及 API 保持不变。逐文件声明中间产物与 Vite 缓存在仓库 `temp/uml-studio-types/`、`temp/uml-studio-vite/`；独立安装时使用系统临时目录，不写回技能目录。组件样式保留在 Vue 文件的全局 style 中。构建将 LICENSE 中的 Fishbone Studio MIT 附录与依赖许可一起写入 THIRD_PARTY_NOTICES.txt、运行时和离线 HTML，维护时须保留。
 
-复杂输入参考 `examples/scenarios.json`（按 `type` / `id` 检索 20 个场景），入门集合保留在 `examples/templates.json` 与 `examples/documents/quickstart.json`。场景索引、布局对照与验证方法见 [references/demo-coverage.md](references/demo-coverage.md)。修改场景源文件后运行 `npm run demo:refresh` 或完整构建来更新设计册。
+复杂输入参考 `examples/scenarios.json`（按 `type` / `id` 检索 21 个场景），入门集合保留在 `examples/templates.json` 与 `examples/documents/quickstart.json`。场景索引、布局对照与验证方法见 [references/demo-coverage.md](references/demo-coverage.md)。修改场景源文件后运行 `npm run demo:refresh` 或完整构建来更新设计册。
 
 ## JSON 规则
 
-- 主结构见 schema。除通用元数据外，图节点、时序和鱼骨数据不可混用；未知字段会报错，不静默丢弃。
+- 主结构见 schema。除通用元数据外，节点、时序、鱼骨和里程碑数据不可混用；未知字段会报错，不静默丢弃。
 - 默认云龙 `theme:"yunlong"`（样式见下条）；主题列表前五位为 `yunlong,mono,industrial,business,slate`。`mono`（黑白）复刻 diagram-design 默认样式：纯白底、白色扁平图元、墨色 `#2d3142` 描边与文字、灰蓝 `#4f5d75` 连线、1.2px 细线与 6px 圆角、灰阶配色无任何渐变，适合打印与文档插图；`modern`（现代多彩）保留纯白底、浅色卡片与彩色描边。还支持 `ocean,white,paper,forest,blueprint,midnight,lavender,rose,amber,slate,mint,industrial`，以及多色主题 `vivid`（缤纷彩色，实色）、`pastel`（马卡龙，浅色）、`business`（商务多彩，浅色）、`steel`（工业渐变）、`aurora`（极光渐变）、`neon`（暗夜霓虹，深色底）。`white` 为“纯白”预设，图表背景和节点表面均为 `#ffffff`，使用深色文字与蓝色线条，适合文档插图。`industrial` 为“工业汇报”预设，参考华为云 UML 示例采用白底、浅杏色图元（`#fff4e8`）、灰色关系线与边框、深灰正文、2px 小圆角和 1.3px 线宽；通过纯色参数表达，适合工业技术汇报和方案评审。示例见 `examples/templates.json` 中的 `industrial-equipment-model`，网页“调整样式”中可直接选择，也可为任意图指定 `theme:"industrial"` 或 CLI `--theme industrial`。`style` 覆盖主题，节点可覆盖各自样式；网页切换主题会清除全局自定义覆盖，CLI `--theme` 与 `--set theme=` 同样清除该图 `style` 覆盖（避免残留其它主题的渐变或多色设置）。
 - `yunlong`（云龙）参照华为云 CodeArts Modeling UML 样式：白底，图元采用水平渐变、灰色边框和浅灰投影；包有独立页签，系统/子系统使用浅绿容器，用例系统边界保持空心，泳道使用浅杏色表头。判断为绿色菱形，开始为深灰实心圆，结束为灰环加青绿色圆点；流程用开放箭头，依赖用细虚线，构造型写作 `<<X>>`。可用 `style.grid:true` 显式开启出图网格；节点 `style.surface` 或多色模式可覆盖自动配色。
 - 云龙顺序图：普通参与者使用约 141×57 的直角灰边框，浅蓝到近白的横向渐变，名称留出顶部内边距；角色和构造型保留专属图标，数据库名称避开圆柱顶缘。生命线为灰色短虚线，激活块为浅蓝底深色边；同步消息用深色实心箭头，返回用虚线，创建消息指向较低的目标头框，销毁以 `X` 终止生命线。参与者列按相邻头框和消息所需空间分别排布，长标题、消息及条件可换行。组合片段保留浅橙页签、细边框和分支分隔线。可用 `--example yunlong|yunlong-sequence|yunlong-component` 查看云龙示例。
@@ -135,12 +138,30 @@ npm run demo:verify
 - `direction: "TB" | "LR"` 控制图布局；用例图默认 `LR`，其它节点图默认 `TB`。开始 / 结束节点使用独立的顶部 / 底部留白带；单开始、单结束的符号中心固定同轴，不通过横移结束节点挤占其它节点。显式 `LR` 时对应左 / 右及同一水平轴。起止带位于区域容器外，节点的 `group/lane` 数据仍保留。普通节点关系按正交折线路由，用例图关系按 UML 常见的直线路由，交叉处再按 `layout.edgeCrossing` 绘制。时序顺序由 `messages` 顺序决定，鱼骨分类按数组顺序排列。
 - `layout.edgeCrossing: "bridge" | "plain"` 控制当前节点图的连线交叉表示。默认 `bridge` 在穿越处画拱桥形跳线（小半圆弧），表示不相连；`plain` 保留直接交叉，正交线形成无圆点的十字，也表示不相连，不改变用例图斜线方向。共用端点、共线重合不添加跳线；密集交叉合并相邻拱桥，端点或折角附近空间不足、两侧均被节点/文字阻挡时保留原线。设置不改变拓扑，时序图生命线和鱼骨分支不使用此选项。网页“连线”表单和“布局与尺寸”均可设置，保存 HTML / JSON 与图片导出保留该选择。真实连通必须显式建节点并让连线引用它；不可将几何交叉自动解释为连接，或给所有交叉加实心圆点。
 - 节点 `kind` 另有 Mermaid 兼容形状 `terminal`（胶囊）、`subroutine`、`io`（平行四边形）、`hexagon`、`circle`、`trapezoid`；连线 `arrow` / `startArrow: none|arrow|open|triangle|circle|cross` 覆盖端点，`thick:true` 加粗。节点 `kind:"image"` 渲染内嵌图片：`src` 为 `data:image/` data URL（≤5MB），`width`/`height` 指定显示尺寸，`label` 作题注；随 HTML / JSON 保存，SVG / PNG / JPEG / WebP 导出一致。
-- 网页画布支持直接 Ctrl+V 粘贴：剪贴板 PNG / JPEG / WebP / SVG 图片追加为 `image` 节点（自动探测尺寸）；剪贴板纯文本按内容分流——UML JSON 导入为新图、Mermaid 源码转换新增、其它文本追加 `note` 节点；非节点图家族会自动新建流程图承载粘贴内容。焦点在输入框时粘贴不拦截。
+- 网页画布支持直接 Ctrl+V 粘贴：剪贴板 PNG / JPEG / WebP / SVG 图片追加为 `image` 节点（自动探测尺寸）；剪贴板纯文本按内容分流——UML JSON 导入为新图、Mermaid 源码转换新增、其它文本追加 `note` 节点。时序图和鱼骨图会新建流程图承载粘贴的图片或普通文本，里程碑图不将两者转换为节点。焦点在输入框时粘贴不拦截。
 - 泳道图：`lanes` 声明职责，所有节点必须设置 `lane`。分组使用 `groups` 和节点 `group`；`parent` 允许嵌套，禁止循环包含。
 - 类节点可有 `attributes`、`operations`；用 `kind` 选择 UML 图元。依赖、包含、扩展、继承、实现、聚合、组合用连线 `kind`，不要只改标签冒充 UML 关系。
 - 时序消息支持 `sync`、`async`、`return`、`create`、`destroy`，另有占一行时间轴、不编号的 `note`（`from`/`to` 为覆盖范围，`position: left|right|over`）和 `divider`（分割线，`label` 为分节标题）。`arrow: filled|open|none|cross`、`dashed`、`bidirectional` 可覆盖线型。参与者另支持 `boundary/control/entity/collections/queue`；顶层 `boxes:[{label,participants,color?}]` 为参与者分组框；`layout.autonumber:false` 关闭消息编号（默认开启）。`activate` 打开接收方激活条；`return` 的 `deactivate` 关闭发送方激活，其他消息关闭接收方激活。销毁关闭目标的全部激活，未关闭的激活绘至图底；`database` 参与者使用标准圆柱体图元。
 - `fragments` 支持 `alt`、`opt`、`loop`、`par`、`critical`、`break`、`rect`（`color` 背景高亮），使用从 0 开始、首尾包含的消息索引（备注、分割线也占索引）；`alt` / `par` / `critical` 的 `elseAt` 是第二分支首条消息索引，`elseLabel` 描述该分支，更多分支用 `elses:[{at,label}]`。长消息和条件文字自动换行并扩展时间轴间距。
 - 鱼骨 `causes` 可有递归 `children`，保留原因层级。默认 `fishbone.headStyle:"classic"` 保留原版鱼头、文字比例和鱼骨样式；未设置时也使用原版。可显式选择 `fish`、`slim`、`shark`、`roundfish`、`carp`、`sunfish`、`triangle`、`rounded`、`label` 九种附加轮廓，不改变原因、层级及连接。网页鱼骨表单可选择，保存 HTML / JSON 和 SVG / PNG / JPEG / WebP 导出保留该值。
+
+### 项目里程碑
+
+`type:"milestone"` 使用 `milestone:{asOfDate?,items:[{id,label,plannedDate,actualDate?,progress?,status?,owner?,deliverable?,priority?,phase?,note?}]}`。至少须有一个条目，`id`、`label` 和 `plannedDate` 必填，`id` 在同图内唯一。`deliverable` 是可选的交付内容文字；`priority` 可填 `normal`、`high` 或 `critical`，省略按 `normal`（普通）显示。所有日期（含可选的 `actualDate`、`asOfDate`）须为真实日历日期，格式严格为 `YYYY-MM-DD`，不接受时间戳或时区。`progress` 是 0–100 的数值，`status` 可填 `not-started`、`in-progress`、`blocked` 或 `completed`。
+
+- 计划节点按 `plannedDate` 定位于单条横向时间轴，交付信息卡在轴的上下交错排列；同计划日的卡片避让但仍对应同一日期。卡片展示里程碑名称、交付内容、责任人、计划交付日、完成状态与实际日期；`actualDate` 写在卡片上，不另设实际时间轴。
+- 相同责任人使用稳定的颜色，卡片仍显示责任人名字；优先级同时用形状和文字区分：普通（`normal`）为圆点，高（`high`）为菱形，关键（`critical`）为星形。
+
+- 填写实际日或进度为 100 时视为完成；否则优先采用显式状态，再按进度推断（大于 0 为进行中，否则未开始）。完成的条目显示 100%；没有实际日不计算计划偏差。
+- 有实际日时，从实际日减去计划日得到天数偏差（负数为提前，0 为同日，正数为延迟）。仅显式设置了 `asOfDate`、条目未完成且计划日早于基准日时标记逾期；计划日等于基准日不算逾期，不使用系统当天作为默认基准。
+- `--json`、stdin、`--patch`、`--set` 或显式 `--tolerant` 可为缺少 ID 的条目补齐 ID，不会补日期或改写非法日期、进度、状态。Mermaid 导入不生成里程碑图。
+
+```bash
+node scripts/diagram.mjs --example milestone | node scripts/diagram.mjs - --out milestones.html --image milestones.svg
+node scripts/diagram.mjs --json '{"type":"milestone","title":"发布里程碑","milestone":{"asOfDate":"2026-06-17","items":[{"label":"灰度上线","deliverable":"灰度发布报告","owner":"发布组","priority":"high","plannedDate":"2026-06-18","progress":35}]}}' --out milestones.html --image milestones.svg
+```
+
+网页「新建图表」可从里程碑模板开始；点击画布上的条目，右侧检查器显示摘要，可用「编辑此里程碑」定位到表单。在完整编辑表单或 JSON 中可增删条目、修改基准日和条目数据（计划交付日、实际日期、交付内容、优先级、责任人、状态、进度、阶段、备注等）。轴上位置由计划交付日自动计算，不用画布拖拽或连线改变日期。SVG 是静态图像，可用于插图；需要继续编辑时保存 HTML 或 JSON 以保留源数据。
 
 ### 布局与文字
 
@@ -157,7 +178,7 @@ npm run demo:verify
 - `maxPerColumn` 按连接关系排序后蛇形折列，相邻列交接节点尽量同一行；开始 / 结束不计入列内上限。未指定上限时，直接节点数超过 6、且高度超过同级区域典型高度两倍的区域会自动分列；显式 `0` 禁止自动折列。折列、对齐完成后统一重新路由，优先短路径、少折点、少交叉与少重叠，避让节点、标题和外置文字；分支标签需要时会扩大列间留白。
 - 连线标注优先贴近本关系的独立线段；决策分支在分叉后标注，端点标注靠近对应端点。布局为文字预留必要间距，密集区域无法就近避让时用引线明确指向原连线，不把文字孤立移到其它分支旁。
 
-可设置 `showTitle`、`maxWidth/maxHeight`（整图等比上限，不裁切）、`nodeMaxWidth/nodeMaxHeight`（节点换行后自适应缩放）、`elementGap`、`regionGap`、`maxPerColumn`。尺寸上限和显式每列数量为 0 表示不限；未设置每列数量仍允许上述不均衡区域自动折列。节点尺寸 / 每列数量只用于节点图，时序与鱼骨使用专用布局。不要用缩小字号代替删减用户要求的内容；极小节点上限会缩小文字，应按可读性设置。
+可设置 `showTitle`、`maxWidth/maxHeight`（整图等比上限，不裁切）、`nodeMaxWidth/nodeMaxHeight`（节点换行后自适应缩放）、`elementGap`、`regionGap`、`maxPerColumn`。尺寸上限和显式每列数量为 0 表示不限；未设置每列数量仍允许上述不均衡区域自动折列。节点尺寸 / 每列数量只用于节点图，时序、鱼骨和里程碑使用专用布局。不要用缩小字号代替删减用户要求的内容；极小节点上限会缩小文字，应按可读性设置。
 
 ### 手动位置与途经点
 

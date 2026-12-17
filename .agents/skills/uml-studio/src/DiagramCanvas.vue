@@ -58,16 +58,23 @@ const zoom = ref<number | 'fit'>('fit');
 const zoomValue = computed(() => zoom.value === 'fit' ? Math.min(1, Math.max(0.05, Math.min(availableWidth.value / (diagram.value?.width ?? 900), availableHeight.value / (diagram.value?.height ?? 600)))) : zoom.value);
 const transparent = computed(() => applied.value ? resolveTheme(applied.value).background === 'transparent' : false);
 const dragging = ref(false);
-const selectMode = computed(() => props.interactionMode === 'select');
-const connectMode = computed(() => props.interactionMode === 'connect');
-const editingEnabled = computed(() => selectMode.value);
+const activeType = computed(() => applied.value?.type ?? props.spec.type);
+const isMilestone = computed(() => activeType.value === 'milestone');
+const connectMode = computed(() => !isMilestone.value && props.interactionMode === 'connect');
+const selectMode = computed(() => !connectMode.value);
+const editingEnabled = computed(() => selectMode.value && !isMilestone.value && props.positionEditing !== false);
 const selectedEdge = ref('');
 const selectedEdgeKey = ref('');
 const connectSource = ref('');
 const marqueeBox = ref<{ left: number; top: number; width: number; height: number }>();
 const selectedPoint = ref(-1);
 const selectedWaypoints = computed(() => applied.value?.layout?.adjustments?.edges?.[selectedEdge.value]?.waypoints ?? []);
-const supportsWaypoints = computed(() => props.spec.type !== 'sequence' && props.spec.type !== 'fishbone');
+const supportsWaypoints = computed(() => activeType.value !== 'sequence' && activeType.value !== 'fishbone' && !isMilestone.value);
+const interactionHint = computed(() => isMilestone.value
+  ? '单击选中里程碑 · 拖动平移画布 · 滚轮缩放'
+  : connectMode.value
+    ? '依次点击两个节点创建连线 · 左右键同按拖动平移 · 滚轮缩放'
+    : '单击选中 · 拖动调整 · 右键拖动框选（或 Shift+左键） · 左右键同按拖动平移 · 滚轮缩放');
 type PositionPoint = { x: number; y: number };
 let positionDrag: { pointerId: number; origin: PositionPoint; clientX: number; clientY: number; moved: boolean; key: string; element?: SVGGraphicsElement; originalTransform?: string | null; pointIndex?: number; points?: PositionPoint[]; dx: number; dy: number; preview?: DragPreview; center?: PositionPoint } | undefined;
 let pan: { pointerId: number; x: number; y: number; left: number; top: number; target?: Element; moved: boolean; marquee?: Marquee } | undefined;
@@ -307,7 +314,7 @@ function refreshSelectionOverlay(): void {
   if (!inverse) return;
   const draw = (keys: string[] | undefined, cls: string) => {
     for (const key of keys ?? []) {
-      const element = artboard.value?.querySelector<SVGGraphicsElement>(`[data-editor-key="${key.replace(/"/g, '')}"]`);
+      const element = artboard.value?.querySelector<SVGGraphicsElement>(`[data-editor-key="${CSS.escape(key)}"]`);
       if (!element || element.closest('[data-selection-overlay]')) continue;
       const box = layoutBox(element, inverse);
       if (!box) continue;
@@ -1095,6 +1102,7 @@ function positionKeydown(event: KeyboardEvent): void {
   if (target instanceof HTMLElement && target.closest('input, textarea, select, [contenteditable="true"], [contenteditable=""]')) return;
   if (event.key === 'Escape') {
     finishPositionDrag(); endPan(); clearConnectSource(); clearWaypointEdge(); event.preventDefault();
+    if (isMilestone.value) emit('selectElement', '');
     return;
   }
   if (event.key !== 'Delete' && event.key !== 'Backspace') return;
@@ -1166,7 +1174,7 @@ function startPan(event: PointerEvent): void {
   const blank = !(event.target instanceof Element && event.target.closest('[data-editor-key], [data-adjustment-key], [data-waypoint-key], [data-position-handles], [data-resize-handles], .canvas-edge-hit'));
   const rightButton = event.button === 2;
   if (rightButton) {
-    if (!blank || !selectMode.value || pending.value) return;
+    if (isMilestone.value || !blank || !selectMode.value || pending.value) return;
     // Do not capture or cancel a simple right click: the parent owns its menu.
     pan = { pointerId: event.pointerId, x: event.clientX, y: event.clientY, left: viewport.scrollLeft, top: viewport.scrollTop, target: event.target instanceof Element ? event.target : undefined, moved: false,
       marquee: { active: false, rightButton: true, startX: event.clientX, startY: event.clientY, x: event.clientX, y: event.clientY } };
@@ -1189,7 +1197,7 @@ function startPan(event: PointerEvent): void {
   viewport.setPointerCapture(event.pointerId);
   pan = { pointerId: event.pointerId, x: event.clientX, y: event.clientY, left: viewport.scrollLeft, top: viewport.scrollTop, target: event.target instanceof Element ? event.target : undefined, moved: false };
   // Shift+left drag remains available alongside right-button marquee selection.
-  if (blank && selectMode.value && !pending.value && event.shiftKey) {
+  if (!isMilestone.value && blank && selectMode.value && !pending.value && event.shiftKey) {
     pan.marquee = { active: false, rightButton: false, startX: event.clientX, startY: event.clientY, x: event.clientX, y: event.clientY };
   }
   dragging.value = true;
@@ -1256,6 +1264,7 @@ function endPan(event?: PointerEvent): void {
   if (!selectMode.value || !target) return;
   const element = target.closest('[data-editor-key]');
   const key = element?.getAttribute('data-editor-key');
+  if (isMilestone.value) stage.value?.focus({ preventScroll: true });
   emit('selectElement', key ?? '');
   emit('selectionChange', []);
 }
@@ -1271,7 +1280,7 @@ function measureStage(): void {
 watch(() => props.spec, value => {
   void setSpec(value).catch(() => {});
 }, { immediate: true, deep: true });
-watch(() => [props.positionEditing, props.interactionMode], () => {
+watch(() => [props.positionEditing, props.interactionMode, isMilestone.value], () => {
   finishPositionDrag(); endPan(); clearWaypointEdge(); clearConnectSource();
 });
 watch(() => [props.selectedKeys, props.marqueeKeys], () => refreshSelectionOverlay(), { deep: true });
@@ -1359,7 +1368,7 @@ defineExpose({ ready, getSpec, setSpec, getSvg, exportImage, saveHtml, layoutSna
         <button type="button" :disabled="!selectedWaypoints.length || pending" @click="clearWaypoints">清空此连线途经点</button>
       </div>
     </div>
-    <div ref="stage" class="canvas-stage" :class="{ 'is-dragging': dragging, 'is-panning': panning, 'can-select-elements': selectMode, 'is-position-editing': editingEnabled, 'is-connect-mode': connectMode }" tabindex="0" :aria-label="connectMode ? '连线模式，依次点击两个节点创建连线，同时按住左右键拖动可平移视窗' : '选择画布，单击选中元素，拖动调整位置，空白处右键拖动或 Shift+左键拖动框选，同时按住左右键拖动可平移视窗，双击连线添加途经点，滚轮缩放'" @pointerdown="startPan" @pointermove="movePan" @pointerup="endPan" @pointercancel="endPan" @lostpointercapture="lostCapture" @dblclick="addWaypoint" @contextmenu="canvasContextMenu" @click.capture="canvasClick" @keydown="positionKeydown">
+    <div ref="stage" class="canvas-stage" :class="{ 'is-dragging': dragging, 'is-panning': panning, 'can-select-elements': selectMode, 'is-position-editing': editingEnabled, 'is-connect-mode': connectMode }" tabindex="0" :aria-label="isMilestone ? interactionHint : connectMode ? '连线模式，依次点击两个节点创建连线，同时按住左右键拖动可平移视窗' : '选择画布，单击选中元素，拖动调整位置，空白处右键拖动或 Shift+左键拖动框选，同时按住左右键拖动可平移视窗，双击连线添加途经点，滚轮缩放'" @pointerdown="startPan" @pointermove="movePan" @pointerup="endPan" @pointercancel="endPan" @lostpointercapture="lostCapture" @dblclick="addWaypoint" @contextmenu="canvasContextMenu" @click.capture="canvasClick" @keydown="positionKeydown">
       <div v-if="diagram" ref="artboard" class="canvas-artboard" :class="{ 'is-transparent': transparent }" :style="{ width: `${(diagram.width + grow.left + grow.right) * zoomValue}px`, height: `${(diagram.height + grow.top + grow.bottom) * zoomValue}px`, translate: shift.x || shift.y ? `${shift.x}px ${shift.y}px` : '' }">
         <div class="canvas-svg" :style="{ width: `${diagram.width + grow.left + grow.right}px`, height: `${diagram.height + grow.top + grow.bottom}px`, transform: `scale(${zoomValue})` }" v-html="diagram.svg"></div>
       </div>
@@ -1367,7 +1376,7 @@ defineExpose({ ready, getSpec, setSpec, getSvg, exportImage, saveHtml, layoutSna
       <div v-if="marqueeBox" class="canvas-marquee" :style="{ left: `${marqueeBox.left}px`, top: `${marqueeBox.top}px`, width: `${marqueeBox.width}px`, height: `${marqueeBox.height}px` }"></div>
     </div>
     <div v-if="failure && diagram" class="canvas-error" role="status">未替换当前图表：{{ failure }}</div>
-    <div class="canvas-footer"><span>{{ connectMode ? '依次点击两个节点创建连线 · 左右键同按拖动平移 · 滚轮缩放' : '单击选中 · 拖动调整 · 右键拖动框选（或 Shift+左键） · 左右键同按拖动平移 · 滚轮缩放' }}</span><span>{{ zoom === 'fit' ? '自适应' : '手动缩放' }}</span></div>
+    <div class="canvas-footer"><span>{{ interactionHint }}</span><span>{{ zoom === 'fit' ? '自适应' : '手动缩放' }}</span></div>
   </section>
 </template>
 

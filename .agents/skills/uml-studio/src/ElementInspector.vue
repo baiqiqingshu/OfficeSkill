@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import ColorInput from "./ColorInput.vue";
+import { milestoneKey, milestonePriorityLabels, milestoneStatusLabels } from "./milestone-editor";
 import VSelect from "./VSelect.vue";
 import type {
   DiagramEdge,
@@ -10,6 +11,7 @@ import type {
   FishboneCause,
   Fragment,
   Message,
+  MilestoneItem,
   Participant,
   Theme,
 } from "./types";
@@ -33,6 +35,11 @@ const index = computed(() => Number(segments.value[1] ?? -1));
 /* ---------- 元素寻址：与画布 data-editor-key 一致 ---------- */
 type Resolved = { kind: string; label: string; get(spec: DiagramSpec): unknown };
 function resolveTarget(spec: DiagramSpec): Resolved | undefined {
+  if (spec.type === "milestone") {
+    const selected = key.value;
+    const get = (s: DiagramSpec) => s.milestone?.items.find(item => milestoneKey(item.id) === selected);
+    return get(spec) ? { kind: "milestone", label: "里程碑", get } : undefined;
+  }
   const [field, raw] = segments.value;
   const i = index.value;
   switch (field) {
@@ -98,6 +105,7 @@ function resolveTarget(spec: DiagramSpec): Resolved | undefined {
 }
 const target = computed(() => resolveTarget(props.spec));
 const item = computed(() => target.value?.get(props.spec));
+const milestone = computed(() => target.value?.kind === "milestone" ? item.value as MilestoneItem : undefined);
 
 function patch(mutate: (item: any) => void): void {
   const found = target.value;
@@ -264,8 +272,9 @@ function removeSelection(): void {
       </div>
       <div class="inspector-empty">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 4 7.5 16 2-6.5 6.5-2L4 4Z"/></svg>
-        <strong>点击画布中的元素进行编辑</strong>
-        <p>选中节点、连线、分组、泳道或时序元素后，这里会直接显示它的字段；空白处按住拖动可框选多个元素。</p>
+        <strong>{{ spec.type === "milestone" ? "点击画布中的里程碑" : "点击画布中的元素进行编辑" }}</strong>
+        <p v-if="spec.type === 'milestone'">选中里程碑后可查看摘要，并在表单中直接定位到该条记录。</p>
+        <p v-else>选中节点、连线、分组、泳道或时序元素后，这里会直接显示它的字段；空白处按住拖动可框选多个元素。</p>
       </div>
     </template>
 
@@ -276,8 +285,19 @@ function removeSelection(): void {
           <span class="inspector-key">{{ key }}</span>
         </div>
 
+        <template v-if="milestone">
+          <strong>{{ milestone.label }}</strong>
+          <p v-if="milestone.priority && milestone.priority !== 'normal'" class="inspector-subheading">优先级：{{ milestonePriorityLabels[milestone.priority] }}</p>
+          <p v-if="milestone.deliverable" class="inspector-hint inspector-milestone-text">交付内容：{{ milestone.deliverable }}</p>
+          <p v-if="milestone.owner" class="inspector-hint inspector-milestone-text">责任人：{{ milestone.owner }}</p>
+          <p class="inspector-hint">计划交付日期：{{ milestone.plannedDate }}</p>
+          <p v-if="milestone.actualDate" class="inspector-hint">实际交付日期：{{ milestone.actualDate }}</p>
+          <p v-if="milestone.status" class="inspector-hint">记录状态：{{ milestoneStatusLabels[milestone.status] }}</p>
+          <p v-if="milestone.progress != null" class="inspector-hint">记录进度：{{ milestone.progress }}%</p>
+        </template>
+
         <!-- 节点 -->
-        <template v-if="target.kind === 'node' && node">
+        <template v-else-if="target.kind === 'node' && node">
           <label class="inspector-field"><span>名称</span
             ><input class="text-input" type="text" :value="node.label" :disabled="loading" @change="dpatch((n: DiagramNode) => (n.label = ($event.target as HTMLInputElement).value))" /></label>
           <label class="inspector-field"><span>类型</span
@@ -435,7 +455,7 @@ function removeSelection(): void {
         </template>
 
         <div class="inspector-actions">
-          <button class="button button-outline danger-button" type="button" :disabled="loading" @click="removeSelection">
+          <button class="button button-outline danger-button" type="button" :disabled="loading || (milestone && (spec.milestone?.items.length ?? 0) <= 1)" :title="milestone && (spec.milestone?.items.length ?? 0) <= 1 ? '里程碑图至少保留一个里程碑' : undefined" @click="removeSelection">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4.5A1.5 1.5 0 0 1 9.5 3h5A1.5 1.5 0 0 1 16 4.5V6"/><path d="M19 6l-.8 12.4a2 2 0 0 1-2 1.6H7.8a2 2 0 0 1-2-1.6L5 6"/><path d="M10 11v5M14 11v5"/></svg>
             删除此{{ target.label }}
           </button>
@@ -446,7 +466,7 @@ function removeSelection(): void {
     <div class="inspector-footer">
       <button class="text-button" type="button" @click="emit('full-edit')">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Zm0 0L19.5 7.125"/></svg>
-        完整编辑（表单 / JSON）
+        {{ milestone ? "编辑此里程碑" : "完整编辑（表单 / JSON）" }}
       </button>
     </div>
   </div>
@@ -539,6 +559,10 @@ function removeSelection(): void {
   color: var(--faint);
   font-size: 12px;
   line-height: 1.7;
+}
+.inspector-milestone-text {
+  overflow-wrap: anywhere;
+  white-space: pre-line;
 }
 .inspector-actions {
   display: flex;

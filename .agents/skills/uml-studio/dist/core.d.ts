@@ -19,7 +19,8 @@ export const diagramTypes: readonly [
     "process",
     "physical",
     "scenario",
-    "fishbone"
+    "fishbone",
+    "milestone"
 ];
 export type DiagramType = typeof diagramTypes[number];
 export type ThemeName = 'mono' | 'modern' | 'paper' | 'ocean' | 'white' | 'industrial' | 'forest' | 'blueprint' | 'midnight' | 'lavender' | 'rose' | 'amber' | 'slate' | 'mint' | 'vivid' | 'pastel' | 'business' | 'steel' | 'aurora' | 'neon' | 'yunlong';
@@ -156,6 +157,36 @@ export interface FishboneData {
         causes: FishboneCause[];
     }[];
 }
+export const milestoneStatuses: readonly [
+    "not-started",
+    "in-progress",
+    "blocked",
+    "completed"
+];
+export type MilestoneStatus = typeof milestoneStatuses[number];
+export const milestonePriorities: readonly [
+    "normal",
+    "high",
+    "critical"
+];
+export type MilestonePriority = typeof milestonePriorities[number];
+export interface MilestoneItem {
+    id: string;
+    label: string;
+    plannedDate: string;
+    actualDate?: string;
+    progress?: number;
+    status?: MilestoneStatus;
+    owner?: string;
+    phase?: string;
+    note?: string;
+    deliverable?: string;
+    priority?: MilestonePriority;
+}
+export interface MilestoneData {
+    asOfDate?: string;
+    items: MilestoneItem[];
+}
 export interface DiagramPoint {
     x: number;
     y: number;
@@ -220,6 +251,7 @@ export interface DiagramSpec {
     fragments?: Fragment[];
     boxes?: ParticipantBox[];
     fishbone?: FishboneData;
+    milestone?: MilestoneData;
 }
 export interface DiagramDocument {
     version: 1;
@@ -279,9 +311,15 @@ export const diagramSchema: {
                     minItems: number;
                 };
                 nodes?: undefined;
+                edges?: undefined;
+                groups?: undefined;
                 lanes?: undefined;
+                boxes?: undefined;
+                fragments?: undefined;
+                fishbone?: undefined;
             };
         };
+        else?: undefined;
     } | {
         if: {
             properties: {
@@ -294,6 +332,35 @@ export const diagramSchema: {
         then: {
             required: string[];
             properties?: undefined;
+        };
+        else?: undefined;
+    } | {
+        if: {
+            properties: {
+                type: {
+                    const: string;
+                    not?: undefined;
+                };
+            };
+        };
+        then: {
+            required: string[];
+            properties: {
+                nodes: boolean;
+                edges: boolean;
+                groups: boolean;
+                lanes: boolean;
+                participants: boolean;
+                messages: boolean;
+                boxes: boolean;
+                fragments: boolean;
+                fishbone: boolean;
+            };
+        };
+        else: {
+            properties: {
+                milestone: boolean;
+            };
         };
     } | {
         if: {
@@ -314,9 +381,15 @@ export const diagramSchema: {
                 };
                 participants?: undefined;
                 messages?: undefined;
+                edges?: undefined;
+                groups?: undefined;
                 lanes?: undefined;
+                boxes?: undefined;
+                fragments?: undefined;
+                fishbone?: undefined;
             };
         };
+        else?: undefined;
     } | {
         if: {
             properties: {
@@ -335,8 +408,14 @@ export const diagramSchema: {
                 participants?: undefined;
                 messages?: undefined;
                 nodes?: undefined;
+                edges?: undefined;
+                groups?: undefined;
+                boxes?: undefined;
+                fragments?: undefined;
+                fishbone?: undefined;
             };
         };
+        else?: undefined;
     })[];
     type: string;
     properties: Record<string, unknown>;
@@ -373,9 +452,15 @@ export const documentSchema: {
                             minItems: number;
                         };
                         nodes?: undefined;
+                        edges?: undefined;
+                        groups?: undefined;
                         lanes?: undefined;
+                        boxes?: undefined;
+                        fragments?: undefined;
+                        fishbone?: undefined;
                     };
                 };
+                else?: undefined;
             } | {
                 if: {
                     properties: {
@@ -388,6 +473,35 @@ export const documentSchema: {
                 then: {
                     required: string[];
                     properties?: undefined;
+                };
+                else?: undefined;
+            } | {
+                if: {
+                    properties: {
+                        type: {
+                            const: string;
+                            not?: undefined;
+                        };
+                    };
+                };
+                then: {
+                    required: string[];
+                    properties: {
+                        nodes: boolean;
+                        edges: boolean;
+                        groups: boolean;
+                        lanes: boolean;
+                        participants: boolean;
+                        messages: boolean;
+                        boxes: boolean;
+                        fragments: boolean;
+                        fishbone: boolean;
+                    };
+                };
+                else: {
+                    properties: {
+                        milestone: boolean;
+                    };
                 };
             } | {
                 if: {
@@ -408,9 +522,15 @@ export const documentSchema: {
                         };
                         participants?: undefined;
                         messages?: undefined;
+                        edges?: undefined;
+                        groups?: undefined;
                         lanes?: undefined;
+                        boxes?: undefined;
+                        fragments?: undefined;
+                        fishbone?: undefined;
                     };
                 };
+                else?: undefined;
             } | {
                 if: {
                     properties: {
@@ -429,8 +549,14 @@ export const documentSchema: {
                         participants?: undefined;
                         messages?: undefined;
                         nodes?: undefined;
+                        edges?: undefined;
+                        groups?: undefined;
+                        boxes?: undefined;
+                        fragments?: undefined;
+                        fishbone?: undefined;
                     };
                 };
+                else?: undefined;
             })[];
             type: string;
             properties: Record<string, unknown>;
@@ -581,6 +707,18 @@ export import fishboneHeadStyles = __Uml_1_types_d_ts.fishboneHeadStyles;
 export import FishboneHeadStyle = __Uml_1_types_d_ts.FishboneHeadStyle;
 
 export import FishboneData = __Uml_1_types_d_ts.FishboneData;
+
+export import milestoneStatuses = __Uml_1_types_d_ts.milestoneStatuses;
+
+export import MilestoneStatus = __Uml_1_types_d_ts.MilestoneStatus;
+
+export import milestonePriorities = __Uml_1_types_d_ts.milestonePriorities;
+
+export import MilestonePriority = __Uml_1_types_d_ts.MilestonePriority;
+
+export import MilestoneItem = __Uml_1_types_d_ts.MilestoneItem;
+
+export import MilestoneData = __Uml_1_types_d_ts.MilestoneData;
 
 export import DiagramPoint = __Uml_1_types_d_ts.DiagramPoint;
 

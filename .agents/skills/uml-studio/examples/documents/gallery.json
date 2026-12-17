@@ -2572,6 +2572,113 @@
     },
     {
       "version": 1,
+      "id": "platform-migration-milestones",
+      "type": "milestone",
+      "title": "平台迁移 · 阶段进度与计划偏差",
+      "theme": "paper",
+      "description": "2026-07-20 有三项同日交付并作为基准日，观察单轴上下交错卡片的避让、责任人颜色、三类优先级与实际日期偏差。",
+      "milestone": {
+        "asOfDate": "2026-07-20",
+        "items": [
+          {
+            "id": "inventory",
+            "label": "冻结应用与数据资产清单",
+            "deliverable": "冻结版资产台账",
+            "plannedDate": "2026-07-02",
+            "actualDate": "2026-06-30",
+            "owner": "平台组",
+            "phase": "准备",
+            "note": "提前完成两天"
+          },
+          {
+            "id": "rehearsal",
+            "label": "完成回滚演练",
+            "deliverable": "回滚预案及演练记录",
+            "priority": "high",
+            "plannedDate": "2026-07-06",
+            "actualDate": "2026-07-06",
+            "owner": "运维组",
+            "phase": "准备"
+          },
+          {
+            "id": "checksum",
+            "label": "完成历史数据校验",
+            "deliverable": "全量校验与差异修复报告",
+            "priority": "high",
+            "plannedDate": "2026-07-10",
+            "actualDate": "2026-07-13",
+            "progress": 70,
+            "status": "in-progress",
+            "owner": "数据组",
+            "phase": "迁移",
+            "note": "补录实际日期后按已完成处理"
+          },
+          {
+            "id": "approval",
+            "label": "通过迁移窗口审批",
+            "deliverable": "迁移窗口审批单",
+            "priority": "normal",
+            "plannedDate": "2026-07-14",
+            "progress": 100,
+            "owner": "发布组",
+            "phase": "迁移",
+            "note": "审批已完成，未记录实际完成日"
+          },
+          {
+            "id": "replica",
+            "label": "验证跨区副本延迟",
+            "deliverable": "跨区复制延迟验证报告",
+            "priority": "critical",
+            "plannedDate": "2026-07-17",
+            "status": "blocked",
+            "progress": 45,
+            "owner": "数据组",
+            "phase": "迁移",
+            "note": "等待跨区链路扩容"
+          },
+          {
+            "id": "switch",
+            "label": "执行流量切换",
+            "deliverable": "切流记录与验证结果",
+            "priority": "critical",
+            "plannedDate": "2026-07-20",
+            "progress": 55,
+            "owner": "运维组",
+            "phase": "切换",
+            "note": "计划等于基准日，不逾期"
+          },
+          {
+            "id": "monitor",
+            "label": "启用新集群监控",
+            "deliverable": "监控仪表板与告警规则",
+            "priority": "high",
+            "plannedDate": "2026-07-20",
+            "actualDate": "2026-07-20",
+            "owner": "平台组",
+            "phase": "切换"
+          },
+          {
+            "id": "announcement",
+            "label": "发布迁移通知",
+            "deliverable": "迁移公告与支持渠道",
+            "plannedDate": "2026-07-20",
+            "status": "not-started",
+            "owner": "发布组",
+            "phase": "切换"
+          },
+          {
+            "id": "retire",
+            "label": "下线旧集群",
+            "deliverable": "下线确认单与归档清单",
+            "plannedDate": "2026-07-27",
+            "owner": "平台组",
+            "phase": "收尾"
+          }
+        ]
+      }
+    },
+    {
+      "version": 1,
       "id": "release-parallel",
       "type": "activity",
       "title": "发布流水线 · 并行检查、汇合与回滚",

@@ -55,5 +55,13 @@ export function validateSpec(value: unknown): DiagramSpec {
   if (spec.type === 'sequence' || spec.type === 'fishbone') {
     if (spec.nodes || spec.edges || spec.groups || spec.lanes) throw new Error(`${spec.type} 不能包含图节点、连线或分组字段`)
   }
+  if (spec.type === 'milestone') {
+    const { items } = spec.milestone!
+    unique(items, '里程碑')
+    // The schema checks the range; JS callers can also supply non-JSON values such as NaN.
+    for (const item of items) if (item.progress !== undefined && !Number.isFinite(item.progress)) {
+      throw new Error(`里程碑 ${item.id} 的 progress 必须是 0–100 的有限数值`)
+    }
+  }
   return spec
 }

@@ -1,4 +1,4 @@
-export const diagramTypes = ['activity', 'sequence', 'swimlane', 'flowchart', 'usecase', 'class', 'state', 'component', 'package', 'architecture', 'module', 'deployment', 'logical', 'development', 'process', 'physical', 'scenario', 'fishbone'] as const
+export const diagramTypes = ['activity', 'sequence', 'swimlane', 'flowchart', 'usecase', 'class', 'state', 'component', 'package', 'architecture', 'module', 'deployment', 'logical', 'development', 'process', 'physical', 'scenario', 'fishbone', 'milestone'] as const
 export type DiagramType = typeof diagramTypes[number]
 export type ThemeName = 'mono' | 'modern' | 'paper' | 'ocean' | 'white' | 'industrial' | 'forest' | 'blueprint' | 'midnight' | 'lavender' | 'rose' | 'amber' | 'slate' | 'mint' | 'vivid' | 'pastel' | 'business' | 'steel' | 'aurora' | 'neon' | 'yunlong'
 export type PaletteMode = 'mono' | 'tint' | 'solid' | 'gradient'
@@ -47,6 +47,16 @@ export interface FishboneCause { label: string; children?: FishboneCause[] }
 export const fishboneHeadStyles = ['classic', 'fish', 'slim', 'shark', 'roundfish', 'carp', 'sunfish', 'triangle', 'rounded', 'label'] as const
 export type FishboneHeadStyle = typeof fishboneHeadStyles[number]
 export interface FishboneData { effect: string; headStyle?: FishboneHeadStyle; categories: { id: string; label: string; causes: FishboneCause[] }[] }
+export const milestoneStatuses = ['not-started', 'in-progress', 'blocked', 'completed'] as const
+export type MilestoneStatus = typeof milestoneStatuses[number]
+export const milestonePriorities = ['normal', 'high', 'critical'] as const
+export type MilestonePriority = typeof milestonePriorities[number]
+export interface MilestoneItem {
+  id: string; label: string; plannedDate: string; actualDate?: string
+  progress?: number; status?: MilestoneStatus; owner?: string; phase?: string; note?: string
+  deliverable?: string; priority?: MilestonePriority
+}
+export interface MilestoneData { asOfDate?: string; items: MilestoneItem[] }
 export interface DiagramPoint { x: number; y: number }
 /**
  * Logical layout coordinates (the `[data-layout-root]` space).
@@ -81,6 +91,7 @@ export interface DiagramSpec {
   version: 1; id?: string; type: DiagramType; title: string; description?: string; theme?: ThemeName; style?: Partial<Theme>; direction?: 'TB' | 'LR'; layout?: DiagramLayoutOptions
   nodes?: DiagramNode[]; edges?: DiagramEdge[]; groups?: DiagramGroup[]; lanes?: DiagramLane[]
   participants?: Participant[]; messages?: Message[]; fragments?: Fragment[]; boxes?: ParticipantBox[]; fishbone?: FishboneData
+  milestone?: MilestoneData
 }
 export interface DiagramDocument { version: 1; title: string; diagrams: DiagramSpec[] }
 export type DiagramInput = DiagramSpec | DiagramDocument

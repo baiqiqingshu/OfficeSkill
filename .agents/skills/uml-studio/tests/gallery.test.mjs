@@ -15,7 +15,7 @@ test('demo sources cover every type and generate the committed gallery without d
   assert.deepEqual([...scenarioTypes].sort(), [...diagramSchema.properties.type.enum].sort())
   const committed = JSON.parse(await readFile(new URL('../examples/documents/gallery.json', import.meta.url), 'utf8'))
   assert.deepEqual(committed, gallery, 'run npm run demo:refresh after editing scenario sources')
-  assert.equal(gallery.diagrams.length, 30)
+  assert.equal(gallery.diagrams.length, 31)
   for (const type of scenarioTypes) assert.ok(gallery.diagrams.some(spec => spec.type === type))
   const nodeKinds = new Set(gallery.diagrams.flatMap(spec => spec.nodes?.map(node => node.kind) ?? []))
   for (const kind of ['decision', 'fork', 'join', 'actor', 'interface', 'database', 'queue', 'server', 'note']) assert.ok(nodeKinds.has(kind), kind)
@@ -32,7 +32,7 @@ test('every demo preserves its nodes, relationships, labels and valid geometry',
 })
 
 test('complex node scenarios survive all four layout modes in both directions', async context => {
-  const scenarios = gallery.diagrams.slice(0, 20).filter(spec => spec.nodes)
+  const scenarios = gallery.diagrams.slice(0, 21).filter(spec => spec.nodes)
   for (const source of scenarios) await context.test(source.id, async () => {
     for (const mode of ['compact', 'balanced', 'spacious', 'grid']) for (const direction of ['TB', 'LR']) {
       const spec = { ...source, direction, layout: { ...source.layout, mode } }

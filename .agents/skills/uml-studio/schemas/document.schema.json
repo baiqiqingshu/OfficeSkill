@@ -76,7 +76,8 @@
             "process",
             "physical",
             "scenario",
-            "fishbone"
+            "fishbone",
+            "milestone"
           ]
         },
         "title": {
@@ -1084,6 +1085,95 @@
             "categories"
           ],
           "additionalProperties": false
+        },
+        "milestone": {
+          "type": "object",
+          "properties": {
+            "asOfDate": {
+              "type": "string",
+              "minLength": 10,
+              "maxLength": 10,
+              "pattern": "^(?!0000)(?:[0-9]{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12][0-9]|3[01])|(?:0[469]|11)-(?:0[1-9]|[12][0-9]|30)|02-(?:0[1-9]|1[0-9]|2[0-8]))|(?:[0-9]{2}(?:0[48]|[2468][048]|[13579][26])|(?:0[48]|[2468][048]|[13579][26])00)-02-29)$",
+              "description": "有效的 YYYY-MM-DD 日历日期，年份从 0001 起。"
+            },
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "pattern": "^[A-Za-z0-9_\\-:.]+$"
+                  },
+                  "label": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "plannedDate": {
+                    "type": "string",
+                    "minLength": 10,
+                    "maxLength": 10,
+                    "pattern": "^(?!0000)(?:[0-9]{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12][0-9]|3[01])|(?:0[469]|11)-(?:0[1-9]|[12][0-9]|30)|02-(?:0[1-9]|1[0-9]|2[0-8]))|(?:[0-9]{2}(?:0[48]|[2468][048]|[13579][26])|(?:0[48]|[2468][048]|[13579][26])00)-02-29)$",
+                    "description": "有效的 YYYY-MM-DD 日历日期，年份从 0001 起。"
+                  },
+                  "actualDate": {
+                    "type": "string",
+                    "minLength": 10,
+                    "maxLength": 10,
+                    "pattern": "^(?!0000)(?:[0-9]{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12][0-9]|3[01])|(?:0[469]|11)-(?:0[1-9]|[12][0-9]|30)|02-(?:0[1-9]|1[0-9]|2[0-8]))|(?:[0-9]{2}(?:0[48]|[2468][048]|[13579][26])|(?:0[48]|[2468][048]|[13579][26])00)-02-29)$",
+                    "description": "有效的 YYYY-MM-DD 日历日期，年份从 0001 起。"
+                  },
+                  "progress": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 100
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "not-started",
+                      "in-progress",
+                      "blocked",
+                      "completed"
+                    ]
+                  },
+                  "owner": {
+                    "type": "string"
+                  },
+                  "phase": {
+                    "type": "string"
+                  },
+                  "note": {
+                    "type": "string"
+                  },
+                  "deliverable": {
+                    "type": "string"
+                  },
+                  "priority": {
+                    "type": "string",
+                    "enum": [
+                      "normal",
+                      "high",
+                      "critical"
+                    ]
+                  }
+                },
+                "required": [
+                  "id",
+                  "label",
+                  "plannedDate"
+                ],
+                "additionalProperties": false
+              },
+              "minItems": 1,
+              "description": "每项里程碑的 ID 必须唯一。"
+            }
+          },
+          "required": [
+            "items"
+          ],
+          "additionalProperties": false
         }
       },
       "required": [
@@ -1134,10 +1224,41 @@
           "if": {
             "properties": {
               "type": {
+                "const": "milestone"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "milestone"
+            ],
+            "properties": {
+              "nodes": false,
+              "edges": false,
+              "groups": false,
+              "lanes": false,
+              "participants": false,
+              "messages": false,
+              "boxes": false,
+              "fragments": false,
+              "fishbone": false
+            }
+          },
+          "else": {
+            "properties": {
+              "milestone": false
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
                 "not": {
                   "enum": [
                     "sequence",
-                    "fishbone"
+                    "fishbone",
+                    "milestone"
                   ]
                 }
               }

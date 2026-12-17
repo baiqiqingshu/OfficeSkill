@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, toRaw, watch } from "vue";
 import { matchesContent } from "./editor-search";
+import { milestoneKey, milestonePriorityLabels, milestoneStatusLabels, newMilestoneItem } from "./milestone-editor";
 import CauseEditor from "./CauseEditor.vue";
 import ColorInput from "./ColorInput.vue";
 import VSelect from "./VSelect.vue";
 import { resolveTheme } from "./themes";
+import { milestoneStatuses } from "./types";
 import { validateSpec } from "./validate";
 import type {
   DiagramGroup,
@@ -12,6 +14,7 @@ import type {
   DiagramSpec,
   FishboneCause,
   Fragment,
+  MilestoneItem,
   Theme,
 } from "./types";
 
@@ -31,6 +34,7 @@ function indexElements(): void {
   elementKeys = new WeakMap();
   for (const field of ["nodes", "edges", "groups", "lanes", "participants", "messages", "fragments"] as const)
     draft.value[field]?.forEach((item, index) => elementKeys.set(toRaw(item), `${field}/${index}`));
+  draft.value.milestone?.items.forEach(item => elementKeys.set(toRaw(item), milestoneKey(item.id)));
   function visit(cause: FishboneCause, key: string): void {
     elementKeys.set(toRaw(cause), key);
     cause.children?.forEach((child, index) => visit(child, `${key}/children/${index}`));
@@ -45,10 +49,15 @@ function elementKey(item: object): string | undefined { return elementKeys.get(t
 function matches(item: unknown): boolean {
   return matchesContent(item, query.value, kindLabels);
 }
+const milestoneSearchLabels = { ...milestoneStatusLabels, ...milestonePriorityLabels };
+function matchesMilestone(item: MilestoneItem): boolean {
+  return matchesContent({ ...item, priority: item.priority ?? "normal" }, query.value, milestoneSearchLabels);
+}
 function sectionMatches(items: unknown[] | undefined): boolean { return !query.value.trim() || !!items?.some(matches); }
 const hasResults = computed(() => matches({ title: draft.value.title, description: draft.value.description }) ||
   [draft.value.nodes, draft.value.edges, draft.value.groups, draft.value.lanes, draft.value.participants, draft.value.messages, draft.value.fragments].some(sectionMatches) ||
-  matches(draft.value.fishbone ?? {}));
+  matches(draft.value.fishbone) || matches(draft.value.milestone?.asOfDate) ||
+  !!draft.value.milestone?.items.some(matchesMilestone));
 function setExpanded(open: boolean): void {
   expanded.value = open;
   root.value?.querySelectorAll<HTMLDetailsElement>("details").forEach(item => { item.open = open; });
@@ -81,7 +90,7 @@ const appliedSource = computed(() => JSON.stringify(props.modelValue));
 watch(appliedSource, () => resetDraft());
 const inheritedTheme = computed(() => resolveTheme(draft.value));
 const isGraph = computed(
-  () => draft.value.type !== "sequence" && draft.value.type !== "fishbone",
+  () => draft.value.type !== "sequence" && draft.value.type !== "fishbone" && draft.value.type !== "milestone",
 );
 const nodeKinds = [
   "action",
@@ -139,6 +148,7 @@ const numericFields = [
   { key: "gap", label: "间距", min: 24, max: 240, step: 4 },
 ] as const;
 const kindLabels: Record<string, string> = {
+  ...milestoneStatusLabels,
   action: "动作",
   decision: "判断",
   start: "开始",
@@ -223,6 +233,34 @@ function optionalText<T extends object, K extends keyof T>(
 }
 function valueOf(event: Event): string {
   return (event.target as HTMLInputElement).value;
+}
+function setMilestoneAsOfDate(value: string): void {
+  if (draft.value.milestone) optionalText(draft.value.milestone, "asOfDate", value);
+}
+function setMilestoneProgress(item: MilestoneItem, event: Event): void {
+  const input = event.target as HTMLInputElement;
+  if (input.validity.badInput) return;
+  if (input.value === "") delete item.progress;
+  else if (Number.isFinite(input.valueAsNumber)) item.progress = input.valueAsNumber;
+}
+function addMilestone(): void {
+  error.value = "";
+  const timeline = (draft.value.milestone ??= { items: [] });
+  // A draft rename leaves the card linked to its old canvas key until apply.
+  const reservedKeys = [
+    ...timeline.items.map(item => elementKey(item) ?? milestoneKey(item.id)),
+    ...(props.modelValue.milestone?.items ?? []).map(item => milestoneKey(item.id)),
+  ];
+  const item = newMilestoneItem(timeline, "", "", reservedKeys);
+  const key = milestoneKey(item.id);
+  elementKeys.set(toRaw(item), key);
+  timeline.items.push(item);
+  void nextTick(() => focusElement(key));
+}
+function removeMilestone(index: number): void {
+  error.value = "";
+  const items = draft.value.milestone?.items;
+  if (items && items.length > 1) items.splice(index, 1);
 }
 function uniqueId(prefix: string): string {
   const spec = draft.value;
@@ -511,8 +549,8 @@ function updateCause(
       }}</span>
     </header>
     <p class="uml-editor-hint">
-      修改仅保留在表单草稿中。点击“应用表单”后更新图表；ID
-      固定，避免破坏引用。其他可选数据会完整保留。
+      修改仅保留在表单草稿中。点击“应用表单”后更新图表。
+      {{ draft.type === "milestone" ? "同一张图中的里程碑 ID 必须唯一。" : "ID 固定，避免破坏引用。其他可选数据会完整保留。" }}
     </p>
     <div class="uml-editor-tools">
       <div class="uml-editor-actions">
@@ -1200,6 +1238,58 @@ function updateCause(
       </section>
     </template>
 
+    <section v-else-if="draft.type === 'milestone'" class="uml-editor-section" aria-label="里程碑编辑">
+      <div v-show="matches(draft.milestone?.asOfDate)" class="milestone-optional-date">
+        <label>基准日期（可选）<input type="date" :value="draft.milestone?.asOfDate ?? ''" @input="setMilestoneAsOfDate(valueOf($event))" /></label>
+        <button type="button" aria-label="清空基准日期" :disabled="!draft.milestone?.asOfDate" @click="setMilestoneAsOfDate('')">清空</button>
+      </div>
+      <div class="uml-editor-heading">
+        <h3>里程碑（{{ draft.milestone?.items.length ?? 0 }}）</h3>
+        <button type="button" @click="addMilestone"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>里程碑</button>
+      </div>
+      <details
+        v-for="(item, index) in draft.milestone?.items"
+        v-show="matchesMilestone(item)"
+        :data-editor-key="elementKey(item)"
+        :key="elementKey(item)"
+        class="uml-editor-card"
+        :open="expanded ?? false"
+      >
+        <summary>{{ item.label || "未命名里程碑" }} <code>{{ item.plannedDate }}</code></summary>
+        <div class="uml-editor-card__body">
+          <div class="uml-editor-grid">
+            <label>名称<input v-model="item.label" type="text" required /></label>
+            <label>ID<input v-model.trim="item.id" type="text" required /></label>
+          </div>
+          <label>交付内容（可选）<textarea rows="2" :value="item.deliverable ?? ''" @input="optionalText(item, 'deliverable', valueOf($event))" /></label>
+          <div class="uml-editor-grid">
+            <label>计划交付日期<input v-model="item.plannedDate" type="date" required /></label>
+            <div class="milestone-optional-date">
+              <label>实际交付日期（可选）<input type="date" :value="item.actualDate ?? ''" @input="optionalText(item, 'actualDate', valueOf($event))" /></label>
+              <button type="button" aria-label="清空实际交付日期" :disabled="!item.actualDate" @click="optionalText(item, 'actualDate', '')">清空</button>
+            </div>
+          </div>
+          <div class="uml-editor-grid">
+            <label>进度（%，可选）<input type="number" min="0" max="100" step="any" :value="item.progress ?? ''" @input="setMilestoneProgress(item, $event)" /></label>
+            <label>完成状态<span class="select-wrap"><VSelect :value="item.status ?? ''" @change="optionalText(item, 'status', valueOf($event))">
+              <option value="">未设置</option>
+              <option v-for="status in milestoneStatuses" :key="status" :value="status">{{ milestoneStatusLabels[status] }}</option>
+            </VSelect><svg class="select-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg></span></label>
+          </div>
+          <div class="uml-editor-grid">
+            <label>责任人<input type="text" :value="item.owner ?? ''" @input="optionalText(item, 'owner', valueOf($event))" /></label>
+            <label>优先级<span class="select-wrap"><VSelect :value="item.priority ?? ''" @change="optionalText(item, 'priority', valueOf($event))">
+              <option value="">未设置（按普通）</option>
+              <option v-for="(label, priority) in milestonePriorityLabels" :key="priority" :value="priority">{{ label }}</option>
+            </VSelect><svg class="select-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg></span></label>
+            <label>阶段<input type="text" :value="item.phase ?? ''" @input="optionalText(item, 'phase', valueOf($event))" /></label>
+          </div>
+          <label>备注<textarea rows="2" :value="item.note ?? ''" @input="optionalText(item, 'note', valueOf($event))" /></label>
+          <button type="button" class="uml-editor-danger" :disabled="(draft.milestone?.items.length ?? 0) <= 1" :title="(draft.milestone?.items.length ?? 0) <= 1 ? '里程碑图至少保留一个里程碑' : undefined" @click="removeMilestone(index)">删除里程碑</button>
+        </div>
+      </details>
+    </section>
+
     <template v-else-if="draft.type === 'fishbone'">
       <section v-show="matches(draft.fishbone)" class="uml-editor-section" aria-label="鱼骨分析">
         <label v-show="matches(draft.fishbone?.effect)" data-editor-key="effect" tabindex="-1"
@@ -1272,3 +1362,12 @@ function updateCause(
     </template>
   </div>
 </template>
+
+<style scoped>
+.milestone-optional-date {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 6px;
+}
+</style>

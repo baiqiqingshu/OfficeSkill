@@ -230,6 +230,18 @@ export import FishboneHeadStyle = __Core.FishboneHeadStyle;
 
 export import FishboneData = __Core.FishboneData;
 
+export import milestoneStatuses = __Core.milestoneStatuses;
+
+export import MilestoneStatus = __Core.MilestoneStatus;
+
+export import milestonePriorities = __Core.milestonePriorities;
+
+export import MilestonePriority = __Core.MilestonePriority;
+
+export import MilestoneItem = __Core.MilestoneItem;
+
+export import MilestoneData = __Core.MilestoneData;
+
 export import DiagramPoint = __Core.DiagramPoint;
 
 export import ElementCenter = __Core.ElementCenter;

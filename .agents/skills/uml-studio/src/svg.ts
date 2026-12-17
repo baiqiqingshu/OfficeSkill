@@ -81,7 +81,9 @@ export function frame(spec: DiagramSpec, theme: Theme, width: number, height: nu
     ? `${spec.title}，包含 ${(spec.participants ?? []).length} 位参与者、${(spec.messages ?? []).length} 条消息的时序图。`
     : spec.type === 'fishbone'
       ? `${spec.title}，以“${spec.fishbone?.effect ?? spec.title}”为结果，包含 ${(spec.fishbone?.categories ?? []).length} 个原因类别的鱼骨图。`
-      : `${spec.title}，包含 ${(spec.nodes ?? []).length} 个节点、${(spec.edges ?? []).length} 条关系的 ${spec.type} 图。`;
+      : spec.type === 'milestone'
+        ? `${spec.title}，包含 ${spec.milestone?.items.length ?? 0} 个里程碑的项目里程碑图。`
+        : `${spec.title}，包含 ${(spec.nodes ?? []).length} 个节点、${(spec.edges ?? []).length} 条关系的 ${spec.type} 图。`;
   const description = spec.description || summary;
   const ids = new Map<string, string>();
   for (const element of body.matchAll(/<[^>]*>/g)) {
