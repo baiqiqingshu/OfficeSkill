@@ -472,14 +472,26 @@ function number(value) {
 function paint(value, fallback) {
   return /^(?:#[\da-f]{3,8}|(?:rgb|rgba|hsl|hsla)\([\d\s.,%+\-/]+\)|[a-z]+)$/i.test(value.trim()) ? value.trim() : fallback;
 }
+function textLineHeight(size) {
+  return size * 1.4;
+}
 function text(x, y, label2, theme, options = {}) {
+  return positionedText(x, y, label2, theme, options, false);
+}
+function textBlock(x, top, label2, theme, options = {}) {
+  return positionedText(x, top + (options.size ?? theme.fontSize) * 0.98, label2, theme, options, true);
+}
+function positionedText(x, baseline, label2, theme, options, absoluteLines) {
   const size = options.size ?? theme.fontSize;
   const anchor = options.anchor === "start" || options.anchor === "end" ? options.anchor : "middle";
   const fill = paint(options.fill ?? theme.text, "#202830");
   const lines = label2.replace(/\r\n?/g, "\n").split("\n");
   const weight = Math.max(100, Math.min(900, (options.weight ?? 400) + (theme.fontWeight - 400)));
-  const spans = lines.map((line2, index) => `<tspan x="${number(x)}" dy="${index ? number(size * 1.4) : "0"}">${esc(line2)}</tspan>`).join("");
-  return `<text x="${number(x)}" y="${number(y)}" fill="${esc(fill)}" font-family="${esc(theme.fontFamily)}" font-size="${number(size)}" font-weight="${number(weight)}" font-style="${theme.fontStyle === "italic" ? "italic" : "normal"}" text-decoration="${theme.textDecoration === "underline" ? "underline" : "none"}" text-anchor="${anchor}" xml:space="preserve">${spans}</text>`;
+  const spans = lines.map((line2, index) => {
+    const position = absoluteLines ? `y="${number(baseline + index * textLineHeight(size))}"` : `dy="${index ? number(textLineHeight(size)) : "0"}"`;
+    return `<tspan x="${number(x)}" ${position}>${esc(line2)}</tspan>`;
+  }).join("");
+  return `<text x="${number(x)}" y="${number(baseline)}" fill="${esc(fill)}" font-family="${esc(theme.fontFamily)}" font-size="${number(size)}" font-weight="${number(weight)}" font-style="${theme.fontStyle === "italic" ? "italic" : "normal"}" text-decoration="${theme.textDecoration === "underline" ? "underline" : "none"}" text-anchor="${anchor}" xml:space="preserve">${spans}</text>`;
 }
 function gridLayer(prefix, width, height) {
   const minor = `${prefix}-grid-minor`, major = `${prefix}-grid-major`;
@@ -691,11 +703,26 @@ var yunlong = {
   endFill: "#67ab9f",
   decisionStroke: "#7f9a70",
   laneHeader: "#ffe8d0",
-  seq: { participant: "#b6d4ff", participantStroke: "#4272b6", lifeline: "#4272b6", activation: "#b6d4ff", activationStroke: "#4272b6", message: "#333333" },
+  seq: {
+    participant: "url(#yl-seq-head)",
+    headFrom: "#d9e6f8",
+    headTo: "#fcfdfe",
+    participantStroke: "#808080",
+    lifeline: "#858585",
+    activation: "#deebfc",
+    activationStroke: "#202020",
+    message: "#111111",
+    returnStroke: "#444444",
+    width: 141,
+    height: 57
+  },
   fragment: { stroke: "#ac7d49", tagFill: "#ffddb8", tagStroke: "#ac7d49", tagText: "#333333", guard: "#333333", divider: "#ffb570", rectFill: "#fff4e6" },
   note: { fill: "#fbfad2", stroke: "#808080", text: "#333333" },
   dash: "4 3"
 };
+function yunlongSequenceGradient() {
+  return `<linearGradient id="yl-seq-head" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0" stop-color="${yunlong.seq.headFrom}"/><stop offset="1" stop-color="${yunlong.seq.headTo}"/></linearGradient>`;
+}
 function isYunlong(theme) {
   return theme.skin === "yunlong";
 }
@@ -958,6 +985,16 @@ function cleanTheme(theme) {
     border: paint2(theme.border, "#a4b6c0")
   };
 }
+function readableInk(color2, surface, foreground) {
+  if (!parseHex(color2) || !parseHex(surface) || !parseHex(foreground)) return color2;
+  const background = luminance(surface);
+  for (const amount of [0, 0.25, 0.5, 0.75, 1]) {
+    const ink = mix(color2, foreground, amount), lightness = luminance(ink);
+    if ((Math.max(background, lightness) + 0.05) / (Math.min(background, lightness) + 0.05) >= 4.5) return ink;
+  }
+  return color2;
+}
+var wideCharacter = new RegExp("[\\u1100-\\u11ff\\u2e80-\\ua4cf\\uac00-\\ud7af\\uf900-\\ufaff\\ufe10-\\ufe6f\\uff01-\\uff60\\uffe0-\\uffe6]|\\p{Script=Han}|\\p{Extended_Pictographic}", "u");
 function measure(label2, size) {
   const lines = label2.replace(/\r\n?/g, "\n").split("\n");
   let width = 0;
@@ -965,16 +1002,15 @@ function measure(label2, size) {
     let units = 0;
     for (const character of line2) {
       if (new RegExp("\\p{Mark}", "u").test(character)) continue;
-      if (new RegExp("[\\u1100-\\u11ff\\u2e80-\\ua4cf\\uac00-\\ud7af\\uf900-\\ufaff\\ufe10-\\ufe6f\\uff01-\\uff60\\uffe0-\\uffe6]|\\p{Extended_Pictographic}", "u").test(character)) units += 1;
+      if (wideCharacter.test(character)) units += 1;
       else if (/[MWmw@#%&]/.test(character)) units += 1.05;
       else if (character === "	") units += 2.88;
       else units += 0.72;
     }
     width = Math.max(width, units * size);
   }
-  return { width: Math.ceil(width), height: lines.length * size * 1.4, lines: lines.length };
+  return { width: Math.ceil(width), height: lines.length * textLineHeight(size) };
 }
-var wideCharacter = new RegExp("[\\u1100-\\u11ff\\u2e80-\\ua4cf\\uac00-\\ud7af\\uf900-\\ufaff\\ufe10-\\ufe6f\\uff01-\\uff60\\uffe0-\\uffe6]|\\p{Extended_Pictographic}", "u");
 var closingPunctuation = /^[)）\]】〕〉》」』｝”’，。、；：！？!?,.;:]/u;
 function textTokens(paragraph) {
   const tokens = [];
@@ -1254,6 +1290,25 @@ function layoutOptions(direction, padding, spec) {
 function containerPad(spec) {
   return Math.max(40, Math.min(56, Math.round((spec.layout?.regionGap ?? 96) * 0.45)));
 }
+var containerLabelInset = 16;
+var deploymentTagTop = 12;
+function deploymentLabelTop(size) {
+  return Math.max(29, deploymentTagTop + textLineHeight(Math.max(10, size - 3)) + 2);
+}
+function groupHeaderHeight(group, size) {
+  return measure(group.label, size).height + (group.kind === "node" ? deploymentLabelTop(size) + 11 : 22);
+}
+function groupTitleWidth(kind, label2, size) {
+  return Math.max(measure(label2, size).width, kind === "node" ? measure("<<node>>", Math.max(10, size - 3)).width : 0);
+}
+function groupTitlePadding(kind) {
+  return kind === "package" ? 48 : 36;
+}
+function containerLabelTop(box, direction, labelHeight, size) {
+  if (box.ref.kind === "node") return box.y + deploymentLabelTop(size);
+  if (box.ref.kind === "lane" && direction === "LR") return box.y + 12;
+  return box.y + (box.ref.header - labelHeight) / 2;
+}
 function buildGraph(rootId, refs, groups, edges, spec, theme, containers, lane, additionalGroups) {
   const direction = spec.direction ?? "TB";
   const pad = containerPad(spec);
@@ -1269,12 +1324,13 @@ function buildGraph(rootId, refs, groups, edges, spec, theme, containers, lane, 
   }
   if (!lane) for (const group of groups) included.add(group.id);
   const root = { id: rootId, children: [], edges: [] };
-  const header = lane ? direction === "TB" ? measure(lane.label, theme.fontSize).height + 24 : measure(lane.label, theme.fontSize).width + 32 : 0;
+  const laneLabel = lane && measure(lane.label, theme.fontSize);
+  const header = laneLabel ? direction === "TB" ? laneLabel.height + 24 : laneLabel.width + 32 : 0;
   const padding = lane ? direction === "TB" ? `[top=${header + 28},left=28,bottom=30,right=28]` : `[top=28,left=${header + 28},bottom=28,right=30]` : "[top=28,left=28,bottom=28,right=28]";
   root.layoutOptions = layoutOptions(direction, padding, spec);
-  if (lane) {
-    root.width = direction === "TB" ? Math.max(240, measure(lane.label, theme.fontSize).width + 36) : 260 + header;
-    root.height = direction === "TB" ? 180 + header : Math.max(180, measure(lane.label, theme.fontSize).height + 28);
+  if (lane && laneLabel) {
+    root.width = direction === "TB" ? Math.max(240, laneLabel.width + 36) : 260 + header;
+    root.height = direction === "TB" ? 180 + header : Math.max(180, laneLabel.height + 28);
     root.layoutOptions["elk.nodeSize.constraints"] = "[MINIMUM_SIZE]";
     root.layoutOptions["elk.nodeSize.minimum"] = `(${root.width},${root.height})`;
     containers.set(rootId, { id: rootId, label: lane.label, originalId: lane.id, kind: "lane", header, lane: lane.id });
@@ -1283,9 +1339,8 @@ function buildGraph(rootId, refs, groups, edges, spec, theme, containers, lane, 
   groups.forEach((group, index) => {
     if (!included.has(group.id)) return;
     const id2 = `${rootId}-g${index}`;
-    const labelSize = measure(group.label, theme.fontSize);
-    const groupHeader = labelSize.height + (group.kind === "node" ? 40 : 22);
-    const width = Math.max(180, labelSize.width + 48);
+    const groupHeader = groupHeaderHeight(group, theme.fontSize);
+    const width = Math.max(180, groupTitleWidth(group.kind, group.label, theme.fontSize) + 48);
     const height = groupHeader + 64;
     const options = layoutOptions(direction, `[top=${groupHeader + Math.round(pad * 0.85)},left=${pad},bottom=${pad},right=${pad}]`, spec);
     options["elk.nodeSize.constraints"] = "[MINIMUM_SIZE]";
@@ -2168,7 +2223,7 @@ function layoutUsecases(refs, edges, spec, theme) {
   const groups = spec.groups ?? [];
   function region(id2, depth) {
     const group = groups.find((candidate) => candidate.id === id2);
-    const header = group ? measure(group.label, theme.fontSize).height + (group.kind === "node" ? 40 : 22) : 0;
+    const header = group ? groupHeaderHeight(group, theme.fontSize) : 0;
     const padding = group ? 28 : 0, top = group ? header + 24 : 0;
     const leaves = cases.filter((box) => box.ref.node.group === id2);
     const layers = [...new Set(leaves.map((box) => ranks.get(box.ref.node.id)))].sort((first, second) => first - second).map((rank) => leaves.filter((box) => ranks.get(box.ref.node.id) === rank).sort((first, second) => {
@@ -2219,7 +2274,7 @@ function layoutUsecases(refs, edges, spec, theme) {
       height = Math.max(height, dy + placed2.height + padding);
     }
     if (group) {
-      width = Math.max(width, measure(group.label, theme.fontSize).width + 56, 180);
+      width = Math.max(width, groupTitleWidth(group.kind, group.label, theme.fontSize) + 56, 180);
       height = Math.max(height, header + 88);
       regions.push({ x: 0, y: 0, width, height, depth, ref: { id: `usecase-${group.id}`, originalId: group.id, label: group.label, kind: group.kind ?? "boundary", header } });
     }
@@ -2365,7 +2420,8 @@ function routeEdges(edges, result, direction, theme, type, adjustments2) {
   for (const box of result.containers) {
     if (box.ref.kind === "lane") {
       const label2 = measure(box.ref.label, theme.fontSize);
-      obstacles.push({ x: box.x + 12, y: box.y + 6, width: label2.width + 8, height: label2.height + 8 });
+      const top = containerLabelTop(box, direction, label2.height, theme.fontSize);
+      obstacles.push({ x: box.x + containerLabelInset - 4, y: top - 4, width: label2.width + 8, height: label2.height + 8 });
     } else obstacles.push({ x: box.x + 3, y: box.y + 3, width: box.width - 6, height: box.ref.header - 3 });
   }
   const assignments = edges.map((ref) => {
@@ -2824,24 +2880,28 @@ function renderContainer(box, theme, direction, spec, region) {
   const { x, y, width: w, height: h, ref } = box;
   const yl = isYunlong(theme) && !region;
   const ylSurface = ref.kind === "lane" ? "none" : ref.kind === "package" ? yunlongFill("orange") : ref.kind === "node" ? yunlongFill("node") : spec.type === "usecase" ? "none" : yunlongFill("green");
-  const border = esc(region?.stroke ?? theme.border), surface = yl ? ylSurface : esc(region?.fill ?? theme.surface), primary = yl ? yunlong.laneHeader : esc(region?.header ?? theme.primary);
+  const border = esc(region?.stroke ?? theme.border), surface = esc(yl ? ylSurface : region?.fill ?? theme.surface);
+  const headerFill = esc(yl ? yunlong.laneHeader : region?.header ?? theme.primary);
   const headerOpacity = region || yl ? "1" : "0.08";
   const strokeW = numeric(yl ? theme.lineWidth : Math.max(1.2, theme.lineWidth * 0.8));
   const shadow = yl && ref.kind !== "lane" && spec.type !== "usecase" ? ' filter="url(#yl-shadow)"' : "";
+  const label2 = measure(ref.label, theme.fontSize);
+  const labelX = x + containerLabelInset, labelTop = containerLabelTop(box, direction, label2.height, theme.fontSize);
   let shape = "";
-  let labelX = x + 16, labelY = y + theme.fontSize + 10;
   if (ref.kind === "lane") {
     shape = `<rect x="${numeric(x)}" y="${numeric(y)}" width="${numeric(w)}" height="${numeric(h)}" fill="${surface}" stroke="${border}" stroke-width="${strokeW}"/>`;
-    if (direction === "TB") shape += `<rect x="${numeric(x)}" y="${numeric(y)}" width="${numeric(w)}" height="${numeric(ref.header)}" fill="${primary}" fill-opacity="${headerOpacity}"/><path d="M${numeric(x)} ${numeric(y + ref.header)} H${numeric(x + w)}" stroke="${border}" stroke-width="${strokeW}"/>`;
-    else shape += `<rect x="${numeric(x)}" y="${numeric(y)}" width="${numeric(ref.header)}" height="${numeric(h)}" fill="${primary}" fill-opacity="${headerOpacity}"/><path d="M${numeric(x + ref.header)} ${numeric(y)} V${numeric(y + h)}" stroke="${border}" stroke-width="${strokeW}"/>`;
+    if (direction === "TB") shape += `<rect x="${numeric(x)}" y="${numeric(y)}" width="${numeric(w)}" height="${numeric(ref.header)}" fill="${headerFill}" fill-opacity="${headerOpacity}"/><path d="M${numeric(x)} ${numeric(y + ref.header)} H${numeric(x + w)}" stroke="${border}" stroke-width="${strokeW}"/>`;
+    else shape += `<rect x="${numeric(x)}" y="${numeric(y)}" width="${numeric(ref.header)}" height="${numeric(h)}" fill="${headerFill}" fill-opacity="${headerOpacity}"/><path d="M${numeric(x + ref.header)} ${numeric(y)} V${numeric(y + h)}" stroke="${border}" stroke-width="${strokeW}"/>`;
   } else if (ref.kind === "package") {
-    const tabWidth = Math.min(w - 24, Math.max(80, measure(ref.label, theme.fontSize).width + 32));
+    const tabWidth = Math.min(w - 24, Math.max(80, label2.width + containerLabelInset * 2));
     const tabHeight = ref.header;
-    shape = `<path d="M${numeric(x)} ${numeric(y + h)} V${numeric(y)} H${numeric(x + tabWidth)} V${numeric(y + tabHeight)} H${numeric(x + w)} V${numeric(y + h)} Z" fill="${surface}" stroke="${border}" stroke-width="${strokeW}"${shadow}/><path d="M${numeric(x)} ${numeric(y + tabHeight)} H${numeric(x + tabWidth)}" stroke="${border}" stroke-width="${strokeW}"/>`;
+    const tabFill = yl ? yunlongFill("package") : headerFill;
+    const outline = `M${numeric(x)} ${numeric(y + h)} V${numeric(y)} H${numeric(x + tabWidth)} V${numeric(y + tabHeight)} H${numeric(x + w)} V${numeric(y + h)} Z`;
+    shape = `<path d="${outline}" fill="${surface}"${shadow}/><rect x="${numeric(x)}" y="${numeric(y)}" width="${numeric(tabWidth)}" height="${numeric(tabHeight)}" fill="${tabFill}" fill-opacity="${headerOpacity}"/><path d="${outline} M${numeric(x)} ${numeric(y + tabHeight)} H${numeric(x + tabWidth)}" fill="none" stroke="${border}" stroke-width="${strokeW}"/>`;
   } else if (ref.kind === "node") {
     shape = `<path d="M${numeric(x)} ${numeric(y + 10)} L${numeric(x + 12)} ${numeric(y)} H${numeric(x + w)} V${numeric(y + h - 10)} L${numeric(x + w - 12)} ${numeric(y + h)} H${numeric(x)} Z" fill="${surface}" stroke="${border}" stroke-width="${strokeW}"${shadow}/><path d="M${numeric(x)} ${numeric(y + 10)} H${numeric(x + w - 12)} L${numeric(x + w)} ${numeric(y)} M${numeric(x + w - 12)} ${numeric(y + 10)} V${numeric(y + h)}" fill="none" stroke="${border}" stroke-width="${strokeW}"/>`;
-    shape += text(labelX, y + 26, stereotypeText(theme, "node"), theme, { size: Math.max(10, theme.fontSize - 3), anchor: "start", fill: theme.muted });
-    labelY = y + 28 + theme.fontSize;
+    const ink2 = region ? readableInk(theme.muted, region.fill, theme.text) : theme.muted;
+    shape += textBlock(labelX, y + deploymentTagTop, stereotypeText(theme, "node"), theme, { size: Math.max(10, theme.fontSize - 3), anchor: "start", fill: ink2 });
   } else if (yl) {
     shape = `<rect x="${numeric(x)}" y="${numeric(y)}" width="${numeric(w)}" height="${numeric(h)}" fill="${surface}" stroke="${border}" stroke-width="${strokeW}"${shadow}/>`;
   } else {
@@ -2850,23 +2910,26 @@ function renderContainer(box, theme, direction, spec, region) {
   const field = ref.kind === "lane" ? "lanes" : "groups";
   const editorIndex = (spec[field] ?? []).findIndex((item) => item.id === ref.originalId);
   const editorKey = editorIndex >= 0 ? ` data-editor-key="${field}/${editorIndex}"` : "";
-  return `<g class="uml-container uml-${ref.kind}"${editorKey} data-adjustment-key="${field}/${esc(ref.originalId)}" data-layout-x="${numeric(x)}" data-layout-y="${numeric(y)}"${layoutCenterMetadata(spec, `${field}/${ref.originalId}`, box)} data-${ref.kind === "lane" ? "lane" : "group"}-id="${esc(ref.originalId)}"${ref.lane && ref.kind !== "lane" ? ` data-lane-id="${esc(ref.lane)}"` : ""}><title>${esc(ref.label)}</title>${shape}${text(labelX, labelY, ref.label, theme, { anchor: "start", weight: emphasis(theme, 650), fill: region?.text })}</g>`;
+  const ink = region && readableInk(region.text, ["lane", "package"].includes(ref.kind) ? region.header : region.fill, theme.text);
+  return `<g class="uml-container uml-${ref.kind}"${editorKey} data-adjustment-key="${field}/${esc(ref.originalId)}" data-layout-x="${numeric(x)}" data-layout-y="${numeric(y)}"${layoutCenterMetadata(spec, `${field}/${ref.originalId}`, box)} data-${ref.kind === "lane" ? "lane" : "group"}-id="${esc(ref.originalId)}"${ref.lane && ref.kind !== "lane" ? ` data-lane-id="${esc(ref.lane)}"` : ""}><title>${esc(ref.label)}</title>${shape}${textBlock(labelX, labelTop, ref.label, theme, { anchor: "start", weight: emphasis(theme, 650), fill: ink })}</g>`;
 }
 function centeredContent(ref, x, y, width, height) {
   const { node, theme, kind } = ref;
   const small = Math.max(10, theme.fontSize - 2);
   const stereotype = node.stereotype || (kind === "interface" ? "interface" : "");
-  const tagHeight = stereotype ? measure(stereotype, small).height + 4 : 0;
+  const tag = stereotype ? stereotypeText(theme, stereotype) : "";
+  const tagHeight = tag ? measure(tag, small).height + 4 : 0;
   const labelHeight = measure(node.label, theme.fontSize).height;
   const detailHeight = node.detail ? measure(node.detail, small).height + 6 : 0;
   let top = y + (height - tagHeight - labelHeight - detailHeight) / 2;
   let value = "";
-  if (stereotype) {
-    value += text(x + width / 2, top + small, stereotypeText(theme, stereotype), theme, { size: small, fill: isYunlong(theme) ? theme.muted : theme.primary });
+  if (tag) {
+    const ink = isYunlong(theme) ? theme.muted : readableInk(theme.primary, theme.surface, theme.text);
+    value += textBlock(x + width / 2, top, tag, theme, { size: small, fill: ink });
     top += tagHeight;
   }
-  value += text(x + width / 2, top + theme.fontSize, node.label, theme, { weight: emphasis(theme, 600) });
-  if (node.detail) value += text(x + width / 2, top + labelHeight + 6 + small, node.detail, theme, { size: small, fill: theme.muted });
+  value += textBlock(x + width / 2, top, node.label, theme, { weight: emphasis(theme, 600) });
+  if (node.detail) value += textBlock(x + width / 2, top + labelHeight + 6, node.detail, theme, { size: small, fill: theme.muted });
   return value;
 }
 function renderNode(box, spec, adjustmentMetadata = true) {
@@ -2876,7 +2939,7 @@ function renderNode(box, spec, adjustmentMetadata = true) {
   if ((w !== ref.renderWidth || h !== ref.renderHeight) && !(box.resized && w >= ref.renderWidth && h >= ref.renderHeight)) {
     const scaleX = w / ref.renderWidth, scaleY = h / ref.renderHeight;
     const virtual = { ...box, x: 0, y: 0, width: ref.renderWidth, height: ref.renderHeight, caption: void 0 };
-    const caption = box.caption ? text(x + box.caption.x + box.caption.width / 2, y + box.caption.y + 2 + box.caption.size, box.caption.value, theme, { size: box.caption.size, fill: theme.muted }) : "";
+    const caption = box.caption ? textBlock(x + box.caption.x + box.caption.width / 2, y + box.caption.y + 2, box.caption.value, theme, { size: box.caption.size, fill: theme.muted }) : "";
     return `<g${metadata}><g transform="translate(${numeric(x)} ${numeric(y)}) scale(${scaleX} ${scaleY})">${renderNode(virtual, spec, false)}</g>${caption}</g>`;
   }
   const yl = isYunlong(theme);
@@ -2915,15 +2978,16 @@ function renderNode(box, spec, adjustmentMetadata = true) {
     content = centeredContent(ref, x, y + 88, w, h - 88);
   } else if (kind === "class" || kind === "interface") {
     shape = yl ? `${rect} rx="${numeric(theme.radius)}" ${common}/>` : `${rect} ${common}/>`;
-    if (!yl) shape += `<rect x="${numeric(x + theme.lineWidth)}" y="${numeric(y + theme.lineWidth)}" width="${numeric(w - theme.lineWidth * 2)}" height="${numeric(ref.header - theme.lineWidth)}" fill="${esc(theme.secondary)}" fill-opacity="0.14"/>`;
+    if (!yl && (!ref.paint || (theme.paletteMode ?? "tint") === "tint")) shape += `<rect x="${numeric(x + theme.lineWidth / 2)}" y="${numeric(y + theme.lineWidth / 2)}" width="${numeric(w - theme.lineWidth)}" height="${numeric(ref.header - theme.lineWidth / 2)}" fill="${esc(theme.secondary)}" fill-opacity="0.08"/>`;
     const second = y + ref.header + ref.attributeHeight;
-    shape += `<path d="M${numeric(x)} ${numeric(y + ref.header)} H${numeric(x + w)} M${numeric(x)} ${numeric(second)} H${numeric(x + w)}${node.detail ? ` M${numeric(x)} ${numeric(second + ref.operationHeight)} H${numeric(x + w)}` : ""}" stroke="${stroke}" stroke-width="${numeric(theme.lineWidth)}"/>`;
+    shape += `<path d="M${numeric(x)} ${numeric(y + ref.header)} H${numeric(x + w)}" stroke="${stroke}" stroke-width="${numeric(theme.lineWidth)}"/>`;
+    shape += `<path d="M${numeric(x)} ${numeric(second)} H${numeric(x + w)}${node.detail ? ` M${numeric(x)} ${numeric(second + ref.operationHeight)} H${numeric(x + w)}` : ""}" stroke="${stroke}" stroke-width="${numeric(yl ? theme.lineWidth : Math.min(1, theme.lineWidth))}"/>`;
     const titleRef = { ...ref, node: { ...node, detail: void 0 } };
     content = centeredContent(titleRef, x, y, w, ref.header);
     const size = Math.max(10, theme.fontSize - 2);
-    if (ref.attributes) content += text(x + 12, y + ref.header + 8 + size, ref.attributes, theme, { anchor: "start", size });
-    if (ref.operations) content += text(x + 12, second + 8 + size, ref.operations, theme, { anchor: "start", size });
-    if (node.detail) content += text(x + 12, second + ref.operationHeight + 8 + size, node.detail, theme, { anchor: "start", size, fill: theme.muted });
+    if (ref.attributes) content += textBlock(x + 12, y + ref.header + 8, ref.attributes, theme, { anchor: "start", size });
+    if (ref.operations) content += textBlock(x + 12, second + 8, ref.operations, theme, { anchor: "start", size });
+    if (node.detail) content += textBlock(x + 12, second + ref.operationHeight + 8, node.detail, theme, { anchor: "start", size, fill: theme.muted });
   } else if (kind === "database") {
     shape = `<path d="M${numeric(x)} ${numeric(y + 10)} A${numeric(w / 2)} 10 0 0 1 ${numeric(x + w)} ${numeric(y + 10)} V${numeric(y + h - 10)} A${numeric(w / 2)} 10 0 0 1 ${numeric(x)} ${numeric(y + h - 10)} Z" ${common}/><ellipse cx="${numeric(x + w / 2)}" cy="${numeric(y + 10)}" rx="${numeric(w / 2)}" ry="10" ${common}/>`;
     content = centeredContent(ref, x + 8, y + 22, w - 16, h - 34);
@@ -2963,7 +3027,7 @@ function renderNode(box, spec, adjustmentMetadata = true) {
     const clip = `uml-image-clip-${esc(node.id)}`;
     const frameRect = `<rect x="${numeric(ix)}" y="${numeric(iy)}" width="${numeric(iw)}" height="${numeric(ih)}" rx="${numeric(radius)}"`;
     shape = `<defs><clipPath id="${clip}">${frameRect}/></clipPath></defs>${frameRect} fill="${surface}"/>` + (node.src ? `<image href="${esc(node.src)}" x="${numeric(ix)}" y="${numeric(iy)}" width="${numeric(iw)}" height="${numeric(ih)}" preserveAspectRatio="xMidYMid meet" clip-path="url(#${clip})"/>` : "") + `${frameRect} fill="none" stroke="${stroke}" stroke-width="${numeric(Math.max(1, theme.lineWidth * 0.9))}"/>`;
-    content = text(x + w / 2, iy + ih + 10 + theme.fontSize, node.label, theme, { weight: 550 });
+    content = textBlock(x + w / 2, iy + ih + 10, node.label, theme, { weight: 550 });
   } else {
     const flowAction = kind === "action" && ["activity", "swimlane", "process", "scenario"].includes(spec.type);
     const radius = yl ? flowAction ? 10 : kind === "state" ? 4 : theme.radius : kind === "state" ? Math.max(12, theme.radius) : flowAction ? Math.max(14, theme.radius) : theme.radius;
@@ -2982,14 +3046,14 @@ function renderNode(box, spec, adjustmentMetadata = true) {
       shape += `<path d="M${numeric(x)} ${numeric(y + ref.header)} H${numeric(x + w)}" stroke="${stroke}" stroke-width="${numeric(theme.lineWidth)}"/>`;
       content = centeredContent({ ...ref, node: { ...node, detail: void 0 } }, x, y, w, ref.header);
       const size = Math.max(10, theme.fontSize - 2);
-      content += text(x + 12, y + ref.header + 10 + size, node.detail, theme, { anchor: "start", size, fill: theme.muted });
+      content += textBlock(x + 12, y + ref.header + 10, node.detail, theme, { anchor: "start", size, fill: theme.muted });
     } else content = centeredContent(ref, x + (kind === "component" ? -8 : 0), y, w, h);
   }
   if (ref.internalCaption) {
     const caption = ref.internalCaption;
-    content += text(x + caption.x + caption.width / 2, y + caption.y + 2 + caption.size, caption.value, theme, { size: caption.size, fill: theme.muted });
+    content += textBlock(x + caption.x + caption.width / 2, y + caption.y + 2, caption.value, theme, { size: caption.size, fill: theme.muted });
   }
-  if (box.caption) content += text(x + box.caption.x + box.caption.width / 2, y + box.caption.y + 2 + box.caption.size, box.caption.value, theme, { size: box.caption.size, fill: theme.muted });
+  if (box.caption) content += textBlock(x + box.caption.x + box.caption.width / 2, y + box.caption.y + 2, box.caption.value, theme, { size: box.caption.size, fill: theme.muted });
   return `<g class="uml-node uml-node-${kind}"${metadata} data-editor-key="nodes/${spec.nodes.indexOf(ref.sourceNode)}" data-node-id="${esc(node.id)}"${node.lane ? ` data-lane-id="${esc(node.lane)}"` : ""}${node.group ? ` data-group-id="${esc(node.group)}"` : ""}><title>${esc([ref.sourceNode.label, ref.sourceNode.detail, ...ref.sourceNode.attributes ?? [], ...ref.sourceNode.operations ?? []].filter(Boolean).join("\n"))}</title>${shape}${content}</g>`;
 }
 function segmentIntersectsRect(a, b, box, margin = 0) {
@@ -3423,7 +3487,7 @@ function restackRegions(result, stacking, spec) {
     container.height = bottom + pad - container.y;
   }
 }
-function alignConnectedNodes(result, edges, columns, spec, stacking) {
+function alignConnectedNodes(result, edges, columns, spec, fontSize, stacking) {
   const stagger = staggerConnections(spec);
   const horizontal = Boolean(spec.lanes?.length) && spec.direction === "LR";
   const axis = horizontal ? "x" : "y", cross2 = horizontal ? "y" : "x";
@@ -3561,7 +3625,10 @@ function alignConnectedNodes(result, edges, columns, spec, stacking) {
       }
       return false;
     });
-    if (container.ref.kind !== "lane" && members.length) container[size] = container.ref.header + 64;
+    if (container.ref.kind !== "lane" && members.length) {
+      const titleWidth = horizontal ? groupTitleWidth(container.ref.kind, container.ref.label, fontSize) + groupTitlePadding(container.ref.kind) : 0;
+      container[size] = Math.max(container.ref.header + 64, titleWidth);
+    }
     for (const box of members) {
       const occupied = occupiedNode(box);
       container[size] = Math.max(container[size], occupied[axis] + occupied[size] + cPad - container[axis]);
@@ -3713,8 +3780,9 @@ function applyManualElements(result, spec, direction, edges = [], fontSize = 14)
       moved = true;
       sizedContainers.add(container);
       const cx = container.x + delta.x + container.width / 2, cy = container.y + delta.y + container.height / 2;
-      container.width = size.width ?? container.width;
-      container.height = size.height ?? container.height;
+      const titleWidth = groupTitleWidth(container.ref.kind, container.ref.label, fontSize) + groupTitlePadding(container.ref.kind);
+      container.width = Math.max(titleWidth, size.width ?? container.width);
+      container.height = Math.max(container.ref.header + 12, size.height ?? container.height);
       container.x = cx - container.width / 2 - delta.x;
       container.y = cy - container.height / 2 - delta.y;
     }
@@ -3803,8 +3871,7 @@ function applyManualElements(result, spec, direction, edges = [], fontSize = 14)
         container[axis] = center - half;
         container[size] = half * 2;
       } else if (tight && !band) {
-        const title = measure(container.ref.label, fontSize);
-        const titleRoom = container.ref.kind === "lane" && direction === "LR" ? axis === "y" ? title.height + 28 : 0 : axis === "x" ? title.width + 36 : 0;
+        const titleRoom = container.ref.kind === "lane" && direction === "LR" ? axis === "y" ? measure(container.ref.label, fontSize).height + 28 : 0 : axis === "x" ? groupTitleWidth(container.ref.kind, container.ref.label, fontSize) + groupTitlePadding(container.ref.kind) : 0;
         container[axis] = low;
         container[size] = Math.max(high - low, titleRoom);
       } else {
@@ -4041,6 +4108,27 @@ function restoreBaseline(entry, refs) {
     height: entry.height
   };
 }
+function graphHeading(spec, theme, graphWidth) {
+  if (spec.layout?.showTitle !== true) return { svg: "", width: 0, contentTop: 24 };
+  const titleSize = Math.max(20, theme.fontSize + 10);
+  const descriptionSize = Math.max(11, Math.min(theme.fontSize - 1, Math.round(titleSize * 0.64)));
+  const measureWidth = Math.max(340, Math.min(graphWidth, 960));
+  const fit = (value, size) => measure(value, size).width > measureWidth ? wrapNodeText(value, measureWidth, size) : value;
+  const title = fit(spec.title, titleSize), titleTop = 24;
+  const titleMetrics = measure(title, titleSize);
+  const titleSvg = textBlock(32, titleTop, title, theme, { size: titleSize, anchor: "start", weight: 650 });
+  const titleBottom = titleTop + titleMetrics.height;
+  if (!spec.description) return { svg: titleSvg, width: titleMetrics.width, contentTop: titleBottom + 26 };
+  const description = fit(spec.description, descriptionSize), descriptionTop = titleBottom + 6;
+  const descriptionMetrics = measure(description, descriptionSize);
+  const surface = theme.background === "transparent" ? theme.surface : theme.background;
+  const ink = spec.style?.muted ? theme.muted : readableInk(theme.muted, surface, theme.text);
+  return {
+    svg: titleSvg + textBlock(32, descriptionTop, description, theme, { size: descriptionSize, anchor: "start", fill: ink }),
+    width: Math.max(titleMetrics.width, descriptionMetrics.width),
+    contentTop: descriptionTop + descriptionMetrics.height + 26
+  };
+}
 async function renderGraph(spec, suppliedTheme) {
   const key = baselineKey(spec, suppliedTheme);
   return renderGraphWithSpacing(spec, suppliedTheme, 0, 0, { key, entry: readBaseline(key) });
@@ -4123,7 +4211,7 @@ async function renderGraphWithSpacing(spec, suppliedTheme, labelPass, crowdingPa
   }
   if (!cached) {
     if (spec.type !== "usecase" && !alignLaneFlow(result, edges, spec, theme)) {
-      alignConnectedNodes(result, edges, columns, spec, stacking);
+      alignConnectedNodes(result, edges, columns, spec, theme.fontSize, stacking);
       restackRegions(result, stacking, spec);
     }
     if (spec.lanes?.length) equalizeLaneExtents(result, direction);
@@ -4247,7 +4335,7 @@ async function renderGraphWithSpacing(spec, suppliedTheme, labelPass, crowdingPa
     const dashed = label2.ref.edge.dashed || ["dependency", "include", "extend", "realization"].includes(kind);
     const labelColor = dashed && palette && secondaryEdgeColor ? darkBackground ? mix(theme.secondary, "#ffffff", 0.35) : mix(theme.secondary, "#0f172a", 0.24) : theme.text;
     const leader = label2.leader ? `<path class="uml-label-leader" d="M${numeric(label2.anchor.x)} ${numeric(label2.anchor.y)} L${numeric(Math.max(label2.x, Math.min(label2.x + label2.width, label2.anchor.x)))} ${numeric(Math.max(label2.y, Math.min(label2.y + label2.height, label2.anchor.y)))}" fill="none" stroke="${esc(theme.muted)}" stroke-width="1" stroke-dasharray="3 3"/>` : "";
-    return `<g class="uml-edge-label" data-adjustment-key="edge-labels/${esc(label2.ref.key)}/${label2.role}" data-layout-x="${numeric(label2.x)}" data-layout-y="${numeric(label2.y)}"${layoutCenterMetadata(spec, `edge-labels/${label2.ref.key}/${label2.role}`, label2)} data-editor-key="edges/${spec.edges.indexOf(label2.ref.edge)}" data-edge-id="${esc(label2.ref.edge.id ?? label2.ref.id)}" data-from="${esc(label2.ref.edge.from)}" data-to="${esc(label2.ref.edge.to)}" data-label-role="${label2.role}">${leader}<rect x="${numeric(label2.x)}" y="${numeric(label2.y)}" width="${numeric(label2.width)}" height="${numeric(label2.height)}" rx="4" fill="${esc(theme.background === "transparent" ? theme.surface : theme.background)}"/>${text(label2.x + label2.width / 2, label2.y + 5 + label2.size, label2.value, theme, { size: label2.size, fill: labelColor, weight: emphasis(theme, 550) })}</g>`;
+    return `<g class="uml-edge-label" data-adjustment-key="edge-labels/${esc(label2.ref.key)}/${label2.role}" data-layout-x="${numeric(label2.x)}" data-layout-y="${numeric(label2.y)}"${layoutCenterMetadata(spec, `edge-labels/${label2.ref.key}/${label2.role}`, label2)} data-editor-key="edges/${spec.edges.indexOf(label2.ref.edge)}" data-edge-id="${esc(label2.ref.edge.id ?? label2.ref.id)}" data-from="${esc(label2.ref.edge.from)}" data-to="${esc(label2.ref.edge.to)}" data-label-role="${label2.role}">${leader}<rect x="${numeric(label2.x)}" y="${numeric(label2.y)}" width="${numeric(label2.width)}" height="${numeric(label2.height)}" rx="4" fill="${esc(theme.background === "transparent" ? theme.surface : theme.background)}"/>${textBlock(label2.x + label2.width / 2, label2.y + 5, label2.value, theme, { size: label2.size, fill: labelColor, weight: emphasis(theme, 550) })}</g>`;
   }).join("");
   let minX = 0, minY = 0, maxX = result.width, maxY = result.height;
   for (const box of [...result.nodes, ...result.containers, ...labels]) {
@@ -4268,15 +4356,10 @@ async function renderGraphWithSpacing(spec, suppliedTheme, labelPass, crowdingPa
     maxX = Math.max(maxX, point2.x + 14);
     maxY = Math.max(maxY, point2.y + 14);
   }
-  const showTitle = spec.layout?.showTitle === true;
-  const titleMetrics = showTitle ? measure(spec.title, 24) : { width: 0, lines: 0 };
-  const titleBottom = 42 + (titleMetrics.lines - 1) * 33.6;
-  const descriptionMetrics = showTitle && spec.description ? measure(spec.description, 13) : void 0;
-  const contentY = showTitle ? Math.max(88, descriptionMetrics ? titleBottom + 24 + (descriptionMetrics.lines - 1) * 18.2 + 32 : titleBottom + 36) : 24;
-  const heading2 = showTitle ? text(32, 42, spec.title, theme, { size: 24, anchor: "start", weight: 650 }) + (spec.description ? text(32, titleBottom + 24, spec.description, theme, { size: 13, anchor: "start", fill: theme.muted }) : "") : "";
-  const width = Math.max(1, maxX - minX + 64, titleMetrics.width + 64, (descriptionMetrics?.width ?? 0) + 64);
-  const height = Math.max(1, maxY - minY + contentY + 24);
-  const body = `${markerDefinitions(prefix, theme)}${paletteDefs}<defs>${maskDefinitions}</defs>${heading2}<g data-layout-root="" transform="translate(${numeric(32 - minX)} ${numeric(contentY - minY)})">${groupShapes}${paths}${labelShapes}${nodeShapes}</g>`;
+  const graphWidth = maxX - minX, heading2 = graphHeading(spec, theme, graphWidth);
+  const width = Math.max(1, graphWidth + 64, heading2.width + 64);
+  const height = Math.max(1, maxY - minY + heading2.contentTop + 24);
+  const body = `${markerDefinitions(prefix, theme)}${paletteDefs}<defs>${maskDefinitions}</defs>${heading2.svg}<g data-layout-root="" transform="translate(${numeric(32 - minX)} ${numeric(heading2.contentTop - minY)})">${groupShapes}${paths}${labelShapes}${nodeShapes}</g>`;
   return frame(spec, theme, width, height, body);
 }
 
@@ -4434,6 +4517,7 @@ function heading(spec, theme, width, eyebrow) {
   };
 }
 function renderSequence(spec, theme) {
+  const explicitRegionGap = spec.layout?.regionGap ?? spec.style?.gap;
   spec = { ...spec, layout: resolveLayout(spec) };
   const positions = new SpecialPositions(spec);
   const participants = spec.participants ?? [];
@@ -4446,106 +4530,183 @@ function renderSequence(spec, theme) {
   const numbered = (value) => yl ? `${value}: ` : `${value}. `;
   const isEvent = (m) => m.kind === "note" || m.kind === "divider";
   const size = theme.fontSize;
+  const leading = size * 1.4;
   const darkBackground = luminance(theme.background === "transparent" ? theme.surface : theme.background) < 0.2;
   const symbolic = /* @__PURE__ */ new Set(["actor", "boundary", "control", "entity"]);
-  const participantWidth = yl ? Math.max(100, ...participants.map((p) => Math.min(280, measure2(p.label, size) + 36))) : Math.max(
+  const maxLineWidth = (label2, fontSize = size) => Math.max(...label2.split("\n").map((value) => measure2(value, fontSize)));
+  const participantWidth = Math.max(
     136,
     theme.nodeWidth,
     ...participants.map((p) => Math.min(280, measure2(p.label, size) + 36))
   );
-  const widthOf = (p) => yl ? Math.max(100, Math.min(280, measure2(p.label, size) + 36)) : participantWidth;
+  const legacyBoxHeight = Math.max(54, size * 2.8, ...participants.map((p) => wrap(p.label, participantWidth - 24, size).length * leading + (symbolic.has(p.kind ?? "") ? 76 : 26)));
+  const heads = new Map(participants.map((p) => {
+    const symbol = symbolic.has(p.kind ?? "");
+    const stackOffset = p.kind === "collections" && yl ? 6 : 0;
+    const cap = p.kind === "database" && yl ? 7 : 8;
+    const minWidth = symbol ? 76 : p.kind === "database" ? 120 : yunlong.seq.width;
+    const inset = p.kind === "queue" ? 40 : 26;
+    const width2 = yl ? Math.max(minWidth, Math.min(280, Math.ceil(maxLineWidth(p.label) + inset))) : participantWidth;
+    const lines = wrap(p.label, width2 - (yl ? inset : 20), size);
+    const extraLines = (lines.length - 1) * leading;
+    const baseline = (p.kind === "database" ? Math.max(24, Math.ceil(cap * 2 + size * 0.9 + 3)) : Math.max(24, Math.ceil(size * 0.9 + 11))) + stackOffset;
+    const iconTop = baseline + extraLines + Math.max(6, size * 0.4);
+    const iconHeight = p.kind === "actor" ? 42 : p.kind === "entity" ? 32 : 28;
+    const height2 = !yl ? legacyBoxHeight : symbol ? iconTop + iconHeight + 3 : Math.max(yunlong.seq.height + stackOffset, baseline + size * 0.32 + 14) + extraLines;
+    const portY = yl && symbol ? iconTop + (p.kind === "actor" ? 7 : 14) : height2 / 2;
+    const halfPort = !yl || !symbol ? width2 / 2 : p.kind === "actor" ? 7 : 14;
+    return [p.id, { width: width2, height: height2, lines, baseline, iconTop, portY, halfPort, stackOffset, cap }];
+  }));
   const baseGap = spec.layout?.regionGap ?? 84;
-  const messageGap = yl ? 19 : Math.max(24, Math.round((spec.layout?.elementGap ?? 56) * 0.72));
+  const messageGap = yl ? Math.max(12, Math.round((spec.layout?.elementGap ?? 56) * 0.34)) : Math.max(24, Math.round((spec.layout?.elementGap ?? 56) * 0.72));
   const labelGap = yl ? 7 : 12;
   const dashPattern = yl ? "4 3" : "6 4";
-  const destroyTail = yl ? 24 : 0;
   const selfLoop = 20;
   const participantIndex = new Map(participants.map((p, i) => [p.id, i]));
+  const createAt = /* @__PURE__ */ new Map();
+  const destroyAt = /* @__PURE__ */ new Map();
+  let number2 = 0;
+  const labels = messages.map((m, i) => {
+    if (m.kind === "create" && !createAt.has(m.to)) createAt.set(m.to, i);
+    if (m.kind === "destroy" && !destroyAt.has(m.to)) destroyAt.set(m.to, i);
+    if (isEvent(m)) return m.label;
+    number2++;
+    return `${autonumber ? numbered(number2) : ""}${m.label}${m.kind === "create" ? " \xABcreate\xBB" : m.kind === "destroy" ? " \xABdestroy\xBB" : ""}`;
+  });
   let minColumn = participantWidth + baseGap;
-  for (const m of messages) {
-    if (isEvent(m) || m.from === m.to) continue;
-    const fi = participantIndex.get(m.from), ti = participantIndex.get(m.to);
-    if (fi === void 0 || ti === void 0) continue;
-    const span = Math.abs(ti - fi);
-    const labelLen = measure2(`${autonumber ? "88. " : ""}${m.label}`, size) + 64;
-    if (span === 1) minColumn = Math.max(minColumn, Math.min(340, labelLen));
-    else if (span > 1) minColumn = Math.max(minColumn, Math.min(320, Math.ceil(labelLen / span)));
+  if (!yl) {
+    for (const m of messages) {
+      if (isEvent(m) || m.from === m.to) continue;
+      const fi = participantIndex.get(m.from), ti = participantIndex.get(m.to);
+      if (fi === void 0 || ti === void 0) continue;
+      const span = Math.abs(ti - fi);
+      const labelLen = measure2(`${autonumber ? "88. " : ""}${m.label}`, size) + 64;
+      if (span === 1) minColumn = Math.max(minColumn, Math.min(340, labelLen));
+      else if (span > 1) minColumn = Math.max(minColumn, Math.min(320, Math.ceil(labelLen / span)));
+    }
   }
   const column = Math.ceil(minColumn);
-  const gap = Math.max(baseGap, column - participantWidth);
   const labelWidth = Math.max(column - 32, 220);
-  const lastCenter = 70 + participantWidth / 2 + (participants.length - 1) * column;
-  const lastId = participants[participants.length - 1]?.id;
+  const last = participants.at(-1);
+  const lastId = last?.id;
   const hasLastSelf = messages.some((m) => !isEvent(m) && m.from === m.to && m.from === lastId);
-  const selfLabelMax = Math.max(
-    0,
-    ...messages.filter((m) => !isEvent(m) && m.from === m.to).map((m) => measure2(`${autonumber ? numbered(0) : ""}${m.label}`, size) + 12)
-  );
-  const width = Math.max(
-    720,
-    lastCenter + Math.max(
-      participantWidth / 2 + 24,
-      hasLastSelf ? yl ? Math.max(labelWidth - 38, selfLabelMax) : labelWidth - 38 : 0
-    ) + 46
-  );
+  const selfCap = Math.max(160, Math.min(280, 14 * size));
+  const headGap = explicitRegionGap ?? Math.max(24, baseGap - 54);
+  const gaps = participants.slice(1).map((p, i) => {
+    const a = heads.get(participants[i].id), b = heads.get(p.id);
+    return Math.ceil(a.width / 2 + a.stackOffset + b.width / 2 + headGap);
+  });
+  let lastSelfWidth = 0;
+  if (yl) {
+    messages.forEach((m, i) => {
+      if (isEvent(m)) return;
+      const fi = participantIndex.get(m.from), ti = participantIndex.get(m.to);
+      if (fi === void 0 || ti === void 0) return;
+      const textWidth = maxLineWidth(labels[i]);
+      if (fi === ti) {
+        const needed = Math.min(selfCap, textWidth) + 32;
+        if (fi < gaps.length) gaps[fi] = Math.ceil(Math.max(gaps[fi], needed));
+        else lastSelfWidth = Math.max(lastSelfWidth, needed);
+      } else if (Math.abs(fi - ti) === 1) {
+        const g = Math.min(fi, ti);
+        const targetInset = m.kind === "create" ? heads.get(m.to).halfPort : 0;
+        gaps[g] = Math.ceil(Math.max(gaps[g], Math.min(16 * size, textWidth) + targetInset + 28));
+      }
+    });
+  }
+  const autoX = [];
+  participants.forEach((p, i) => {
+    autoX[i] = !yl ? 70 + participantWidth / 2 + i * column : i === 0 ? 30 + heads.get(p.id).width / 2 : autoX[i - 1] + gaps[i - 1];
+  });
+  const lastCenter = autoX.at(-1) ?? 70;
+  const lastHead = last && heads.get(last.id);
+  const width = yl ? Math.max(220, lastCenter + Math.max(lastHead ? lastHead.width / 2 + lastHead.stackOffset : 0, lastSelfWidth) + 30) : Math.max(720, lastCenter + Math.max(
+    participantWidth / 2 + 24,
+    hasLastSelf ? labelWidth - 38 : 0
+  ) + 46);
   const header = heading(spec, theme, width, "UML / SEQUENCE \xB7 \u65F6\u95F4\u5411\u4E0B");
   const boxOf = /* @__PURE__ */ new Map();
   boxes.forEach((box, index) => box.participants.forEach((id2) => boxOf.set(id2, index)));
   const boxHeader = boxes.length ? size * 1.4 + 18 : 0;
   const top = header.bottom + boxHeader;
-  const legacyBoxHeight = Math.max(
-    54,
-    size * 2.8,
-    ...participants.map(
-      (p) => wrap(p.label, participantWidth - 24, size).length * size * 1.4 + (symbolic.has(p.kind ?? "") ? 76 : 26)
-    )
-  );
-  const nameSize = Math.max(10, size - 1);
-  const nameLeading = nameSize * 1.4;
-  const symbolicHead = (p) => {
-    const lines = wrap(p.label, widthOf(p) - 20, size).length;
-    return {
-      lines,
-      iconHeight: p.kind === "actor" ? 52 : 32,
-      iconTop: nameSize + (lines - 1) * nameLeading + 4
-    };
-  };
-  const headHeight = (p) => {
-    if (!yl) return legacyBoxHeight;
-    if (symbolic.has(p.kind ?? "")) {
-      const { iconTop, iconHeight } = symbolicHead(p);
-      return iconTop + iconHeight + 4;
-    }
-    const lines = wrap(p.label, widthOf(p) - 20, size).length;
-    return 40 + (lines - 1) * size * 1.4;
-  };
-  const boxHeight = yl ? Math.max(40, ...participants.map(headHeight)) : legacyBoxHeight;
+  const boxHeight = yl ? Math.max(yunlong.seq.height, ...participants.filter((p) => !createAt.has(p.id)).map((p) => heads.get(p.id).height)) : legacyBoxHeight;
   const paints = participants.map((p, i) => palette ? paintFor(theme, palette, boxes.length && palette.by !== "node" && boxOf.has(p.id) ? boxOf.get(p.id) : i) : void 0);
   const x = new Map(
-    participants.map((p, i) => [p.id, positions.at(`participants/${p.id}`, 70 + participantWidth / 2 + i * column, top, 0, headHeight(p) / 2).x])
+    participants.map((p, i) => {
+      const head = heads.get(p.id);
+      return [p.id, positions.at(`participants/${p.id}`, autoX[i], top, head.stackOffset / 2, head.height / 2).x];
+    })
   );
   const ys = [];
   const rowLines = [], labelTops = [];
   const events = [];
+  const noteSpan = (m) => {
+    const sx = x.get(m.from) ?? 70, tx = x.get(m.to) ?? sx;
+    const textWidth = Math.min(360, maxLineWidth(m.label) + 36);
+    if (m.position === "left") {
+      const w2 = Math.max(120, textWidth);
+      return { left: sx - 16 - w2, width: w2 };
+    }
+    if (m.position === "right") {
+      const w2 = Math.max(120, textWidth);
+      return { left: sx + 16, width: w2 };
+    }
+    const lo = Math.min(sx, tx), hi = Math.max(sx, tx);
+    const w = Math.max(hi - lo + (yl ? 84 : participantWidth * 0.7), textWidth, 140);
+    return { left: (lo + hi) / 2 - w / 2, width: w };
+  };
+  const selfAvailable = /* @__PURE__ */ new Map();
+  if (yl) {
+    const byX = [...x].sort((a, b) => a[1] - b[1]);
+    byX.forEach(([id2, cx], i) => {
+      selfAvailable.set(id2, byX[i + 1] ? Math.max(48, byX[i + 1][1] - cx - 32) : selfCap);
+    });
+  }
+  const wrappedLabels = messages.map((m, i) => {
+    if (isEvent(m) || !labels[i].trim()) return [];
+    const targetInset = m.kind === "create" ? heads.get(m.to)?.halfPort ?? 0 : 0;
+    const wrapWidth = m.from === m.to ? yl ? Math.min(selfCap, selfAvailable.get(m.from) ?? selfCap) : Math.max(48, labelWidth - 56) : Math.max(48, Math.abs(x.get(m.to) - x.get(m.from)) - targetInset - (yl ? 28 : 40));
+    return wrap(labels[i], wrapWidth, size);
+  });
   const guardSize = Math.max(12, size - 1), guardLeading = guardSize * 1.4;
   const tagSize = Math.max(12, size - 3);
+  const tagHeight = yl ? Math.max(24, Math.ceil(tagSize * 1.4 + 7)) : 26;
+  const yunlongTagWidth = (kind) => Math.max(44, measure2(kind, tagSize) + 18);
   const orderedFragments = [...fragments].sort(
     (a, b) => b.to - b.from - (a.to - a.from)
   );
   const frameBounds = (fragment, nested) => {
     const fullLeft = 36 + nested * 12, fullRight = width - 36 - nested * 12;
     const centers = [];
+    let leftLifeline = Infinity;
     const from = Math.max(0, fragment.from), to = Math.min(messages.length - 1, fragment.to);
     for (let i = from; i <= to; i++) {
       const m = messages[i];
       for (const id2 of [m.from, m.to]) {
         const px = x.get(id2);
-        if (px !== void 0) centers.push(px);
+        if (px !== void 0) {
+          centers.push(px);
+          leftLifeline = Math.min(leftLifeline, px);
+        }
       }
       if (!isEvent(m) && m.from === m.to) {
         const px = x.get(m.from);
-        if (px !== void 0) centers.push(px - 2 + measure2(`${autonumber ? numbered(0) : ""}${m.label}`, size) + 14);
+        if (px !== void 0) centers.push(px + (yl ? Math.max(30, ...wrappedLabels[i].map((l) => measure2(l, size) + 22)) : -2 + measure2(`${autonumber ? numbered(0) : ""}${m.label}`, size) + 14));
       }
+      if (yl && m.kind === "note") {
+        const note = noteSpan(m);
+        centers.push(note.left, note.left + note.width);
+      }
+      if (yl && m.kind === "create") {
+        const px = x.get(m.to), head = heads.get(m.to);
+        if (px !== void 0 && head) centers.push(px - head.width / 2, px + head.width / 2 + head.stackOffset);
+      }
+    }
+    if (yl && centers.length) {
+      const lo = Math.min(...centers) - 20, hi = Math.max(...centers) + 20;
+      const extra = Math.max(0, (164 - (hi - lo)) / 2);
+      const labelLeft = fragment.kind === "rect" ? lo : leftLifeline - yunlongTagWidth(fragment.kind) - 18;
+      return { left: Math.min(lo - extra, labelLeft), right: hi + extra };
     }
     if (!centers.length || fullRight - fullLeft <= 0) return { left: fullLeft, right: fullRight };
     const pad = 32;
@@ -4560,13 +4721,26 @@ function renderSequence(spec, theme) {
     }
     return { left, right };
   };
+  const parents = orderedFragments.map((fragment, index) => {
+    for (let i = index - 1; i >= 0; i--) {
+      const other = orderedFragments[i];
+      if (other.from <= fragment.from && other.to >= fragment.to) return i;
+    }
+    return -1;
+  });
+  const bounds = orderedFragments.map((fragment, index) => frameBounds(fragment, yl ? 0 : orderedFragments.slice(0, index).filter((other) => other.from <= fragment.from && other.to >= fragment.to).length));
+  if (yl) {
+    for (let i = bounds.length - 1; i >= 0; i--) {
+      const parent = bounds[parents[i]];
+      if (!parent) continue;
+      parent.left = Math.min(parent.left, bounds[i].left - 10);
+      parent.right = Math.max(parent.right, bounds[i].right + 10);
+    }
+  }
   const frames = orderedFragments.map((fragment, index) => {
-    const nested = orderedFragments.slice(0, index).filter(
-      (other) => other.from <= fragment.from && other.to >= fragment.to
-    ).length;
-    const { left, right } = frameBounds(fragment, nested);
+    const { left, right } = bounds[index];
     const highlight = fragment.kind === "rect";
-    const guardLines = highlight || !fragment.label ? [] : wrap(`[${fragment.label}]`, Math.max(48, right - left - 96), guardSize);
+    const guardLines = highlight || !fragment.label ? [] : wrap(`[${fragment.label}]`, Math.max(48, right - left - (yl ? 28 : 96)), guardSize);
     const branchList = [
       ...fragment.elseAt !== void 0 ? [{ at: fragment.elseAt, label: fragment.elseLabel }] : [],
       ...fragment.elses ?? []
@@ -4574,7 +4748,7 @@ function renderSequence(spec, theme) {
     const fallback = fragment.kind === "par" ? "\u5E76\u884C\u5206\u652F" : fragment.kind === "critical" ? "option" : "else";
     const branches = branchList.map((branch) => {
       const lines = wrap(`[${branch.label ?? fallback}]`, Math.max(48, right - left - 32), guardSize);
-      return { at: branch.at, lines, height: lines.length * guardLeading + (yl ? 26 : 36), y: 0 };
+      return { at: branch.at, lines, height: lines.length * guardLeading + (yl ? 16 : 36), y: 0 };
     });
     return {
       fragment,
@@ -4582,7 +4756,7 @@ function renderSequence(spec, theme) {
       right,
       guardLines,
       branches,
-      headerHeight: highlight ? 14 : yl ? 24 + guardLines.length * guardLeading + 8 : Math.max(44, guardLines.length * guardLeading + 20) + 12,
+      headerHeight: highlight ? 14 : yl ? tagHeight + (guardLines.length ? guardLines.length * guardLeading + 7 : 3) : Math.max(44, guardLines.length * guardLeading + 20) + 12,
       top: 0,
       bottom: 0
     };
@@ -4599,23 +4773,7 @@ function renderSequence(spec, theme) {
     for (const branch of box.branches) addEvent(alternatives, branch.at, { box, branch });
   }
   for (const list of ends.values()) list.reverse();
-  const noteSpan = (m) => {
-    const sx = x.get(m.from) ?? 70, tx = x.get(m.to) ?? sx;
-    const textWidth = Math.min(360, Math.max(...m.label.split("\n").map((value) => measure2(value, size))) + 36);
-    if (m.position === "left") {
-      const w2 = Math.max(120, textWidth);
-      return { left: sx - 16 - w2, width: w2 };
-    }
-    if (m.position === "right") {
-      const w2 = Math.max(120, textWidth);
-      return { left: sx + 16, width: w2 };
-    }
-    const lo = Math.min(sx, tx), hi = Math.max(sx, tx);
-    const w = Math.max(hi - lo + participantWidth * 0.7, textWidth, 140);
-    return { left: (lo + hi) / 2 - w / 2, width: w };
-  };
   let cursor = top + boxHeight + (yl ? 22 : 42);
-  let number2 = 0;
   for (let i = 0; i < messages.length; i++) {
     for (const { branch } of alternatives.get(i) ?? []) {
       branch.y = cursor;
@@ -4644,26 +4802,22 @@ function renderSequence(spec, theme) {
       labelTops.push(cursor + 6);
       cursor += height2 + (yl ? 12 : 16) + Math.round(messageGap * 0.35);
     } else {
-      number2++;
-      const label2 = `${autonumber ? numbered(number2) : ""}${msg.label}${msg.kind === "create" ? " \xABcreate\xBB" : msg.kind === "destroy" ? " \xABdestroy\xBB" : ""}`;
-      const target = msg.kind === "create" ? participants.find((p) => p.id === msg.to) : void 0;
-      const targetHead = target ? headHeight(target) : boxHeight;
-      const wrapWidth = msg.from === msg.to ? Math.max(48, labelWidth - 56, yl ? selfLabelMax : 0) : Math.max(
-        48,
-        Math.abs(x.get(msg.to) - x.get(msg.from)) - (msg.kind === "create" ? (yl && target ? widthOf(target) : participantWidth) / 2 : 0) - 40
-      );
-      const lines = label2.trim() ? wrap(label2, wrapWidth, size) : [];
-      const labelHeight = lines.length * size * 1.4;
-      const before = msg.kind === "create" ? Math.max(labelHeight + labelGap, targetHead / 2 + 16) : labelHeight + labelGap;
+      const target = msg.kind === "create" ? heads.get(msg.to) : void 0;
+      const above = target?.portY ?? boxHeight / 2;
+      const below = target ? target.height - above : boxHeight / 2;
+      const lines = wrappedLabels[i];
+      const labelHeight = lines.length * leading;
+      const before = msg.kind === "create" ? Math.max(labelHeight + labelGap, above + (yl ? 6 : 16)) : labelHeight + labelGap;
       const y = cursor + before;
       ys.push(y);
       rowLines.push(lines);
       labelTops.push(y - labelHeight - labelGap);
-      cursor = y + (msg.from === msg.to ? yl ? selfLoop : 30 : 0) + (msg.kind === "create" ? Math.max(messageGap, targetHead / 2 + 20) : messageGap);
+      cursor = y + (msg.from === msg.to ? yl ? selfLoop : 30 : 0) + (msg.kind === "create" ? Math.max(messageGap, below + (yl ? 9 : 20)) : yl && msg.kind === "destroy" ? Math.max(messageGap, 18) : messageGap);
     }
     const endBoxes = ends.get(i);
     if (endBoxes) {
-      let boundary = cursor - 10;
+      const arrowBottom = ys[i] + (!isEvent(msg) && msg.from === msg.to ? selfLoop : 0) + 9;
+      let boundary = yl && !isEvent(msg) ? Math.max(cursor - 10, arrowBottom) : cursor - 10;
       for (const box of endBoxes) {
         box.bottom = boundary;
         boundary += 14;
@@ -4689,25 +4843,28 @@ function renderSequence(spec, theme) {
   const bottomMargin = yl ? 18 : 36;
   const bottom = Math.max(cursor + bottomMargin, ...ys.map((y) => y + messageGap + bottomMargin));
   const height = bottom + (boxes.length ? 40 : yl ? 16 : 24);
-  const createAt = /* @__PURE__ */ new Map();
-  const destroyAt = /* @__PURE__ */ new Map();
-  messages.forEach((m, i) => {
-    if (m.kind === "create" && !createAt.has(m.to)) createAt.set(m.to, i);
-    if (m.kind === "destroy" && !destroyAt.has(m.to)) destroyAt.set(m.to, i);
-  });
-  const headerY = (p) => {
-    const original = createAt.has(p.id) ? ys[createAt.get(p.id)] - headHeight(p) / 2 : top;
-    return positions.at(`participants/${p.id}`, 0, original, 0, headHeight(p) / 2).y;
-  };
-  const stroke = esc(yl ? yunlong.seq.message : theme.primary);
-  const secondaryStroke = esc(theme.secondary);
-  const seqMarkers = (suffix, color2) => `<marker id="seq-filled${suffix}" viewBox="0 0 12 10" markerWidth="11" markerHeight="9" refX="10" refY="5" orient="auto"><path d="M 0 0.8 L 11 5 L 0 9.2 Z" fill="${color2}"/></marker><marker id="seq-open${suffix}" viewBox="0 0 12 10" markerWidth="11" markerHeight="9" refX="10" refY="5" orient="auto"><path d="M 0 0.8 L 10 5 L 0 9.2" fill="none" stroke="${color2}" stroke-width="1.6"/></marker><marker id="seq-filled${suffix}-start" viewBox="0 0 12 10" markerWidth="11" markerHeight="9" refX="2" refY="5" orient="auto"><path d="M 11 0.8 L 0 5 L 11 9.2 Z" fill="${color2}"/></marker><marker id="seq-open${suffix}-start" viewBox="0 0 12 10" markerWidth="11" markerHeight="9" refX="2" refY="5" orient="auto"><path d="M 11 0.8 L 1 5 L 11 9.2" fill="none" stroke="${color2}" stroke-width="1.6"/></marker>`;
-  let body = header.svg + `<defs>${seqMarkers("", stroke)}${secondaryStroke !== stroke ? seqMarkers("-sec", secondaryStroke) : ""}</defs>` + gradientDefs(paints.filter((paint3) => !!paint3));
+  const headY = new Map(participants.map((p) => {
+    const head = heads.get(p.id);
+    const original = createAt.has(p.id) ? ys[createAt.get(p.id)] - head.portY : top;
+    return [p.id, positions.at(
+      `participants/${p.id}`,
+      autoX[participantIndex.get(p.id)],
+      original,
+      head.stackOffset / 2,
+      head.height / 2
+    ).y];
+  }));
+  const destroyY = (i) => ys[i] + (yl && messages[i].from === messages[i].to ? selfLoop : 0);
+  const stroke = esc(yl ? spec.style?.primary ?? yunlong.seq.message : theme.primary);
+  const secondaryStroke = esc(yl ? spec.style?.secondary ?? yunlong.seq.returnStroke : theme.secondary);
+  const seqMarkers = (suffix, color2) => yl ? `<marker id="seq-filled${suffix}" viewBox="0 0 14 14" markerWidth="14" markerHeight="14" refX="13" refY="7" orient="auto"><path d="M 0 0 L 13 7 L 0 14 Z" fill="${color2}"/></marker><marker id="seq-open${suffix}" viewBox="0 0 12 12" markerWidth="10" markerHeight="10" refX="10" refY="6" orient="auto"><path d="M 1 1 L 10 6 L 1 11" fill="none" stroke="${color2}" stroke-width="1.4"/></marker><marker id="seq-filled${suffix}-start" viewBox="0 0 14 14" markerWidth="14" markerHeight="14" refX="1" refY="7" orient="auto"><path d="M 14 0 L 1 7 L 14 14 Z" fill="${color2}"/></marker><marker id="seq-open${suffix}-start" viewBox="0 0 12 12" markerWidth="10" markerHeight="10" refX="2" refY="6" orient="auto"><path d="M 11 1 L 2 6 L 11 11" fill="none" stroke="${color2}" stroke-width="1.4"/></marker>` : `<marker id="seq-filled${suffix}" viewBox="0 0 12 10" markerWidth="11" markerHeight="9" refX="10" refY="5" orient="auto"><path d="M 0 0.8 L 11 5 L 0 9.2 Z" fill="${color2}"/></marker><marker id="seq-open${suffix}" viewBox="0 0 12 10" markerWidth="11" markerHeight="9" refX="10" refY="5" orient="auto"><path d="M 0 0.8 L 10 5 L 0 9.2" fill="none" stroke="${color2}" stroke-width="1.6"/></marker><marker id="seq-filled${suffix}-start" viewBox="0 0 12 10" markerWidth="11" markerHeight="9" refX="2" refY="5" orient="auto"><path d="M 11 0.8 L 0 5 L 11 9.2 Z" fill="${color2}"/></marker><marker id="seq-open${suffix}-start" viewBox="0 0 12 10" markerWidth="11" markerHeight="9" refX="2" refY="5" orient="auto"><path d="M 11 0.8 L 1 5 L 11 9.2" fill="none" stroke="${color2}" stroke-width="1.6"/></marker>`;
+  let body = header.svg + `<defs>${seqMarkers("", stroke)}${secondaryStroke !== stroke ? seqMarkers("-sec", secondaryStroke) : ""}${yl ? yunlongSequenceGradient() : ""}</defs>` + gradientDefs(paints.filter((paint3) => !!paint3));
   const canvasFill = esc(theme.background === "transparent" ? theme.surface : theme.background);
   boxes.forEach((box, index) => {
-    const members = box.participants.map((id2) => x.get(id2)).filter((value) => value !== void 0);
+    const members = box.participants.filter((id2) => x.has(id2));
     if (!members.length) return;
-    const left = Math.min(...members) - participantWidth / 2 - 14, right = Math.max(...members) + participantWidth / 2 + 14;
+    const left = Math.min(...members.map((id2) => x.get(id2) - heads.get(id2).width / 2)) - 14;
+    const right = Math.max(...members.map((id2) => x.get(id2) + heads.get(id2).width / 2 + heads.get(id2).stackOffset)) + 14;
     const region = palette ? regionPaint(theme, palette, index) : void 0;
     const fill = box.color && box.color !== "transparent" ? box.color : region?.fill ?? mix(theme.secondary, theme.background === "transparent" ? "#ffffff" : theme.background, darkBackground ? 0.82 : 0.92);
     const boxTop = top - boxHeader - 4;
@@ -4736,12 +4893,12 @@ function renderSequence(spec, theme) {
       body += `<g data-editor-key="${key}" ${attrs}><rect x="${left}" y="${frameTop}" width="${right - left}" height="${frameBottom - frameTop}" rx="${Math.min(6, theme.radius)}" fill="${esc(fill)}" fill-opacity="0.7"/></g>`;
       continue;
     }
-    body += `<g data-editor-key="${key}" ${attrs}><rect x="${left}" y="${frameTop}" width="${right - left}" height="${frameBottom - frameTop}" rx="${Math.min(4, theme.radius)}" fill="none" stroke="${esc(yl ? yunlong.fragment.stroke : theme.border)}" stroke-width="${yl ? 1 : theme.lineWidth}"/>`;
-    const tagWidth = yl ? Math.max(44, measure2(fragment.kind, tagSize) + 18) : Math.max(54, measure2(fragment.kind, tagSize) + 20);
-    const tagHeight = yl ? 24 : 26, tagSlant = yl ? 9 : 10;
+    body += `<g data-editor-key="${key}" ${attrs}><rect x="${left}" y="${frameTop}" width="${right - left}" height="${frameBottom - frameTop}" rx="${yl ? 0 : Math.min(4, theme.radius)}" fill="none" stroke="${esc(yl ? yunlong.fragment.stroke : theme.border)}" stroke-width="${yl ? 1 : theme.lineWidth}"/>`;
+    const tagWidth = yl ? yunlongTagWidth(fragment.kind) : Math.max(54, measure2(fragment.kind, tagSize) + 20);
+    const tagSlant = yl ? 9 : 10;
     fragmentAnnotations += `<g data-editor-key="${key}" ${attrs}><path d="M ${left} ${frameTop + tagHeight} H ${left + tagWidth} L ${left + tagWidth + tagSlant} ${frameTop + tagHeight - tagSlant} V ${frameTop} H ${left}" fill="${esc(yl ? yunlong.fragment.tagFill : theme.surface)}" stroke="${esc(yl ? yunlong.fragment.tagStroke : theme.border)}"/>`;
-    fragmentAnnotations += text(left + 10, frameTop + (yl ? 17 : 18), fragment.kind, theme, { anchor: "start", size: tagSize, weight: yl ? 400 : 700, fill: yl ? yunlong.fragment.tagText : void 0 });
-    if (box.guardLines.length) fragmentAnnotations += guard(yl ? left + 10 : left + tagWidth + 22, yl ? frameTop + 26 : frameTop + 8, box.guardLines);
+    fragmentAnnotations += text(left + 10, frameTop + (yl ? Math.round(tagHeight / 2 + tagSize * 0.4) : 18), fragment.kind, theme, { anchor: "start", size: tagSize, weight: yl ? 400 : 700, fill: yl ? yunlong.fragment.tagText : void 0 });
+    if (box.guardLines.length) fragmentAnnotations += guard(yl ? left + 10 : left + tagWidth + 22, yl ? frameTop + tagHeight + 2 : frameTop + 8, box.guardLines);
     for (const branch of box.branches) {
       body += line(left, branch.y, right, branch.y, yl ? yunlong.fragment.divider : theme.border, yl ? 1 : theme.lineWidth, true, yl ? "4 3" : "6 5");
       fragmentAnnotations += guard(yl ? left + 10 : left + 12, yl ? branch.y + 8 : branch.y + 10, branch.lines);
@@ -4751,35 +4908,40 @@ function renderSequence(spec, theme) {
   }
   for (const p of participants) {
     const cx = x.get(p.id);
-    const head = headHeight(p);
-    body += `<g data-editor-key="participants/${participants.indexOf(p)}" ${positions.attrs(`participants/${p.id}`, cx, headerY(p))}>`;
-    const start = headerY(p) + head;
-    const end = destroyAt.has(p.id) ? ys[destroyAt.get(p.id)] + destroyTail : bottom;
-    positions.include(cx - participantWidth / 2, headerY(p), participantWidth, Math.max(head, end - headerY(p)));
+    const head = heads.get(p.id), py = headY.get(p.id);
+    body += `<g data-editor-key="participants/${participantIndex.get(p.id)}" ${positions.attrs(`participants/${p.id}`, cx, py)}>`;
+    const start = py + head.height;
+    const end = destroyAt.has(p.id) ? destroyY(destroyAt.get(p.id)) : bottom;
+    positions.include(cx - head.width / 2, py, head.width + head.stackOffset, Math.max(head.height, end - py));
     body += line(cx, start, cx, Math.max(start, end), yl ? yunlong.seq.lifeline : theme.border, yl ? 1 : Math.max(1.2, theme.lineWidth * 0.85), true, yl ? "4 4" : "6 5");
     body += `</g>`;
   }
   const stacks = /* @__PURE__ */ new Map();
   const activationShapes = [];
+  const activationWidth = yl ? 14 : 12;
+  const activationOffset = (stack, side) => stack.length ? activationWidth / 2 + (stack.length - 1) * 5 * (yl ? side : 1) : 0;
   const drawActivation = (id2, activation, end) => {
-    const ax = x.get(id2) - 6 + activation.depth * 5;
+    const ax = x.get(id2) - activationWidth / 2 + activation.depth * 5;
     const paint3 = paints[participants.findIndex((p) => p.id === id2)];
     const fill = yl ? yunlong.seq.activation : paint3 ? paint3.gradient ? mix(paint3.stroke, "#ffffff", 0.7) : palette?.mode === "tint" ? paint3.fill : mix(paint3.fill, "#ffffff", 0.55) : theme.surface;
-    activationShapes.push(
-      `<rect x="${ax}" y="${activation.start}" width="12" height="${Math.max(16, end - activation.start)}" fill="${esc(fill)}" stroke="${esc(yl ? yunlong.seq.activationStroke : paint3?.stroke ?? theme.secondary)}" stroke-width="${theme.lineWidth}"/>`
-    );
+    activationShapes.push({
+      depth: activation.depth,
+      svg: `<rect x="${ax}" y="${activation.start}" width="${activationWidth}" height="${Math.max(yl ? 14 : 16, end - activation.start)}" fill="${esc(fill)}" stroke="${esc(yl ? yunlong.seq.activationStroke : paint3?.stroke ?? theme.secondary)}" stroke-width="${theme.lineWidth}"/>`
+    });
   };
   const sourceOffsets = [], targetOffsets = [];
   messages.forEach((m, i) => {
     if (isEvent(m)) return;
+    const side = x.get(m.from) <= x.get(m.to) ? 1 : -1;
     const source = stacks.get(m.from) ?? [];
-    sourceOffsets[i] = source.length ? 6 + (source.length - 1) * 5 : 0;
+    sourceOffsets[i] = activationOffset(source, side);
     const target = stacks.get(m.to) ?? [];
     if (m.activate) {
-      target.push({ start: ys[i], depth: target.length });
+      const start = yl && createAt.get(m.to) === i ? headY.get(m.to) + heads.get(m.to).height : ys[i] + (yl && m.from === m.to ? selfLoop : 0);
+      target.push({ start, depth: target.length });
       stacks.set(m.to, target);
     }
-    targetOffsets[i] = target.length ? 6 + (target.length - 1) * 5 : 0;
+    targetOffsets[i] = activationOffset(target, m.from === m.to ? 1 : -side);
     const closeId = m.kind === "return" ? m.from : m.to;
     if (m.deactivate) {
       const stack = stacks.get(closeId);
@@ -4789,31 +4951,30 @@ function renderSequence(spec, theme) {
     }
     if (m.kind === "destroy") {
       const stack = stacks.get(m.to) ?? [];
-      while (stack.length) drawActivation(m.to, stack.pop(), ys[i]);
+      while (stack.length) drawActivation(m.to, stack.pop(), destroyY(i));
     }
   });
   for (const [id2, stack] of stacks)
     while (stack.length) drawActivation(id2, stack.pop(), bottom);
-  body += activationShapes.join("");
+  if (yl) activationShapes.sort((a, b) => a.depth - b.depth);
+  body += activationShapes.map((shape) => shape.svg).join("");
   participants.forEach((p, index) => {
-    const cx = x.get(p.id), py = headerY(p);
+    const cx = x.get(p.id), py = headY.get(p.id);
     const paint3 = paints[index];
     const fill = esc(yl ? yunlong.seq.participant : paint3?.fill ?? theme.surface);
-    const edge = esc(yl ? symbolic.has(p.kind ?? "") ? yunlong.seq.lifeline : yunlong.seq.participantStroke : paint3?.stroke ?? theme.primary);
+    const edge = esc(yl ? yunlong.seq.participantStroke : paint3?.stroke ?? theme.primary);
     const ink = paint3 && !symbolic.has(p.kind ?? "") ? paint3.text : theme.text;
     const sw = yl ? 1 : theme.lineWidth;
     body += `<g data-editor-key="participants/${index}" ${positions.attrs(`participants/${p.id}`, cx, py)}>`;
-    const headWidth = widthOf(p);
-    const head = headHeight(p);
-    const labelLines = wrap(p.label, headWidth - 20, size);
+    const { width: headWidth, height: head, lines: labelLines, baseline, iconTop, stackOffset, cap } = heads.get(p.id);
     if (symbolic.has(p.kind ?? "")) {
       if (yl) {
-        const iconY = py + symbolicHead(p).iconTop;
+        const iconY = py + iconTop;
         const cy = iconY + 14;
         if (p.kind === "actor") {
-          const hy = iconY + 10;
-          body += `<circle cx="${cx}" cy="${hy}" r="8" fill="${fill}" stroke="${edge}" stroke-width="${sw}"/>`;
-          body += `<path d="M ${cx} ${hy + 8} v 16 m -13 -8 h 26 M ${cx} ${hy + 24} l -12 18 M ${cx} ${hy + 24} l 12 18" fill="none" stroke="${edge}" stroke-width="${sw}"/>`;
+          const hy = iconY + 7;
+          body += `<circle cx="${cx}" cy="${hy}" r="7" fill="${fill}" stroke="${edge}" stroke-width="${sw}"/>`;
+          body += `<path d="M ${cx} ${hy + 7} v 13 m -12 -7 h 24 M ${cx} ${hy + 20} l -10 15 M ${cx} ${hy + 20} l 10 15" fill="none" stroke="${edge}" stroke-width="${sw}"/>`;
         } else if (p.kind === "boundary") {
           body += `<path d="M ${cx - 23} ${cy - 10} V ${cy + 10} M ${cx - 23} ${cy} H ${cx - 14}" fill="none" stroke="${edge}" stroke-width="${sw}"/><circle cx="${cx}" cy="${cy}" r="14" fill="${fill}" stroke="${edge}" stroke-width="${sw}"/>`;
         } else if (p.kind === "control") {
@@ -4821,7 +4982,7 @@ function renderSequence(spec, theme) {
         } else {
           body += `<circle cx="${cx}" cy="${cy}" r="14" fill="${fill}" stroke="${edge}" stroke-width="${sw}"/><path d="M ${cx - 14} ${cy + 18} H ${cx + 14}" fill="none" stroke="${edge}" stroke-width="${sw}"/>`;
         }
-        body += text(cx, py + nameSize, labelLines.join("\n"), theme, { anchor: "middle", size: nameSize, weight: 400, fill: ink });
+        body += text(cx, py + baseline, labelLines.join("\n"), theme, { anchor: "middle", weight: 400, fill: ink });
       } else {
         if (p.kind === "actor") {
           const cy = py + 13;
@@ -4837,25 +4998,25 @@ function renderSequence(spec, theme) {
       }
     } else {
       const left = cx - headWidth / 2, right = cx + headWidth / 2;
-      const radius = yl ? 4 : theme.radius;
+      const radius = yl ? 0 : theme.radius;
       if (p.kind === "database") {
-        const top2 = py + 8;
-        const bottom2 = py + head - 8;
-        body += `<path d="M ${left} ${top2} A ${headWidth / 2} 8 0 0 1 ${right} ${top2} V ${bottom2} A ${headWidth / 2} 8 0 0 1 ${left} ${bottom2} Z" fill="${fill}" stroke="${edge}" stroke-width="${sw}"/>`;
-        body += `<ellipse cx="${cx}" cy="${top2}" rx="${headWidth / 2}" ry="8" fill="${fill}" stroke="${edge}" stroke-width="${sw}"/>`;
-        body += `<path d="M ${left} ${bottom2} A ${headWidth / 2} 8 0 0 0 ${right} ${bottom2}" fill="none" stroke="${edge}" stroke-width="${sw}"/>`;
+        const top2 = py + cap;
+        const bottom2 = py + head - cap;
+        body += `<path d="M ${left} ${top2} A ${headWidth / 2} ${cap} 0 0 1 ${right} ${top2} V ${bottom2} A ${headWidth / 2} ${cap} 0 0 1 ${left} ${bottom2} Z" fill="${fill}" stroke="${edge}" stroke-width="${sw}"/>`;
+        body += `<ellipse cx="${cx}" cy="${top2}" rx="${headWidth / 2}" ry="${cap}" fill="${fill}" stroke="${edge}" stroke-width="${sw}"/>`;
+        if (!yl) body += `<path d="M ${left} ${bottom2} A ${headWidth / 2} 8 0 0 0 ${right} ${bottom2}" fill="none" stroke="${edge}" stroke-width="${sw}"/>`;
       } else if (p.kind === "queue") {
         const r = 10;
         body += `<path d="M ${left + r} ${py} H ${right - r} A ${r} ${head / 2} 0 0 1 ${right - r} ${py + head} H ${left + r} A ${r} ${head / 2} 0 0 1 ${left + r} ${py} Z" fill="${fill}" stroke="${edge}" stroke-width="${sw}"/><ellipse cx="${right - r}" cy="${py + head / 2}" rx="${r}" ry="${head / 2}" fill="${fill}" stroke="${edge}" stroke-width="${sw}"/>`;
       } else if (p.kind === "collections") {
-        body += `<rect x="${left + 6}" y="${py - 6}" width="${headWidth}" height="${head}" rx="${radius}" fill="${fill}" stroke="${edge}" stroke-width="${sw}"/>`;
-        body += `<rect x="${left}" y="${py}" width="${headWidth}" height="${head}" rx="${radius}" fill="${fill}" stroke="${edge}" stroke-width="${sw}"/>`;
+        body += `<rect x="${left + 6}" y="${py - (yl ? 0 : 6)}" width="${headWidth}" height="${head - stackOffset}" rx="${radius}" fill="${fill}" stroke="${edge}" stroke-width="${sw}"/>`;
+        body += `<rect x="${left}" y="${py + stackOffset}" width="${headWidth}" height="${head - stackOffset}" rx="${radius}" fill="${fill}" stroke="${edge}" stroke-width="${sw}"/>`;
       } else {
         body += `<rect x="${left}" y="${py}" width="${headWidth}" height="${head}" rx="${radius}" fill="${fill}" stroke="${edge}" stroke-width="${sw}"/>`;
       }
       body += text(
-        cx,
-        py + head / 2 + size / 3 - (labelLines.length - 1) * size * 0.7,
+        p.kind === "queue" && yl ? cx - 5 : cx,
+        py + (yl ? baseline : head / 2 + size / 3 - (labelLines.length - 1) * size * 0.7),
         labelLines.join("\n"),
         theme,
         { anchor: "middle", weight: emphasis(theme, 650), fill: ink }
@@ -4901,37 +5062,49 @@ function renderSequence(spec, theme) {
     const self = m.from === m.to;
     const sign = tx >= sx ? 1 : -1;
     const start = sx + (self ? sourceOffsets[i] : sign * sourceOffsets[i]);
-    const createTarget = m.kind === "create" ? participants.find((p) => p.id === m.to) : void 0;
-    const end = m.kind === "create" ? tx - sign * (yl && createTarget ? widthOf(createTarget) : participantWidth) / 2 : tx - sign * targetOffsets[i];
     const kind = m.kind ?? "sync";
     const dashed = m.dashed ?? (kind === "return" || kind === "create");
     const head = m.arrow ?? (kind === "async" || kind === "create" || yl && kind === "return" ? "open" : "filled");
+    const target = heads.get(m.to);
+    const port = yl && sign > 0 && participants[participantIndex.get(m.to)]?.kind === "boundary" ? 23 : target.halfPort + (sign < 0 ? target.stackOffset : 0);
+    const end = kind === "create" ? tx - sign * port : yl && kind === "destroy" ? tx - (head === "filled" || head === "open" ? sign * 7 : 0) : tx - sign * targetOffsets[i];
+    const portY = yl && createAt.get(m.to) === i && !self ? headY.get(m.to) + target.portY : y;
+    const endY = Math.abs(portY - y) < 0.01 ? y : portY;
     const isSecondary = (kind === "return" || dashed && kind !== "create") && secondaryStroke !== stroke;
     const msgStroke = isSecondary ? secondaryStroke : stroke;
     const markerSuffix = isSecondary ? "-sec" : "";
-    const msgTextFill = isSecondary ? darkBackground ? mix(theme.secondary, "#ffffff", 0.35) : mix(theme.secondary, "#0f172a", 0.24) : theme.text;
+    const msgTextFill = !yl && isSecondary ? darkBackground ? mix(theme.secondary, "#ffffff", 0.35) : mix(theme.secondary, "#0f172a", 0.24) : theme.text;
     const loopX = sx + Math.min(80, column / 3);
-    const path = self ? yl ? `M ${start} ${y} H ${start + 24} V ${y + selfLoop} H ${sx + targetOffsets[i]}` : `M ${start} ${y} H ${loopX} Q ${loopX + 8} ${y} ${loopX + 8} ${y + 8} V ${y + 22} Q ${loopX + 8} ${y + 30} ${loopX} ${y + 30} H ${sx + targetOffsets[i]}` : `M ${start} ${y} H ${end}`;
+    const selfEnd = yl && kind === "destroy" ? sx + (head === "filled" || head === "open" ? 7 : 0) : sx + targetOffsets[i];
+    const path = self ? yl ? `M ${start} ${y} H ${Math.max(start, selfEnd) + 24} V ${y + selfLoop} H ${selfEnd}` : `M ${start} ${y} H ${loopX} Q ${loopX + 8} ${y} ${loopX + 8} ${y + 8} V ${y + 22} Q ${loopX + 8} ${y + 30} ${loopX} ${y + 30} H ${sx + targetOffsets[i]}` : `M ${start} ${y} ${endY === y ? `H ${end}` : `L ${end} ${endY}`}`;
     const markerEnd = head === "filled" || head === "open" ? ` marker-end="url(#seq-${head}${markerSuffix})"` : "";
     const markerStart = m.bidirectional && (head === "filled" || head === "open") ? ` marker-start="url(#seq-${head}${markerSuffix}-start)"` : "";
     body += `<path d="${path}" fill="none" stroke="${msgStroke}" stroke-width="${theme.lineWidth}"${dashed ? ` stroke-dasharray="${dashPattern}"` : ""}${markerEnd}${markerStart}/>`;
-    if (head === "cross") {
+    if (head === "cross" && !(yl && kind === "destroy")) {
       const ex = self ? sx + targetOffsets[i] : end, ey = self ? y + (yl ? selfLoop : 30) : y;
       body += `<path d="M ${ex - 6} ${ey - 6} l 12 12 M ${ex - 6} ${ey + 6} l 12 -12" stroke="${msgStroke}" stroke-width="${theme.lineWidth + 0.6}"/>`;
     }
     const labelLines = rowLines[i];
     if (labelLines.length) {
       const lx = (self ? yl ? start + 2 : sx + 18 : (start + end) / 2) + position.dx;
-      const ly = labelTops[i] + size * 1.1;
       const lw = Math.max(...labelLines.map((l) => measure2(l, size))) + 14;
       const labelLeft = self ? lx - 4 : lx - lw / 2;
-      const messageLeft = Math.min(start, end, labelLeft);
-      positions.include(messageLeft, labelTops[i], Math.max(start, end, labelLeft + lw, self ? sx + 100 : end) - messageLeft + 16, labelLines.length * size * 1.4 + 50);
-      body += `<rect x="${labelLeft}" y="${labelTops[i]}" width="${lw}" height="${labelLines.length * size * 1.4}" rx="3" fill="${canvasFill}"/>`;
+      const slopeClearance = endY === y ? 0 : Math.abs(endY - y) * Math.min(0.5, lw / (2 * Math.abs(end - start)));
+      const labelTop = labelTops[i] + (endY - y) / 2 - slopeClearance;
+      const ly = labelTop + size * 1.1;
+      if (yl) positions.include(labelLeft, labelTop, lw, labelLines.length * leading);
+      else {
+        const messageLeft = Math.min(start, end, labelLeft);
+        positions.include(messageLeft, labelTop, Math.max(start, end, labelLeft + lw, self ? sx + 100 : end) - messageLeft + 16, labelLines.length * leading + 50);
+      }
+      body += `<rect x="${labelLeft}" y="${labelTop}" width="${lw}" height="${labelLines.length * leading}" rx="3" fill="${canvasFill}"/>`;
       body += text(lx, ly, labelLines.join("\n"), theme, { anchor: self ? "start" : "middle", weight: emphasis(theme, 600), fill: msgTextFill });
     }
-    if (kind === "destroy")
-      body += yl ? `<path d="M ${tx - 7} ${y + destroyTail - 7} l 14 14 M ${tx - 7} ${y + destroyTail + 7} l 14 -14" stroke="${msgStroke}" stroke-width="1.4"/>` : `<path d="M ${tx - 10} ${y - 10} l 20 20 M ${tx - 10} ${y + 10} l 20 -20" stroke="${msgStroke}" stroke-width="${theme.lineWidth + 1}"/>`;
+    if (yl && self) positions.include(Math.min(start, selfEnd), y - 7, Math.abs(start - selfEnd) + 24, selfLoop + 14);
+    if (kind === "destroy") {
+      const dy = destroyY(i);
+      body += yl ? `<path d="M ${tx - 7} ${dy - 7} l 14 14 M ${tx - 7} ${dy + 7} l 14 -14" stroke="${msgStroke}" stroke-width="${Math.max(1.2, theme.lineWidth)}"/>` : `<path d="M ${tx - 10} ${y - 10} l 20 20 M ${tx - 10} ${y + 10} l 20 -20" stroke="${msgStroke}" stroke-width="${theme.lineWidth + 1}"/>`;
+    }
     body += `</g>`;
   });
   return positions.finish(theme, width, height, body);

@@ -16,17 +16,32 @@ export function downloadBlob(blob: Blob, filename: string): void;
 export function exportSvgImage(svg: string, options?: ExportOptions): Promise<Blob>;
 }
 
-declare namespace __Uml_1_DiagramCanvas_vue_d_ts {
-import StudioRuntime = __Uml_0_export_d_ts.StudioRuntime;
-import DiagramSpec = __Core.DiagramSpec;
-import ExportOptions = __Core.ExportOptions;
-import RenderedDiagram = __Core.RenderedDiagram;
+declare namespace __Uml_2_container_drop_d_ts {
 export type LayoutBox = {
     left: number;
     top: number;
     right: number;
     bottom: number;
 };
+export type ContainerDropTarget = {
+    kind: 'group' | 'lane';
+    id: string;
+};
+export type ContainerDropRegion = ContainerDropTarget & {
+    box: LayoutBox;
+    depth: number;
+};
+/** Pick among stationary, schema-compatible regions captured before the drag transforms the SVG. */
+export function pickContainerDrop(body: LayoutBox, regions: ContainerDropRegion[], dx: number, dy: number): ContainerDropRegion | null;
+}
+
+declare namespace __Uml_1_DiagramCanvas_vue_d_ts {
+import StudioRuntime = __Uml_0_export_d_ts.StudioRuntime;
+import DiagramSpec = __Core.DiagramSpec;
+import ExportOptions = __Core.ExportOptions;
+import RenderedDiagram = __Core.RenderedDiagram;
+import ContainerDropTarget = __Uml_2_container_drop_d_ts.ContainerDropTarget;
+import LayoutBox = __Uml_2_container_drop_d_ts.LayoutBox;
 /** cx/cy: new absolute centre in layout-root coordinates; dx/dy kept for compatibility. */
 export interface ElementMove {
     key: string;
@@ -47,6 +62,8 @@ export interface ElementMove {
         width: number;
         height: number;
     };
+    /** The visible drop target, null for a measured drop outside, absent for other gestures. */
+    dropTarget?: ContainerDropTarget | null;
 }
 /** One adjustable element of the current render, in layout-root coordinates. */
 export interface LayoutItem {

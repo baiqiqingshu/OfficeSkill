@@ -24,21 +24,42 @@ function paint(value: string, fallback: string): string {
     : fallback;
 }
 
+type TextOptions = { size?: number; fill?: string; anchor?: string; weight?: number };
+
+export function textLineHeight(size: number): number {
+  return size * 1.4;
+}
+
 /** y is the first baseline; explicit newlines advance by 1.4 times the font size. */
 export function text(
   x: number,
   y: number,
   label: string,
   theme: Theme,
-  options: { size?: number; fill?: string; anchor?: string; weight?: number } = {},
+  options: TextOptions = {},
+): string {
+  return positionedText(x, y, label, theme, options, false);
+}
+
+/** Position a block by the top of its first line box, using an alphabetic baseline with room for descenders. */
+export function textBlock(x: number, top: number, label: string, theme: Theme, options: TextOptions = {}): string {
+  return positionedText(x, top + (options.size ?? theme.fontSize) * 0.98, label, theme, options, true);
+}
+
+function positionedText(
+  x: number, baseline: number, label: string, theme: Theme, options: TextOptions, absoluteLines: boolean,
 ): string {
   const size = options.size ?? theme.fontSize;
   const anchor = options.anchor === 'start' || options.anchor === 'end' ? options.anchor : 'middle';
   const fill = paint(options.fill ?? theme.text, '#202830');
   const lines = label.replace(/\r\n?/g, '\n').split('\n');
   const weight = Math.max(100, Math.min(900, (options.weight ?? 400) + (theme.fontWeight - 400)));
-  const spans = lines.map((line, index) => `<tspan x="${number(x)}" dy="${index ? number(size * 1.4) : '0'}">${esc(line)}</tspan>`).join('');
-  return `<text x="${number(x)}" y="${number(y)}" fill="${esc(fill)}" font-family="${esc(theme.fontFamily)}" font-size="${number(size)}" font-weight="${number(weight)}" font-style="${theme.fontStyle === 'italic' ? 'italic' : 'normal'}" text-decoration="${theme.textDecoration === 'underline' ? 'underline' : 'none'}" text-anchor="${anchor}" xml:space="preserve">${spans}</text>`;
+  // Empty tspans may not advance a relative dy in all renderers. Absolute baselines keep authored blank lines.
+  const spans = lines.map((line, index) => {
+    const position = absoluteLines ? `y="${number(baseline + index * textLineHeight(size))}"` : `dy="${index ? number(textLineHeight(size)) : '0'}"`;
+    return `<tspan x="${number(x)}" ${position}>${esc(line)}</tspan>`;
+  }).join('');
+  return `<text x="${number(x)}" y="${number(baseline)}" fill="${esc(fill)}" font-family="${esc(theme.fontFamily)}" font-size="${number(size)}" font-weight="${number(weight)}" font-style="${theme.fontStyle === 'italic' ? 'italic' : 'normal'}" text-decoration="${theme.textDecoration === 'underline' ? 'underline' : 'none'}" text-anchor="${anchor}" xml:space="preserve">${spans}</text>`;
 }
 
 /** Engineering-paper grid: faint 10px minor lines under 40px major lines. */

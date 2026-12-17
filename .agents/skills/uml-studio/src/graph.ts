@@ -1,10 +1,10 @@
 import ELK from 'elkjs/lib/elk.bundled.js';
 import type { ElkLabel, ElkNode } from 'elkjs/lib/elk-api';
 import type { DiagramAdjustments, DiagramEdge, DiagramGroup, DiagramNode, DiagramSpec, ElementAdjustment, RenderedDiagram, Theme } from './types';
-import { esc, frame, text } from './svg';
+import { esc, frame, textBlock, textLineHeight } from './svg';
 import { resolveLayout } from './themes';
 import { crossingPaths } from './crossings';
-import { gradientDefs, luminance, mix, notePaint, paintFor, paletteOf, regionPaint } from './palette';
+import { gradientDefs, luminance, mix, notePaint, paintFor, paletteOf, parseHex, regionPaint } from './palette';
 import type { ElementPaint, PaletteMember } from './palette';
 import { emphasis, isYunlong, stereotypeText, yunlong, yunlongDefs, yunlongFill, yunlongNodeFill } from './yunlong';
 import { arrangeBlocks } from './regions';
@@ -79,24 +79,36 @@ function cleanTheme(theme: Theme): Theme {
   };
 }
 
-function measure(label: string, size: number): { width: number; height: number; lines: number } {
+/** Keep secondary labels in the theme hue, bringing them towards the foreground only as needed. */
+function readableInk(color: string, surface: string, foreground: string): string {
+  if (!parseHex(color) || !parseHex(surface) || !parseHex(foreground)) return color;
+  const background = luminance(surface);
+  for (const amount of [0, 0.25, 0.5, 0.75, 1]) {
+    const ink = mix(color, foreground, amount), lightness = luminance(ink);
+    if ((Math.max(background, lightness) + 0.05) / (Math.min(background, lightness) + 0.05) >= 4.5) return ink;
+  }
+  return color;
+}
+
+const wideCharacter = /[\u1100-\u11ff\u2e80-\ua4cf\uac00-\ud7af\uf900-\ufaff\ufe10-\ufe6f\uff01-\uff60\uffe0-\uffe6]|\p{Script=Han}|\p{Extended_Pictographic}/u;
+
+function measure(label: string, size: number): { width: number; height: number } {
   const lines = label.replace(/\r\n?/g, '\n').split('\n');
   let width = 0;
   for (const line of lines) {
     let units = 0;
     for (const character of line) {
       if (/\p{Mark}/u.test(character)) continue;
-      if (/[\u1100-\u11ff\u2e80-\ua4cf\uac00-\ud7af\uf900-\ufaff\ufe10-\ufe6f\uff01-\uff60\uffe0-\uffe6]|\p{Extended_Pictographic}/u.test(character)) units += 1;
+      if (wideCharacter.test(character)) units += 1;
       else if (/[MWmw@#%&]/.test(character)) units += 1.05;
       else if (character === '\t') units += 2.88;
       else units += 0.72;
     }
     width = Math.max(width, units * size);
   }
-  return { width: Math.ceil(width), height: lines.length * size * 1.4, lines: lines.length };
+  return { width: Math.ceil(width), height: lines.length * textLineHeight(size) };
 }
 
-const wideCharacter = /[\u1100-\u11ff\u2e80-\ua4cf\uac00-\ud7af\uf900-\ufaff\ufe10-\ufe6f\uff01-\uff60\uffe0-\uffe6]|\p{Extended_Pictographic}/u;
 /** Closing punctuation hangs on the previous line instead of starting a new one. */
 const closingPunctuation = /^[)）\]】〕〉》」』｝”’，。、；：！？!?,.;:]/u;
 /** Latin/number identifiers stay whole; CJK breaks per character; whitespace trails the preceding token. */
@@ -351,6 +363,32 @@ function containerPad(spec: DiagramSpec): number {
   return Math.max(40, Math.min(56, Math.round((spec.layout?.regionGap ?? 96) * 0.45)));
 }
 
+const containerLabelInset = 16;
+const deploymentTagTop = 12;
+
+function deploymentLabelTop(size: number): number {
+  return Math.max(29, deploymentTagTop + textLineHeight(Math.max(10, size - 3)) + 2);
+}
+
+function groupHeaderHeight(group: DiagramGroup, size: number): number {
+  return measure(group.label, size).height + (group.kind === 'node' ? deploymentLabelTop(size) + 11 : 22);
+}
+
+function groupTitleWidth(kind: ContainerRef['kind'] | undefined, label: string, size: number): number {
+  return Math.max(measure(label, size).width, kind === 'node' ? measure('<<node>>', Math.max(10, size - 3)).width : 0);
+}
+
+function groupTitlePadding(kind: ContainerRef['kind']): number {
+  // Leave room for the shoulder next to a package tab as well as its label inset.
+  return kind === 'package' ? 48 : 36;
+}
+
+function containerLabelTop(box: ContainerBox, direction: 'TB' | 'LR', labelHeight: number, size: number): number {
+  if (box.ref.kind === 'node') return box.y + deploymentLabelTop(size);
+  if (box.ref.kind === 'lane' && direction === 'LR') return box.y + 12;
+  return box.y + (box.ref.header - labelHeight) / 2;
+}
+
 function buildGraph(
   rootId: string, refs: NodeRef[], groups: DiagramGroup[], edges: EdgeRef[],
   spec: DiagramSpec, theme: Theme, containers: Map<string, ContainerRef>, lane?: { id: string; label: string },
@@ -371,14 +409,15 @@ function buildGraph(
   // With no lane projection, retain every explicitly declared (including empty) container.
   if (!lane) for (const group of groups) included.add(group.id);
   const root: ElkNode = { id: rootId, children: [], edges: [] };
-  const header = lane ? (direction === 'TB' ? measure(lane.label, theme.fontSize).height + 24 : measure(lane.label, theme.fontSize).width + 32) : 0;
+  const laneLabel = lane && measure(lane.label, theme.fontSize);
+  const header = laneLabel ? (direction === 'TB' ? laneLabel.height + 24 : laneLabel.width + 32) : 0;
   const padding = lane
     ? (direction === 'TB' ? `[top=${header + 28},left=28,bottom=30,right=28]` : `[top=28,left=${header + 28},bottom=28,right=30]`)
     : '[top=28,left=28,bottom=28,right=28]';
   root.layoutOptions = layoutOptions(direction, padding, spec);
-  if (lane) {
-    root.width = direction === 'TB' ? Math.max(240, measure(lane.label, theme.fontSize).width + 36) : 260 + header;
-    root.height = direction === 'TB' ? 180 + header : Math.max(180, measure(lane.label, theme.fontSize).height + 28);
+  if (lane && laneLabel) {
+    root.width = direction === 'TB' ? Math.max(240, laneLabel.width + 36) : 260 + header;
+    root.height = direction === 'TB' ? 180 + header : Math.max(180, laneLabel.height + 28);
     root.layoutOptions['elk.nodeSize.constraints'] = '[MINIMUM_SIZE]';
     root.layoutOptions['elk.nodeSize.minimum'] = `(${root.width},${root.height})`;
     containers.set(rootId, { id: rootId, label: lane.label, originalId: lane.id, kind: 'lane', header, lane: lane.id });
@@ -387,9 +426,8 @@ function buildGraph(
   groups.forEach((group, index) => {
     if (!included.has(group.id)) return;
     const id = `${rootId}-g${index}`;
-    const labelSize = measure(group.label, theme.fontSize);
-    const groupHeader = labelSize.height + (group.kind === 'node' ? 40 : 22);
-    const width = Math.max(180, labelSize.width + 48);
+    const groupHeader = groupHeaderHeight(group, theme.fontSize);
+    const width = Math.max(180, groupTitleWidth(group.kind, group.label, theme.fontSize) + 48);
     const height = groupHeader + 64;
     const options = layoutOptions(direction, `[top=${groupHeader + Math.round(pad * 0.85)},left=${pad},bottom=${pad},right=${pad}]`, spec);
     options['elk.nodeSize.constraints'] = '[MINIMUM_SIZE]';
@@ -1160,7 +1198,7 @@ function layoutUsecases(refs: NodeRef[], edges: EdgeRef[], spec: DiagramSpec, th
   const groups = spec.groups ?? [];
   function region(id: string | undefined, depth: number): { width: number; height: number; members: NodeBox[]; regions: ContainerBox[]; grids: typeof buckets } {
     const group = groups.find(candidate => candidate.id === id);
-    const header = group ? measure(group.label, theme.fontSize).height + (group.kind === 'node' ? 40 : 22) : 0;
+    const header = group ? groupHeaderHeight(group, theme.fontSize) : 0;
     const padding = group ? 28 : 0, top = group ? header + 24 : 0;
     const leaves = cases.filter(box => box.ref.node.group === id);
     const layers = [...new Set(leaves.map(box => ranks.get(box.ref.node.id)!))].sort((first, second) => first - second)
@@ -1204,7 +1242,7 @@ function layoutUsecases(refs: NodeRef[], edges: EdgeRef[], spec: DiagramSpec, th
       width = dx + placed.width + padding; height = Math.max(height, dy + placed.height + padding);
     }
     if (group) {
-      width = Math.max(width, measure(group.label, theme.fontSize).width + 56, 180);
+      width = Math.max(width, groupTitleWidth(group.kind, group.label, theme.fontSize) + 56, 180);
       height = Math.max(height, header + 88);
       regions.push({ x: 0, y: 0, width, height, depth, ref: { id: `usecase-${group.id}`, originalId: group.id, label: group.label, kind: group.kind ?? 'boundary', header } });
     }
@@ -1345,7 +1383,8 @@ function routeEdges(edges: EdgeRef[], result: LayoutResult, direction: 'TB' | 'L
     // Lane entry may cross the header's empty area, while still avoiding its title.
     if (box.ref.kind === 'lane') {
       const label = measure(box.ref.label, theme.fontSize);
-      obstacles.push({ x: box.x + 12, y: box.y + 6, width: label.width + 8, height: label.height + 8 });
+      const top = containerLabelTop(box, direction, label.height, theme.fontSize);
+      obstacles.push({ x: box.x + containerLabelInset - 4, y: top - 4, width: label.width + 8, height: label.height + 8 });
     }
     else obstacles.push({ x: box.x + 3, y: box.y + 3, width: box.width - 6, height: box.ref.header - 3 });
   }
@@ -1847,24 +1886,28 @@ function renderContainer(box: ContainerBox, theme: Theme, direction: 'TB' | 'LR'
   const { x, y, width: w, height: h, ref } = box;
   const yl = isYunlong(theme) && !region;
   const ylSurface = ref.kind === 'lane' ? 'none' : ref.kind === 'package' ? yunlongFill('orange') : ref.kind === 'node' ? yunlongFill('node') : spec.type === 'usecase' ? 'none' : yunlongFill('green');
-  const border = esc(region?.stroke ?? theme.border), surface = yl ? ylSurface : esc(region?.fill ?? theme.surface), primary = yl ? yunlong.laneHeader : esc(region?.header ?? theme.primary);
+  const border = esc(region?.stroke ?? theme.border), surface = esc(yl ? ylSurface : region?.fill ?? theme.surface);
+  const headerFill = esc(yl ? yunlong.laneHeader : region?.header ?? theme.primary);
   const headerOpacity = region || yl ? '1' : '0.08';
   const strokeW = numeric(yl ? theme.lineWidth : Math.max(1.2, theme.lineWidth * 0.8));
   const shadow = yl && ref.kind !== 'lane' && spec.type !== 'usecase' ? ' filter="url(#yl-shadow)"' : '';
+  const label = measure(ref.label, theme.fontSize);
+  const labelX = x + containerLabelInset, labelTop = containerLabelTop(box, direction, label.height, theme.fontSize);
   let shape = '';
-  let labelX = x + 16, labelY = y + theme.fontSize + 10;
   if (ref.kind === 'lane') {
     shape = `<rect x="${numeric(x)}" y="${numeric(y)}" width="${numeric(w)}" height="${numeric(h)}" fill="${surface}" stroke="${border}" stroke-width="${strokeW}"/>`;
-    if (direction === 'TB') shape += `<rect x="${numeric(x)}" y="${numeric(y)}" width="${numeric(w)}" height="${numeric(ref.header)}" fill="${primary}" fill-opacity="${headerOpacity}"/><path d="M${numeric(x)} ${numeric(y + ref.header)} H${numeric(x + w)}" stroke="${border}" stroke-width="${strokeW}"/>`;
-    else shape += `<rect x="${numeric(x)}" y="${numeric(y)}" width="${numeric(ref.header)}" height="${numeric(h)}" fill="${primary}" fill-opacity="${headerOpacity}"/><path d="M${numeric(x + ref.header)} ${numeric(y)} V${numeric(y + h)}" stroke="${border}" stroke-width="${strokeW}"/>`;
+    if (direction === 'TB') shape += `<rect x="${numeric(x)}" y="${numeric(y)}" width="${numeric(w)}" height="${numeric(ref.header)}" fill="${headerFill}" fill-opacity="${headerOpacity}"/><path d="M${numeric(x)} ${numeric(y + ref.header)} H${numeric(x + w)}" stroke="${border}" stroke-width="${strokeW}"/>`;
+    else shape += `<rect x="${numeric(x)}" y="${numeric(y)}" width="${numeric(ref.header)}" height="${numeric(h)}" fill="${headerFill}" fill-opacity="${headerOpacity}"/><path d="M${numeric(x + ref.header)} ${numeric(y)} V${numeric(y + h)}" stroke="${border}" stroke-width="${strokeW}"/>`;
   } else if (ref.kind === 'package') {
-    const tabWidth = Math.min(w - 24, Math.max(80, measure(ref.label, theme.fontSize).width + 32));
+    const tabWidth = Math.min(w - 24, Math.max(80, label.width + containerLabelInset * 2));
     const tabHeight = ref.header;
-    shape = `<path d="M${numeric(x)} ${numeric(y + h)} V${numeric(y)} H${numeric(x + tabWidth)} V${numeric(y + tabHeight)} H${numeric(x + w)} V${numeric(y + h)} Z" fill="${surface}" stroke="${border}" stroke-width="${strokeW}"${shadow}/><path d="M${numeric(x)} ${numeric(y + tabHeight)} H${numeric(x + tabWidth)}" stroke="${border}" stroke-width="${strokeW}"/>`;
+    const tabFill = yl ? yunlongFill('package') : headerFill;
+    const outline = `M${numeric(x)} ${numeric(y + h)} V${numeric(y)} H${numeric(x + tabWidth)} V${numeric(y + tabHeight)} H${numeric(x + w)} V${numeric(y + h)} Z`;
+    shape = `<path d="${outline}" fill="${surface}"${shadow}/><rect x="${numeric(x)}" y="${numeric(y)}" width="${numeric(tabWidth)}" height="${numeric(tabHeight)}" fill="${tabFill}" fill-opacity="${headerOpacity}"/><path d="${outline} M${numeric(x)} ${numeric(y + tabHeight)} H${numeric(x + tabWidth)}" fill="none" stroke="${border}" stroke-width="${strokeW}"/>`;
   } else if (ref.kind === 'node') {
     shape = `<path d="M${numeric(x)} ${numeric(y + 10)} L${numeric(x + 12)} ${numeric(y)} H${numeric(x + w)} V${numeric(y + h - 10)} L${numeric(x + w - 12)} ${numeric(y + h)} H${numeric(x)} Z" fill="${surface}" stroke="${border}" stroke-width="${strokeW}"${shadow}/><path d="M${numeric(x)} ${numeric(y + 10)} H${numeric(x + w - 12)} L${numeric(x + w)} ${numeric(y)} M${numeric(x + w - 12)} ${numeric(y + 10)} V${numeric(y + h)}" fill="none" stroke="${border}" stroke-width="${strokeW}"/>`;
-    shape += text(labelX, y + 26, stereotypeText(theme, 'node'), theme, { size: Math.max(10, theme.fontSize - 3), anchor: 'start', fill: theme.muted });
-    labelY = y + 28 + theme.fontSize;
+    const ink = region ? readableInk(theme.muted, region.fill, theme.text) : theme.muted;
+    shape += textBlock(labelX, y + deploymentTagTop, stereotypeText(theme, 'node'), theme, { size: Math.max(10, theme.fontSize - 3), anchor: 'start', fill: ink });
   } else if (yl) {
     shape = `<rect x="${numeric(x)}" y="${numeric(y)}" width="${numeric(w)}" height="${numeric(h)}" fill="${surface}" stroke="${border}" stroke-width="${strokeW}"${shadow}/>`;
   } else {
@@ -1873,24 +1916,27 @@ function renderContainer(box: ContainerBox, theme: Theme, direction: 'TB' | 'LR'
   const field = ref.kind === 'lane' ? 'lanes' : 'groups';
   const editorIndex = (spec[field] ?? []).findIndex(item => item.id === ref.originalId);
   const editorKey = editorIndex >= 0 ? ` data-editor-key="${field}/${editorIndex}"` : '';
-  return `<g class="uml-container uml-${ref.kind}"${editorKey} data-adjustment-key="${field}/${esc(ref.originalId)}" data-layout-x="${numeric(x)}" data-layout-y="${numeric(y)}"${layoutCenterMetadata(spec, `${field}/${ref.originalId}`, box)} data-${ref.kind === 'lane' ? 'lane' : 'group'}-id="${esc(ref.originalId)}"${ref.lane && ref.kind !== 'lane' ? ` data-lane-id="${esc(ref.lane)}"` : ''}><title>${esc(ref.label)}</title>${shape}${text(labelX, labelY, ref.label, theme, { anchor: 'start', weight: emphasis(theme, 650), fill: region?.text })}</g>`;
+  const ink = region && readableInk(region.text, ['lane', 'package'].includes(ref.kind) ? region.header : region.fill, theme.text);
+  return `<g class="uml-container uml-${ref.kind}"${editorKey} data-adjustment-key="${field}/${esc(ref.originalId)}" data-layout-x="${numeric(x)}" data-layout-y="${numeric(y)}"${layoutCenterMetadata(spec, `${field}/${ref.originalId}`, box)} data-${ref.kind === 'lane' ? 'lane' : 'group'}-id="${esc(ref.originalId)}"${ref.lane && ref.kind !== 'lane' ? ` data-lane-id="${esc(ref.lane)}"` : ''}><title>${esc(ref.label)}</title>${shape}${textBlock(labelX, labelTop, ref.label, theme, { anchor: 'start', weight: emphasis(theme, 650), fill: ink })}</g>`;
 }
 
 function centeredContent(ref: NodeRef, x: number, y: number, width: number, height: number): string {
   const { node, theme, kind } = ref;
   const small = Math.max(10, theme.fontSize - 2);
   const stereotype = node.stereotype || (kind === 'interface' ? 'interface' : '');
-  const tagHeight = stereotype ? measure(stereotype, small).height + 4 : 0;
+  const tag = stereotype ? stereotypeText(theme, stereotype) : '';
+  const tagHeight = tag ? measure(tag, small).height + 4 : 0;
   const labelHeight = measure(node.label, theme.fontSize).height;
   const detailHeight = node.detail ? measure(node.detail, small).height + 6 : 0;
   let top = y + (height - tagHeight - labelHeight - detailHeight) / 2;
   let value = '';
-  if (stereotype) {
-    value += text(x + width / 2, top + small, stereotypeText(theme, stereotype), theme, { size: small, fill: isYunlong(theme) ? theme.muted : theme.primary });
+  if (tag) {
+    const ink = isYunlong(theme) ? theme.muted : readableInk(theme.primary, theme.surface, theme.text);
+    value += textBlock(x + width / 2, top, tag, theme, { size: small, fill: ink });
     top += tagHeight;
   }
-  value += text(x + width / 2, top + theme.fontSize, node.label, theme, { weight: emphasis(theme, 600) });
-  if (node.detail) value += text(x + width / 2, top + labelHeight + 6 + small, node.detail, theme, { size: small, fill: theme.muted });
+  value += textBlock(x + width / 2, top, node.label, theme, { weight: emphasis(theme, 600) });
+  if (node.detail) value += textBlock(x + width / 2, top + labelHeight + 6, node.detail, theme, { size: small, fill: theme.muted });
   return value;
 }
 
@@ -1902,7 +1948,7 @@ function renderNode(box: NodeBox, spec: DiagramSpec, adjustmentMetadata = true):
   if ((w !== ref.renderWidth || h !== ref.renderHeight) && !(box.resized && w >= ref.renderWidth && h >= ref.renderHeight)) {
     const scaleX = w / ref.renderWidth, scaleY = h / ref.renderHeight;
     const virtual = { ...box, x: 0, y: 0, width: ref.renderWidth, height: ref.renderHeight, caption: undefined };
-    const caption = box.caption ? text(x + box.caption.x + box.caption.width / 2, y + box.caption.y + 2 + box.caption.size, box.caption.value, theme, { size: box.caption.size, fill: theme.muted }) : '';
+    const caption = box.caption ? textBlock(x + box.caption.x + box.caption.width / 2, y + box.caption.y + 2, box.caption.value, theme, { size: box.caption.size, fill: theme.muted }) : '';
     return `<g${metadata}><g transform="translate(${numeric(x)} ${numeric(y)}) scale(${scaleX} ${scaleY})">${renderNode(virtual, spec, false)}</g>${caption}</g>`;
   }
   const yl = isYunlong(theme);
@@ -1944,15 +1990,16 @@ function renderNode(box: NodeBox, spec: DiagramSpec, adjustmentMetadata = true):
     content = centeredContent(ref, x, y + 88, w, h - 88);
   } else if (kind === 'class' || kind === 'interface') {
     shape = yl ? `${rect} rx="${numeric(theme.radius)}" ${common}/>` : `${rect} ${common}/>`;
-    if (!yl) shape += `<rect x="${numeric(x + theme.lineWidth)}" y="${numeric(y + theme.lineWidth)}" width="${numeric(w - theme.lineWidth * 2)}" height="${numeric(ref.header - theme.lineWidth)}" fill="${esc(theme.secondary)}" fill-opacity="0.14"/>`;
+    if (!yl && (!ref.paint || (theme.paletteMode ?? 'tint') === 'tint')) shape += `<rect x="${numeric(x + theme.lineWidth / 2)}" y="${numeric(y + theme.lineWidth / 2)}" width="${numeric(w - theme.lineWidth)}" height="${numeric(ref.header - theme.lineWidth / 2)}" fill="${esc(theme.secondary)}" fill-opacity="0.08"/>`;
     const second = y + ref.header + ref.attributeHeight;
-    shape += `<path d="M${numeric(x)} ${numeric(y + ref.header)} H${numeric(x + w)} M${numeric(x)} ${numeric(second)} H${numeric(x + w)}${node.detail ? ` M${numeric(x)} ${numeric(second + ref.operationHeight)} H${numeric(x + w)}` : ''}" stroke="${stroke}" stroke-width="${numeric(theme.lineWidth)}"/>`;
+    shape += `<path d="M${numeric(x)} ${numeric(y + ref.header)} H${numeric(x + w)}" stroke="${stroke}" stroke-width="${numeric(theme.lineWidth)}"/>`;
+    shape += `<path d="M${numeric(x)} ${numeric(second)} H${numeric(x + w)}${node.detail ? ` M${numeric(x)} ${numeric(second + ref.operationHeight)} H${numeric(x + w)}` : ''}" stroke="${stroke}" stroke-width="${numeric(yl ? theme.lineWidth : Math.min(1, theme.lineWidth))}"/>`;
     const titleRef = { ...ref, node: { ...node, detail: undefined } };
     content = centeredContent(titleRef, x, y, w, ref.header);
     const size = Math.max(10, theme.fontSize - 2);
-    if (ref.attributes) content += text(x + 12, y + ref.header + 8 + size, ref.attributes, theme, { anchor: 'start', size });
-    if (ref.operations) content += text(x + 12, second + 8 + size, ref.operations, theme, { anchor: 'start', size });
-    if (node.detail) content += text(x + 12, second + ref.operationHeight + 8 + size, node.detail, theme, { anchor: 'start', size, fill: theme.muted });
+    if (ref.attributes) content += textBlock(x + 12, y + ref.header + 8, ref.attributes, theme, { anchor: 'start', size });
+    if (ref.operations) content += textBlock(x + 12, second + 8, ref.operations, theme, { anchor: 'start', size });
+    if (node.detail) content += textBlock(x + 12, second + ref.operationHeight + 8, node.detail, theme, { anchor: 'start', size, fill: theme.muted });
   } else if (kind === 'database') {
     shape = `<path d="M${numeric(x)} ${numeric(y + 10)} A${numeric(w / 2)} 10 0 0 1 ${numeric(x + w)} ${numeric(y + 10)} V${numeric(y + h - 10)} A${numeric(w / 2)} 10 0 0 1 ${numeric(x)} ${numeric(y + h - 10)} Z" ${common}/><ellipse cx="${numeric(x + w / 2)}" cy="${numeric(y + 10)}" rx="${numeric(w / 2)}" ry="10" ${common}/>`;
     content = centeredContent(ref, x + 8, y + 22, w - 16, h - 34);
@@ -1996,7 +2043,7 @@ function renderNode(box: NodeBox, spec: DiagramSpec, adjustmentMetadata = true):
     shape = `<defs><clipPath id="${clip}">${frameRect}/></clipPath></defs>${frameRect} fill="${surface}"/>`
       + (node.src ? `<image href="${esc(node.src)}" x="${numeric(ix)}" y="${numeric(iy)}" width="${numeric(iw)}" height="${numeric(ih)}" preserveAspectRatio="xMidYMid meet" clip-path="url(#${clip})"/>` : '')
       + `${frameRect} fill="none" stroke="${stroke}" stroke-width="${numeric(Math.max(1, theme.lineWidth * 0.9))}"/>`;
-    content = text(x + w / 2, iy + ih + 10 + theme.fontSize, node.label, theme, { weight: 550 });
+    content = textBlock(x + w / 2, iy + ih + 10, node.label, theme, { weight: 550 });
   } else {
     const flowAction = kind === 'action' && ['activity', 'swimlane', 'process', 'scenario'].includes(spec.type);
     const radius = yl ? (flowAction ? 10 : kind === 'state' ? 4 : theme.radius) : kind === 'state' ? Math.max(12, theme.radius) : flowAction ? Math.max(14, theme.radius) : theme.radius;
@@ -2015,14 +2062,14 @@ function renderNode(box: NodeBox, spec: DiagramSpec, adjustmentMetadata = true):
       shape += `<path d="M${numeric(x)} ${numeric(y + ref.header)} H${numeric(x + w)}" stroke="${stroke}" stroke-width="${numeric(theme.lineWidth)}"/>`;
       content = centeredContent({ ...ref, node: { ...node, detail: undefined } }, x, y, w, ref.header);
       const size = Math.max(10, theme.fontSize - 2);
-      content += text(x + 12, y + ref.header + 10 + size, node.detail, theme, { anchor: 'start', size, fill: theme.muted });
+      content += textBlock(x + 12, y + ref.header + 10, node.detail, theme, { anchor: 'start', size, fill: theme.muted });
     } else content = centeredContent(ref, x + (kind === 'component' ? -8 : 0), y, w, h);
   }
   if (ref.internalCaption) {
     const caption = ref.internalCaption;
-    content += text(x + caption.x + caption.width / 2, y + caption.y + 2 + caption.size, caption.value, theme, { size: caption.size, fill: theme.muted });
+    content += textBlock(x + caption.x + caption.width / 2, y + caption.y + 2, caption.value, theme, { size: caption.size, fill: theme.muted });
   }
-  if (box.caption) content += text(x + box.caption.x + box.caption.width / 2, y + box.caption.y + 2 + box.caption.size, box.caption.value, theme, { size: box.caption.size, fill: theme.muted });
+  if (box.caption) content += textBlock(x + box.caption.x + box.caption.width / 2, y + box.caption.y + 2, box.caption.value, theme, { size: box.caption.size, fill: theme.muted });
   return `<g class="uml-node uml-node-${kind}"${metadata} data-editor-key="nodes/${spec.nodes!.indexOf(ref.sourceNode)}" data-node-id="${esc(node.id)}"${node.lane ? ` data-lane-id="${esc(node.lane)}"` : ''}${node.group ? ` data-group-id="${esc(node.group)}"` : ''}><title>${esc([ref.sourceNode.label, ref.sourceNode.detail, ...(ref.sourceNode.attributes ?? []), ...(ref.sourceNode.operations ?? [])].filter(Boolean).join('\n'))}</title>${shape}${content}</g>`;
 }
 
@@ -2440,7 +2487,7 @@ function restackRegions(result: LayoutResult, stacking: RegionStacking, spec: Di
   }
 }
 
-function alignConnectedNodes(result: LayoutResult, edges: EdgeRef[], columns: Map<string, string>, spec: DiagramSpec, stacking?: RegionStacking): void {
+function alignConnectedNodes(result: LayoutResult, edges: EdgeRef[], columns: Map<string, string>, spec: DiagramSpec, fontSize: number, stacking?: RegionStacking): void {
   const stagger = staggerConnections(spec);
   const horizontal = Boolean(spec.lanes?.length) && spec.direction === 'LR';
   const axis = horizontal ? 'x' : 'y', cross = horizontal ? 'y' : 'x';
@@ -2573,7 +2620,10 @@ function alignConnectedNodes(result: LayoutResult, edges: EdgeRef[], columns: Ma
     });
     // Alignment can shorten ELK's original columns substantially. Refit groups inside-out
     // instead of retaining their stale pre-alignment extent (lanes keep their shared span).
-    if (container.ref.kind !== 'lane' && members.length) container[size] = container.ref.header + 64;
+    if (container.ref.kind !== 'lane' && members.length) {
+      const titleWidth = horizontal ? groupTitleWidth(container.ref.kind, container.ref.label, fontSize) + groupTitlePadding(container.ref.kind) : 0;
+      container[size] = Math.max(container.ref.header + 64, titleWidth);
+    }
     for (const box of members) { const occupied = occupiedNode(box); container[size] = Math.max(container[size], occupied[axis] + occupied[size] + cPad - container[axis]); }
     for (const child of result.containers) if (child.depth > container.depth && (child.ref.lane === container.ref.lane)
       && (container.ref.kind === 'lane' || groups.get(child.ref.originalId) === container.ref.originalId)) {
@@ -2744,7 +2794,9 @@ function applyManualElements(result: LayoutResult, spec: DiagramSpec, direction:
       // Resize about the pinned centre; members keep their positions (their own pins move them).
       moved = true; sizedContainers.add(container);
       const cx = container.x + delta.x + container.width / 2, cy = container.y + delta.y + container.height / 2;
-      container.width = size.width ?? container.width; container.height = size.height ?? container.height;
+      const titleWidth = groupTitleWidth(container.ref.kind, container.ref.label, fontSize) + groupTitlePadding(container.ref.kind);
+      container.width = Math.max(titleWidth, size.width ?? container.width);
+      container.height = Math.max(container.ref.header + 12, size.height ?? container.height);
       container.x = cx - container.width / 2 - delta.x; container.y = cy - container.height / 2 - delta.y;
     }
     if (!delta.x && !delta.y) continue;
@@ -2823,8 +2875,9 @@ function applyManualElements(result: LayoutResult, spec: DiagramSpec, direction:
         container[axis] = center - half; container[size] = half * 2;
       } else if (tight && !band) {
         // Hugging members must still leave room for the container's own title.
-        const title = measure(container.ref.label, fontSize);
-        const titleRoom = container.ref.kind === 'lane' && direction === 'LR' ? (axis === 'y' ? title.height + 28 : 0) : (axis === 'x' ? title.width + 36 : 0);
+        const titleRoom = container.ref.kind === 'lane' && direction === 'LR'
+          ? (axis === 'y' ? measure(container.ref.label, fontSize).height + 28 : 0)
+          : (axis === 'x' ? groupTitleWidth(container.ref.kind, container.ref.label, fontSize) + groupTitlePadding(container.ref.kind) : 0);
         container[axis] = low; container[size] = Math.max(high - low, titleRoom);
       } else {
         const end = Math.max(container[axis] + container[size], high);
@@ -3089,6 +3142,31 @@ function restoreBaseline(entry: GraphBaseline, refs: Map<string, NodeRef>): Layo
   };
 }
 
+function graphHeading(spec: DiagramSpec, theme: Theme, graphWidth: number): { svg: string; width: number; contentTop: number } {
+  if (spec.layout?.showTitle !== true) return { svg: '', width: 0, contentTop: 24 };
+  const titleSize = Math.max(20, theme.fontSize + 10);
+  const descriptionSize = Math.max(11, Math.min(theme.fontSize - 1, Math.round(titleSize * 0.64)));
+  // Let a small diagram keep a useful reading width, but don't turn a large graph's prose into one long line.
+  const measureWidth = Math.max(340, Math.min(graphWidth, 960));
+  const fit = (value: string, size: number) => measure(value, size).width > measureWidth
+    ? wrapNodeText(value, measureWidth, size)
+    : value;
+  const title = fit(spec.title, titleSize), titleTop = 24;
+  const titleMetrics = measure(title, titleSize);
+  const titleSvg = textBlock(32, titleTop, title, theme, { size: titleSize, anchor: 'start', weight: 650 });
+  const titleBottom = titleTop + titleMetrics.height;
+  if (!spec.description) return { svg: titleSvg, width: titleMetrics.width, contentTop: titleBottom + 26 };
+  const description = fit(spec.description, descriptionSize), descriptionTop = titleBottom + 6;
+  const descriptionMetrics = measure(description, descriptionSize);
+  const surface = theme.background === 'transparent' ? theme.surface : theme.background;
+  const ink = spec.style?.muted ? theme.muted : readableInk(theme.muted, surface, theme.text);
+  return {
+    svg: titleSvg + textBlock(32, descriptionTop, description, theme, { size: descriptionSize, anchor: 'start', fill: ink }),
+    width: Math.max(titleMetrics.width, descriptionMetrics.width),
+    contentTop: descriptionTop + descriptionMetrics.height + 26,
+  };
+}
+
 /** Layout every graph family with bundled ELK; sequence and fishbone have dedicated renderers. */
 export async function renderGraph(spec: DiagramSpec, suppliedTheme: Theme): Promise<RenderedDiagram> {
   const key = baselineKey(spec, suppliedTheme);
@@ -3163,7 +3241,7 @@ async function renderGraphWithSpacing(spec: DiagramSpec, suppliedTheme: Theme, l
   }
   if (!cached) {
     if (spec.type !== 'usecase' && !alignLaneFlow(result, edges, spec, theme)) {
-      alignConnectedNodes(result, edges, columns, spec, stacking);
+      alignConnectedNodes(result, edges, columns, spec, theme.fontSize, stacking);
       restackRegions(result, stacking, spec);
     }
     if (spec.lanes?.length) equalizeLaneExtents(result, direction);
@@ -3277,7 +3355,7 @@ async function renderGraphWithSpacing(spec: DiagramSpec, suppliedTheme: Theme, l
       ? (darkBackground ? mix(theme.secondary, '#ffffff', 0.35) : mix(theme.secondary, '#0f172a', 0.24))
       : theme.text;
     const leader = label.leader ? `<path class="uml-label-leader" d="M${numeric(label.anchor.x)} ${numeric(label.anchor.y)} L${numeric(Math.max(label.x, Math.min(label.x + label.width, label.anchor.x)))} ${numeric(Math.max(label.y, Math.min(label.y + label.height, label.anchor.y)))}" fill="none" stroke="${esc(theme.muted)}" stroke-width="1" stroke-dasharray="3 3"/>` : '';
-    return `<g class="uml-edge-label" data-adjustment-key="edge-labels/${esc(label.ref.key)}/${label.role}" data-layout-x="${numeric(label.x)}" data-layout-y="${numeric(label.y)}"${layoutCenterMetadata(spec, `edge-labels/${label.ref.key}/${label.role}`, label)} data-editor-key="edges/${spec.edges!.indexOf(label.ref.edge)}" data-edge-id="${esc(label.ref.edge.id ?? label.ref.id)}" data-from="${esc(label.ref.edge.from)}" data-to="${esc(label.ref.edge.to)}" data-label-role="${label.role}">${leader}<rect x="${numeric(label.x)}" y="${numeric(label.y)}" width="${numeric(label.width)}" height="${numeric(label.height)}" rx="4" fill="${esc(theme.background === 'transparent' ? theme.surface : theme.background)}"/>${text(label.x + label.width / 2, label.y + 5 + label.size, label.value, theme, { size: label.size, fill: labelColor, weight: emphasis(theme, 550) })}</g>`;
+    return `<g class="uml-edge-label" data-adjustment-key="edge-labels/${esc(label.ref.key)}/${label.role}" data-layout-x="${numeric(label.x)}" data-layout-y="${numeric(label.y)}"${layoutCenterMetadata(spec, `edge-labels/${label.ref.key}/${label.role}`, label)} data-editor-key="edges/${spec.edges!.indexOf(label.ref.edge)}" data-edge-id="${esc(label.ref.edge.id ?? label.ref.id)}" data-from="${esc(label.ref.edge.from)}" data-to="${esc(label.ref.edge.to)}" data-label-role="${label.role}">${leader}<rect x="${numeric(label.x)}" y="${numeric(label.y)}" width="${numeric(label.width)}" height="${numeric(label.height)}" rx="4" fill="${esc(theme.background === 'transparent' ? theme.surface : theme.background)}"/>${textBlock(label.x + label.width / 2, label.y + 5, label.value, theme, { size: label.size, fill: labelColor, weight: emphasis(theme, 550) })}</g>`;
   }).join('');
   let minX = 0, minY = 0, maxX = result.width, maxY = result.height;
   for (const box of [...result.nodes, ...result.containers, ...labels]) { minX = Math.min(minX, box.x - theme.lineWidth); minY = Math.min(minY, box.y - theme.lineWidth); maxX = Math.max(maxX, box.x + box.width + theme.lineWidth); maxY = Math.max(maxY, box.y + box.height + theme.lineWidth); }
@@ -3286,14 +3364,9 @@ async function renderGraphWithSpacing(spec: DiagramSpec, suppliedTheme: Theme, l
     maxX = Math.max(maxX, box.x + box.caption.x + box.caption.width); maxY = Math.max(maxY, box.y + box.caption.y + box.caption.height);
   }
   for (const route of result.routes) for (const path of route.paths) for (const point of path) { minX = Math.min(minX, point.x - 14); minY = Math.min(minY, point.y - 14); maxX = Math.max(maxX, point.x + 14); maxY = Math.max(maxY, point.y + 14); }
-  const showTitle = spec.layout?.showTitle === true;
-  const titleMetrics = showTitle ? measure(spec.title, 24) : { width: 0, lines: 0 };
-  const titleBottom = 42 + (titleMetrics.lines - 1) * 33.6;
-  const descriptionMetrics = showTitle && spec.description ? measure(spec.description, 13) : undefined;
-  const contentY = showTitle ? Math.max(88, descriptionMetrics ? titleBottom + 24 + (descriptionMetrics.lines - 1) * 18.2 + 32 : titleBottom + 36) : 24;
-  const heading = showTitle ? text(32, 42, spec.title, theme, { size: 24, anchor: 'start', weight: 650 }) + (spec.description ? text(32, titleBottom + 24, spec.description, theme, { size: 13, anchor: 'start', fill: theme.muted }) : '') : '';
-  const width = Math.max(1, maxX - minX + 64, titleMetrics.width + 64, (descriptionMetrics?.width ?? 0) + 64);
-  const height = Math.max(1, maxY - minY + contentY + 24);
-  const body = `${markerDefinitions(prefix, theme)}${paletteDefs}<defs>${maskDefinitions}</defs>${heading}<g data-layout-root="" transform="translate(${numeric(32 - minX)} ${numeric(contentY - minY)})">${groupShapes}${paths}${labelShapes}${nodeShapes}</g>`;
+  const graphWidth = maxX - minX, heading = graphHeading(spec, theme, graphWidth);
+  const width = Math.max(1, graphWidth + 64, heading.width + 64);
+  const height = Math.max(1, maxY - minY + heading.contentTop + 24);
+  const body = `${markerDefinitions(prefix, theme)}${paletteDefs}<defs>${maskDefinitions}</defs>${heading.svg}<g data-layout-root="" transform="translate(${numeric(32 - minX)} ${numeric(heading.contentTop - minY)})">${groupShapes}${paths}${labelShapes}${nodeShapes}</g>`;
   return frame(spec, theme, width, height, body);
 }

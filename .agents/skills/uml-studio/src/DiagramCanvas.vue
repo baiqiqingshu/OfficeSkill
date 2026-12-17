@@ -1,5 +1,6 @@
 <script lang="ts">
-export type LayoutBox = { left: number; top: number; right: number; bottom: number };
+import type { ContainerDropTarget, LayoutBox } from './container-drop';
+export type { LayoutBox } from './container-drop';
 /** cx/cy: new absolute centre in layout-root coordinates; dx/dy kept for compatibility. */
 export interface ElementMove {
   key: string; cx: number; cy: number; dx: number; dy: number;
@@ -9,6 +10,8 @@ export interface ElementMove {
   members?: { key: string; cx: number; cy: number }[];
   /** Corner-drag resize: the new outline size around (cx, cy). */
   size?: { width: number; height: number };
+  /** The visible drop target, null for a measured drop outside, absent for other gestures. */
+  dropTarget?: ContainerDropTarget | null;
 }
 /** One adjustable element of the current render, in layout-root coordinates. */
 export interface LayoutItem { key: string; box: LayoutBox; center: { x: number; y: number }; exact: boolean; pinned: boolean; container: boolean; groupId?: string; laneId?: string;
@@ -19,6 +22,8 @@ export interface LayoutSnapshot { items: LayoutItem[]; bounds?: LayoutBox; viewp
 
 <script setup lang="ts">
 import { computed, getCurrentInstance, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, toRaw, watch } from 'vue';
+import { pickContainerDrop } from './container-drop';
+import type { ContainerDropRegion } from './container-drop';
 import { renderDiagram } from './render';
 import { resolveTheme } from './themes';
 import { createHtml, exportSvgImage } from './export';
@@ -335,6 +340,30 @@ function outlineBox(element: SVGGraphicsElement, inverse: DOMMatrix): Box | unde
   const shape = [...element.children].find(child => !['title', 'defs', 'text'].includes(child.tagName)) as SVGGraphicsElement | undefined;
   return shape && geometryBox(shape, inverse);
 }
+/** Container body, not the SVG group bbox (which also includes text and decoration). */
+function containerBody(element: SVGGraphicsElement, inverse: DOMMatrix, horizontal: boolean): Box | undefined {
+  const body = outlineBox(element, inverse);
+  if (!body) return;
+  if (element.matches('.uml-lane')) {
+    const plate = element.querySelector<SVGRectElement>(':scope > rect:nth-of-type(2)');
+    const header = plate && geometryBox(plate, inverse);
+    if (header) {
+      if (horizontal) body.left = header.right;
+      else body.top = header.bottom;
+    }
+  } else if (element.matches('.uml-package')) {
+    // The painted tab (or divider in the outline-only variant) ends where the full body begins.
+    const tab = element.querySelector<SVGRectElement>(':scope > rect');
+    const header = tab && geometryBox(tab, inverse);
+    if (header) body.top = header.bottom;
+    else {
+      const divider = element.querySelector<SVGPathElement>(':scope > path:nth-of-type(2)');
+      const line = divider && geometryBox(divider, inverse);
+      if (line && line.top === line.bottom) body.top = line.top;
+    }
+  }
+  return body.right > body.left && body.bottom > body.top ? body : undefined;
+}
 function resizeTarget(): SVGGraphicsElement | undefined {
   if (!editingEnabled.value || props.selectedKeys?.length !== 1 || props.marqueeKeys?.length) return;
   const selected = artboard.value?.querySelector<SVGGraphicsElement>(`[data-editor-key="${props.selectedKeys[0]!.replace(/"/g, '')}"]`);
@@ -450,7 +479,8 @@ function currentSelectionKeys(): string[] {
 type Box = LayoutBox;
 type Moved = { element: SVGGraphicsElement; transform: string | null; factor: number; box?: Box };
 type LiveEdge = { group: SVGGraphicsElement; originals: SVGPathElement[]; preview: SVGPathElement; start: PositionPoint; end: PositionPoint; startVertical: boolean; endVertical: boolean; moveStart: boolean; moveEnd: boolean };
-interface DragPreview { moved: Moved[]; edges: LiveEdge[]; box?: Box; candidates: Box[]; extent?: Box; threshold: number; guides?: SVGGElement; centers: Map<string, PositionPoint> }
+interface DropPreview { body: Box; regions: ContainerDropRegion[]; target: ContainerDropRegion | null; outline?: SVGRectElement }
+interface DragPreview { moved: Moved[]; edges: LiveEdge[]; box?: Box; candidates: Box[]; extent?: Box; threshold: number; guides?: SVGGElement; centers: Map<string, PositionPoint>; drop?: DropPreview }
 const svgNamespace = 'http://www.w3.org/2000/svg';
 function layoutBox(element: Element, inverse = layoutRoot()?.getScreenCTM()?.inverse()): Box | undefined {
   if (!inverse) return;
@@ -481,7 +511,7 @@ function elementCenter(element: SVGGraphicsElement, inverse: DOMMatrix): Positio
   // Unadjusted renders carry no centre metadata (byte-stable output): estimate the renderer's
   // box centre from geometry. Edge labels include a leader line, so measure their label plate.
   const plate = element.matches('.uml-edge-label') ? element.querySelector<SVGGraphicsElement>(':scope > rect') : null;
-  const box = geometryBox(plate ?? element, inverse);
+  const box = element.matches('.uml-container') ? outlineBox(element, inverse) : geometryBox(plate ?? element, inverse);
   if (!box) return;
   const centre = { x: (box.left + box.right) / 2, y: (box.top + box.bottom) / 2 };
   const kind = element.matches('.uml-node') ? [...element.classList].find(name => name.startsWith('uml-node-'))?.slice(9) : undefined;
@@ -514,6 +544,36 @@ function descendantGroups(id: string): Set<string> {
   }
   return result;
 }
+function captureDropPreview(element: SVGGraphicsElement, key: string, moving: Set<SVGGraphicsElement>, inverse: DOMMatrix): DropPreview | undefined {
+  const spec = applied.value;
+  if (!spec || (!spec.groups?.length && !spec.lanes?.length) || !/^(nodes|groups)\//.test(key)) return;
+  const isNode = key.startsWith('nodes/');
+  const source = isNode && !element.matches('.uml-node') ? element.querySelector<SVGGraphicsElement>('.uml-node') : element;
+  // Scaled nodes have an outer adjustment wrapper; measuring the inner first shape excludes
+  // separately drawn captions without losing the scale/translation from its SVG matrices.
+  const body = source && outlineBox(source, inverse);
+  if (!body || body.right <= body.left || body.bottom <= body.top) return;
+  const parents = new Map((spec.groups ?? []).map(group => [group.id, group.parent]));
+  const lanes = new Set((spec.lanes ?? []).map(lane => lane.id));
+  const movingKeys = new Set([...moving].map(item => item.getAttribute('data-adjustment-key')));
+  const horizontal = (spec.direction ?? (spec.type === 'usecase' ? 'LR' : 'TB')) === 'LR';
+  const regions: ContainerDropRegion[] = [];
+  artboard.value?.querySelectorAll<SVGGraphicsElement>('.uml-container[data-adjustment-key]').forEach(item => {
+    const targetKey = item.getAttribute('data-adjustment-key');
+    if (!targetKey || movingKeys.has(targetKey)) return; // includes the carried descendants of a dragged group
+    const laneId = item.getAttribute('data-lane-id'), groupId = item.getAttribute('data-group-id');
+    const isLane = item.matches('.uml-lane');
+    const id = isLane ? laneId : groupId;
+    if (!id || (isLane ? !isNode || !lanes.has(id) : !parents.has(id) || (isNode && spec.type === 'swimlane'))) return;
+    const box = containerBody(item, inverse, horizontal);
+    if (!box) return;
+    const ancestors = new Set<string>();
+    for (let parent = isLane ? undefined : parents.get(id); parent && !ancestors.has(parent); parent = parents.get(parent))
+      ancestors.add(parent);
+    regions.push({ kind: isLane ? 'lane' : 'group', id, box, depth: ancestors.size });
+  });
+  return { body, regions, target: null };
+}
 /** Elements that visibly move with the dragged one, plus connected edges re-drawn live. */
 function createPreview(element: SVGGraphicsElement, key: string, clientX: number, clientY: number): DragPreview {
   const board = artboard.value!;
@@ -534,6 +594,7 @@ function createPreview(element: SVGGraphicsElement, key: string, clientX: number
     });
   }
   const inverse = layoutRoot()?.getScreenCTM()?.inverse();
+  const drop = inverse && captureDropPreview(element, key, moving, inverse);
   const centers = new Map<string, PositionPoint>();
   const moved: Moved[] = [...moving].map(item => {
     const itemKey = item.getAttribute('data-adjustment-key');
@@ -582,7 +643,7 @@ function createPreview(element: SVGGraphicsElement, key: string, clientX: number
   const all = box ? [box, ...candidates] : candidates;
   const extent = all.length ? { left: Math.min(...all.map(b => b.left)), top: Math.min(...all.map(b => b.top)), right: Math.max(...all.map(b => b.right)), bottom: Math.max(...all.map(b => b.bottom)) } : undefined;
   const a = layoutPoint(clientX, clientY), b = layoutPoint(clientX + 6, clientY);
-  return { moved, edges, box, candidates, extent, threshold: a && b ? Math.abs(b.x - a.x) : 6, centers };
+  return { moved, edges, box, candidates, extent, threshold: a && b ? Math.abs(b.x - a.x) : 6, centers, drop };
 }
 function snapAxis(delta: number, own: number[], targets: number[], threshold: number): { delta: number; at?: number } {
   let best: { diff: number; at: number } | undefined;
@@ -616,6 +677,23 @@ function drawGuides(preview: DragPreview, x?: number, y?: number): void {
   if (y !== undefined) add(left - 24, y, right + 24, y);
   root.append(group);
   preview.guides = group;
+}
+function updateDropPreview(drop: DropPreview, dx: number, dy: number): void {
+  const target = dx || dy ? pickContainerDrop(drop.body, drop.regions, dx, dy) : null;
+  if (target === drop.target) return;
+  drop.target = target;
+  if (!target) {
+    drop.outline?.remove();
+    drop.outline = undefined;
+    return;
+  }
+  const outline = drop.outline ?? document.createElementNS(svgNamespace, 'rect');
+  const { left, top, right, bottom } = target.box;
+  for (const [name, value] of Object.entries({ x: left, y: top, width: right - left, height: bottom - top })) outline.setAttribute(name, String(value));
+  outline.setAttribute('class', 'canvas-container-drop');
+  outline.setAttribute('aria-hidden', 'true');
+  if (!drop.outline) layoutRoot()?.append(outline);
+  drop.outline = outline;
 }
 function applyPreview(drag: NonNullable<typeof positionDrag>, dx: number, dy: number): void {
   const preview = drag.preview;
@@ -831,6 +909,7 @@ function flushPositionDrag(): void {
   drag.dx = Math.round(dx * 100) / 100;
   drag.dy = Math.round(dy * 100) / 100;
   if (preview) drawGuides(preview, guideX, guideY);
+  if (preview?.drop) updateDropPreview(preview.drop, drag.dx, drag.dy);
   applyPreview(drag, drag.dx, drag.dy);
   if (drag.pointIndex !== undefined && drag.points) {
     const original = drag.points[drag.pointIndex]!;
@@ -856,6 +935,7 @@ function finishPositionDrag(event?: PointerEvent): boolean {
   const clicked = event?.type === 'pointerup' && !drag.moved;
   positionDrag = undefined;
   dragging.value = false;
+  drag.preview?.drop?.outline?.remove();
   // A committed move keeps its preview (and live canvas growth) until the new layout replaces the SVG, avoiding a snap-back.
   if (commit && drag.element) drag.preview?.guides?.remove();
   else restorePreview(drag);
@@ -873,6 +953,10 @@ function finishPositionDrag(event?: PointerEvent): boolean {
       emit('adjustWaypoints', { key: drag.key, waypoints: points });
     } else {
       const round = (value: number) => Math.round(value * 100) / 100;
+      // The release preview determines membership. Collision clearance can adjust the pin,
+      // but must not silently choose a different destination or undo this drop.
+      const target = drag.dx || drag.dy ? drag.preview?.drop?.target : undefined;
+      const dropTarget = target ? { kind: target.kind, id: target.id } : target;
       clearPinnedOverlap(drag);
       const center = drag.preview?.centers.get(drag.key) ?? drag.center;
       if (center) {
@@ -880,7 +964,8 @@ function finishPositionDrag(event?: PointerEvent): boolean {
         const members = [...(drag.preview?.centers ?? [])].filter(([key]) => key !== drag.key)
           .map(([key, point]) => ({ key, cx: round(point.x + drag.dx), cy: round(point.y + drag.dy) }));
         pendingAnchor = anchorFor({ x: cx, y: cy });
-        emit('adjustElement', { key: drag.key, cx, cy, dx: drag.dx, dy: drag.dy, exact: !!drag.element && hasExactCenter(drag.element), ...(members.length ? { members } : {}) });
+        emit('adjustElement', { key: drag.key, cx, cy, dx: drag.dx, dy: drag.dy, exact: !!drag.element && hasExactCenter(drag.element),
+          ...(members.length ? { members } : {}), ...(dropTarget !== undefined ? { dropTarget } : {}) });
       } else { restorePreview(drag); resetFrame(true); }
     }
   }
@@ -890,7 +975,8 @@ function finishPositionDrag(event?: PointerEvent): boolean {
 /**
  * Pinned nodes are placed exactly, so a drop onto one would leave two pinned boxes overlapping
  * (and routing between them failing). Push the dropped node further along the drag direction
- * until it clears every other pinned node by 16 units.
+ * until it clears every other pinned node by 16 units. For a container drop, try the
+ * nearest free position still in the highlighted target before allowing it to grow.
  */
 function clearPinnedOverlap(drag: NonNullable<typeof positionDrag>): void {
   const preview = drag.preview, box = preview?.box;
@@ -906,17 +992,47 @@ function clearPinnedOverlap(drag: NonNullable<typeof positionDrag>): void {
     if (value) obstacles.push(value);
   });
   const gap = 16;
-  const hits = (dx: number, dy: number) => obstacles.some(other => box.left + dx < other.right + gap && box.right + dx > other.left - gap
-    && box.top + dy < other.bottom + gap && box.bottom + dy > other.top - gap);
+  const collides = (other: Box, dx: number, dy: number) => box.left + dx < other.right + gap && box.right + dx > other.left - gap
+    && box.top + dy < other.bottom + gap && box.bottom + dy > other.top - gap;
+  const hits = (dx: number, dy: number) => obstacles.some(other => collides(other, dx, dy));
   if (!obstacles.length || !hits(drag.dx, drag.dy)) return;
-  const ux = drag.dx / length, uy = drag.dy / length;
-  for (let step = 4; step <= 4000; step += 4) {
-    const dx = drag.dx + ux * step, dy = drag.dy + uy * step;
-    if (hits(dx, dy)) continue;
+  const place = (dx: number, dy: number) => {
     drag.dx = Math.round(dx * 100) / 100;
     drag.dy = Math.round(dy * 100) / 100;
     applyPreview(drag, drag.dx, drag.dy);
     updateGrow(drag);
+  };
+  const drop = preview.drop;
+  if (drop?.target) {
+    const clearances = [
+      { x: 1, y: 0, step: (other: Box, dx: number) => other.right + gap - box.left - dx },
+      { x: -1, y: 0, step: (other: Box, dx: number) => box.right + dx - other.left + gap },
+      { x: 0, y: 1, step: (other: Box, _dx: number, dy: number) => other.bottom + gap - box.top - dy },
+      { x: 0, y: -1, step: (other: Box, _dx: number, dy: number) => box.bottom + dy - other.top + gap },
+    ];
+    let best: { dx: number; dy: number; distance: number } | undefined;
+    for (const dir of clearances) {
+      let dx = drag.dx, dy = drag.dy, distance = 0;
+      // Each step clears one obstacle permanently along this axis.
+      for (let i = 0; i <= obstacles.length; i++) {
+        const blocker = obstacles.find(other => collides(other, dx, dy));
+        if (!blocker) {
+          if ((!best || distance < best.distance) && pickContainerDrop(drop.body, drop.regions, dx, dy) === drop.target)
+            best = { dx, dy, distance };
+          break;
+        }
+        const step = dir.step(blocker, dx, dy) + 0.02; // small margin for the pin's coordinate rounding
+        distance += step;
+        dx += dir.x * step; dy += dir.y * step;
+      }
+    }
+    if (best) { place(best.dx, best.dy); return; }
+  }
+  const ux = drag.dx / length, uy = drag.dy / length;
+  for (let step = 4; step <= 4000; step += 4) {
+    const dx = drag.dx + ux * step, dy = drag.dy + uy * step;
+    if (hits(dx, dy)) continue;
+    place(dx, dy);
     return;
   }
 }
@@ -1536,6 +1652,14 @@ defineExpose({ ready, getSpec, setSpec, getSvg, exportImage, saveHtml, layoutSna
 .canvas-stage.is-position-editing [data-adjustment-key]:hover { outline: 1px dashed var(--accent); outline-offset: 3px; }
 .canvas-edge-hit { pointer-events: stroke; }
 .canvas-snap-guides line { stroke: #e5487d; stroke-width: 1; stroke-dasharray: 4 3; pointer-events: none; }
+.canvas-container-drop {
+  fill: var(--accent);
+  fill-opacity: .12;
+  stroke: var(--accent-deep);
+  stroke-width: 3;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
 .canvas-live-edge { pointer-events: none; }
 .canvas-waypoint { fill: #ffffff; stroke: var(--accent); stroke-width: 2; cursor: move; }
 .canvas-waypoint.is-selected, .canvas-waypoint:focus-visible { fill: var(--accent); stroke: #ffffff; outline: none; }

@@ -287,6 +287,14 @@
 }
 .canvas-snap-guides line { stroke: #e5487d; stroke-width: 1; stroke-dasharray: 4 3; pointer-events: none;
 }
+.canvas-container-drop {
+  fill: var(--accent);
+  fill-opacity: .12;
+  stroke: var(--accent-deep);
+  stroke-width: 3;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
 .canvas-live-edge { pointer-events: none;
 }
 .canvas-waypoint { fill: #ffffff; stroke: var(--accent); stroke-width: 2; cursor: move;

@@ -21,11 +21,27 @@ export const yunlong = {
   endFill: '#67ab9f',
   decisionStroke: '#7f9a70',
   laneHeader: '#ffe8d0',
-  seq: { participant: '#b6d4ff', participantStroke: '#4272b6', lifeline: '#4272b6', activation: '#b6d4ff', activationStroke: '#4272b6', message: '#333333' },
+  seq: {
+    participant: 'url(#yl-seq-head)',
+    headFrom: '#d9e6f8',
+    headTo: '#fcfdfe',
+    participantStroke: '#808080',
+    lifeline: '#858585',
+    activation: '#deebfc',
+    activationStroke: '#202020',
+    message: '#111111',
+    returnStroke: '#444444',
+    width: 141,
+    height: 57,
+  },
   fragment: { stroke: '#ac7d49', tagFill: '#ffddb8', tagStroke: '#ac7d49', tagText: '#333333', guard: '#333333', divider: '#ffb570', rectFill: '#fff4e6' },
   note: { fill: '#fbfad2', stroke: '#808080', text: '#333333' },
   dash: '4 3',
 };
+
+export function yunlongSequenceGradient(): string {
+  return `<linearGradient id="yl-seq-head" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0" stop-color="${yunlong.seq.headFrom}"/><stop offset="1" stop-color="${yunlong.seq.headTo}"/></linearGradient>`;
+}
 
 export function isYunlong(theme: Pick<Theme, 'skin'>): boolean {
   return theme.skin === 'yunlong';
