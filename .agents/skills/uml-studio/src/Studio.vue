@@ -637,6 +637,70 @@ const isPinnedAdjustment = (value?: ElementAdjustment): boolean => !!value && ("
 const keptSize = (value?: ElementAdjustment): { width?: number; height?: number } =>
   value && "cx" in value ? { ...(value.width ? { width: value.width } : {}), ...(value.height ? { height: value.height } : {}) } : {};
 const roundCoordinate = (value: number) => Math.round(value * 100) / 100;
+/** Innermost rendered container of `prefix` whose box contains (cx, cy); unknown ids are ignored. */
+function containerAt(spec: DiagramSpec, snapshot: LayoutSnapshot, prefix: "groups/" | "lanes/", cx: number, cy: number, exclude?: Set<string>): string | undefined {
+  const ids = new Set(prefix === "groups/"
+    ? (spec.groups ?? []).map((group) => group.id)
+    : (spec.lanes ?? []).map((lane) => lane.id));
+  let found: { id: string; area: number } | undefined;
+  for (const item of snapshot.items) {
+    if (!item.container || !item.key.startsWith(prefix)) continue;
+    const id = item.key.slice(prefix.length);
+    if (!ids.has(id) || exclude?.has(id)) continue;
+    const { box } = item;
+    if (cx < box.left || cx > box.right || cy < box.top || cy > box.bottom) continue;
+    const area = boxArea(box);
+    if (!found || area < found.area) found = { id, area };
+  }
+  return found?.id;
+}
+/** A group plus every group nested below it through `parent`. */
+function groupLineage(groups: DiagramSpec["groups"], id: string): Set<string> {
+  const result = new Set([id]);
+  let grew = true;
+  while (grew) {
+    grew = false;
+    for (const group of groups ?? [])
+      if (group.parent && result.has(group.parent) && !result.has(group.id)) { result.add(group.id); grew = true; }
+  }
+  return result;
+}
+/** A dropped node/group joins the innermost container under its new centre (or leaves the old one). */
+function applyContainerMembership(spec: DiagramSpec, snapshot: LayoutSnapshot, change: ElementMove): void {
+  // A corner resize commits a new outline, not a new container membership.
+  if (change.size) return;
+  if (!snapshot.items.some((item) => item.key === change.key)) return;
+  if (change.key.startsWith("nodes/")) {
+    if (!isNodeGraph(spec)) return;
+    const id = change.key.slice("nodes/".length);
+    const node = spec.nodes?.find((entry) => entry.id === id);
+    if (!node) return;
+    // Lanes and groups are exclusive; a swimlane node must always keep a lane.
+    const hasLanes = spec.type === "swimlane" || !!spec.lanes?.length;
+    const lane = hasLanes ? containerAt(spec, snapshot, "lanes/", change.cx, change.cy) : undefined;
+    if (lane) {
+      node.lane = lane;
+      delete node.group;
+      return;
+    }
+    // Outside every lane band the current lane is kept (schema requires one in swimlane).
+    if (hasLanes && node.lane) return;
+    const group = containerAt(spec, snapshot, "groups/", change.cx, change.cy);
+    if (group) {
+      node.group = group;
+      delete node.lane;
+    } else delete node.group;
+    return;
+  }
+  if (change.key.startsWith("groups/")) {
+    const id = change.key.slice("groups/".length);
+    const group = spec.groups?.find((entry) => entry.id === id);
+    if (!group) return;
+    const target = containerAt(spec, snapshot, "groups/", change.cx, change.cy, groupLineage(spec.groups, id));
+    if (target) group.parent = target;
+    else delete group.parent;
+  }
+}
 /** Drag commit: the element is pinned at its new absolute centre `{cx, cy}`. */
 function adjustElement(change: ElementMove): void {
   // Sequence / fishbone centres are renderer-defined anchors; without data-layout-cx (first
@@ -644,7 +708,10 @@ function adjustElement(change: ElementMove): void {
   // offset once and convert it to {cx, cy} from the next render's metadata.
   const special = applied.value.type === "sequence" || applied.value.type === "fishbone";
   const legacy = special && !change.exact;
+  // Containment is measured against the geometry that was on screen while dragging.
+  const snapshot = canvas.value?.layoutSnapshot();
   void applyPositionChange((spec) => {
+    if (snapshot) applyContainerMembership(spec, snapshot, change);
     const adjustments = spec.layout?.adjustments ?? {};
     const elements = { ...adjustments.elements };
     const old = elements[change.key];

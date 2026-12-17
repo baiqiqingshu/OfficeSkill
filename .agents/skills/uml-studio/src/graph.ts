@@ -96,13 +96,48 @@ function measure(label: string, size: number): { width: number; height: number; 
   return { width: Math.ceil(width), height: lines.length * size * 1.4, lines: lines.length };
 }
 
+const wideCharacter = /[\u1100-\u11ff\u2e80-\ua4cf\uac00-\ud7af\uf900-\ufaff\ufe10-\ufe6f\uff01-\uff60\uffe0-\uffe6]|\p{Extended_Pictographic}/u;
+/** Closing punctuation hangs on the previous line instead of starting a new one. */
+const closingPunctuation = /^[)）\]】〕〉》」』｝”’，。、；：！？!?,.;:]/u;
+/** Latin/number identifiers stay whole; CJK breaks per character; whitespace trails the preceding token. */
+function textTokens(paragraph: string): string[] {
+  const tokens: string[] = [];
+  let word = '';
+  const flush = () => { if (word) { tokens.push(word); word = ''; } };
+  for (const character of paragraph) {
+    if (/\s/.test(character)) {
+      flush();
+      if (tokens.length) tokens[tokens.length - 1] += character; else tokens.push(character);
+    } else if (wideCharacter.test(character)) {
+      flush();
+      tokens.push(character);
+    } else word += character;
+  }
+  flush();
+  return tokens;
+}
 function wrapNodeText(value: string, width: number, size: number): string {
   return value.replace(/\r\n?/g, '\n').split('\n').flatMap(paragraph => {
     const lines: string[] = [];
     let current = '';
-    for (const character of paragraph) {
-      if (current && measure(current + character, size).width > width) { lines.push(current); current = ''; }
-      current += character;
+    const breakOverlong = (token: string) => {
+      for (const character of token) {
+        if (current && measure(current + character, size).width > width && !closingPunctuation.test(character)) { lines.push(current); current = ''; }
+        current += character;
+      }
+    };
+    for (const token of textTokens(paragraph)) {
+      if (!current) {
+        if (measure(token, size).width <= width) current = token;
+        else breakOverlong(token);
+        continue;
+      }
+      if (measure(current + token, size).width <= width) { current += token; continue; }
+      if (closingPunctuation.test(token)) { current += token; continue; }
+      lines.push(current);
+      current = '';
+      if (measure(token, size).width <= width) current = token;
+      else breakOverlong(token);
     }
     lines.push(current);
     return lines;
@@ -1901,7 +1936,11 @@ function renderNode(box: NodeBox, spec: DiagramSpec, adjustmentMetadata = true):
     content = centeredContent(ref, x, y, w, h);
   } else if (kind === 'actor') {
     const cx = x + w / 2;
-    shape = `<g fill="none" stroke="${ink}" stroke-width="${numeric(Math.max(1.5, theme.lineWidth))}" stroke-linecap="round"><circle cx="${numeric(cx)}" cy="${numeric(y + 13)}" r="11" fill="${surface}"/><path d="M${numeric(cx)} ${numeric(y + 24)} V${numeric(y + 54)} M${numeric(cx - 25)} ${numeric(y + 35)} H${numeric(cx + 25)} M${numeric(cx)} ${numeric(y + 54)} L${numeric(cx - 21)} ${numeric(y + 78)} M${numeric(cx)} ${numeric(y + 54)} L${numeric(cx + 21)} ${numeric(y + 78)}"/></g>`;
+    // 云龙 follows the Huawei reference icon: peach head, grey outline, slightly heavier stroke; geometry unchanged.
+    const actorStroke = yl ? yunlong.border : ink;
+    const actorWidth = yl ? 1.2 : Math.max(1.5, theme.lineWidth);
+    const actorHead = yl ? '#ffe6cc' : surface;
+    shape = `<g fill="none" stroke="${actorStroke}" stroke-width="${numeric(actorWidth)}" stroke-linecap="round"><circle cx="${numeric(cx)}" cy="${numeric(y + 13)}" r="11" fill="${actorHead}"/><path d="M${numeric(cx)} ${numeric(y + 24)} V${numeric(y + 54)} M${numeric(cx - 25)} ${numeric(y + 35)} H${numeric(cx + 25)} M${numeric(cx)} ${numeric(y + 54)} L${numeric(cx - 21)} ${numeric(y + 78)} M${numeric(cx)} ${numeric(y + 54)} L${numeric(cx + 21)} ${numeric(y + 78)}"/></g>`;
     content = centeredContent(ref, x, y + 88, w, h - 88);
   } else if (kind === 'class' || kind === 'interface') {
     shape = yl ? `${rect} rx="${numeric(theme.radius)}" ${common}/>` : `${rect} ${common}/>`;
@@ -1970,7 +2009,7 @@ function renderNode(box: NodeBox, spec: DiagramSpec, adjustmentMetadata = true):
       shape += `<rect x="${numeric(right)}" y="${numeric(y + 10)}" width="16" height="20" fill="${surface}" stroke="${stroke}"/><path d="M${numeric(right - 4)} ${numeric(y + 14)} h8 v5 h-8 Z M${numeric(right - 4)} ${numeric(y + 22)} h8 v5 h-8 Z" fill="${surface}" stroke="${stroke}"/>`;
     }
     if (kind === 'state' && yl && !node.detail) {
-      shape += `<path d="M${numeric(x)} ${numeric(y + ref.header)} H${numeric(x + w)}" stroke="#a0a0a0" stroke-width="${numeric(theme.lineWidth)}"/>`;
+      shape += `<path d="M${numeric(x)} ${numeric(y + ref.header)} H${numeric(x + w)}" stroke="${yunlong.border}" stroke-width="${numeric(theme.lineWidth)}"/>`;
       content = centeredContent(ref, x, y, w, ref.header);
     } else if (kind === 'state' && node.detail) {
       shape += `<path d="M${numeric(x)} ${numeric(y + ref.header)} H${numeric(x + w)}" stroke="${stroke}" stroke-width="${numeric(theme.lineWidth)}"/>`;

@@ -21,7 +21,8 @@ export const yunlong = {
   endFill: '#67ab9f',
   decisionStroke: '#7f9a70',
   laneHeader: '#ffe8d0',
-  seq: { participant: '#b6d4ff', participantStroke: '#6c87b0', lifeline: '#4272b6', activation: '#b6d4ff', activationStroke: '#4272b6' },
+  seq: { participant: '#b6d4ff', participantStroke: '#4272b6', lifeline: '#4272b6', activation: '#b6d4ff', activationStroke: '#4272b6', message: '#333333' },
+  fragment: { stroke: '#ac7d49', tagFill: '#ffddb8', tagStroke: '#ac7d49', tagText: '#333333', guard: '#333333', divider: '#ffb570', rectFill: '#fff4e6' },
   note: { fill: '#fbfad2', stroke: '#808080', text: '#333333' },
   dash: '4 3',
 };
@@ -56,7 +57,7 @@ export function yunlongDefs(): string {
   const gradients = Object.entries(fills).map(([name, [from, mid, to]]) =>
     `<linearGradient id="yl-${name}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="${from}"/><stop offset="0.5" stop-color="${mid}"/><stop offset="1" stop-color="${to}"/></linearGradient>`).join('');
   return `<defs>${gradients}<linearGradient id="yl-node" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="0.5" stop-color="#dbe7f7"/><stop offset="1" stop-color="#aec8ec"/></linearGradient>`
-    + `<filter id="yl-shadow" x="-10%" y="-10%" width="125%" height="135%" color-interpolation-filters="sRGB"><feDropShadow dx="2" dy="2" stdDeviation="0.8" flood-color="#000000" flood-opacity="0.2"/></filter></defs>`;
+    + `<filter id="yl-shadow" x="-10%" y="-10%" width="125%" height="135%" color-interpolation-filters="sRGB"><feDropShadow dx="2" dy="2" stdDeviation="0.25" flood-color="#000000" flood-opacity="0.18"/></filter></defs>`;
 }
 
 export function stereotypeText(theme: Pick<Theme, 'skin'>, value: string): string {

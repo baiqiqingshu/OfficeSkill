@@ -98696,7 +98696,8 @@ var yunlong = {
   endFill: "#67ab9f",
   decisionStroke: "#7f9a70",
   laneHeader: "#ffe8d0",
-  seq: { participant: "#b6d4ff", participantStroke: "#6c87b0", lifeline: "#4272b6", activation: "#b6d4ff", activationStroke: "#4272b6" },
+  seq: { participant: "#b6d4ff", participantStroke: "#4272b6", lifeline: "#4272b6", activation: "#b6d4ff", activationStroke: "#4272b6", message: "#333333" },
+  fragment: { stroke: "#ac7d49", tagFill: "#ffddb8", tagStroke: "#ac7d49", tagText: "#333333", guard: "#333333", divider: "#ffb570", rectFill: "#fff4e6" },
   note: { fill: "#fbfad2", stroke: "#808080", text: "#333333" },
   dash: "4 3"
 };
@@ -98741,7 +98742,7 @@ function yunlongNodeFill(kind, type) {
 }
 function yunlongDefs() {
   const gradients = Object.entries(fills).map(([name, [from, mid, to]]) => `<linearGradient id="yl-${name}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="${from}"/><stop offset="0.5" stop-color="${mid}"/><stop offset="1" stop-color="${to}"/></linearGradient>`).join("");
-  return `<defs>${gradients}<linearGradient id="yl-node" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="0.5" stop-color="#dbe7f7"/><stop offset="1" stop-color="#aec8ec"/></linearGradient><filter id="yl-shadow" x="-10%" y="-10%" width="125%" height="135%" color-interpolation-filters="sRGB"><feDropShadow dx="2" dy="2" stdDeviation="0.8" flood-color="#000000" flood-opacity="0.2"/></filter></defs>`;
+  return `<defs>${gradients}<linearGradient id="yl-node" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="0.5" stop-color="#dbe7f7"/><stop offset="1" stop-color="#aec8ec"/></linearGradient><filter id="yl-shadow" x="-10%" y="-10%" width="125%" height="135%" color-interpolation-filters="sRGB"><feDropShadow dx="2" dy="2" stdDeviation="0.25" flood-color="#000000" flood-opacity="0.18"/></filter></defs>`;
 }
 function stereotypeText(theme, value) {
   return isYunlong(theme) ? `<<${value}>>` : `\xAB${value}\xBB`;
@@ -98978,16 +98979,61 @@ function measure(label2, size) {
   }
   return { width: Math.ceil(width), height: lines.length * size * 1.4, lines: lines.length };
 }
+var wideCharacter = new RegExp("[\\u1100-\\u11ff\\u2e80-\\ua4cf\\uac00-\\ud7af\\uf900-\\ufaff\\ufe10-\\ufe6f\\uff01-\\uff60\\uffe0-\\uffe6]|\\p{Extended_Pictographic}", "u");
+var closingPunctuation = /^[)）\]】〕〉》」』｝”’，。、；：！？!?,.;:]/u;
+function textTokens(paragraph) {
+  const tokens = [];
+  let word = "";
+  const flush = () => {
+    if (word) {
+      tokens.push(word);
+      word = "";
+    }
+  };
+  for (const character of paragraph) {
+    if (/\s/.test(character)) {
+      flush();
+      if (tokens.length) tokens[tokens.length - 1] += character;
+      else tokens.push(character);
+    } else if (wideCharacter.test(character)) {
+      flush();
+      tokens.push(character);
+    } else word += character;
+  }
+  flush();
+  return tokens;
+}
 function wrapNodeText(value, width, size) {
   return value.replace(/\r\n?/g, "\n").split("\n").flatMap((paragraph) => {
     const lines = [];
     let current = "";
-    for (const character of paragraph) {
-      if (current && measure(current + character, size).width > width) {
-        lines.push(current);
-        current = "";
+    const breakOverlong = (token) => {
+      for (const character of token) {
+        if (current && measure(current + character, size).width > width && !closingPunctuation.test(character)) {
+          lines.push(current);
+          current = "";
+        }
+        current += character;
       }
-      current += character;
+    };
+    for (const token of textTokens(paragraph)) {
+      if (!current) {
+        if (measure(token, size).width <= width) current = token;
+        else breakOverlong(token);
+        continue;
+      }
+      if (measure(current + token, size).width <= width) {
+        current += token;
+        continue;
+      }
+      if (closingPunctuation.test(token)) {
+        current += token;
+        continue;
+      }
+      lines.push(current);
+      current = "";
+      if (measure(token, size).width <= width) current = token;
+      else breakOverlong(token);
     }
     lines.push(current);
     return lines;
@@ -100867,7 +100913,10 @@ function renderNode(box, spec, adjustmentMetadata = true) {
     content = centeredContent(ref, x, y, w, h);
   } else if (kind === "actor") {
     const cx = x + w / 2;
-    shape = `<g fill="none" stroke="${ink}" stroke-width="${numeric(Math.max(1.5, theme.lineWidth))}" stroke-linecap="round"><circle cx="${numeric(cx)}" cy="${numeric(y + 13)}" r="11" fill="${surface}"/><path d="M${numeric(cx)} ${numeric(y + 24)} V${numeric(y + 54)} M${numeric(cx - 25)} ${numeric(y + 35)} H${numeric(cx + 25)} M${numeric(cx)} ${numeric(y + 54)} L${numeric(cx - 21)} ${numeric(y + 78)} M${numeric(cx)} ${numeric(y + 54)} L${numeric(cx + 21)} ${numeric(y + 78)}"/></g>`;
+    const actorStroke = yl ? yunlong.border : ink;
+    const actorWidth = yl ? 1.2 : Math.max(1.5, theme.lineWidth);
+    const actorHead = yl ? "#ffe6cc" : surface;
+    shape = `<g fill="none" stroke="${actorStroke}" stroke-width="${numeric(actorWidth)}" stroke-linecap="round"><circle cx="${numeric(cx)}" cy="${numeric(y + 13)}" r="11" fill="${actorHead}"/><path d="M${numeric(cx)} ${numeric(y + 24)} V${numeric(y + 54)} M${numeric(cx - 25)} ${numeric(y + 35)} H${numeric(cx + 25)} M${numeric(cx)} ${numeric(y + 54)} L${numeric(cx - 21)} ${numeric(y + 78)} M${numeric(cx)} ${numeric(y + 54)} L${numeric(cx + 21)} ${numeric(y + 78)}"/></g>`;
     content = centeredContent(ref, x, y + 88, w, h - 88);
   } else if (kind === "class" || kind === "interface") {
     shape = yl ? `${rect} rx="${numeric(theme.radius)}" ${common}/>` : `${rect} ${common}/>`;
@@ -100932,7 +100981,7 @@ function renderNode(box, spec, adjustmentMetadata = true) {
       shape += `<rect x="${numeric(right)}" y="${numeric(y + 10)}" width="16" height="20" fill="${surface}" stroke="${stroke}"/><path d="M${numeric(right - 4)} ${numeric(y + 14)} h8 v5 h-8 Z M${numeric(right - 4)} ${numeric(y + 22)} h8 v5 h-8 Z" fill="${surface}" stroke="${stroke}"/>`;
     }
     if (kind === "state" && yl && !node.detail) {
-      shape += `<path d="M${numeric(x)} ${numeric(y + ref.header)} H${numeric(x + w)}" stroke="#a0a0a0" stroke-width="${numeric(theme.lineWidth)}"/>`;
+      shape += `<path d="M${numeric(x)} ${numeric(y + ref.header)} H${numeric(x + w)}" stroke="${yunlong.border}" stroke-width="${numeric(theme.lineWidth)}"/>`;
       content = centeredContent(ref, x, y, w, ref.header);
     } else if (kind === "state" && node.detail) {
       shape += `<path d="M${numeric(x)} ${numeric(y + ref.header)} H${numeric(x + w)}" stroke="${stroke}" stroke-width="${numeric(theme.lineWidth)}"/>`;
@@ -102298,23 +102347,72 @@ function measure2(value, size) {
     0
   );
 }
+var wrapClosing = new Set(Array.from(")\uFF09]\u3011}\uFF5D>\u300B\u300D\u300F,\uFF0C.\u3002\u3001;\uFF1B:\uFF1A!\uFF01?\uFF1F"));
+function wrapTokens(paragraph) {
+  const tokens = [];
+  let word = "";
+  for (const char of paragraph) {
+    if (/\s/.test(char)) {
+      if (word) {
+        tokens.push(word);
+        word = "";
+      }
+      if (tokens.length && /^\s+$/.test(tokens[tokens.length - 1])) tokens[tokens.length - 1] += char;
+      else tokens.push(char);
+    } else if (/[\u0021-\u007e]/.test(char)) {
+      word += char;
+    } else {
+      if (word) {
+        tokens.push(word);
+        word = "";
+      }
+      tokens.push(char);
+    }
+  }
+  if (word) tokens.push(word);
+  return tokens;
+}
 function wrap(value, width, size) {
   const result = [];
   for (const paragraph of value.split("\n")) {
     let line2 = "";
-    for (const char of paragraph) {
-      if (line2 && measure2(line2 + char, size) > width) {
-        result.push(line2);
-        line2 = "";
+    let pending = "";
+    const push = () => {
+      result.push(line2);
+      line2 = "";
+    };
+    for (const token of wrapTokens(paragraph)) {
+      if (/^\s+$/.test(token)) {
+        if (line2) pending = token;
+        continue;
       }
-      line2 += char;
+      if (measure2(line2 + pending + token, size) <= width) {
+        line2 += pending + token;
+        pending = "";
+        continue;
+      }
+      if (line2 && wrapClosing.has(token)) {
+        line2 += pending + token;
+        pending = "";
+        continue;
+      }
+      if (line2) push();
+      pending = "";
+      if (measure2(token, size) <= width) {
+        line2 = token;
+        continue;
+      }
+      for (const char of token) {
+        if (line2 && measure2(line2 + char, size) > width && !wrapClosing.has(char)) push();
+        line2 += char;
+      }
     }
-    result.push(line2);
+    push();
   }
   return result;
 }
-function line(x1, y1, x2, y2, color2, width, dashed = false) {
-  return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${esc(color2)}" stroke-width="${width}"${dashed ? ' stroke-dasharray="6 5"' : ""}/>`;
+function line(x1, y1, x2, y2, color2, width, dashed = false, dash = "6 5") {
+  return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${esc(color2)}" stroke-width="${width}"${dashed ? ` stroke-dasharray="${dash}"` : ""}/>`;
 }
 function heading(spec, theme, width, eyebrow) {
   if (spec.layout?.showTitle !== true) return { svg: "", bottom: 24 };
@@ -102354,13 +102452,19 @@ function renderSequence(spec, theme) {
   const isEvent = (m) => m.kind === "note" || m.kind === "divider";
   const size = theme.fontSize;
   const darkBackground = luminance(theme.background === "transparent" ? theme.surface : theme.background) < 0.2;
-  const participantWidth = Math.max(
+  const symbolic = /* @__PURE__ */ new Set(["actor", "boundary", "control", "entity"]);
+  const participantWidth = yl ? Math.max(100, ...participants.map((p) => Math.min(280, measure2(p.label, size) + 36))) : Math.max(
     136,
     theme.nodeWidth,
     ...participants.map((p) => Math.min(280, measure2(p.label, size) + 36))
   );
+  const widthOf = (p) => yl ? Math.max(100, Math.min(280, measure2(p.label, size) + 36)) : participantWidth;
   const baseGap = spec.layout?.regionGap ?? 84;
-  const messageGap = Math.max(24, Math.round((spec.layout?.elementGap ?? 56) * 0.72));
+  const messageGap = yl ? 19 : Math.max(24, Math.round((spec.layout?.elementGap ?? 56) * 0.72));
+  const labelGap = yl ? 7 : 12;
+  const dashPattern = yl ? "4 3" : "6 4";
+  const destroyTail = yl ? 24 : 0;
+  const selfLoop = 20;
   const participantIndex = new Map(participants.map((p, i) => [p.id, i]));
   let minColumn = participantWidth + baseGap;
   for (const m of messages) {
@@ -102378,26 +102482,52 @@ function renderSequence(spec, theme) {
   const lastCenter = 70 + participantWidth / 2 + (participants.length - 1) * column;
   const lastId = participants[participants.length - 1]?.id;
   const hasLastSelf = messages.some((m) => !isEvent(m) && m.from === m.to && m.from === lastId);
+  const selfLabelMax = Math.max(
+    0,
+    ...messages.filter((m) => !isEvent(m) && m.from === m.to).map((m) => measure2(`${autonumber ? numbered(0) : ""}${m.label}`, size) + 12)
+  );
   const width = Math.max(
     720,
-    lastCenter + Math.max(participantWidth / 2 + 24, hasLastSelf ? labelWidth - 38 : 0) + 46
+    lastCenter + Math.max(
+      participantWidth / 2 + 24,
+      hasLastSelf ? yl ? Math.max(labelWidth - 38, selfLabelMax) : labelWidth - 38 : 0
+    ) + 46
   );
   const header = heading(spec, theme, width, "UML / SEQUENCE \xB7 \u65F6\u95F4\u5411\u4E0B");
   const boxOf = /* @__PURE__ */ new Map();
   boxes.forEach((box, index) => box.participants.forEach((id2) => boxOf.set(id2, index)));
   const boxHeader = boxes.length ? size * 1.4 + 18 : 0;
   const top = header.bottom + boxHeader;
-  const symbolic = /* @__PURE__ */ new Set(["actor", "boundary", "control", "entity"]);
-  const boxHeight = Math.max(
+  const legacyBoxHeight = Math.max(
     54,
     size * 2.8,
     ...participants.map(
       (p) => wrap(p.label, participantWidth - 24, size).length * size * 1.4 + (symbolic.has(p.kind ?? "") ? 76 : 26)
     )
   );
+  const nameSize = Math.max(10, size - 1);
+  const nameLeading = nameSize * 1.4;
+  const symbolicHead = (p) => {
+    const lines = wrap(p.label, widthOf(p) - 20, size).length;
+    return {
+      lines,
+      iconHeight: p.kind === "actor" ? 52 : 32,
+      iconTop: nameSize + (lines - 1) * nameLeading + 4
+    };
+  };
+  const headHeight = (p) => {
+    if (!yl) return legacyBoxHeight;
+    if (symbolic.has(p.kind ?? "")) {
+      const { iconTop, iconHeight } = symbolicHead(p);
+      return iconTop + iconHeight + 4;
+    }
+    const lines = wrap(p.label, widthOf(p) - 20, size).length;
+    return 40 + (lines - 1) * size * 1.4;
+  };
+  const boxHeight = yl ? Math.max(40, ...participants.map(headHeight)) : legacyBoxHeight;
   const paints = participants.map((p, i) => palette ? paintFor(theme, palette, boxes.length && palette.by !== "node" && boxOf.has(p.id) ? boxOf.get(p.id) : i) : void 0);
   const x = new Map(
-    participants.map((p, i) => [p.id, positions.at(`participants/${p.id}`, 70 + participantWidth / 2 + i * column, top, 0, boxHeight / 2).x])
+    participants.map((p, i) => [p.id, positions.at(`participants/${p.id}`, 70 + participantWidth / 2 + i * column, top, 0, headHeight(p) / 2).x])
   );
   const ys = [];
   const rowLines = [], labelTops = [];
@@ -102407,11 +102537,39 @@ function renderSequence(spec, theme) {
   const orderedFragments = [...fragments].sort(
     (a, b) => b.to - b.from - (a.to - a.from)
   );
+  const frameBounds = (fragment, nested) => {
+    const fullLeft = 36 + nested * 12, fullRight = width - 36 - nested * 12;
+    const centers = [];
+    const from = Math.max(0, fragment.from), to = Math.min(messages.length - 1, fragment.to);
+    for (let i = from; i <= to; i++) {
+      const m = messages[i];
+      for (const id2 of [m.from, m.to]) {
+        const px = x.get(id2);
+        if (px !== void 0) centers.push(px);
+      }
+      if (!isEvent(m) && m.from === m.to) {
+        const px = x.get(m.from);
+        if (px !== void 0) centers.push(px - 2 + measure2(`${autonumber ? numbered(0) : ""}${m.label}`, size) + 14);
+      }
+    }
+    if (!centers.length || fullRight - fullLeft <= 0) return { left: fullLeft, right: fullRight };
+    const pad = 32;
+    let left = Math.max(fullLeft, Math.min(...centers) - pad + nested * 12);
+    let right = Math.min(fullRight, Math.max(...centers) + pad - nested * 12);
+    const minWidth = 180;
+    if (right - left < minWidth) {
+      const center = (left + right) / 2;
+      left = Math.max(fullLeft, center - minWidth / 2);
+      right = Math.min(fullRight, left + minWidth);
+      left = Math.max(fullLeft, right - minWidth);
+    }
+    return { left, right };
+  };
   const frames = orderedFragments.map((fragment, index) => {
     const nested = orderedFragments.slice(0, index).filter(
       (other) => other.from <= fragment.from && other.to >= fragment.to
     ).length;
-    const left = 36 + nested * 12, right = width - 36 - nested * 12;
+    const { left, right } = frameBounds(fragment, nested);
     const highlight = fragment.kind === "rect";
     const guardLines = highlight || !fragment.label ? [] : wrap(`[${fragment.label}]`, Math.max(48, right - left - 96), guardSize);
     const branchList = [
@@ -102421,7 +102579,7 @@ function renderSequence(spec, theme) {
     const fallback = fragment.kind === "par" ? "\u5E76\u884C\u5206\u652F" : fragment.kind === "critical" ? "option" : "else";
     const branches = branchList.map((branch) => {
       const lines = wrap(`[${branch.label ?? fallback}]`, Math.max(48, right - left - 32), guardSize);
-      return { at: branch.at, lines, height: lines.length * guardLeading + 36, y: 0 };
+      return { at: branch.at, lines, height: lines.length * guardLeading + (yl ? 26 : 36), y: 0 };
     });
     return {
       fragment,
@@ -102429,7 +102587,7 @@ function renderSequence(spec, theme) {
       right,
       guardLines,
       branches,
-      headerHeight: highlight ? 14 : Math.max(44, guardLines.length * guardLeading + 20) + 12,
+      headerHeight: highlight ? 14 : yl ? 24 + guardLines.length * guardLeading + 8 : Math.max(44, guardLines.length * guardLeading + 20) + 12,
       top: 0,
       bottom: 0
     };
@@ -102461,7 +102619,7 @@ function renderSequence(spec, theme) {
     const w = Math.max(hi - lo + participantWidth * 0.7, textWidth, 140);
     return { left: (lo + hi) / 2 - w / 2, width: w };
   };
-  let cursor = top + boxHeight + 42;
+  let cursor = top + boxHeight + (yl ? 22 : 42);
   let number2 = 0;
   for (let i = 0; i < messages.length; i++) {
     for (const { branch } of alternatives.get(i) ?? []) {
@@ -102483,28 +102641,30 @@ function renderSequence(spec, theme) {
       cursor += height2 + messageGap / 2;
     } else if (msg.kind === "note") {
       const span = noteSpan(msg);
-      const lines = wrap(msg.label, span.width - 24, size);
+      const lines = wrap(msg.label, span.width - (yl ? 40 : 24), size);
       const height2 = lines.length * size * 1.4 + 22;
       events[i] = { ...span, top: cursor + 6, height: height2, lines };
       ys.push(cursor + 6);
       rowLines.push(lines);
       labelTops.push(cursor + 6);
-      cursor += height2 + 16 + Math.round(messageGap * 0.35);
+      cursor += height2 + (yl ? 12 : 16) + Math.round(messageGap * 0.35);
     } else {
       number2++;
       const label2 = `${autonumber ? numbered(number2) : ""}${msg.label}${msg.kind === "create" ? " \xABcreate\xBB" : msg.kind === "destroy" ? " \xABdestroy\xBB" : ""}`;
-      const wrapWidth = msg.from === msg.to ? Math.max(48, labelWidth - 56) : Math.max(
+      const target = msg.kind === "create" ? participants.find((p) => p.id === msg.to) : void 0;
+      const targetHead = target ? headHeight(target) : boxHeight;
+      const wrapWidth = msg.from === msg.to ? Math.max(48, labelWidth - 56, yl ? selfLabelMax : 0) : Math.max(
         48,
-        Math.abs(x.get(msg.to) - x.get(msg.from)) - (msg.kind === "create" ? participantWidth / 2 : 0) - 40
+        Math.abs(x.get(msg.to) - x.get(msg.from)) - (msg.kind === "create" ? (yl && target ? widthOf(target) : participantWidth) / 2 : 0) - 40
       );
       const lines = label2.trim() ? wrap(label2, wrapWidth, size) : [];
       const labelHeight = lines.length * size * 1.4;
-      const before = msg.kind === "create" ? Math.max(labelHeight + 12, boxHeight / 2 + 16) : labelHeight + 12;
+      const before = msg.kind === "create" ? Math.max(labelHeight + labelGap, targetHead / 2 + 16) : labelHeight + labelGap;
       const y = cursor + before;
       ys.push(y);
       rowLines.push(lines);
-      labelTops.push(y - labelHeight - 12);
-      cursor = y + (msg.from === msg.to ? 30 : 0) + (msg.kind === "create" ? Math.max(messageGap, boxHeight / 2 + 20) : messageGap);
+      labelTops.push(y - labelHeight - labelGap);
+      cursor = y + (msg.from === msg.to ? yl ? selfLoop : 30 : 0) + (msg.kind === "create" ? Math.max(messageGap, targetHead / 2 + 20) : messageGap);
     }
     const endBoxes = ends.get(i);
     if (endBoxes) {
@@ -102531,8 +102691,9 @@ function renderSequence(spec, theme) {
     labelTops[index] = labelTops[index] + position.dy;
     return position;
   });
-  const bottom = Math.max(cursor + 36, ...ys.map((y) => y + messageGap + 36));
-  const height = bottom + (boxes.length ? 40 : 24);
+  const bottomMargin = yl ? 18 : 36;
+  const bottom = Math.max(cursor + bottomMargin, ...ys.map((y) => y + messageGap + bottomMargin));
+  const height = bottom + (boxes.length ? 40 : yl ? 16 : 24);
   const createAt = /* @__PURE__ */ new Map();
   const destroyAt = /* @__PURE__ */ new Map();
   messages.forEach((m, i) => {
@@ -102540,10 +102701,10 @@ function renderSequence(spec, theme) {
     if (m.kind === "destroy" && !destroyAt.has(m.to)) destroyAt.set(m.to, i);
   });
   const headerY = (p) => {
-    const original = createAt.has(p.id) ? ys[createAt.get(p.id)] - boxHeight / 2 : top;
-    return positions.at(`participants/${p.id}`, 0, original, 0, boxHeight / 2).y;
+    const original = createAt.has(p.id) ? ys[createAt.get(p.id)] - headHeight(p) / 2 : top;
+    return positions.at(`participants/${p.id}`, 0, original, 0, headHeight(p) / 2).y;
   };
-  const stroke = esc(theme.primary);
+  const stroke = esc(yl ? yunlong.seq.message : theme.primary);
   const secondaryStroke = esc(theme.secondary);
   const seqMarkers = (suffix, color2) => `<marker id="seq-filled${suffix}" viewBox="0 0 12 10" markerWidth="11" markerHeight="9" refX="10" refY="5" orient="auto"><path d="M 0 0.8 L 11 5 L 0 9.2 Z" fill="${color2}"/></marker><marker id="seq-open${suffix}" viewBox="0 0 12 10" markerWidth="11" markerHeight="9" refX="10" refY="5" orient="auto"><path d="M 0 0.8 L 10 5 L 0 9.2" fill="none" stroke="${color2}" stroke-width="1.6"/></marker><marker id="seq-filled${suffix}-start" viewBox="0 0 12 10" markerWidth="11" markerHeight="9" refX="2" refY="5" orient="auto"><path d="M 11 0.8 L 0 5 L 11 9.2 Z" fill="${color2}"/></marker><marker id="seq-open${suffix}-start" viewBox="0 0 12 10" markerWidth="11" markerHeight="9" refX="2" refY="5" orient="auto"><path d="M 11 0.8 L 1 5 L 11 9.2" fill="none" stroke="${color2}" stroke-width="1.6"/></marker>`;
   let body = header.svg + `<defs>${seqMarkers("", stroke)}${secondaryStroke !== stroke ? seqMarkers("-sec", secondaryStroke) : ""}</defs>` + gradientDefs(paints.filter((paint3) => !!paint3));
@@ -102566,7 +102727,7 @@ function renderSequence(spec, theme) {
     return `<rect x="${left - 4}" y="${top2}" width="${width2}" height="${lines.length * guardLeading}" fill="${canvasFill}"/>` + text(left, top2 + guardSize * 1.1, lines.join("\n"), theme, {
       anchor: "start",
       size: guardSize,
-      fill: theme.muted
+      fill: yl ? yunlong.fragment.guard : theme.muted
     });
   };
   for (const box of frames) {
@@ -102576,29 +102737,31 @@ function renderSequence(spec, theme) {
     const attrs = `${positions.attrs(key, position.x, position.y)} transform="translate(${position.dx} ${position.dy})"`;
     positions.include(position.x, position.y, right - left, frameBottom - frameTop);
     if (fragment.kind === "rect") {
-      const fill = fragment.color && fragment.color !== "transparent" ? fragment.color : mix(theme.secondary, theme.background === "transparent" ? "#ffffff" : theme.background, darkBackground ? 0.78 : 0.88);
+      const fill = fragment.color && fragment.color !== "transparent" ? fragment.color : yl ? yunlong.fragment.rectFill : mix(theme.secondary, theme.background === "transparent" ? "#ffffff" : theme.background, darkBackground ? 0.78 : 0.88);
       body += `<g data-editor-key="${key}" ${attrs}><rect x="${left}" y="${frameTop}" width="${right - left}" height="${frameBottom - frameTop}" rx="${Math.min(6, theme.radius)}" fill="${esc(fill)}" fill-opacity="0.7"/></g>`;
       continue;
     }
-    body += `<g data-editor-key="${key}" ${attrs}><rect x="${left}" y="${frameTop}" width="${right - left}" height="${frameBottom - frameTop}" rx="${Math.min(4, theme.radius)}" fill="none" stroke="${esc(theme.border)}" stroke-width="${theme.lineWidth}"/>`;
-    const tagWidth = Math.max(54, measure2(fragment.kind, tagSize) + 20);
-    fragmentAnnotations += `<g data-editor-key="${key}" ${attrs}><path d="M ${left} ${frameTop + 26} H ${left + tagWidth} L ${left + tagWidth + 10} ${frameTop + 16} V ${frameTop} H ${left}" fill="${esc(theme.surface)}" stroke="${esc(theme.border)}"/>`;
-    fragmentAnnotations += text(left + 10, frameTop + 18, fragment.kind, theme, { anchor: "start", size: tagSize, weight: 700 });
-    if (box.guardLines.length) fragmentAnnotations += guard(left + tagWidth + 22, frameTop + 8, box.guardLines);
+    body += `<g data-editor-key="${key}" ${attrs}><rect x="${left}" y="${frameTop}" width="${right - left}" height="${frameBottom - frameTop}" rx="${Math.min(4, theme.radius)}" fill="none" stroke="${esc(yl ? yunlong.fragment.stroke : theme.border)}" stroke-width="${yl ? 1 : theme.lineWidth}"/>`;
+    const tagWidth = yl ? Math.max(44, measure2(fragment.kind, tagSize) + 18) : Math.max(54, measure2(fragment.kind, tagSize) + 20);
+    const tagHeight = yl ? 24 : 26, tagSlant = yl ? 9 : 10;
+    fragmentAnnotations += `<g data-editor-key="${key}" ${attrs}><path d="M ${left} ${frameTop + tagHeight} H ${left + tagWidth} L ${left + tagWidth + tagSlant} ${frameTop + tagHeight - tagSlant} V ${frameTop} H ${left}" fill="${esc(yl ? yunlong.fragment.tagFill : theme.surface)}" stroke="${esc(yl ? yunlong.fragment.tagStroke : theme.border)}"/>`;
+    fragmentAnnotations += text(left + 10, frameTop + (yl ? 17 : 18), fragment.kind, theme, { anchor: "start", size: tagSize, weight: yl ? 400 : 700, fill: yl ? yunlong.fragment.tagText : void 0 });
+    if (box.guardLines.length) fragmentAnnotations += guard(yl ? left + 10 : left + tagWidth + 22, yl ? frameTop + 26 : frameTop + 8, box.guardLines);
     for (const branch of box.branches) {
-      body += line(left, branch.y, right, branch.y, theme.border, theme.lineWidth, true);
-      fragmentAnnotations += guard(left + 12, branch.y + 10, branch.lines);
+      body += line(left, branch.y, right, branch.y, yl ? yunlong.fragment.divider : theme.border, yl ? 1 : theme.lineWidth, true, yl ? "4 3" : "6 5");
+      fragmentAnnotations += guard(yl ? left + 10 : left + 12, yl ? branch.y + 8 : branch.y + 10, branch.lines);
     }
     body += `</g>`;
     fragmentAnnotations += `</g>`;
   }
   for (const p of participants) {
     const cx = x.get(p.id);
+    const head = headHeight(p);
     body += `<g data-editor-key="participants/${participants.indexOf(p)}" ${positions.attrs(`participants/${p.id}`, cx, headerY(p))}>`;
-    const start = headerY(p) + boxHeight;
-    const end = destroyAt.has(p.id) ? ys[destroyAt.get(p.id)] : bottom;
-    positions.include(cx - participantWidth / 2, headerY(p), participantWidth, Math.max(boxHeight, end - headerY(p)));
-    body += line(cx, start, cx, Math.max(start, end), yl ? yunlong.seq.lifeline : theme.border, yl ? 1 : Math.max(1.2, theme.lineWidth * 0.85), true);
+    const start = headerY(p) + head;
+    const end = destroyAt.has(p.id) ? ys[destroyAt.get(p.id)] + destroyTail : bottom;
+    positions.include(cx - participantWidth / 2, headerY(p), participantWidth, Math.max(head, end - headerY(p)));
+    body += line(cx, start, cx, Math.max(start, end), yl ? yunlong.seq.lifeline : theme.border, yl ? 1 : Math.max(1.2, theme.lineWidth * 0.85), true, yl ? "4 4" : "6 5");
     body += `</g>`;
   }
   const stacks = /* @__PURE__ */ new Map();
@@ -102627,7 +102790,7 @@ function renderSequence(spec, theme) {
       const stack = stacks.get(closeId);
       const active = stack?.pop();
       if (active)
-        drawActivation(closeId, active, ys[i] + (m.from === m.to ? 30 : 0));
+        drawActivation(closeId, active, ys[i] + (m.from === m.to ? yl ? selfLoop : 30 : 0));
     }
     if (m.kind === "destroy") {
       const stack = stacks.get(m.to) ?? [];
@@ -102643,41 +102806,61 @@ function renderSequence(spec, theme) {
     const fill = esc(yl ? yunlong.seq.participant : paint3?.fill ?? theme.surface);
     const edge = esc(yl ? symbolic.has(p.kind ?? "") ? yunlong.seq.lifeline : yunlong.seq.participantStroke : paint3?.stroke ?? theme.primary);
     const ink = paint3 && !symbolic.has(p.kind ?? "") ? paint3.text : theme.text;
-    const sw = theme.lineWidth;
+    const sw = yl ? 1 : theme.lineWidth;
     body += `<g data-editor-key="participants/${index}" ${positions.attrs(`participants/${p.id}`, cx, py)}>`;
-    const labelLines = wrap(p.label, participantWidth - 20, size);
+    const headWidth = widthOf(p);
+    const head = headHeight(p);
+    const labelLines = wrap(p.label, headWidth - 20, size);
     if (symbolic.has(p.kind ?? "")) {
-      if (p.kind === "actor") {
-        const cy = py + 13;
-        body += `<circle cx="${cx}" cy="${cy}" r="9" fill="${fill}" stroke="${edge}" stroke-width="${sw}"/>`;
-        body += `<path d="M ${cx} ${cy + 9} v 18 m -16 -11 h 32 M ${cx} ${cy + 27} l -13 15 M ${cx} ${cy + 27} l 13 15" fill="none" stroke="${edge}" stroke-width="${sw}"/>`;
+      if (yl) {
+        const iconY = py + symbolicHead(p).iconTop;
+        const cy = iconY + 14;
+        if (p.kind === "actor") {
+          const hy = iconY + 10;
+          body += `<circle cx="${cx}" cy="${hy}" r="8" fill="${fill}" stroke="${edge}" stroke-width="${sw}"/>`;
+          body += `<path d="M ${cx} ${hy + 8} v 16 m -13 -8 h 26 M ${cx} ${hy + 24} l -12 18 M ${cx} ${hy + 24} l 12 18" fill="none" stroke="${edge}" stroke-width="${sw}"/>`;
+        } else if (p.kind === "boundary") {
+          body += `<path d="M ${cx - 23} ${cy - 10} V ${cy + 10} M ${cx - 23} ${cy} H ${cx - 14}" fill="none" stroke="${edge}" stroke-width="${sw}"/><circle cx="${cx}" cy="${cy}" r="14" fill="${fill}" stroke="${edge}" stroke-width="${sw}"/>`;
+        } else if (p.kind === "control") {
+          body += `<circle cx="${cx}" cy="${cy}" r="14" fill="${fill}" stroke="${edge}" stroke-width="${sw}"/><path d="M ${cx + 6} ${cy - 14} L ${cx} ${cy - 10} L ${cx + 6} ${cy - 6}" fill="none" stroke="${edge}" stroke-width="${sw}"/>`;
+        } else {
+          body += `<circle cx="${cx}" cy="${cy}" r="14" fill="${fill}" stroke="${edge}" stroke-width="${sw}"/><path d="M ${cx - 14} ${cy + 18} H ${cx + 14}" fill="none" stroke="${edge}" stroke-width="${sw}"/>`;
+        }
+        body += text(cx, py + nameSize, labelLines.join("\n"), theme, { anchor: "middle", size: nameSize, weight: 400, fill: ink });
       } else {
-        const cy = py + 28;
-        if (p.kind === "boundary") body += `<path d="M ${cx - 20} ${cy - 13} V ${cy + 13} M ${cx - 20} ${cy} H ${cx - 9}" fill="none" stroke="${edge}" stroke-width="${sw}"/><circle cx="${cx + 4}" cy="${cy}" r="13" fill="${fill}" stroke="${edge}" stroke-width="${sw}"/>`;
-        else if (p.kind === "control") body += `<circle cx="${cx}" cy="${cy}" r="13" fill="${fill}" stroke="${edge}" stroke-width="${sw}"/><path d="M ${cx + 5} ${cy - 18} L ${cx - 1} ${cy - 13} L ${cx + 5} ${cy - 8}" fill="none" stroke="${edge}" stroke-width="${sw}"/>`;
-        else body += `<circle cx="${cx}" cy="${cy}" r="13" fill="${fill}" stroke="${edge}" stroke-width="${sw}"/><path d="M ${cx - 14} ${cy + 17} H ${cx + 14}" stroke="${edge}" stroke-width="${sw}"/>`;
+        if (p.kind === "actor") {
+          const cy = py + 13;
+          body += `<circle cx="${cx}" cy="${cy}" r="9" fill="${fill}" stroke="${edge}" stroke-width="${sw}"/>`;
+          body += `<path d="M ${cx} ${cy + 9} v 18 m -16 -11 h 32 M ${cx} ${cy + 27} l -13 15 M ${cx} ${cy + 27} l 13 15" fill="none" stroke="${edge}" stroke-width="${sw}"/>`;
+        } else {
+          const cy = py + 28;
+          if (p.kind === "boundary") body += `<path d="M ${cx - 20} ${cy - 13} V ${cy + 13} M ${cx - 20} ${cy} H ${cx - 9}" fill="none" stroke="${edge}" stroke-width="${sw}"/><circle cx="${cx + 4}" cy="${cy}" r="13" fill="${fill}" stroke="${edge}" stroke-width="${sw}"/>`;
+          else if (p.kind === "control") body += `<circle cx="${cx}" cy="${cy}" r="13" fill="${fill}" stroke="${edge}" stroke-width="${sw}"/><path d="M ${cx + 5} ${cy - 18} L ${cx - 1} ${cy - 13} L ${cx + 5} ${cy - 8}" fill="none" stroke="${edge}" stroke-width="${sw}"/>`;
+          else body += `<circle cx="${cx}" cy="${cy}" r="13" fill="${fill}" stroke="${edge}" stroke-width="${sw}"/><path d="M ${cx - 14} ${cy + 17} H ${cx + 14}" stroke="${edge}" stroke-width="${sw}"/>`;
+        }
+        body += text(cx, py + 64 + size, labelLines.join("\n"), theme, { anchor: "middle", weight: emphasis(theme, 600), fill: ink });
       }
-      body += text(cx, py + 64 + size, labelLines.join("\n"), theme, { anchor: "middle", weight: emphasis(theme, 600), fill: ink });
     } else {
-      const left = cx - participantWidth / 2, right = cx + participantWidth / 2;
+      const left = cx - headWidth / 2, right = cx + headWidth / 2;
+      const radius = yl ? 4 : theme.radius;
       if (p.kind === "database") {
         const top2 = py + 8;
-        const bottom2 = py + boxHeight - 8;
-        body += `<path d="M ${left} ${top2} A ${participantWidth / 2} 8 0 0 1 ${right} ${top2} V ${bottom2} A ${participantWidth / 2} 8 0 0 1 ${left} ${bottom2} Z" fill="${fill}" stroke="${edge}" stroke-width="${sw}"/>`;
-        body += `<ellipse cx="${cx}" cy="${top2}" rx="${participantWidth / 2}" ry="8" fill="${fill}" stroke="${edge}" stroke-width="${sw}"/>`;
-        body += `<path d="M ${left} ${bottom2} A ${participantWidth / 2} 8 0 0 0 ${right} ${bottom2}" fill="none" stroke="${edge}" stroke-width="${sw}"/>`;
+        const bottom2 = py + head - 8;
+        body += `<path d="M ${left} ${top2} A ${headWidth / 2} 8 0 0 1 ${right} ${top2} V ${bottom2} A ${headWidth / 2} 8 0 0 1 ${left} ${bottom2} Z" fill="${fill}" stroke="${edge}" stroke-width="${sw}"/>`;
+        body += `<ellipse cx="${cx}" cy="${top2}" rx="${headWidth / 2}" ry="8" fill="${fill}" stroke="${edge}" stroke-width="${sw}"/>`;
+        body += `<path d="M ${left} ${bottom2} A ${headWidth / 2} 8 0 0 0 ${right} ${bottom2}" fill="none" stroke="${edge}" stroke-width="${sw}"/>`;
       } else if (p.kind === "queue") {
         const r = 10;
-        body += `<path d="M ${left + r} ${py} H ${right - r} A ${r} ${boxHeight / 2} 0 0 1 ${right - r} ${py + boxHeight} H ${left + r} A ${r} ${boxHeight / 2} 0 0 1 ${left + r} ${py} Z" fill="${fill}" stroke="${edge}" stroke-width="${sw}"/><ellipse cx="${right - r}" cy="${py + boxHeight / 2}" rx="${r}" ry="${boxHeight / 2}" fill="${fill}" stroke="${edge}" stroke-width="${sw}"/>`;
+        body += `<path d="M ${left + r} ${py} H ${right - r} A ${r} ${head / 2} 0 0 1 ${right - r} ${py + head} H ${left + r} A ${r} ${head / 2} 0 0 1 ${left + r} ${py} Z" fill="${fill}" stroke="${edge}" stroke-width="${sw}"/><ellipse cx="${right - r}" cy="${py + head / 2}" rx="${r}" ry="${head / 2}" fill="${fill}" stroke="${edge}" stroke-width="${sw}"/>`;
       } else if (p.kind === "collections") {
-        body += `<rect x="${left + 6}" y="${py - 6}" width="${participantWidth}" height="${boxHeight}" rx="${theme.radius}" fill="${fill}" stroke="${edge}" stroke-width="${sw}"/>`;
-        body += `<rect x="${left}" y="${py}" width="${participantWidth}" height="${boxHeight}" rx="${theme.radius}" fill="${fill}" stroke="${edge}" stroke-width="${sw}"/>`;
+        body += `<rect x="${left + 6}" y="${py - 6}" width="${headWidth}" height="${head}" rx="${radius}" fill="${fill}" stroke="${edge}" stroke-width="${sw}"/>`;
+        body += `<rect x="${left}" y="${py}" width="${headWidth}" height="${head}" rx="${radius}" fill="${fill}" stroke="${edge}" stroke-width="${sw}"/>`;
       } else {
-        body += `<rect x="${left}" y="${py}" width="${participantWidth}" height="${boxHeight}" rx="${theme.radius}" fill="${fill}" stroke="${edge}" stroke-width="${sw}"/>`;
+        body += `<rect x="${left}" y="${py}" width="${headWidth}" height="${head}" rx="${radius}" fill="${fill}" stroke="${edge}" stroke-width="${sw}"/>`;
       }
       body += text(
         cx,
-        py + boxHeight / 2 + size / 3 - (labelLines.length - 1) * size * 0.7,
+        py + head / 2 + size / 3 - (labelLines.length - 1) * size * 0.7,
         labelLines.join("\n"),
         theme,
         { anchor: "middle", weight: emphasis(theme, 650), fill: ink }
@@ -102696,9 +102879,15 @@ function renderSequence(spec, theme) {
       positions.include(event.left + position.dx, event.top + position.dy, event.width, event.height);
       if (m.kind === "note") {
         const { left, top: top2, width: w, height: h } = event;
-        const noteRx = Math.min(10, Math.max(6, theme.radius - 2));
-        body += `<g class="uml-seq-note" data-editor-key="messages/${i}" ${attrs}><rect x="${left}" y="${top2}" width="${w}" height="${h}" rx="${noteRx}" fill="${noteFill}" stroke="${noteEdge}" stroke-width="${Math.max(1.4, theme.lineWidth * 0.9)}"/>`;
-        body += text(left + w / 2, top2 + 11 + size, event.lines.join("\n"), theme, { anchor: "middle", weight: 550, fill: noteInk });
+        if (yl) {
+          const fold = 13;
+          body += `<g class="uml-seq-note" data-editor-key="messages/${i}" ${attrs}><path d="M ${left} ${top2} H ${left + w - fold} L ${left + w} ${top2 + fold} V ${top2 + h} H ${left} Z" fill="${noteFill}" stroke="${noteEdge}" stroke-width="${theme.lineWidth}"/><path d="M ${left + w - fold} ${top2} V ${top2 + fold} H ${left + w}" fill="none" stroke="${noteEdge}" stroke-width="${theme.lineWidth}"/>`;
+          body += text(left + 10, top2 + 10 + size, event.lines.join("\n"), theme, { anchor: "start", weight: 400, fill: noteInk });
+        } else {
+          const noteRx = Math.min(10, Math.max(6, theme.radius - 2));
+          body += `<g class="uml-seq-note" data-editor-key="messages/${i}" ${attrs}><rect x="${left}" y="${top2}" width="${w}" height="${h}" rx="${noteRx}" fill="${noteFill}" stroke="${noteEdge}" stroke-width="${Math.max(1.4, theme.lineWidth * 0.9)}"/>`;
+          body += text(left + w / 2, top2 + 11 + size, event.lines.join("\n"), theme, { anchor: "middle", weight: 550, fill: noteInk });
+        }
       } else {
         const cy = event.top + event.height / 2;
         body += `<g class="uml-seq-divider" data-editor-key="messages/${i}" ${attrs}>${line(event.left, cy - 2, event.left + event.width, cy - 2, theme.border, theme.lineWidth)}${line(event.left, cy + 2, event.left + event.width, cy + 2, theme.border, theme.lineWidth)}`;
@@ -102717,7 +102906,8 @@ function renderSequence(spec, theme) {
     const self2 = m.from === m.to;
     const sign = tx >= sx ? 1 : -1;
     const start = sx + (self2 ? sourceOffsets[i] : sign * sourceOffsets[i]);
-    const end = m.kind === "create" ? tx - sign * participantWidth / 2 : tx - sign * targetOffsets[i];
+    const createTarget = m.kind === "create" ? participants.find((p) => p.id === m.to) : void 0;
+    const end = m.kind === "create" ? tx - sign * (yl && createTarget ? widthOf(createTarget) : participantWidth) / 2 : tx - sign * targetOffsets[i];
     const kind = m.kind ?? "sync";
     const dashed = m.dashed ?? (kind === "return" || kind === "create");
     const head = m.arrow ?? (kind === "async" || kind === "create" || yl && kind === "return" ? "open" : "filled");
@@ -102726,17 +102916,17 @@ function renderSequence(spec, theme) {
     const markerSuffix = isSecondary ? "-sec" : "";
     const msgTextFill = isSecondary ? darkBackground ? mix(theme.secondary, "#ffffff", 0.35) : mix(theme.secondary, "#0f172a", 0.24) : theme.text;
     const loopX = sx + Math.min(80, column / 3);
-    const path = self2 ? `M ${start} ${y} H ${loopX} Q ${loopX + 8} ${y} ${loopX + 8} ${y + 8} V ${y + 22} Q ${loopX + 8} ${y + 30} ${loopX} ${y + 30} H ${sx + targetOffsets[i]}` : `M ${start} ${y} H ${end}`;
+    const path = self2 ? yl ? `M ${start} ${y} H ${start + 24} V ${y + selfLoop} H ${sx + targetOffsets[i]}` : `M ${start} ${y} H ${loopX} Q ${loopX + 8} ${y} ${loopX + 8} ${y + 8} V ${y + 22} Q ${loopX + 8} ${y + 30} ${loopX} ${y + 30} H ${sx + targetOffsets[i]}` : `M ${start} ${y} H ${end}`;
     const markerEnd = head === "filled" || head === "open" ? ` marker-end="url(#seq-${head}${markerSuffix})"` : "";
     const markerStart = m.bidirectional && (head === "filled" || head === "open") ? ` marker-start="url(#seq-${head}${markerSuffix}-start)"` : "";
-    body += `<path d="${path}" fill="none" stroke="${msgStroke}" stroke-width="${theme.lineWidth}"${dashed ? ' stroke-dasharray="6 4"' : ""}${markerEnd}${markerStart}/>`;
+    body += `<path d="${path}" fill="none" stroke="${msgStroke}" stroke-width="${theme.lineWidth}"${dashed ? ` stroke-dasharray="${dashPattern}"` : ""}${markerEnd}${markerStart}/>`;
     if (head === "cross") {
-      const ex = self2 ? sx + targetOffsets[i] : end, ey = self2 ? y + 30 : y;
+      const ex = self2 ? sx + targetOffsets[i] : end, ey = self2 ? y + (yl ? selfLoop : 30) : y;
       body += `<path d="M ${ex - 6} ${ey - 6} l 12 12 M ${ex - 6} ${ey + 6} l 12 -12" stroke="${msgStroke}" stroke-width="${theme.lineWidth + 0.6}"/>`;
     }
     const labelLines = rowLines[i];
     if (labelLines.length) {
-      const lx = (self2 ? sx + 18 : (start + end) / 2) + position.dx;
+      const lx = (self2 ? yl ? start + 2 : sx + 18 : (start + end) / 2) + position.dx;
       const ly = labelTops[i] + size * 1.1;
       const lw = Math.max(...labelLines.map((l) => measure2(l, size))) + 14;
       const labelLeft = self2 ? lx - 4 : lx - lw / 2;
@@ -102746,7 +102936,7 @@ function renderSequence(spec, theme) {
       body += text(lx, ly, labelLines.join("\n"), theme, { anchor: self2 ? "start" : "middle", weight: emphasis(theme, 600), fill: msgTextFill });
     }
     if (kind === "destroy")
-      body += `<path d="M ${tx - 10} ${y - 10} l 20 20 M ${tx - 10} ${y + 10} l 20 -20" stroke="${msgStroke}" stroke-width="${theme.lineWidth + 1}"/>`;
+      body += yl ? `<path d="M ${tx - 7} ${y + destroyTail - 7} l 14 14 M ${tx - 7} ${y + destroyTail + 7} l 14 -14" stroke="${msgStroke}" stroke-width="1.4"/>` : `<path d="M ${tx - 10} ${y - 10} l 20 20 M ${tx - 10} ${y + 10} l 20 -20" stroke="${msgStroke}" stroke-width="${theme.lineWidth + 1}"/>`;
     body += `</g>`;
   });
   return positions.finish(theme, width, height, body);
