@@ -2,17 +2,19 @@ package api
 
 import (
 	"archive/zip"
+	"bytes"
 	"database/sql"
-	"projectboard/internal/schema"
-	"projectboard/internal/spec"
-	"projectboard/internal/store"
-	"projectboard/webdist"
 	"fmt"
 	"io"
 	"net/http"
 	"os"
 	"path"
 	"path/filepath"
+	"projectboard/internal/filebridge"
+	"projectboard/internal/schema"
+	"projectboard/internal/spec"
+	"projectboard/internal/store"
+	"projectboard/webdist"
 	"strings"
 )
 
@@ -60,12 +62,11 @@ func (s *Server) asset(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
-	f, e := os.Open(real)
+	b, e := filebridge.ReadFile(real)
 	if e != nil {
 		http.NotFound(w, r)
 		return
 	}
-	defer f.Close()
 	switch strings.ToLower(filepath.Ext(real)) {
 	case ".js", ".mjs":
 		w.Header().Set("Content-Type", "application/javascript; charset=utf-8")
@@ -76,7 +77,7 @@ func (s *Server) asset(w http.ResponseWriter, r *http.Request) {
 	case ".json":
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	}
-	http.ServeContent(w, r, st.Name(), st.ModTime(), f)
+	http.ServeContent(w, r, st.Name(), st.ModTime(), bytes.NewReader(b))
 }
 func (s *Server) exportProject(w http.ResponseWriter, r *http.Request) {
 	dir, e := os.MkdirTemp("", "board-export-")
@@ -96,7 +97,7 @@ func (s *Server) exportProject(w http.ResponseWriter, r *http.Request) {
 			if d.IsDir() {
 				return os.MkdirAll(target, 0755)
 			}
-			b, e := os.ReadFile(path)
+			b, e := filebridge.ReadFile(path)
 			if e != nil {
 				return e
 			}

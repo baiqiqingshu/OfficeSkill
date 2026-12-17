@@ -71,6 +71,22 @@ netsh advfirewall firewall add rule name="ProjectBoard 28379" dir=in action=allo
 - `bin\project_board.exe` 是 console 程序，直接执行和 `--json` 输出应为 UTF-8；管道/重定向时会写一次 UTF-8 BOM，但注意：Windows PowerShell 5.1 捕获 native 输出时仍按 OEM/ANSI 解码（BOM 不影响该解码），中文在 5.1 管道中会乱码，可用 PowerShell 7 (pwsh)、cmd 或 bash，或在脚本开头执行 `$OutputEncoding=[Console]::OutputEncoding=[Text.Encoding]::UTF8`。
 - 打包产物是 GUI 程序。PowerShell 管道中读取输出建议 `& .\board_xxx.exe version | Out-String`；更简单是使用 `bin\project_board.exe` 或 cmd。
 
+## 透明加密环境无法读取文件
+
+现象：文件在 Office/WPS/记事本中打开内容正常，但 `validate` 报 JSON 格式错误（如 `invalid character ...`）、Excel/CSV 无法解析、自定义控件源码异常，或打包后的看板数据空白/启动报错；`pack` 打包后工程文件内容异常。
+
+原理：企业透明加密（DLP）下，未加白的 exe 直接读取文本/Office 文件只能得到密文，而本机 Python 可透明解密。`project_board.exe` 与打包产物都内嵌了文件读取桥（`fb_file_bridge.py`），运行期把工程文件内容读取转交给本机 Python 3 子进程；读取 exe 自身/数据目录自建文件仍直读。找不到可用 Python 时会自动回退直读。
+
+排查步骤：
+
+1. 确认本机 Python 3 可用：`python --version` 或 `py -3 --version` 能输出 `Python 3.x`。没有则安装 Python 3，或用 `set FB_PYTHON=D:\Python312\python.exe` 指定路径（需能正常读取被加密文件）。
+2. 确认没有误关转接层：检查环境变量 `FB_FILE_BRIDGE`，不要设置为 `off`/`0`/`false`（该开关仅用于非加密环境排障）。可临时 `set FB_FILE_BRIDGE=` 清空。
+3. 确认没有覆盖成旧脚本：若设置了 `FB_FILE_BRIDGE_SCRIPT`，先清空；需要覆盖时使用 skill 内最新的 `bin\fb_file_bridge.py`（`set FB_FILE_BRIDGE_SCRIPT=<路径>`）。
+4. `validate` 排查：`bin\project_board.exe validate --dir <工程目录>`，若 Python 可用仍报 JSON 格式错误，用 `python -c "print(open(r'<工程>\board.json', encoding='utf-8').read()[:80])"` 对比 Python 能否读到明文；能读到则确认 exe 与 Python 位数/环境一致后重试。
+5. `pack` 排查：`pack` 先 validate 再复制工程文件并读取自身 exe；若 validate 通过但 pack 失败，确认打包源 exe 与输出目录不在透明加密策略强制加密的范围内，或把输出临时目录/最终目录加入 DLP 白名单。
+6. 快速编辑排查：Excel/WPS 保存后的临时 xlsx 也会被透明加密，导入/校验依赖 Python 桥读取。确认 Python 可用且 `FB_FILE_BRIDGE` 未被关闭；仍失败时在管理端取消快速编辑后重新开始。
+7. 打包产物（GUI exe）同样内置桥脚本；若仅交付后的 exe 出问题，检查运行机器是否安装 Python 3，以及是否被终端管控禁止启动 Python 子进程（可让 IT 放行 `python.exe` 或 `python -u <临时目录>\fb-file-bridge-*.py`）。
+
 ## 其他常见问题
 
 | 现象 | 处理 |

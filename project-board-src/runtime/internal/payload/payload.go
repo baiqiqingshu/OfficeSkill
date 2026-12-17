@@ -7,13 +7,14 @@ import (
 	"encoding/binary"
 	"encoding/hex"
 	"encoding/json"
-	"projectboard/internal/peres"
-	"projectboard/internal/spec"
 	"fmt"
 	"hash/crc32"
 	"io"
 	"os"
 	"path/filepath"
+	"projectboard/internal/filebridge"
+	"projectboard/internal/peres"
+	"projectboard/internal/spec"
 	"strings"
 	"time"
 )
@@ -45,38 +46,49 @@ type Payload struct {
 }
 
 func Hash(b []byte) string { s := sha256.Sum256(b); return hex.EncodeToString(s[:]) }
+
+// Read 读取打包产物中的看板载荷。先直读整文件解析；失败时经 Python 桥
+// 重新读取再解析（透明加密环境下 exe 自身可能被加密）。
 func Read(path string) (*Payload, error) {
-	f, e := os.Open(path)
+	b, e := os.ReadFile(path)
 	if e != nil {
+		if fb, fe := filebridge.ReadFile(path); fe == nil {
+			if p, pe := parse(fb); pe == nil {
+				return p, nil
+			}
+		}
 		return nil, e
 	}
-	defer f.Close()
-	st, e := f.Stat()
-	if e != nil {
-		return nil, e
+	p, pe := parse(b)
+	if pe == nil {
+		return p, nil
 	}
-	if st.Size() < 32 {
+	if fb, fe := filebridge.ReadFile(path); fe == nil {
+		if p2, pe2 := parse(fb); pe2 == nil {
+			return p2, nil
+		}
+	}
+	return nil, pe
+}
+
+func parse(b []byte) (*Payload, error) {
+	if len(b) < 32 {
 		return nil, fmt.Errorf("无看板载荷")
 	}
-	tail := make([]byte, 32)
-	if _, e = f.ReadAt(tail, st.Size()-32); e != nil {
-		return nil, e
-	}
+	tail := b[len(b)-32:]
 	if string(tail[:8]) != Magic {
 		return nil, fmt.Errorf("无看板载荷")
 	}
 	off, n := binary.LittleEndian.Uint64(tail[8:16]), binary.LittleEndian.Uint64(tail[16:24])
-	if off > uint64(st.Size()-32) || n != uint64(st.Size()-32)-off || n > 512<<20 {
+	if off > uint64(len(b)-32) || n != uint64(len(b)-32)-off || n > 512<<20 {
 		return nil, fmt.Errorf("载荷长度损坏，请重新打包")
 	}
-	b := make([]byte, int(n))
-	if _, e = f.ReadAt(b, int64(off)); e != nil {
-		return nil, e
-	}
-	if crc32.ChecksumIEEE(b) != binary.LittleEndian.Uint32(tail[24:28]) {
+	start := int(off)
+	body := b[start : start+int(n)]
+	if crc32.ChecksumIEEE(body) != binary.LittleEndian.Uint32(tail[24:28]) {
 		return nil, fmt.Errorf("载荷 CRC 校验失败，请重新获取文件")
 	}
-	zr, e := zip.NewReader(bytes.NewReader(b), int64(n))
+	zr, e := zip.NewReader(bytes.NewReader(body), int64(n))
 	if e != nil {
 		return nil, e
 	}
@@ -173,7 +185,7 @@ func Pack(exe, dir, out, version string, opts PackOptions) (*Manifest, error) {
 		if rel == "manifest.json" {
 			return nil
 		}
-		b, e := os.ReadFile(path)
+		b, e := filebridge.ReadFile(path)
 		if e != nil {
 			return e
 		}
@@ -199,6 +211,14 @@ func Pack(exe, dir, out, version string, opts PackOptions) (*Manifest, error) {
 		return nil, e
 	}
 	base, e := os.ReadFile(exe)
+	if e != nil || len(base) < 2 || string(base[:2]) != "MZ" {
+		// 透明加密环境下 exe 直读可能失败或得到密文，经 Python 桥兜底。
+		if fb, fe := filebridge.ReadFile(exe); fe == nil {
+			base, e = fb, nil
+		} else if e == nil {
+			e = fe
+		}
+	}
 	if e != nil {
 		return nil, e
 	}

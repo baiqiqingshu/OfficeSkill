@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"projectboard/internal/filebridge"
 	"regexp"
 	"strings"
 )
@@ -98,7 +99,7 @@ func Quote(s string) string {
 	return `"` + s + `"`
 }
 func ReadJSON(path string, v any) error {
-	b, e := os.ReadFile(path)
+	b, e := filebridge.ReadFile(path)
 	if e != nil {
 		return e
 	}
@@ -272,7 +273,7 @@ func Scan(dir string) error {
 		if ext == ".xlsx" || ext == ".db" || ext == ".ico" || ext == ".png" || ext == ".jpg" || ext == ".jpeg" || ext == ".gif" || ext == ".webp" || ext == ".exe" {
 			return nil
 		}
-		b, e := os.ReadFile(path)
+		b, e := filebridge.ReadFile(path)
 		if e != nil {
 			return e
 		}

@@ -1,12 +1,21 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"database/sql"
 	"encoding/csv"
 	"encoding/json"
+	"flag"
+	"fmt"
+	"io"
+	"net/http"
+	"os"
+	"os/signal"
+	"path/filepath"
 	"projectboard/internal/api"
 	"projectboard/internal/excel"
+	"projectboard/internal/filebridge"
 	"projectboard/internal/launcher"
 	"projectboard/internal/payload"
 	"projectboard/internal/peres"
@@ -15,13 +24,6 @@ import (
 	"projectboard/internal/spec"
 	"projectboard/internal/store"
 	"projectboard/internal/widgets"
-	"flag"
-	"fmt"
-	"io"
-	"net/http"
-	"os"
-	"os/signal"
-	"path/filepath"
 	"regexp"
 	"strconv"
 	"strings"
@@ -444,7 +446,7 @@ func validate(dir string) (*spec.Project, error) {
 	}
 	components, _ := filepath.Glob(filepath.Join(dir, "components", "*.js"))
 	for _, file := range components {
-		b, e := os.ReadFile(file)
+		b, e := filebridge.ReadFile(file)
 		if e != nil {
 			return nil, e
 		}
@@ -503,14 +505,13 @@ func readSeeds(p *spec.Project) (map[string][]map[string]any, error) {
 				}
 				out[d.ID] = append(out[d.ID], rows...)
 			case ".csv":
-				f, e := os.Open(file)
+				b, e := filebridge.ReadFile(file)
 				if e != nil {
 					return nil, e
 				}
-				r := csv.NewReader(f)
+				r := csv.NewReader(bytes.NewReader(b))
 				r.FieldsPerRecord = -1
 				records, e := r.ReadAll()
-				f.Close()
 				if e != nil {
 					return nil, e
 				}
@@ -533,12 +534,11 @@ func readSeeds(p *spec.Project) (map[string][]map[string]any, error) {
 					out[d.ID] = append(out[d.ID], row)
 				}
 			case ".xlsx":
-				f, e := os.Open(file)
+				b, e := filebridge.ReadFile(file)
 				if e != nil {
 					return nil, e
 				}
-				imp, e := excel.Parse(f, d)
-				f.Close()
+				imp, e := excel.Parse(bytes.NewReader(b), d)
 				if e != nil {
 					return nil, e
 				}
@@ -564,7 +564,7 @@ func copyDir(src, dst string) error {
 		if d.IsDir() {
 			return os.MkdirAll(target, 0755)
 		}
-		b, e := os.ReadFile(path)
+		b, e := filebridge.ReadFile(path)
 		if e != nil {
 			return e
 		}

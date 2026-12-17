@@ -15,6 +15,17 @@ description: 在企业内网创建离线数据看板，交付为可双击弹出�
 
 > 快速演示/调试：`demo\研发交付看板示例.exe` 是已打包好的成品看板（工业制造研发团队的“研发交付看板”：需求/问题单/交付风险/项目排期甘特/团队雷达，含脱敏种子数据），双击弹出桌面窗口；对应工程源码在 `examples\rd-delivery\`，同款模板为 `templates\rd-delivery\`。
 
+## 内网透明加密环境（DLP）
+
+企业内网部署透明加密时，未加白进程（`project_board.exe` 与打包后的看板 exe）直接读文本/Office 文件只能得到密文，而本机 Python 脚本读取正常。因此 exe 内置了文件读取桥：需要读取工程文件内容（`board.json`、`datasets\`、`pages\`、`seed\` 的 csv/json/xlsx、`components\`、`assets\`、自定义图标、快速编辑 xlsx 等）时，转交给本机 Python 3 子进程读取，Go 侧只接收结果。
+
+- **Python 依赖**：内网透明加密机器需能执行 `python --version`（Python 3）；脚本内嵌在 exe 中，打包后的看板 exe 同样可用，不依赖 skill 目录或外部脚本文件。`bin\fb_file_bridge.py` 是同一份脚本的副本，便于排查或覆盖。
+- **指定 Python**：`set FB_PYTHON=D:\Python312\python.exe`（默认按 `python`、`python3`、`py -3` 顺序探测）。
+- **关闭转接层**：`set FB_FILE_BRIDGE=off`（或 `0`/`false`），全部由 exe 直读，仅用于非加密环境排障。
+- **覆盖脚本**：`set FB_FILE_BRIDGE_SCRIPT=D:\path\fb_file_bridge.py`。
+- **降级行为**：找不到可用 Python 或桥启动失败时自动回退直读，非透明加密环境行为不变；透明加密环境缺少 Python 3 时会表现为 JSON 格式错误、Excel 无法解析或自定义控件源码异常，排障见 `references\troubleshooting.md`。
+- exe 自己写出的数据目录文件（`board.db`、备份、`lock.json`、日志、`seed.db` 等）仍保持直读，不经过 Python 桥。
+
 ## 标准流程
 
 ### 1. 需求澄清

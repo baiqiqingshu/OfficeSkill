@@ -3,16 +3,17 @@ package api
 import (
 	"database/sql"
 	"errors"
-	"projectboard/internal/excel"
-	"projectboard/internal/launcher"
-	"projectboard/internal/spec"
-	"projectboard/internal/store"
 	"fmt"
 	"io"
 	"net"
 	"net/http"
 	"os"
 	"path/filepath"
+	"projectboard/internal/excel"
+	"projectboard/internal/filebridge"
+	"projectboard/internal/launcher"
+	"projectboard/internal/spec"
+	"projectboard/internal/store"
 	"strconv"
 	"strings"
 	"time"
@@ -374,7 +375,7 @@ func (s *Server) quickImport(w http.ResponseWriter, p *spec.Project, q *quickSes
 		Fail(w, 422, "IMPORT_INVALID", fmt.Errorf("文件超过 50MB，请减少数据量"))
 		return
 	}
-	b, e := os.ReadFile(q.Path)
+	b, e := filebridge.ReadFile(q.Path)
 	if e != nil {
 		Fail(w, 409, "QUICK_EDIT_FILE_UNREADABLE", fmt.Errorf("无法读取 Excel 文件，请先在 Excel 中保存并关闭后重试：%w", e))
 		return

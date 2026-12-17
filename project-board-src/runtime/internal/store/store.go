@@ -4,12 +4,13 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
-	"projectboard/internal/schema"
-	"projectboard/internal/spec"
 	"fmt"
 	_ "modernc.org/sqlite"
 	"os"
 	"path/filepath"
+	"projectboard/internal/filebridge"
+	"projectboard/internal/schema"
+	"projectboard/internal/spec"
 	"sort"
 	"strings"
 	"sync"
@@ -165,7 +166,7 @@ func (s *Store) Init(p *spec.Project, seeds map[string][]map[string]any) error {
 		}
 		files, _ := filepath.Glob(filepath.Join(p.Dir, "components", "*.js"))
 		for _, file := range files {
-			b, e := os.ReadFile(file)
+			b, e := filebridge.ReadFile(file)
 			if e != nil {
 				return e
 			}

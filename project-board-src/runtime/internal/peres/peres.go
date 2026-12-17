@@ -9,6 +9,7 @@ import (
 	_ "image/png"
 	"os"
 	"path/filepath"
+	"projectboard/internal/filebridge"
 	"strings"
 
 	"github.com/tc-hib/winres"
@@ -31,11 +32,11 @@ func LoadIcon(path string) (*winres.Icon, error) {
 	if info.Size() > maxIconFileSize {
 		return nil, fmt.Errorf("图标文件超过 4MB，请先压缩：%s", path)
 	}
-	f, err := os.Open(path)
+	b, err := filebridge.ReadFile(path)
 	if err != nil {
 		return nil, err
 	}
-	defer f.Close()
+	f := bytes.NewReader(b)
 	switch strings.ToLower(filepath.Ext(path)) {
 	case ".ico":
 		icon, err := winres.LoadICO(f)

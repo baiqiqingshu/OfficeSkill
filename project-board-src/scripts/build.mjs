@@ -54,6 +54,11 @@ if (existsSync(web)) {
 } else console.warn('警告：web 目录不存在，跳过前端构建，使用 webdist 占位页面。')
 scan(join(runtime, 'webdist'))
 mkdirSync(bin, { recursive: true })
+// 文件读取桥脚本同时复制一份到 skill 的 bin 目录，便于排查与通过
+// FB_FILE_BRIDGE_SCRIPT 覆盖（exe 内已内嵌同一份脚本）。
+const bridgeScript = join(runtime, 'internal', 'filebridge', 'fb_file_bridge.py')
+if (!existsSync(bridgeScript)) throw new Error(`缺少文件读取桥脚本：${bridgeScript}`)
+cpSync(bridgeScript, join(bin, 'fb_file_bridge.py'))
 const cliExe = join(bin, 'project_board.exe')
 const rawExe = join(bin, 'project_board.raw.exe')
 const compressedExe = join(bin, 'project_board.upx.exe')
