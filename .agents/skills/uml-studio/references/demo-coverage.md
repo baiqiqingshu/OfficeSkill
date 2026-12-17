@@ -28,7 +28,7 @@
 | `commerce-physical` | 4+1 物理 | 两个可用区、三层包含、制品、跨区复制 |
 | `commerce-scenario` | 4+1 场景 | 业务成功路径、支付失败释放库存、重新下单 |
 | `incident-causes` | 支付延迟根因 | 6 个分类、数量不均、三层原因、长文字 |
-| `platform-migration-milestones` | 平台迁移 | 单轴交错卡片、同一计划日的三项交付避让、责任人配色、三种优先级；同日完成、提前、延迟、缺实际日、逾期阻塞和当日到期 |
+| `platform-migration-milestones` | 平台迁移 | 单轴交错卡片、同一计划日的三项交付避让、责任人配色、三种优先级；同日完成、提前、延迟、缺实际日、逾期阻塞和当日到期；PI03 / 封版关键时间点旗标与落点 `MM-DD` 日期标签 |
 
 另外 3 张对照图分别验证：登录图 `compact + LR`；嵌套组件 `grid + maxPerColumn:2`；数据导入 `spacious + 20px + transparent + showTitle + 尺寸上限`。它们与原图独立保存，适合比较模式和验证保存后重新打开。
 
@@ -36,9 +36,9 @@
 
 云龙示例 `yunlong-morning-activity`（活动：判断、分叉/汇合、两个结束点）、`yunlong-shopping-sequence`（时序：actor/boundary/control/entity 参与者、自调用、异步与返回）、`yunlong-sms-component`（组件：绿色系统容器、组件、接口实现、数据库）展示 `yunlong` 主题，同样来自 `examples/templates.json` 并收入示例册。
 
-项目里程碑入门模板 `project-delivery-milestones` 来自 `examples/templates.json`，用于网页「新建图表」及 CLI `--example milestone`。六张交付卡在单条横向计划轴上下交错，相同责任人重复出现且应保持同色、显示名字；普通／高／关键优先级分别以圆点／菱形／星形和文字区分。卡片显示交付内容、计划交付日、完成状态与实际日期，实际日期不用于轴上定位。
+项目里程碑入门模板 `project-delivery-milestones` 来自 `examples/templates.json`，用于网页「新建图表」及 CLI `--example milestone`。六张交付卡在单条横向计划轴上下交错，相同责任人保持同色并显示姓名；普通／高／关键优先级分别以圆点／菱形／星形区分。卡片显示交付内容、计划交付日、完成状态与实际日期，实际日期不用于轴上定位。`keyDates` 标注 PI01（与项目启动同日）和封版，检查旗标、辅助虚线和轴上的粗体日期互不遮挡。
 
-设计册中的 `platform-migration-milestones` 在 2026-07-20 安排三项交付，检查卡片和引导线避让是否仍能明确指回该计划日。固定基准日同为 2026-07-20：未完成的当日交付不算逾期，较早计划日的阻塞项逾期；完成均显示 100%，没有实际日不计算偏差。
+设计册中的 `platform-migration-milestones` 用于检查卡片、旗标和时间轴之间的留白，以及 2026-07-20 的三张卡片是否明确指回同一日期。固定基准日也是 2026-07-20：未完成的当日交付不算逾期，较早计划日的阻塞项逾期；完成项不显示进度条，没有实际日不计算偏差。关键时间点 PI03（07-01）早于首个计划日，用于检查时间轴范围是否扩展覆盖；封版（07-15）夹在 07-14 与 07-17 两个落点之间，检查旗标标签与相邻日期标签错开排布。
 
 ## 自动验证
 

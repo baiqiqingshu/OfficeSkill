@@ -56,7 +56,9 @@ export interface MilestoneItem {
   progress?: number; status?: MilestoneStatus; owner?: string; phase?: string; note?: string
   deliverable?: string; priority?: MilestonePriority
 }
-export interface MilestoneData { asOfDate?: string; items: MilestoneItem[] }
+/** Named point on the milestone axis (e.g. PI01 kickoff); annotation only, not counted in statistics. */
+export interface MilestoneKeyDate { date: string; label: string; note?: string }
+export interface MilestoneData { asOfDate?: string; keyDates?: MilestoneKeyDate[]; items: MilestoneItem[] }
 export interface DiagramPoint { x: number; y: number }
 /**
  * Logical layout coordinates (the `[data-layout-root]` space).

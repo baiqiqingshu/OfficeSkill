@@ -177,6 +177,10 @@ function normalizeSpecTolerant(raw, index = 0) {
         reserved.add(id)
       })
     }
+    // keyDates pass through unchanged; only coerce numeric labels such as 1 → "1".
+    if (Array.isArray(spec.milestone?.keyDates)) {
+      for (const keyDate of spec.milestone.keyDates) if (keyDate && typeof keyDate.label === 'number') keyDate.label = String(keyDate.label)
+    }
     return spec
   }
   const nodeLabelMap = new Map()
@@ -250,7 +254,7 @@ function presetsInfo() {
         shape: '{"type":"fishbone","title":"根因分析","fishbone":{"effect":"问题","categories":[{"label":"分类","causes":[{"label":"原因"}]}]}}',
       },
       milestone: {
-        shape: '{"type":"milestone","title":"发布里程碑","milestone":{"items":[{"id":"m1","label":"灰度上线","plannedDate":"2026-06-18"}]}}',
+        shape: '{"type":"milestone","title":"发布里程碑","milestone":{"asOfDate":"2026-06-10","keyDates":[{"date":"2026-06-01","label":"PI01"},{"date":"2026-06-20","label":"封版","note":"代码冻结"}],"items":[{"id":"m1","label":"灰度上线","plannedDate":"2026-06-18"}]}}',
       },
     },
     quickCommand: 'node scripts/diagram.mjs --json \'<JSON>\' --out output.html --image output.png',

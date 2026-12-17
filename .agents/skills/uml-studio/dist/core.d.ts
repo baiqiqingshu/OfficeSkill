@@ -183,8 +183,15 @@ export interface MilestoneItem {
     deliverable?: string;
     priority?: MilestonePriority;
 }
+/** Named point on the milestone axis (e.g. PI01 kickoff); annotation only, not counted in statistics. */
+export interface MilestoneKeyDate {
+    date: string;
+    label: string;
+    note?: string;
+}
 export interface MilestoneData {
     asOfDate?: string;
+    keyDates?: MilestoneKeyDate[];
     items: MilestoneItem[];
 }
 export interface DiagramPoint {
@@ -717,6 +724,8 @@ export import milestonePriorities = __Uml_1_types_d_ts.milestonePriorities;
 export import MilestonePriority = __Uml_1_types_d_ts.MilestonePriority;
 
 export import MilestoneItem = __Uml_1_types_d_ts.MilestoneItem;
+
+export import MilestoneKeyDate = __Uml_1_types_d_ts.MilestoneKeyDate;
 
 export import MilestoneData = __Uml_1_types_d_ts.MilestoneData;
 

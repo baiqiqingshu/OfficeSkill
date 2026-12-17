@@ -98381,6 +98381,7 @@ var milestoneItem = object({
   deliverable: str,
   priority: en(...milestonePriorities)
 }, ["id", "label", "plannedDate"]);
+var milestoneKeyDate = object({ date: calendarDate, label, note: str }, ["date", "label"]);
 var specSchema = {
   ...object({
     version: { const: 1 },
@@ -98401,7 +98402,7 @@ var specSchema = {
     messages: array(object({ from: id, to: id, label: str, kind: en("sync", "async", "return", "create", "destroy", "note", "divider"), activate: { type: "boolean" }, deactivate: { type: "boolean" }, arrow: en("filled", "open", "none", "cross"), dashed: { type: "boolean" }, bidirectional: { type: "boolean" }, position: en("left", "right", "over") }, ["from", "to", "label"])),
     fragments: array(object({ kind: en("alt", "opt", "loop", "par", "critical", "break", "rect"), label: str, from: { type: "integer", minimum: 0 }, to: { type: "integer", minimum: 0 }, elseAt: { type: "integer", minimum: 0 }, elseLabel: str, elses: array(object({ at: { type: "integer", minimum: 0 }, label: str }, ["at"])), color }, ["kind", "label", "from", "to"])),
     fishbone: object({ effect: label, headStyle: { ...en(...fishboneHeadStyles), default: "classic", description: "\u9ED8\u8BA4\u4FDD\u7559\u539F\u7248\u9C7C\u5934\u4E0E\u6BD4\u4F8B\uFF1B\u5176\u4F59\u8F6E\u5ED3\u4EC5\u5728\u663E\u5F0F\u9009\u62E9\u65F6\u5E94\u7528\uFF0C\u4E0D\u6539\u53D8\u539F\u56E0\u7ED3\u6784\u3002" }, categories: array(object({ id, label, causes: array({ $ref: "#/definitions/cause" }, 1) }, ["id", "label", "causes"]), 1) }, ["effect", "categories"]),
-    milestone: object({ asOfDate: calendarDate, items: { ...array(milestoneItem, 1), description: "\u6BCF\u9879\u91CC\u7A0B\u7891\u7684 ID \u5FC5\u987B\u552F\u4E00\u3002" } }, ["items"])
+    milestone: object({ asOfDate: calendarDate, keyDates: { ...array(milestoneKeyDate), description: "\u65F6\u95F4\u8F74\u4E0A\u7684\u547D\u540D\u5173\u952E\u65F6\u95F4\u70B9\uFF08\u5982 PI01\u3001\u5C01\u7248\u65E5\uFF09\uFF0C\u4EC5\u4F5C\u6807\u6CE8\uFF0C\u4E0D\u53C2\u4E0E\u7EDF\u8BA1\u4E0E\u903E\u671F\u5224\u5B9A\u3002" }, items: { ...array(milestoneItem, 1), description: "\u6BCF\u9879\u91CC\u7A0B\u7891\u7684 ID \u5FC5\u987B\u552F\u4E00\u3002" } }, ["items"])
   }, ["version", "type", "title"]),
   allOf: [
     { if: { properties: { type: { const: "sequence" } } }, then: { required: ["participants", "messages"], properties: { participants: { minItems: 1 }, messages: { minItems: 1 } } } },
@@ -102487,22 +102488,35 @@ function readableAccent(color2, surface) {
   }
   return target;
 }
-function priorityMarker(priority, x, y, r, fill) {
-  if (priority === "normal") return `<circle cx="${x}" cy="${y}" r="${r * 0.76}" fill="${fill}"/>`;
-  if (priority === "high") return `<path d="M ${x} ${y - r} L ${x + r} ${y} L ${x} ${y + r} L ${x - r} ${y} Z" fill="${fill}"/>`;
+function priorityShape(priority, x, y, r, attrs) {
+  if (priority === "normal") return `<circle cx="${x}" cy="${y}" r="${r * 0.8}" ${attrs}/>`;
+  if (priority === "high") return `<path d="M ${x} ${y - r} L ${x + r} ${y} L ${x} ${y + r} L ${x - r} ${y} Z" stroke-linejoin="round" ${attrs}/>`;
   const points = Array.from({ length: 10 }, (_, index) => {
-    const angle = index * Math.PI / 5 - Math.PI / 2, radius = index % 2 ? r * 0.44 : r;
-    return `${x + Math.cos(angle) * radius},${y + Math.sin(angle) * radius}`;
+    const angle = index * Math.PI / 5 - Math.PI / 2, radius = index % 2 ? r * 0.5 : r * 1.12;
+    return `${x + Math.cos(angle) * radius},${y + Math.sin(angle) * radius + r * 0.08}`;
   });
-  return `<polygon points="${points.join(" ")}" fill="${fill}"/>`;
+  return `<polygon points="${points.join(" ")}" stroke-linejoin="round" ${attrs}/>`;
 }
-function placeCards(cards, width, left, right, radius, u) {
+var priorityMarker = (priority, x, y, r, fill) => priorityShape(priority, x, y, r, `fill="${fill}"`);
+function measure2(value, size) {
+  return Array.from(value).reduce((sum, char) => sum + size * (/[^\x00-\xff]/.test(char) ? 1.02 : /[MW@%]/.test(char) ? 0.9 : /[\s.·:-]/.test(char) ? 0.34 : 0.6), 0);
+}
+function packRows(spans, gap) {
+  const ends = [];
+  return spans.map(({ left, right }) => {
+    let row = ends.findIndex((end) => left >= end + gap);
+    if (row < 0) row = ends.length;
+    ends[row] = Math.max(ends[row] ?? -Infinity, right);
+    return row;
+  });
+}
+function placeCards(cards, width, left, right, radius, u, firstDepth, leadStart = 0) {
   const placed = [];
-  const gap = 14 * u, layerGap = 18 * u, firstDepth = 46 * u, half = width / 2;
+  const gap = 18 * u, layerGap = 24 * u, half = width / 2;
   const through = (lead, box) => {
     const end = Math.min(lead.leadDepth, box.depth + box.card.height);
     if (end <= box.depth) return false;
-    const xAt = (d) => lead.card.anchor + (lead.leadX - lead.card.anchor) * d / lead.leadDepth;
+    const xAt = (d) => lead.card.anchor + (lead.leadX - lead.card.anchor) * (d - leadStart) / (lead.leadDepth - leadStart);
     const a = xAt(box.depth), b = xAt(end);
     return Math.max(a, b) > box.x + 1e-3 && Math.min(a, b) < box.x + width - 1e-3;
   };
@@ -102550,26 +102564,29 @@ function renderMilestone(spec, theme) {
     muted: gray(theme.muted)
   };
   const asOfDay = data.asOfDate === void 0 ? void 0 : utcDay(data.asOfDate);
+  const keyDates = (data.keyDates ?? []).map((keyDate) => ({ ...keyDate, day: utcDay(keyDate.date) }));
   const rows = data.items.map((item) => resolveItem(item, asOfDay)).sort((a, b) => a.plannedDay - b.plannedDay);
-  const minDay = Math.min(rows[0].plannedDay, asOfDay ?? Infinity);
-  const maxDay = Math.max(rows[rows.length - 1].plannedDay, asOfDay ?? -Infinity);
+  const domain = [...rows.map((row) => row.plannedDay), ...keyDates.map((keyDate) => keyDate.day), ...asOfDay === void 0 ? [] : [asOfDay]];
+  const minDay = Math.min(...domain), maxDay = Math.max(...domain);
   const span = maxDay - minDay;
   const u = theme.fontSize / 14;
-  const pad = 28 * u, inset = 14 * u, cardWidth = 250 * u, small = 11 * u;
-  const radius = Math.min(12 * u, theme.radius), stroke = Math.min(1.3 * u, theme.lineWidth);
-  const axisSpan = Math.max(560, Math.min(1420, 118 * rows.length)) * u;
+  const pad = 32 * u, inset = 18 * u, cardPadY = 14 * u, cardWidth = 220 * u;
+  const small = 11 * u, dateSize = theme.fontSize * 1.15, yearSize = 10 * u;
+  const radius = Math.min(10 * u, theme.radius), stroke = Math.min(1.3 * u, theme.lineWidth);
+  const axisSpan = Math.max(560, Math.min(1420, 120 * rows.length)) * u;
   const axisMin = pad + cardWidth / 2, axisMax = axisMin + axisSpan, width = axisMax + axisMin;
   const xAt = (day) => span ? axisMin + (day - minDay) / span * axisSpan : width / 2;
   const surface = esc(theme.surface), border = esc(theme.border), primary = esc(theme.primary), muted = esc(theme.muted);
   const palette = mono ? ["#474747", "#646464", "#737373", "#535353", "#343434"] : paletteOf(theme)?.colors ?? defaultPalette;
   const surfaceColor = theme.surface !== "transparent" ? theme.surface : theme.background;
+  const ring = theme.background !== "transparent" ? theme.background : surfaceColor !== "transparent" ? surfaceColor : void 0;
+  const hollow = esc(surfaceColor !== "transparent" ? surfaceColor : "none");
   const accentFor = (owner) => owner ? readableAccent(palette[ownerSlot(owner) % palette.length], surfaceColor) : theme.primary;
-  const line2 = (x1, y1, x2, y2, color2, lineWidth = stroke, dash = false) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${color2}" stroke-width="${lineWidth}" stroke-linecap="round"${dash ? ` stroke-dasharray="${4 * u} ${4 * u}"` : ""}/>`;
+  const onPrimary = luminance(theme.primary) > 0.36 ? "#000000" : "#ffffff";
+  const weightOf = (weight) => Math.max(100, Math.min(900, weight + theme.fontWeight - 400));
+  const line2 = (x1, y1, x2, y2, color2, lineWidth = stroke, dash = false, extra = "") => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${color2}" stroke-width="${lineWidth}" stroke-linecap="round"${dash ? ` stroke-dasharray="${4 * u} ${4 * u}"` : ""}${extra}/>`;
   const label2 = (x, y, value, size, weight = 400, fill = theme.text, anchor = "start") => textBlock(x, y, value, theme, { anchor, size, weight, fill });
-  const axisLabel = (x, y, value, weight = 400) => {
-    const text2 = label2(x, y, value, small, weight, theme.muted, "middle");
-    return theme.background === "transparent" ? text2 : `<g paint-order="stroke" stroke="${esc(theme.background)}" stroke-width="${3 * u}" stroke-linejoin="round">${text2}</g>`;
-  };
+  const mmdd = (day) => formatDay(day).slice(5);
   const above = [], below = [];
   const days = /* @__PURE__ */ new Map();
   let completed = 0, overdue = 0, blocked = 0;
@@ -102578,57 +102595,80 @@ function renderMilestone(spec, theme) {
     if (status === "completed") completed++;
     if (row.overdue) overdue++;
     if (status === "blocked") blocked++;
-    const shared = days.get(plannedDay);
-    if (shared) {
-      shared.count++;
-      if (milestonePriorities.indexOf(priority) > milestonePriorities.indexOf(shared.priority)) shared.priority = priority;
-    } else days.set(plannedDay, { priority, count: 1 });
+    const warn = row.overdue || status === "blocked";
+    const shared = days.get(plannedDay) ?? { priority, count: 0, done: 0, warn: false, labels: [] };
+    shared.count++;
+    if (status === "completed") shared.done++;
+    shared.warn ||= warn;
+    shared.labels.push(item.label);
+    if (milestonePriorities.indexOf(priority) > milestonePriorities.indexOf(shared.priority)) shared.priority = priority;
+    days.set(plannedDay, shared);
     const owner = item.owner?.trim() ?? "", accent = accentFor(owner), color2 = esc(accent);
     const content = [];
-    let offset = 11 * u;
-    const add = (value, size = small, weight = 400, fill = theme.text) => {
-      const lines = wrap(value, cardWidth - inset * 2, size), top2 = offset;
-      content.push((x, y) => label2(x + inset, y + top2, lines.join("\n"), size, weight, fill));
-      offset += lines.length * textLineHeight(size) + 2 * u;
+    const textWidth = cardWidth - inset * 2;
+    let offset = cardPadY;
+    const badgeHeight = 18 * u, badgeText = mmdd(plannedDay), badgeWidth = measure2(badgeText, small) + 14 * u;
+    const statusText = `${statusLabels[status]}${row.overdue ? " \xB7 \u5DF2\u903E\u671F" : ""}`;
+    const statusFill = warn ? theme.primary : status === "completed" ? theme.muted : theme.text;
+    const badgeTop = offset, badgeTextTop = offset + (badgeHeight - small * 1.16) / 2;
+    content.push((x, y) => `<rect x="${x + inset}" y="${y + badgeTop}" width="${badgeWidth}" height="${badgeHeight}" rx="${badgeHeight / 2}" fill="${color2}" fill-opacity="0.13"/>` + label2(x + inset + badgeWidth / 2, y + badgeTextTop, badgeText, small, 700, accent, "middle") + label2(x + cardWidth - inset, y + badgeTextTop, statusText, small, warn ? 700 : 600, statusFill, "end"));
+    offset += badgeHeight + 10 * u;
+    const glyph = 14 * u, title = wrap(item.label, textWidth - glyph, theme.fontSize), titleTop = offset;
+    content.push((x, y) => priorityMarker(priority, x + inset + 5 * u, y + titleTop + textLineHeight(theme.fontSize) / 2, 5 * u, primary) + label2(x + inset + glyph, y + titleTop, title.join("\n"), theme.fontSize, 700));
+    offset += title.length * textLineHeight(theme.fontSize);
+    const add = (value, gap, fill) => {
+      const lines = wrap(value, textWidth, small), top2 = offset + gap;
+      content.push((x, y) => label2(x + inset, y + top2, lines.join("\n"), small, 400, fill));
+      offset = top2 + lines.length * textLineHeight(small);
     };
-    const metaTop = offset;
-    content.push((x, y) => priorityMarker(priority, x + inset + 5 * u, y + metaTop + 7 * u, 6 * u, primary) + label2(x + inset + 16 * u, y + metaTop, priorityLabels[priority], small, 650, theme.primary) + label2(
-      x + cardWidth - inset,
-      y + metaTop,
-      `${statusLabels[status]}${row.overdue ? " \xB7 \u5DF2\u903E\u671F" : ""}`,
-      small,
-      650,
-      row.overdue || status === "blocked" ? theme.primary : theme.muted,
-      "end"
-    ));
-    offset += textLineHeight(small) + 4 * u;
-    add(item.label, theme.fontSize, 700);
-    add(`\u4EA4\u4ED8\uFF1A${item.deliverable?.trim() || "\u2014"}`);
-    add(`\u8D1F\u8D23\u4EBA\uFF1A${owner || "\u2014"}`, small, 650, owner ? accent : theme.muted);
-    const dateTop = offset;
-    content.push((x, y) => label2(x + inset, y + dateTop, `\u8BA1\u5212 ${item.plannedDate}`, small) + label2(x + cardWidth / 2 + 4 * u, y + dateTop, `\u5B9E\u9645 ${item.actualDate ?? "\u2014"}`, small));
-    offset += textLineHeight(small) + 2 * u;
-    add(`\u8FDB\u5EA6\uFF1A${progress === void 0 ? "\u672A\u77E5" : `${progress}%`} \xB7 \u504F\u5DEE\uFF1A${variance}`);
-    if (progress !== void 0) {
-      const barTop = offset + 2 * u, barWidth = cardWidth - inset * 2;
-      const bar = (x, y, w, fill) => `<rect x="${x + inset}" y="${y + barTop}" width="${w}" height="${4 * u}" rx="${2 * u}" fill="${fill}"/>`;
-      content.push((x, y) => bar(x, y, barWidth, border) + (progress > 0 ? bar(x, y, barWidth * progress / 100, color2) : ""));
-      offset += 9 * u;
+    const deliverable = item.deliverable?.trim();
+    if (deliverable) add(deliverable, 2 * u, theme.muted);
+    const facts = [];
+    if (item.actualDate !== void 0) facts.push(`\u5B9E\u9645 ${item.actualDate.slice(5)}`, variance);
+    else if (status !== "completed" && progress !== void 0) facts.push(`\u8FDB\u5EA6 ${progress}%`);
+    if (owner || facts.length) {
+      const lines = [];
+      for (const segment of [owner, ...facts].filter(Boolean)) {
+        const joined = lines.length ? `${lines[lines.length - 1]} \xB7 ${segment}` : segment;
+        if (lines.length && measure2(joined, small) <= textWidth) lines[lines.length - 1] = joined;
+        else lines.push(...wrap(segment, textWidth, small));
+      }
+      const top2 = offset + 8 * u;
+      content.push((x, y) => {
+        const svg = label2(x + inset, y + top2, lines.join("\n"), small, 400, theme.text);
+        const first = esc(lines[0]), lead = esc(owner);
+        return owner && first.startsWith(lead) ? svg.replace(`>${first}</tspan>`, `><tspan fill="${color2}" font-weight="${weightOf(650)}">${lead}</tspan>${first.slice(lead.length)}</tspan>`) : svg;
+      });
+      offset = top2 + lines.length * textLineHeight(small);
     }
-    if (item.phase) add(`\u9636\u6BB5\uFF1A${item.phase}`, small, 400, theme.muted);
-    if (item.note) add(`\u5907\u6CE8\uFF1A${item.note}`, small, 400, theme.muted);
-    const height = offset + 10 * u;
+    if (status !== "completed" && progress !== void 0) {
+      const barTop = offset + 6 * u, barHeight = 4 * u, barWidth = textWidth;
+      const bar = (x, y, w, fill) => `<rect x="${x + inset}" y="${y + barTop}" width="${w}" height="${barHeight}" rx="${barHeight / 2}" fill="${fill}"/>`;
+      content.push((x, y) => bar(x, y, barWidth, border) + (progress > 0 ? bar(x, y, barWidth * progress / 100, color2) : ""));
+      offset = barTop + barHeight;
+    }
+    if (item.note) add(item.note, 8 * u, theme.muted);
+    const height = offset + cardPadY;
+    const tooltip = [
+      item.label,
+      item.phase && `\u9636\u6BB5\uFF1A${item.phase}`,
+      deliverable && `\u4EA4\u4ED8\uFF1A${deliverable}`,
+      owner && `\u8D1F\u8D23\u4EBA\uFF1A${owner}`,
+      `\u8BA1\u5212 ${item.plannedDate} \xB7 \u5B9E\u9645 ${item.actualDate ?? "\u2014"}`,
+      `${statusText} \xB7 \u8FDB\u5EA6 ${progress === void 0 ? "\u672A\u77E5" : `${progress}%`} \xB7 \u504F\u5DEE ${variance}`,
+      item.note && `\u5907\u6CE8\uFF1A${item.note}`
+    ].filter(Boolean).join("\n");
     const card = {
       anchor: xAt(plannedDay),
       height,
       accent: owner ? color2 : muted,
-      render: (x, y) => `<g class="uml-milestone-card" data-editor-key="${esc(`milestone:${item.id}`)}"><title>${esc(item.label)}</title><rect x="${x}" y="${y}" width="${cardWidth}" height="${height}" rx="${radius}" fill="${surface}" stroke="${border}" stroke-width="${stroke}" pointer-events="all"/>` + line2(x + 3 * u, y + Math.max(8 * u, radius), x + 3 * u, y + height - Math.max(8 * u, radius), color2, 2.6 * u) + content.map((render) => render(x, y)).join("") + "</g>"
+      render: (x, y) => `<g class="uml-milestone-card" data-editor-key="${esc(`milestone:${item.id}`)}"><title>${esc(tooltip)}</title><rect x="${x}" y="${y}" width="${cardWidth}" height="${height}" rx="${radius}" fill="${surface}" stroke="${border}" stroke-width="${stroke}" pointer-events="all"/>` + line2(x + 3 * u, y + Math.max(8 * u, radius), x + 3 * u, y + height - Math.max(8 * u, radius), color2, 2.6 * u) + content.map((render) => render(x, y)).join("") + "</g>"
     };
     const side = index % 2 ? below : above;
     side.push(card);
   }
-  const report = [label2(pad, pad, "\u9879\u76EE\u91CC\u7A0B\u7891 \xB7 \u81EA\u7136\u65E5\u65F6\u95F4\u8F74", theme.fontSize, 700, theme.primary)];
-  let top = pad + textLineHeight(theme.fontSize) + 5 * u;
+  const report = [];
+  let top = pad;
   if (spec.layout?.showTitle === true) {
     const size = 24 * u, title = wrap(spec.title, width - pad * 2, size);
     report.push(label2(pad, top, title.join("\n"), size, 700));
@@ -102636,53 +102676,106 @@ function renderMilestone(spec, theme) {
     if (spec.description) {
       const description = wrap(spec.description, width - pad * 2, theme.fontSize);
       report.push(label2(pad, top, description.join("\n"), theme.fontSize, 400, theme.muted));
-      top += description.length * textLineHeight(theme.fontSize) + 4 * u;
+      top += description.length * textLineHeight(theme.fontSize) + 6 * u;
     }
   }
-  report.push(label2(pad, top, `\u5171 ${rows.length} \u9879  \xB7  \u5DF2\u5B8C\u6210 ${completed}  \xB7  \u963B\u585E ${blocked}  \xB7  \u903E\u671F ${asOfDay === void 0 ? "\u2014" : overdue}`, small, 650));
-  top += textLineHeight(small) + 6 * u;
-  for (const [index, priority] of milestonePriorities.entries()) {
-    const x = pad + index * 64 * u;
-    report.push(
-      priorityMarker(priority, x + 6 * u, top + 7 * u, 6 * u, primary),
-      label2(x + 17 * u, top, priorityLabels[priority], small)
-    );
+  const headSize = 12 * u;
+  report.push(label2(pad, top, `\u5171 ${rows.length} \u9879  \xB7  \u5DF2\u5B8C\u6210 ${completed}  \xB7  \u963B\u585E ${blocked}  \xB7  \u903E\u671F ${asOfDay === void 0 ? "\u2014" : overdue}`, headSize, 650));
+  let right = width - pad;
+  if (data.asOfDate !== void 0) {
+    report.push(label2(right, top, `\u57FA\u51C6\u65E5 ${data.asOfDate}`, headSize, 600, theme.muted, "end"));
+    right -= measure2(`\u57FA\u51C6\u65E5 ${data.asOfDate}`, headSize) + 24 * u;
   }
-  report.push(label2(pad + 194 * u, top, data.asOfDate === void 0 ? "\u672A\u8BBE\u7F6E\u57FA\u51C6\u65E5 \xB7 \u4E0D\u5224\u5B9A\u903E\u671F" : `\u57FA\u51C6\u65E5 ${data.asOfDate}`, small, 400, theme.muted));
-  report.push(label2(width - pad, top, "\u843D\u70B9\u4E3A\u8BA1\u5212\u65E5 \xB7 \u540C\u65E5\u5171\u7528\u843D\u70B9", small, 400, theme.muted, "end"));
-  top += textLineHeight(small) + 18 * u;
-  const upper = placeCards(above, cardWidth, pad, width - pad, radius, u);
-  const lower = placeCards(below, cardWidth, pad, width - pad, radius, u);
-  const extent = (cards) => cards.reduce((depth, card) => Math.max(depth, card.depth + card.card.height), 46 * u);
-  const axisY = top + extent(upper);
-  const guides = [], leads = [], tiles = [];
+  for (const priority of [...milestonePriorities].reverse()) {
+    const x = right - measure2(priorityLabels[priority], headSize);
+    report.push(
+      priorityMarker(priority, x - 9 * u, top + textLineHeight(headSize) / 2, 6 * u, primary),
+      label2(x, top, priorityLabels[priority], headSize, 400, theme.muted)
+    );
+    right = x - 28 * u;
+  }
+  top += textLineHeight(headSize) + 20 * u;
+  const anchors = [...days.entries()];
+  const markerRadius = anchors.map(([day], index) => {
+    const x = xAt(day), before = anchors[index - 1]?.[0], after = anchors[index + 1]?.[0];
+    const spacing = Math.min(before === void 0 ? Infinity : x - xAt(before), after === void 0 ? Infinity : xAt(after) - x);
+    return Math.max(8 * u, Math.min(12 * u, spacing * 0.42));
+  });
+  const maxRadius = Math.max(8 * u, ...markerRadius);
+  const dateRowHeight = textLineHeight(dateSize) - 2 * u;
+  const dateLabels = anchors.map(([day], index) => {
+    const x = xAt(day), text2 = mmdd(day), w = measure2(text2, dateSize);
+    const year = formatDay(day).slice(0, 4);
+    const showYear = index === 0 || formatDay(anchors[index - 1][0]).slice(0, 4) !== year;
+    return { x, text: text2, year: showYear ? year : void 0, left: x - w / 2, right: x + w / 2 };
+  });
+  const dateRows = packRows(dateLabels, 8 * u);
+  const dateLaneHeights = Array(Math.max(-1, ...dateRows) + 1).fill(dateRowHeight);
+  for (const [index, dateLabel] of dateLabels.entries()) {
+    if (dateLabel.year) dateLaneHeights[dateRows[index]] = dateRowHeight + textLineHeight(yearSize);
+  }
+  let dateBandEnd = maxRadius + 10 * u;
+  const dateLaneTops = dateLaneHeights.map((height) => {
+    const laneTop = dateBandEnd;
+    dateBandEnd += height + 5 * u;
+    return laneTop;
+  });
+  const pillHeight = 22 * u, pillLabel = 12 * u, pillDate = 10.5 * u, pillGap = 5 * u;
+  const pills = [
+    ...keyDates.map((keyDate) => ({ day: keyDate.day, name: keyDate.label, note: keyDate.note, baseline: false })),
+    ...asOfDay === void 0 ? [] : [{ day: asOfDay, name: "\u57FA\u51C6\u65E5", note: void 0, baseline: true }]
+  ].sort((a, b) => a.day - b.day || Number(a.baseline) - Number(b.baseline)).map((pill) => {
+    const w = measure2(pill.name, pillLabel) + 5 * u + measure2(mmdd(pill.day), pillDate) + 20 * u;
+    const x = xAt(pill.day), clamp = (left2) => Math.max(pad, Math.min(width - pad - w, left2));
+    const blocked2 = (left2) => above.some((card) => Math.abs(card.anchor - x) > 1 && card.anchor > left2 - maxRadius && card.anchor < left2 + w + maxRadius);
+    const left = [x - w / 2, x - 12 * u, x + 12 * u - w].map(clamp).find((candidate) => !blocked2(candidate)) ?? clamp(x - w / 2);
+    return { ...pill, w, left, right: left + w };
+  }).sort((a, b) => a.left - b.left);
+  const pillRows = packRows(pills, 6 * u);
+  const pillBottom = maxRadius + 16 * u;
+  const pillExtent = pills.length ? pillBottom + (Math.max(...pillRows) + 1) * (pillHeight + pillGap) - pillGap : maxRadius;
+  const cardClearance = 28 * u;
+  const upperFirst = Math.max(56 * u, pillExtent + cardClearance), lowerFirst = dateBandEnd + cardClearance;
+  const upper = placeCards(above, cardWidth, pad, width - pad, radius, u, upperFirst);
+  const lower = placeCards(below, cardWidth, pad, width - pad, radius, u, lowerFirst, dateBandEnd);
+  const extent = (cards, minimum) => cards.reduce((depth, card) => Math.max(depth, card.depth + card.card.height), minimum);
+  const axisY = top + extent(upper, upperFirst);
+  const bottom = axisY + extent(lower, lowerFirst);
+  const backdrop = [], guides = [], stems = [], flags = [], leads = [], tiles = [];
   for (const [layer2, side] of [[upper, -1], [lower, 1]]) {
     for (const { card, x, depth, leadX, leadDepth } of layer2) {
-      leads.push(line2(card.anchor, axisY, leadX, axisY + side * leadDepth, card.accent));
+      const from = side === 1 ? dateBandEnd : 0;
+      leads.push(line2(card.anchor, axisY + side * from, leadX, axisY + side * leadDepth, card.accent));
       tiles.push(card.render(x, side === -1 ? axisY - depth - card.height : axisY + depth));
     }
   }
-  if (asOfDay !== void 0) {
-    const x = xAt(asOfDay);
-    guides.push(`<g class="uml-milestone-baseline">${line2(x, axisY - 19 * u, x, axisY + 8 * u, muted, 1.5 * u, true)}` + axisLabel(x, axisY - 37 * u, `\u57FA\u51C6\u65E5 ${data.asOfDate}`, 650) + "</g>");
+  const start = axisMin - 22 * u, end = axisMax + 34 * u, axisWidth = 3 * u;
+  const split = asOfDay === void 0 ? end : xAt(asOfDay);
+  const tail = asOfDay === void 0 ? primary : muted;
+  guides.push(`<g class="uml-milestone-axis">${split > start ? line2(start, axisY, split, axisY, primary, axisWidth) : ""}` + (split < end ? line2(split, axisY, end, axisY, tail, axisWidth) : "") + `<path d="M ${end - 9 * u} ${axisY - 5.5 * u} L ${end} ${axisY} L ${end - 9 * u} ${axisY + 5.5 * u}" fill="none" stroke="${tail}" stroke-width="${axisWidth}" stroke-linecap="round" stroke-linejoin="round"/></g>`);
+  for (const [index, pill] of pills.entries()) {
+    const x = xAt(pill.day), y = axisY - pillBottom - pillRows[index] * (pillHeight + pillGap) - pillHeight;
+    const kind = pill.baseline ? "uml-milestone-baseline" : "uml-milestone-keydate", color2 = pill.baseline ? muted : primary;
+    const guide = (from, to) => line2(x, from, x, to, color2, u, true, ` stroke-opacity="${pill.baseline ? 0.5 : 0.32}"`);
+    backdrop.push(`<g class="${kind}" pointer-events="none">${guide(top - 4 * u, axisY)}${guide(axisY + dateBandEnd, bottom)}</g>`);
+    const textTop = y + (pillHeight - pillLabel * 1.16) / 2, left = pill.left + 10 * u;
+    const ink = pill.baseline ? theme.muted : onPrimary;
+    const tip = [`${pill.name} ${formatDay(pill.day)}`, pill.note].filter(Boolean).join("\n");
+    stems.push(line2(x, y + pillHeight, x, axisY, color2, 1.6 * u));
+    flags.push(`<g class="${kind}"><title>${esc(tip)}</title><rect x="${pill.left}" y="${y}" width="${pill.w}" height="${pillHeight}" rx="${pillHeight / 2}"` + (pill.baseline ? ` fill="${hollow}" stroke="${muted}" stroke-width="${1.3 * u}"/>` : ` fill="${primary}"/>`) + label2(left, textTop, pill.name, pillLabel, 700, ink) + label2(left + measure2(pill.name, pillLabel) + 5 * u, textTop + (pillLabel - pillDate) * 0.9, mmdd(pill.day), pillDate, 500, ink) + `<circle cx="${x}" cy="${axisY}" r="${3.6 * u}" fill="${color2}"${ring === void 0 ? "" : ` stroke="${esc(ring)}" stroke-width="${1.5 * u}"`}/></g>`);
   }
-  const start = axisMin - 22 * u, end = axisMax + 22 * u;
-  guides.push(`<g class="uml-milestone-axis">${line2(start, axisY, end, axisY, primary, 1.8 * u)}<path d="M ${end - 7 * u} ${axisY - 4 * u} L ${end} ${axisY} L ${end - 7 * u} ${axisY + 4 * u}" fill="none" stroke="${primary}" stroke-width="${1.8 * u}" stroke-linejoin="round"/></g>`);
-  const tickSteps = Math.min(4, span);
-  for (let i = 0; i <= tickSteps; i++) {
-    const day = tickSteps ? minDay + Math.round(i * span / tickSteps) : minDay;
-    const x = xAt(day);
-    guides.push(line2(x, axisY + 3 * u, x, axisY + 9 * u, muted), axisLabel(x, axisY + 14 * u, formatDay(day)));
+  guides.push(`<g class="uml-milestone-keydate-stems" pointer-events="none">${stems.join("")}</g>`, ...flags);
+  for (const [index, [day, { priority, count, done, warn, labels }]] of anchors.entries()) {
+    const x = xAt(day), r = markerRadius[index], complete = done === count;
+    const backing = ring === void 0 ? "" : priorityShape(priority, x, axisY, r, `fill="${esc(ring)}" stroke="${esc(ring)}" stroke-width="${6 * u}"`);
+    const body = priorityShape(priority, x, axisY, r, `fill="${complete ? primary : hollow}" stroke="${primary}" stroke-width="${warn ? 3.6 * u : 2.2 * u}"`);
+    const dot = warn && !complete ? `<circle cx="${x}" cy="${axisY + (priority === "critical" ? r * 0.1 : 0)}" r="${Math.max(2.4 * u, r * 0.28)}" fill="${primary}"/>` : "";
+    guides.push(`<g class="uml-milestone-planned"><title>${esc(`${formatDay(day)} \xB7 ${count} \u9879
+${labels.join("\n")}`)}</title>${backing}${body}${dot}</g>`);
+    const dateLabel = dateLabels[index], labelTop = axisY + dateLaneTops[dateRows[index]];
+    guides.push(`<g class="uml-milestone-date">${label2(x, labelTop, dateLabel.text, dateSize, 800, theme.primary, "middle")}` + (dateLabel.year ? label2(x, labelTop + dateRowHeight, dateLabel.year, yearSize, 500, theme.muted, "middle") : "") + "</g>");
   }
-  const anchors = [...days.entries()];
-  for (const [index, [day, { priority, count }]] of anchors.entries()) {
-    const x = xAt(day);
-    const before = anchors[index - 1]?.[0], after = anchors[index + 1]?.[0];
-    const spacing = Math.min(before === void 0 ? Infinity : x - xAt(before), after === void 0 ? Infinity : xAt(after) - x);
-    const r = Math.max(1.2 * u, Math.min(7 * u, spacing * 0.44));
-    guides.push(`<g class="uml-milestone-planned"><title>${formatDay(day)} \xB7 ${count} \u9879</title>` + priorityMarker(priority, x, axisY, r, primary) + "</g>");
-  }
-  return frame(spec, theme, width, axisY + extent(lower) + pad, `<g data-layout-root="" class="uml-milestone-timeline">${report.join("")}<g class="uml-milestone-leaders" pointer-events="none">${leads.join("")}</g>${guides.join("")}${tiles.join("")}</g>`);
+  return frame(spec, theme, width, bottom + pad, `<g data-layout-root="" class="uml-milestone-timeline">${report.join("")}${backdrop.join("")}<g class="uml-milestone-leaders" pointer-events="none">${leads.join("")}</g>${guides.join("")}${tiles.join("")}</g>`);
 }
 
 // src/special.ts
@@ -102741,7 +102834,7 @@ var SpecialPositions = class {
     );
   }
 };
-function measure2(value, size) {
+function measure3(value, size) {
   return Array.from(value).reduce(
     (width, char) => width + (/[^\u0000-\u00ff]/.test(char) ? 1 : /[MW@%]/.test(char) ? 0.9 : 0.58) * size,
     0
@@ -102786,7 +102879,7 @@ function wrap2(value, width, size) {
         if (line2) pending = token;
         continue;
       }
-      if (measure2(line2 + pending + token, size) <= width) {
+      if (measure3(line2 + pending + token, size) <= width) {
         line2 += pending + token;
         pending = "";
         continue;
@@ -102798,12 +102891,12 @@ function wrap2(value, width, size) {
       }
       if (line2) push();
       pending = "";
-      if (measure2(token, size) <= width) {
+      if (measure3(token, size) <= width) {
         line2 = token;
         continue;
       }
       for (const char of token) {
-        if (line2 && measure2(line2 + char, size) > width && !wrapClosing.has(char)) push();
+        if (line2 && measure3(line2 + char, size) > width && !wrapClosing.has(char)) push();
         line2 += char;
       }
     }
@@ -102855,11 +102948,11 @@ function renderSequence(spec, theme) {
   const leading = size * 1.4;
   const darkBackground = luminance(theme.background === "transparent" ? theme.surface : theme.background) < 0.2;
   const symbolic = /* @__PURE__ */ new Set(["actor", "boundary", "control", "entity"]);
-  const maxLineWidth = (label2, fontSize = size) => Math.max(...label2.split("\n").map((value) => measure2(value, fontSize)));
+  const maxLineWidth = (label2, fontSize = size) => Math.max(...label2.split("\n").map((value) => measure3(value, fontSize)));
   const participantWidth = Math.max(
     136,
     theme.nodeWidth,
-    ...participants.map((p) => Math.min(280, measure2(p.label, size) + 36))
+    ...participants.map((p) => Math.min(280, measure3(p.label, size) + 36))
   );
   const legacyBoxHeight = Math.max(54, size * 2.8, ...participants.map((p) => wrap2(p.label, participantWidth - 24, size).length * leading + (symbolic.has(p.kind ?? "") ? 76 : 26)));
   const heads = new Map(participants.map((p) => {
@@ -102902,7 +102995,7 @@ function renderSequence(spec, theme) {
       const fi = participantIndex.get(m.from), ti = participantIndex.get(m.to);
       if (fi === void 0 || ti === void 0) continue;
       const span = Math.abs(ti - fi);
-      const labelLen = measure2(`${autonumber ? "88. " : ""}${m.label}`, size) + 64;
+      const labelLen = measure3(`${autonumber ? "88. " : ""}${m.label}`, size) + 64;
       if (span === 1) minColumn = Math.max(minColumn, Math.min(340, labelLen));
       else if (span > 1) minColumn = Math.max(minColumn, Math.min(320, Math.ceil(labelLen / span)));
     }
@@ -102993,7 +103086,7 @@ function renderSequence(spec, theme) {
   const guardSize = Math.max(12, size - 1), guardLeading = guardSize * 1.4;
   const tagSize = Math.max(12, size - 3);
   const tagHeight = yl ? Math.max(24, Math.ceil(tagSize * 1.4 + 7)) : 26;
-  const yunlongTagWidth = (kind) => Math.max(44, measure2(kind, tagSize) + 18);
+  const yunlongTagWidth = (kind) => Math.max(44, measure3(kind, tagSize) + 18);
   const orderedFragments = [...fragments].sort(
     (a, b) => b.to - b.from - (a.to - a.from)
   );
@@ -103013,7 +103106,7 @@ function renderSequence(spec, theme) {
       }
       if (!isEvent(m) && m.from === m.to) {
         const px = x.get(m.from);
-        if (px !== void 0) centers.push(px + (yl ? Math.max(30, ...wrappedLabels[i].map((l) => measure2(l, size) + 22)) : -2 + measure2(`${autonumber ? numbered(0) : ""}${m.label}`, size) + 14));
+        if (px !== void 0) centers.push(px + (yl ? Math.max(30, ...wrappedLabels[i].map((l) => measure3(l, size) + 22)) : -2 + measure3(`${autonumber ? numbered(0) : ""}${m.label}`, size) + 14));
       }
       if (yl && m.kind === "note") {
         const note = noteSpan(m);
@@ -103197,7 +103290,7 @@ function renderSequence(spec, theme) {
   });
   let fragmentAnnotations = "";
   const guard = (left, top2, lines) => {
-    const width2 = Math.max(...lines.map((value) => measure2(value, guardSize))) + 8;
+    const width2 = Math.max(...lines.map((value) => measure3(value, guardSize))) + 8;
     return `<rect x="${left - 4}" y="${top2}" width="${width2}" height="${lines.length * guardLeading}" fill="${canvasFill}"/>` + text(left, top2 + guardSize * 1.1, lines.join("\n"), theme, {
       anchor: "start",
       size: guardSize,
@@ -103216,7 +103309,7 @@ function renderSequence(spec, theme) {
       continue;
     }
     body += `<g data-editor-key="${key}" ${attrs}><rect x="${left}" y="${frameTop}" width="${right - left}" height="${frameBottom - frameTop}" rx="${yl ? 0 : Math.min(4, theme.radius)}" fill="none" stroke="${esc(yl ? yunlong.fragment.stroke : theme.border)}" stroke-width="${yl ? 1 : theme.lineWidth}"/>`;
-    const tagWidth = yl ? yunlongTagWidth(fragment.kind) : Math.max(54, measure2(fragment.kind, tagSize) + 20);
+    const tagWidth = yl ? yunlongTagWidth(fragment.kind) : Math.max(54, measure3(fragment.kind, tagSize) + 20);
     const tagSlant = yl ? 9 : 10;
     fragmentAnnotations += `<g data-editor-key="${key}" ${attrs}><path d="M ${left} ${frameTop + tagHeight} H ${left + tagWidth} L ${left + tagWidth + tagSlant} ${frameTop + tagHeight - tagSlant} V ${frameTop} H ${left}" fill="${esc(yl ? yunlong.fragment.tagFill : theme.surface)}" stroke="${esc(yl ? yunlong.fragment.tagStroke : theme.border)}"/>`;
     fragmentAnnotations += text(left + 10, frameTop + (yl ? Math.round(tagHeight / 2 + tagSize * 0.4) : 18), fragment.kind, theme, { anchor: "start", size: tagSize, weight: yl ? 400 : 700, fill: yl ? yunlong.fragment.tagText : void 0 });
@@ -103370,7 +103463,7 @@ function renderSequence(spec, theme) {
         const cy = event.top + event.height / 2;
         body += `<g class="uml-seq-divider" data-editor-key="messages/${i}" ${attrs}>${line(event.left, cy - 2, event.left + event.width, cy - 2, theme.border, theme.lineWidth)}${line(event.left, cy + 2, event.left + event.width, cy + 2, theme.border, theme.lineWidth)}`;
         if (event.lines.length) {
-          const lw = Math.max(...event.lines.map((value) => measure2(value, size))) + 28, lh = event.lines.length * size * 1.4 + 10;
+          const lw = Math.max(...event.lines.map((value) => measure3(value, size))) + 28, lh = event.lines.length * size * 1.4 + 10;
           const cx = event.left + event.width / 2;
           body += `<rect x="${cx - lw / 2}" y="${cy - lh / 2}" width="${lw}" height="${lh}" rx="${Math.min(6, theme.radius)}" fill="${esc(theme.surface)}" stroke="${esc(theme.border)}" stroke-width="${theme.lineWidth}"/>`;
           body += text(cx, cy - lh / 2 + 5 + size, event.lines.join("\n"), theme, { anchor: "middle", weight: 700 });
@@ -103409,7 +103502,7 @@ function renderSequence(spec, theme) {
     const labelLines = rowLines[i];
     if (labelLines.length) {
       const lx = (self2 ? yl ? start + 2 : sx + 18 : (start + end) / 2) + position.dx;
-      const lw = Math.max(...labelLines.map((l) => measure2(l, size))) + 14;
+      const lw = Math.max(...labelLines.map((l) => measure3(l, size))) + 14;
       const labelLeft = self2 ? lx - 4 : lx - lw / 2;
       const slopeClearance = endY === y ? 0 : Math.abs(endY - y) * Math.min(0.5, lw / (2 * Math.abs(end - start)));
       const labelTop = labelTops[i] + (endY - y) / 2 - slopeClearance;
@@ -103519,7 +103612,7 @@ function renderFishbone(spec, theme) {
       span: Math.max(180, offset + 64),
       width: Math.max(
         400 + maxDepth * 26,
-        measure2(category.label, size + 1) + 50
+        measure3(category.label, size + 1) + 50
       )
     };
   });
@@ -103561,7 +103654,7 @@ function renderFishbone(spec, theme) {
         c.category.label,
         Math.min(
           c.width - 36,
-          Math.max(130, measure2(c.category.label, size + 1) + 34)
+          Math.max(130, measure3(c.category.label, size + 1) + 34)
         ) - 24,
         size + 1
       ).length * (size + 1) * 1.4 + 28
@@ -103594,7 +103687,7 @@ function renderFishbone(spec, theme) {
       const baseOuterY = spineY + direction2 * span;
       const categoryWidth = Math.min(
         colWidth - 36,
-        Math.max(130, measure2(item.category.label, size + 1) + 34)
+        Math.max(130, measure3(item.category.label, size + 1) + 34)
       );
       const baseTipX = left + colWidth - categoryWidth / 2 - 18;
       const categoryLines = wrap2(
@@ -103628,7 +103721,7 @@ function renderFishbone(spec, theme) {
         `fishbone/categories/${item.category.id}/${row.path.slice(row.path.indexOf("/causes/") + 1)}`,
         left + 12 + row.depth * 26 + categoryPosition.dx,
         (upper ? baseOuterY : spineY) + 35 + row.offset + row.height / 2 + categoryPosition.dy,
-        Math.max(0, ...row.lines.map((value) => measure2(value, size))) / 2,
+        Math.max(0, ...row.lines.map((value) => measure3(value, size))) / 2,
         0
       ));
       item.rows.forEach((row, ri) => {
@@ -103638,7 +103731,7 @@ function renderFishbone(spec, theme) {
         const ry = rowPosition.y;
         const labelX = rowPosition.x;
         const lineY = ry + row.lines.length * leading / 2 + 6;
-        positions.include(labelX - 6, ry - row.lines.length * leading / 2, Math.max(...row.lines.map((value) => measure2(value, size))) + 20, row.lines.length * leading + 20);
+        positions.include(labelX - 6, ry - row.lines.length * leading / 2, Math.max(...row.lines.map((value) => measure3(value, size))) + 20, row.lines.length * leading + 20);
         if (row.parent < 0) {
           const ratio = Math.max(0, Math.min(1, (lineY - spineY) / (outerY - spineY || 1)));
           const boneX = attachX + (tipX - attachX) * ratio;

@@ -1292,10 +1292,14 @@
       "id": "project-delivery-milestones",
       "type": "milestone",
       "title": "项目交付 · 里程碑图",
-      "description": "六张交付卡在单条计划轴上下交错，用责任人配色与三种优先级标记区分节点，并展示计划与实际日期偏差。",
+      "description": "六张交付卡在单条计划轴上下交错，用责任人配色与三种优先级标记区分节点，以 PI01 与封版旗标标注关键时间点，并展示计划与实际日期偏差。",
       "theme": "ocean",
       "milestone": {
         "asOfDate": "2026-06-17",
+        "keyDates": [
+          { "date": "2026-06-01", "label": "PI01", "note": "迭代启动" },
+          { "date": "2026-06-20", "label": "封版", "note": "代码冻结" }
+        ],
         "items": [
           { "id": "kickoff", "label": "项目启动", "deliverable": "项目章程与交付清单", "owner": "交付组", "plannedDate": "2026-06-01", "actualDate": "2026-06-01", "phase": "启动" },
           { "id": "review", "label": "设计评审", "deliverable": "架构方案与评审纪要", "owner": "平台组", "priority": "high", "plannedDate": "2026-06-06", "actualDate": "2026-06-04", "phase": "设计" },

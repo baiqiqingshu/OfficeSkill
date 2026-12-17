@@ -3,7 +3,7 @@ name: uml-studio
 description: 用结构化 JSON 绘制 UML 各类图、系统架构、4+1 视图、鱼骨图与项目里程碑图，输出可编辑 HTML 及 SVG/PNG/JPEG/WebP 图片。支持 Mermaid 导入、多主题与多色渐变（默认云龙）；可先提供 ASCII 文字草稿。
 license: MIT
 metadata:
-  version: "2.4.0"
+  version: "2.5.0"
 ---
 
 # UML Studio
@@ -21,7 +21,7 @@ metadata:
 | 系统架构、功能模块、部署 | `architecture` / `module` / `deployment` | `nodes`, `edges`, 可选嵌套 `groups` | `examples/templates.json` |
 | 4+1：逻辑、开发、进程、物理、场景 | `logical` / `development` / `process` / `physical` / `scenario` | `nodes`, `edges`, 可选 `groups` | `examples/scenarios.json` 同名类型 |
 | 原因分析、鱼骨图 | `fishbone` | `fishbone.effect`, `fishbone.categories` | `examples/templates.json` |
-| 项目交付节点、责任人、优先级、计划与实际日期 | `milestone` | `milestone.items`，可选 `milestone.asOfDate` | `--example milestone` |
+| 项目交付节点、责任人、优先级、计划与实际日期、关键时间点 | `milestone` | `milestone.items`，可选 `milestone.asOfDate`、`milestone.keyDates` | `--example milestone` |
 
 4+1 是架构视角，不是五种新的 UML 记法。选择视角后，以有明确语义的类、组件、包、部署节点或业务场景表达；不要把同一张架构图改标题充当五个视图。
 
@@ -60,7 +60,7 @@ node scripts/diagram.mjs --mermaid 'sequenceDiagram\n A->>B: hi' --save-json out
 2. **泳道图**（`swimlane`）：在节点连线图基础上加 `"lanes":[{"id":"l1","label":"角色"}]`，节点加 `"lane":"l1"`。
 3. **时序图**（`sequence`）：`{"type":"sequence","title":"标题","participants":[{"id":"u","label":"用户","kind":"actor"},{"id":"s","label":"服务"}],"messages":[{"from":"u","to":"s","label":"请求","kind":"sync"}],"fragments":[{"kind":"alt","label":"条件","from":0,"to":1,"elseAt":1,"elseLabel":"否则"}]}`
 4. **鱼骨图**（`fishbone`）：`{"type":"fishbone","title":"标题","fishbone":{"effect":"问题","categories":[{"label":"分类","causes":[{"label":"原因","children":[{"label":"子因"}]}]}]}}`
-5. **项目里程碑图**（`milestone`）：`{"type":"milestone","title":"发布里程碑","milestone":{"items":[{"id":"m1","label":"灰度上线","plannedDate":"2026-06-18"}]}}`
+5. **项目里程碑图**（`milestone`）：`{"type":"milestone","title":"发布里程碑","milestone":{"keyDates":[{"date":"2026-06-01","label":"PI01"}],"items":[{"id":"m1","label":"灰度上线","plannedDate":"2026-06-18"}]}}`
 
 多图文档使用 `{"version":1,"title":"文档名","diagrams":[...]}`；同类图可重复，每张独立保存主题与布局。仅当需要冷门进阶字段（如 `layout.adjustments`、`style` 细项）时，再按需查阅 `schemas/diagram.schema.json` 或 `examples/`。
 
@@ -147,21 +147,22 @@ npm run demo:verify
 
 ### 项目里程碑
 
-`type:"milestone"` 使用 `milestone:{asOfDate?,items:[{id,label,plannedDate,actualDate?,progress?,status?,owner?,deliverable?,priority?,phase?,note?}]}`。至少须有一个条目，`id`、`label` 和 `plannedDate` 必填，`id` 在同图内唯一。`deliverable` 是可选的交付内容文字；`priority` 可填 `normal`、`high` 或 `critical`，省略按 `normal`（普通）显示。所有日期（含可选的 `actualDate`、`asOfDate`）须为真实日历日期，格式严格为 `YYYY-MM-DD`，不接受时间戳或时区。`progress` 是 0–100 的数值，`status` 可填 `not-started`、`in-progress`、`blocked` 或 `completed`。
+`type:"milestone"` 使用 `milestone:{asOfDate?,keyDates?:[{date,label,note?}],items:[{id,label,plannedDate,actualDate?,progress?,status?,owner?,deliverable?,priority?,phase?,note?}]}`。至少须有一个条目，`id`、`label` 和 `plannedDate` 必填，`id` 在同图内唯一。`deliverable` 是可选的交付内容文字；`priority` 可填 `normal`、`high` 或 `critical`，省略按 `normal`（普通）显示。所有日期（含可选的 `actualDate`、`asOfDate` 与 `keyDates[].date`）须为真实日历日期，格式严格为 `YYYY-MM-DD`，不接受时间戳或时区。`progress` 是 0–100 的数值，`status` 可填 `not-started`、`in-progress`、`blocked` 或 `completed`。
 
-- 计划节点按 `plannedDate` 定位于单条横向时间轴，交付信息卡在轴的上下交错排列；同计划日的卡片避让但仍对应同一日期。卡片展示里程碑名称、交付内容、责任人、计划交付日、完成状态与实际日期；`actualDate` 写在卡片上，不另设实际时间轴。
-- 相同责任人使用稳定的颜色，卡片仍显示责任人名字；优先级同时用形状和文字区分：普通（`normal`）为圆点，高（`high`）为菱形，关键（`critical`）为星形。
+- 计划节点按 `plannedDate` 定位于单条横向时间轴，交付信息卡在轴的上下交错排列；同计划日的卡片避让但仍对应同一日期。轴上不再画均分刻度，而是在每个里程碑落点旁直接标注 `MM-DD` 粗体日期（跨年或首个落点带年份，同日共用一个标签，过近时自动错行）。卡片精简为：计划日徽标与状态、优先级小图标与名称、交付内容、「责任人 · 实际日期 · 偏差」或「责任人 · 进度」、未完成时的进度条及备注；阶段与完整字段放在悬停提示中。`actualDate` 写在卡片上，不另设实际时间轴。轴上标记按状态区分：已完成实心、未完成空心、阻塞或逾期加粗描边并带中心点；轴线在基准日前为主色、之后为浅色。
+- `keyDates` 是可选的命名关键时间点（如 `{"date":"2026-01-01","label":"PI01"}`、封版日、节假日），`date`、`label`（非空）必填，`note` 可选并作为悬停提示。关键时间点在轴上使用「名称 + MM-DD」旗标，辅助虚线避开日期文字。时间轴范围同时覆盖计划日、`asOfDate` 与 `keyDates`。关键时间点只作标注，不计入统计、不判定逾期，可为空数组。
+- 相同责任人使用稳定的颜色，卡片仍显示责任人名字；优先级用形状区分（顶部图例给出对照）：普通（`normal`）为圆点，高（`high`）为菱形，关键（`critical`）为星形。
 
-- 填写实际日或进度为 100 时视为完成；否则优先采用显式状态，再按进度推断（大于 0 为进行中，否则未开始）。完成的条目显示 100%；没有实际日不计算计划偏差。
+- 填写实际日或进度为 100 时视为完成；否则优先采用显式状态，再按进度推断（大于 0 为进行中，否则未开始）。完成的条目按 100% 计，但卡片不再显示占满的进度条；没有实际日不计算计划偏差。
 - 有实际日时，从实际日减去计划日得到天数偏差（负数为提前，0 为同日，正数为延迟）。仅显式设置了 `asOfDate`、条目未完成且计划日早于基准日时标记逾期；计划日等于基准日不算逾期，不使用系统当天作为默认基准。
 - `--json`、stdin、`--patch`、`--set` 或显式 `--tolerant` 可为缺少 ID 的条目补齐 ID，不会补日期或改写非法日期、进度、状态。Mermaid 导入不生成里程碑图。
 
 ```bash
 node scripts/diagram.mjs --example milestone | node scripts/diagram.mjs - --out milestones.html --image milestones.svg
-node scripts/diagram.mjs --json '{"type":"milestone","title":"发布里程碑","milestone":{"asOfDate":"2026-06-17","items":[{"label":"灰度上线","deliverable":"灰度发布报告","owner":"发布组","priority":"high","plannedDate":"2026-06-18","progress":35}]}}' --out milestones.html --image milestones.svg
+node scripts/diagram.mjs --json '{"type":"milestone","title":"发布里程碑","milestone":{"asOfDate":"2026-06-17","keyDates":[{"date":"2026-06-01","label":"PI01"},{"date":"2026-06-20","label":"封版","note":"代码冻结"}],"items":[{"label":"灰度上线","deliverable":"灰度发布报告","owner":"发布组","priority":"high","plannedDate":"2026-06-18","progress":35}]}}' --out milestones.html --image milestones.svg
 ```
 
-网页「新建图表」可从里程碑模板开始；点击画布上的条目，右侧检查器显示摘要，可用「编辑此里程碑」定位到表单。在完整编辑表单或 JSON 中可增删条目、修改基准日和条目数据（计划交付日、实际日期、交付内容、优先级、责任人、状态、进度、阶段、备注等）。轴上位置由计划交付日自动计算，不用画布拖拽或连线改变日期。SVG 是静态图像，可用于插图；需要继续编辑时保存 HTML 或 JSON 以保留源数据。
+网页「新建图表」可从里程碑模板开始；点击画布上的条目，右侧检查器显示摘要，可用「编辑此里程碑」定位到表单。在完整编辑表单或 JSON 中可增删条目与关键时间点（日期、名称、备注）、修改基准日和条目数据（计划交付日、实际日期、交付内容、优先级、责任人、状态、进度、阶段、备注等）。轴上位置由计划交付日自动计算，不用画布拖拽或连线改变日期。SVG 是静态图像，可用于插图；需要继续编辑时保存 HTML 或 JSON 以保留源数据。
 
 ### 布局与文字
 

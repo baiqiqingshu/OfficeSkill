@@ -240,6 +240,8 @@ export import MilestonePriority = __Core.MilestonePriority;
 
 export import MilestoneItem = __Core.MilestoneItem;
 
+export import MilestoneKeyDate = __Core.MilestoneKeyDate;
+
 export import MilestoneData = __Core.MilestoneData;
 
 export import DiagramPoint = __Core.DiagramPoint;

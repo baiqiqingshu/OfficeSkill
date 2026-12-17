@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, toRaw, watch } from "vue";
 import { matchesContent } from "./editor-search";
-import { milestoneKey, milestonePriorityLabels, milestoneStatusLabels, newMilestoneItem } from "./milestone-editor";
+import { milestoneKey, milestonePriorityLabels, milestoneStatusLabels, newMilestoneItem, newMilestoneKeyDate } from "./milestone-editor";
 import CauseEditor from "./CauseEditor.vue";
 import ColorInput from "./ColorInput.vue";
 import VSelect from "./VSelect.vue";
@@ -56,7 +56,7 @@ function matchesMilestone(item: MilestoneItem): boolean {
 function sectionMatches(items: unknown[] | undefined): boolean { return !query.value.trim() || !!items?.some(matches); }
 const hasResults = computed(() => matches({ title: draft.value.title, description: draft.value.description }) ||
   [draft.value.nodes, draft.value.edges, draft.value.groups, draft.value.lanes, draft.value.participants, draft.value.messages, draft.value.fragments].some(sectionMatches) ||
-  matches(draft.value.fishbone) || matches(draft.value.milestone?.asOfDate) ||
+  matches(draft.value.fishbone) || matches(draft.value.milestone?.asOfDate) || !!draft.value.milestone?.keyDates?.some(matches) ||
   !!draft.value.milestone?.items.some(matchesMilestone));
 function setExpanded(open: boolean): void {
   expanded.value = open;
@@ -261,6 +261,18 @@ function removeMilestone(index: number): void {
   error.value = "";
   const items = draft.value.milestone?.items;
   if (items && items.length > 1) items.splice(index, 1);
+}
+function addMilestoneKeyDate(): void {
+  error.value = "";
+  const timeline = (draft.value.milestone ??= { items: [] });
+  (timeline.keyDates ??= []).push(newMilestoneKeyDate(timeline));
+}
+function removeMilestoneKeyDate(index: number): void {
+  error.value = "";
+  const timeline = draft.value.milestone;
+  if (!timeline?.keyDates) return;
+  timeline.keyDates.splice(index, 1);
+  if (!timeline.keyDates.length) delete timeline.keyDates;
 }
 function uniqueId(prefix: string): string {
   const spec = draft.value;
@@ -1244,6 +1256,23 @@ function updateCause(
         <button type="button" aria-label="清空基准日期" :disabled="!draft.milestone?.asOfDate" @click="setMilestoneAsOfDate('')">清空</button>
       </div>
       <div class="uml-editor-heading">
+        <h3>关键时间点（{{ draft.milestone?.keyDates?.length ?? 0 }}）</h3>
+        <button type="button" title="在时间轴上标注命名日期，如 PI01、封版日" @click="addMilestoneKeyDate"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>关键时间点</button>
+      </div>
+      <div
+        v-for="(keyDate, index) in draft.milestone?.keyDates"
+        v-show="matches(keyDate)"
+        :key="index"
+        class="milestone-key-date"
+      >
+        <label>日期<input v-model="keyDate.date" type="date" required /></label>
+        <label>名称<input v-model="keyDate.label" type="text" required /></label>
+        <div class="milestone-optional-date milestone-key-date__note">
+          <label>备注（可选）<input type="text" :value="keyDate.note ?? ''" @input="optionalText(keyDate, 'note', valueOf($event))" /></label>
+          <button type="button" class="uml-editor-danger" :aria-label="`删除关键时间点 ${keyDate.label}`" @click="removeMilestoneKeyDate(index)">删除</button>
+        </div>
+      </div>
+      <div class="uml-editor-heading">
         <h3>里程碑（{{ draft.milestone?.items.length ?? 0 }}）</h3>
         <button type="button" @click="addMilestone"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>里程碑</button>
       </div>
@@ -1369,5 +1398,18 @@ function updateCause(
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: end;
   gap: 6px;
+}
+.milestone-key-date {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: end;
+  gap: 8px 10px;
+  min-width: 0;
+  padding: 10px;
+  border: 1px solid var(--uml-edit-line);
+  border-radius: var(--r-sm);
+}
+.milestone-key-date__note {
+  grid-column: 1 / -1;
 }
 </style>

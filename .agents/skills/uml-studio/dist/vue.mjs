@@ -7073,6 +7073,7 @@ const milestoneItem = object({
   deliverable: str,
   priority: en(...milestonePriorities)
 }, ["id", "label", "plannedDate"]);
+const milestoneKeyDate = object({ date: calendarDate, label, note: str }, ["date", "label"]);
 const specSchema = {
   ...object({
     version: { const: 1 },
@@ -7093,7 +7094,7 @@ const specSchema = {
     messages: array(object({ from: id, to: id, label: str, kind: en("sync", "async", "return", "create", "destroy", "note", "divider"), activate: { type: "boolean" }, deactivate: { type: "boolean" }, arrow: en("filled", "open", "none", "cross"), dashed: { type: "boolean" }, bidirectional: { type: "boolean" }, position: en("left", "right", "over") }, ["from", "to", "label"])),
     fragments: array(object({ kind: en("alt", "opt", "loop", "par", "critical", "break", "rect"), label: str, from: { type: "integer", minimum: 0 }, to: { type: "integer", minimum: 0 }, elseAt: { type: "integer", minimum: 0 }, elseLabel: str, elses: array(object({ at: { type: "integer", minimum: 0 }, label: str }, ["at"])), color }, ["kind", "label", "from", "to"])),
     fishbone: object({ effect: label, headStyle: { ...en(...fishboneHeadStyles), default: "classic", description: "默认保留原版鱼头与比例；其余轮廓仅在显式选择时应用，不改变原因结构。" }, categories: array(object({ id, label, causes: array({ $ref: "#/definitions/cause" }, 1) }, ["id", "label", "causes"]), 1) }, ["effect", "categories"]),
-    milestone: object({ asOfDate: calendarDate, items: { ...array(milestoneItem, 1), description: "每项里程碑的 ID 必须唯一。" } }, ["items"])
+    milestone: object({ asOfDate: calendarDate, keyDates: { ...array(milestoneKeyDate), description: "时间轴上的命名关键时间点（如 PI01、封版日），仅作标注，不参与统计与逾期判定。" }, items: { ...array(milestoneItem, 1), description: "每项里程碑的 ID 必须唯一。" } }, ["items"])
   }, ["version", "type", "title"]),
   allOf: [
     { if: { properties: { type: { const: "sequence" } } }, then: { required: ["participants", "messages"], properties: { participants: { minItems: 1 }, messages: { minItems: 1 } } } },
@@ -98702,7 +98703,7 @@ function readableInk(color2, surface, foreground) {
   return color2;
 }
 const wideCharacter = new RegExp("[\\u1100-\\u11ff\\u2e80-\\ua4cf\\uac00-\\ud7af\\uf900-\\ufaff\\ufe10-\\ufe6f\\uff01-\\uff60\\uffe0-\\uffe6]|\\p{Script=Han}|\\p{Extended_Pictographic}", "u");
-function measure$1(label2, size) {
+function measure$2(label2, size) {
   const lines = label2.replace(/\r\n?/g, "\n").split("\n");
   let width = 0;
   for (const line2 of lines) {
@@ -98747,7 +98748,7 @@ function wrapNodeText(value, width, size) {
     let current = "";
     const breakOverlong = (token) => {
       for (const character of token) {
-        if (current && measure$1(current + character, size).width > width && !closingPunctuation.test(character)) {
+        if (current && measure$2(current + character, size).width > width && !closingPunctuation.test(character)) {
           lines.push(current);
           current = "";
         }
@@ -98756,11 +98757,11 @@ function wrapNodeText(value, width, size) {
     };
     for (const token of textTokens(paragraph)) {
       if (!current) {
-        if (measure$1(token, size).width <= width) current = token;
+        if (measure$2(token, size).width <= width) current = token;
         else breakOverlong(token);
         continue;
       }
-      if (measure$1(current + token, size).width <= width) {
+      if (measure$2(current + token, size).width <= width) {
         current += token;
         continue;
       }
@@ -98770,7 +98771,7 @@ function wrapNodeText(value, width, size) {
       }
       lines.push(current);
       current = "";
-      if (measure$1(token, size).width <= width) current = token;
+      if (measure$2(token, size).width <= width) current = token;
       else breakOverlong(token);
     }
     lines.push(current);
@@ -98820,16 +98821,16 @@ function createNode(node, index, spec, base2) {
   const yl = isYunlong(theme);
   const size = theme.fontSize;
   const smaller = Math.max(10, size - 2);
-  const label2 = measure$1(node.label, size);
-  const detail = node.detail ? measure$1(node.detail, smaller) : { width: 0, height: 0 };
+  const label2 = measure$2(node.label, size);
+  const detail = node.detail ? measure$2(node.detail, smaller) : { width: 0, height: 0 };
   const stereotype = node.stereotype || (kind === "interface" ? "interface" : "");
-  const tag = stereotype ? measure$1(stereotypeText(theme, stereotype), smaller) : { width: 0, height: 0 };
+  const tag = stereotype ? measure$2(stereotypeText(theme, stereotype), smaller) : { width: 0, height: 0 };
   const contentWidth = Math.max(label2.width, detail.width, tag.width);
   const contentHeight = label2.height + (node.detail ? detail.height + 6 : 0) + (stereotype ? tag.height + 4 : 0);
   const attributes = (node.attributes ?? []).join("\n");
   const operations = (node.operations ?? []).join("\n");
-  const attributeSize = attributes ? measure$1(attributes, smaller) : { width: 0, height: 0 };
-  const operationSize = operations ? measure$1(operations, smaller) : { width: 0, height: 0 };
+  const attributeSize = attributes ? measure$2(attributes, smaller) : { width: 0, height: 0 };
+  const operationSize = operations ? measure$2(operations, smaller) : { width: 0, height: 0 };
   let width = Math.max(theme.nodeWidth, contentWidth + 36);
   let height = Math.max(theme.nodeHeight, contentHeight + 28);
   let header = 0;
@@ -98896,7 +98897,7 @@ function createNode(node, index, spec, base2) {
   }
   if ((spec.layout?.nodeMaxWidth || spec.layout?.nodeMaxHeight) && captioned(kind, theme)) {
     const value = [node.stereotype ? stereotypeText(theme, node.stereotype) : "", node.label, node.detail].filter(Boolean).join("\n");
-    const captionSize = Math.max(10, theme.fontSize - 2), metrics = measure$1(value, captionSize);
+    const captionSize = Math.max(10, theme.fontSize - 2), metrics = measure$2(value, captionSize);
     symbol = { x: 0, y: 0, width, height };
     internalCaption = { x: spec.direction === "LR" ? 0 : width + 10, y: spec.direction === "LR" ? height + 10 : 0, width: metrics.width + 4, height: metrics.height + 4, value, size: captionSize };
     if (kind === "decision") {
@@ -98958,7 +98959,7 @@ ${label2}` : tag;
   for (const [role, value] of [["main", label2], ["from", edge.fromLabel], ["to", edge.toLabel]]) {
     if (!value) continue;
     const size = Math.max(10, theme.fontSize - (role === "main" ? 1 : 2));
-    const metrics = measure$1(value, size);
+    const metrics = measure$2(value, size);
     labels.push({ id: `${id2}-${role}`, value, role, size, width: metrics.width + 14, height: metrics.height + 10 });
   }
   return { id: id2, key: edge.id ?? `edge-${index}`, edge, labels };
@@ -99003,10 +99004,10 @@ function deploymentLabelTop(size) {
   return Math.max(29, deploymentTagTop + textLineHeight(Math.max(10, size - 3)) + 2);
 }
 function groupHeaderHeight(group, size) {
-  return measure$1(group.label, size).height + (group.kind === "node" ? deploymentLabelTop(size) + 11 : 22);
+  return measure$2(group.label, size).height + (group.kind === "node" ? deploymentLabelTop(size) + 11 : 22);
 }
 function groupTitleWidth(kind, label2, size) {
-  return Math.max(measure$1(label2, size).width, kind === "node" ? measure$1("<<node>>", Math.max(10, size - 3)).width : 0);
+  return Math.max(measure$2(label2, size).width, kind === "node" ? measure$2("<<node>>", Math.max(10, size - 3)).width : 0);
 }
 function groupTitlePadding(kind) {
   return kind === "package" ? 48 : 36;
@@ -99031,7 +99032,7 @@ function buildGraph(rootId, refs, groups, edges, spec, theme, containers, lane, 
   }
   if (!lane) for (const group of groups) included.add(group.id);
   const root = { id: rootId, children: [], edges: [] };
-  const laneLabel = lane && measure$1(lane.label, theme.fontSize);
+  const laneLabel = lane && measure$2(lane.label, theme.fontSize);
   const header = laneLabel ? direction === "TB" ? laneLabel.height + 24 : laneLabel.width + 32 : 0;
   const padding = lane ? direction === "TB" ? `[top=${header + 28},left=28,bottom=30,right=28]` : `[top=28,left=${header + 28},bottom=28,right=30]` : "[top=28,left=28,bottom=28,right=28]";
   root.layoutOptions = layoutOptions(direction, padding, spec);
@@ -99068,7 +99069,7 @@ function buildGraph(rootId, refs, groups, edges, spec, theme, containers, lane, 
     if (!ref2.internalCaption && captioned(ref2.kind, ref2.theme)) {
       const caption = [ref2.node.stereotype ? stereotypeText(ref2.theme, ref2.node.stereotype) : "", ref2.node.label, ref2.node.detail].filter(Boolean).join("\n");
       const size = Math.max(10, ref2.theme.fontSize - 2);
-      const metrics = measure$1(caption, size);
+      const metrics = measure$2(caption, size);
       const width = metrics.width + 4, height = metrics.height + 4;
       if (ref2.kind === "decision") {
         child.layoutOptions = { "elk.layered.nodePlacement.favorStraightEdges": "true" };
@@ -100123,7 +100124,7 @@ function routeEdges(edges, result, direction, theme, type2, adjustments2) {
   for (const box of result.nodes) if (box.caption) obstacles.push({ x: box.x + box.caption.x - 2, y: box.y + box.caption.y - 2, width: box.caption.width + 4, height: box.caption.height + 4 });
   for (const box of result.containers) {
     if (box.ref.kind === "lane") {
-      const label2 = measure$1(box.ref.label, theme.fontSize);
+      const label2 = measure$2(box.ref.label, theme.fontSize);
       const top = containerLabelTop(box, direction, label2.height, theme.fontSize);
       obstacles.push({ x: box.x + containerLabelInset - 4, y: top - 4, width: label2.width + 8, height: label2.height + 8 });
     } else obstacles.push({ x: box.x + 3, y: box.y + 3, width: box.width - 6, height: box.ref.header - 3 });
@@ -100589,7 +100590,7 @@ function renderContainer(box, theme, direction, spec, region) {
   const headerOpacity = region || yl ? "1" : "0.08";
   const strokeW = numeric(yl ? theme.lineWidth : Math.max(1.2, theme.lineWidth * 0.8));
   const shadow = yl && ref2.kind !== "lane" && spec.type !== "usecase" ? ' filter="url(#yl-shadow)"' : "";
-  const label2 = measure$1(ref2.label, theme.fontSize);
+  const label2 = measure$2(ref2.label, theme.fontSize);
   const labelX = x + containerLabelInset, labelTop = containerLabelTop(box, direction, label2.height, theme.fontSize);
   let shape = "";
   if (ref2.kind === "lane") {
@@ -100622,9 +100623,9 @@ function centeredContent(ref2, x, y, width, height) {
   const small = Math.max(10, theme.fontSize - 2);
   const stereotype = node.stereotype || (kind === "interface" ? "interface" : "");
   const tag = stereotype ? stereotypeText(theme, stereotype) : "";
-  const tagHeight = tag ? measure$1(tag, small).height + 4 : 0;
-  const labelHeight = measure$1(node.label, theme.fontSize).height;
-  const detailHeight = node.detail ? measure$1(node.detail, small).height + 6 : 0;
+  const tagHeight = tag ? measure$2(tag, small).height + 4 : 0;
+  const labelHeight = measure$2(node.label, theme.fontSize).height;
+  const detailHeight = node.detail ? measure$2(node.detail, small).height + 6 : 0;
   let top = y + (height - tagHeight - labelHeight - detailHeight) / 2;
   let value = "";
   if (tag) {
@@ -101102,7 +101103,7 @@ function alignLaneFlow(result, edges, spec, theme) {
     };
     const span = Math.max(
       horizontal ? 180 : 240,
-      horizontal ? 0 : measure$1(lane.ref.label, theme.fontSize).width + 36,
+      horizontal ? 0 : measure$2(lane.ref.label, theme.fontSize).width + 36,
       ...members.map((node) => halfSpan(node) * 2 + 48)
     );
     lane[cross2] = offset;
@@ -101575,7 +101576,7 @@ function applyManualElements(result, spec, direction, edges = [], fontSize = 14)
         container[axis] = center - half;
         container[size] = half * 2;
       } else if (tight && !band) {
-        const titleRoom = container.ref.kind === "lane" && direction === "LR" ? axis === "y" ? measure$1(container.ref.label, fontSize).height + 28 : 0 : axis === "x" ? groupTitleWidth(container.ref.kind, container.ref.label, fontSize) + groupTitlePadding(container.ref.kind) : 0;
+        const titleRoom = container.ref.kind === "lane" && direction === "LR" ? axis === "y" ? measure$2(container.ref.label, fontSize).height + 28 : 0 : axis === "x" ? groupTitleWidth(container.ref.kind, container.ref.label, fontSize) + groupTitlePadding(container.ref.kind) : 0;
         container[axis] = low;
         container[size] = Math.max(high - low, titleRoom);
       } else {
@@ -101817,14 +101818,14 @@ function graphHeading(spec, theme, graphWidth) {
   const titleSize = Math.max(20, theme.fontSize + 10);
   const descriptionSize = Math.max(11, Math.min(theme.fontSize - 1, Math.round(titleSize * 0.64)));
   const measureWidth = Math.max(340, Math.min(graphWidth, 960));
-  const fit = (value, size) => measure$1(value, size).width > measureWidth ? wrapNodeText(value, measureWidth, size) : value;
+  const fit = (value, size) => measure$2(value, size).width > measureWidth ? wrapNodeText(value, measureWidth, size) : value;
   const title2 = fit(spec.title, titleSize), titleTop = 24;
-  const titleMetrics = measure$1(title2, titleSize);
+  const titleMetrics = measure$2(title2, titleSize);
   const titleSvg = textBlock(32, titleTop, title2, theme, { size: titleSize, anchor: "start", weight: 650 });
   const titleBottom = titleTop + titleMetrics.height;
   if (!spec.description) return { svg: titleSvg, width: titleMetrics.width, contentTop: titleBottom + 26 };
   const description2 = fit(spec.description, descriptionSize), descriptionTop = titleBottom + 6;
-  const descriptionMetrics = measure$1(description2, descriptionSize);
+  const descriptionMetrics = measure$2(description2, descriptionSize);
   const surface = theme.background === "transparent" ? theme.surface : theme.background;
   const ink = spec.style?.muted ? theme.muted : readableInk(theme.muted, surface, theme.text);
   return {
@@ -102147,22 +102148,35 @@ function readableAccent(color2, surface) {
   }
   return target;
 }
-function priorityMarker(priority, x, y, r, fill) {
-  if (priority === "normal") return `<circle cx="${x}" cy="${y}" r="${r * 0.76}" fill="${fill}"/>`;
-  if (priority === "high") return `<path d="M ${x} ${y - r} L ${x + r} ${y} L ${x} ${y + r} L ${x - r} ${y} Z" fill="${fill}"/>`;
+function priorityShape(priority, x, y, r, attrs) {
+  if (priority === "normal") return `<circle cx="${x}" cy="${y}" r="${r * 0.8}" ${attrs}/>`;
+  if (priority === "high") return `<path d="M ${x} ${y - r} L ${x + r} ${y} L ${x} ${y + r} L ${x - r} ${y} Z" stroke-linejoin="round" ${attrs}/>`;
   const points = Array.from({ length: 10 }, (_, index) => {
-    const angle = index * Math.PI / 5 - Math.PI / 2, radius = index % 2 ? r * 0.44 : r;
-    return `${x + Math.cos(angle) * radius},${y + Math.sin(angle) * radius}`;
+    const angle = index * Math.PI / 5 - Math.PI / 2, radius = index % 2 ? r * 0.5 : r * 1.12;
+    return `${x + Math.cos(angle) * radius},${y + Math.sin(angle) * radius + r * 0.08}`;
   });
-  return `<polygon points="${points.join(" ")}" fill="${fill}"/>`;
+  return `<polygon points="${points.join(" ")}" stroke-linejoin="round" ${attrs}/>`;
 }
-function placeCards(cards, width, left, right, radius, u) {
+const priorityMarker = (priority, x, y, r, fill) => priorityShape(priority, x, y, r, `fill="${fill}"`);
+function measure$1(value, size) {
+  return Array.from(value).reduce((sum, char) => sum + size * (/[^\x00-\xff]/.test(char) ? 1.02 : /[MW@%]/.test(char) ? 0.9 : /[\s.·:-]/.test(char) ? 0.34 : 0.6), 0);
+}
+function packRows(spans, gap) {
+  const ends = [];
+  return spans.map(({ left, right }) => {
+    let row = ends.findIndex((end) => left >= end + gap);
+    if (row < 0) row = ends.length;
+    ends[row] = Math.max(ends[row] ?? -Infinity, right);
+    return row;
+  });
+}
+function placeCards(cards, width, left, right, radius, u, firstDepth, leadStart = 0) {
   const placed = [];
-  const gap = 14 * u, layerGap = 18 * u, firstDepth = 46 * u, half = width / 2;
+  const gap = 18 * u, layerGap = 24 * u, half = width / 2;
   const through = (lead, box) => {
     const end = Math.min(lead.leadDepth, box.depth + box.card.height);
     if (end <= box.depth) return false;
-    const xAt = (d) => lead.card.anchor + (lead.leadX - lead.card.anchor) * d / lead.leadDepth;
+    const xAt = (d) => lead.card.anchor + (lead.leadX - lead.card.anchor) * (d - leadStart) / (lead.leadDepth - leadStart);
     const a = xAt(box.depth), b = xAt(end);
     return Math.max(a, b) > box.x + 1e-3 && Math.min(a, b) < box.x + width - 1e-3;
   };
@@ -102210,26 +102224,29 @@ function renderMilestone(spec, theme) {
     muted: gray(theme.muted)
   };
   const asOfDay = data.asOfDate === void 0 ? void 0 : utcDay(data.asOfDate);
+  const keyDates = (data.keyDates ?? []).map((keyDate) => ({ ...keyDate, day: utcDay(keyDate.date) }));
   const rows = data.items.map((item) => resolveItem(item, asOfDay)).sort((a, b) => a.plannedDay - b.plannedDay);
-  const minDay = Math.min(rows[0].plannedDay, asOfDay ?? Infinity);
-  const maxDay = Math.max(rows[rows.length - 1].plannedDay, asOfDay ?? -Infinity);
+  const domain = [...rows.map((row) => row.plannedDay), ...keyDates.map((keyDate) => keyDate.day), ...asOfDay === void 0 ? [] : [asOfDay]];
+  const minDay = Math.min(...domain), maxDay = Math.max(...domain);
   const span = maxDay - minDay;
   const u = theme.fontSize / 14;
-  const pad = 28 * u, inset = 14 * u, cardWidth = 250 * u, small = 11 * u;
-  const radius = Math.min(12 * u, theme.radius), stroke = Math.min(1.3 * u, theme.lineWidth);
-  const axisSpan = Math.max(560, Math.min(1420, 118 * rows.length)) * u;
+  const pad = 32 * u, inset = 18 * u, cardPadY = 14 * u, cardWidth = 220 * u;
+  const small = 11 * u, dateSize = theme.fontSize * 1.15, yearSize = 10 * u;
+  const radius = Math.min(10 * u, theme.radius), stroke = Math.min(1.3 * u, theme.lineWidth);
+  const axisSpan = Math.max(560, Math.min(1420, 120 * rows.length)) * u;
   const axisMin = pad + cardWidth / 2, axisMax = axisMin + axisSpan, width = axisMax + axisMin;
   const xAt = (day) => span ? axisMin + (day - minDay) / span * axisSpan : width / 2;
   const surface = esc(theme.surface), border = esc(theme.border), primary = esc(theme.primary), muted = esc(theme.muted);
   const palette = mono ? ["#474747", "#646464", "#737373", "#535353", "#343434"] : paletteOf(theme)?.colors ?? defaultPalette;
   const surfaceColor = theme.surface !== "transparent" ? theme.surface : theme.background;
+  const ring = theme.background !== "transparent" ? theme.background : surfaceColor !== "transparent" ? surfaceColor : void 0;
+  const hollow = esc(surfaceColor !== "transparent" ? surfaceColor : "none");
   const accentFor = (owner) => owner ? readableAccent(palette[ownerSlot(owner) % palette.length], surfaceColor) : theme.primary;
-  const line2 = (x1, y1, x2, y2, color2, lineWidth = stroke, dash = false) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${color2}" stroke-width="${lineWidth}" stroke-linecap="round"${dash ? ` stroke-dasharray="${4 * u} ${4 * u}"` : ""}/>`;
+  const onPrimary = luminance(theme.primary) > 0.36 ? "#000000" : "#ffffff";
+  const weightOf = (weight) => Math.max(100, Math.min(900, weight + theme.fontWeight - 400));
+  const line2 = (x1, y1, x2, y2, color2, lineWidth = stroke, dash = false, extra = "") => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${color2}" stroke-width="${lineWidth}" stroke-linecap="round"${dash ? ` stroke-dasharray="${4 * u} ${4 * u}"` : ""}${extra}/>`;
   const label2 = (x, y, value, size, weight = 400, fill = theme.text, anchor = "start") => textBlock(x, y, value, theme, { anchor, size, weight, fill });
-  const axisLabel = (x, y, value, weight = 400) => {
-    const text2 = label2(x, y, value, small, weight, theme.muted, "middle");
-    return theme.background === "transparent" ? text2 : `<g paint-order="stroke" stroke="${esc(theme.background)}" stroke-width="${3 * u}" stroke-linejoin="round">${text2}</g>`;
-  };
+  const mmdd = (day) => formatDay(day).slice(5);
   const above = [], below = [];
   const days = /* @__PURE__ */ new Map();
   let completed = 0, overdue = 0, blocked = 0;
@@ -102238,57 +102255,80 @@ function renderMilestone(spec, theme) {
     if (status === "completed") completed++;
     if (row.overdue) overdue++;
     if (status === "blocked") blocked++;
-    const shared = days.get(plannedDay);
-    if (shared) {
-      shared.count++;
-      if (milestonePriorities.indexOf(priority) > milestonePriorities.indexOf(shared.priority)) shared.priority = priority;
-    } else days.set(plannedDay, { priority, count: 1 });
+    const warn = row.overdue || status === "blocked";
+    const shared = days.get(plannedDay) ?? { priority, count: 0, done: 0, warn: false, labels: [] };
+    shared.count++;
+    if (status === "completed") shared.done++;
+    shared.warn ||= warn;
+    shared.labels.push(item.label);
+    if (milestonePriorities.indexOf(priority) > milestonePriorities.indexOf(shared.priority)) shared.priority = priority;
+    days.set(plannedDay, shared);
     const owner = item.owner?.trim() ?? "", accent = accentFor(owner), color2 = esc(accent);
     const content = [];
-    let offset = 11 * u;
-    const add = (value, size = small, weight = 400, fill = theme.text) => {
-      const lines = wrap$1(value, cardWidth - inset * 2, size), top2 = offset;
-      content.push((x, y) => label2(x + inset, y + top2, lines.join("\n"), size, weight, fill));
-      offset += lines.length * textLineHeight(size) + 2 * u;
+    const textWidth = cardWidth - inset * 2;
+    let offset = cardPadY;
+    const badgeHeight = 18 * u, badgeText = mmdd(plannedDay), badgeWidth = measure$1(badgeText, small) + 14 * u;
+    const statusText = `${statusLabels[status]}${row.overdue ? " · 已逾期" : ""}`;
+    const statusFill = warn ? theme.primary : status === "completed" ? theme.muted : theme.text;
+    const badgeTop = offset, badgeTextTop = offset + (badgeHeight - small * 1.16) / 2;
+    content.push((x, y) => `<rect x="${x + inset}" y="${y + badgeTop}" width="${badgeWidth}" height="${badgeHeight}" rx="${badgeHeight / 2}" fill="${color2}" fill-opacity="0.13"/>` + label2(x + inset + badgeWidth / 2, y + badgeTextTop, badgeText, small, 700, accent, "middle") + label2(x + cardWidth - inset, y + badgeTextTop, statusText, small, warn ? 700 : 600, statusFill, "end"));
+    offset += badgeHeight + 10 * u;
+    const glyph = 14 * u, title2 = wrap$1(item.label, textWidth - glyph, theme.fontSize), titleTop = offset;
+    content.push((x, y) => priorityMarker(priority, x + inset + 5 * u, y + titleTop + textLineHeight(theme.fontSize) / 2, 5 * u, primary) + label2(x + inset + glyph, y + titleTop, title2.join("\n"), theme.fontSize, 700));
+    offset += title2.length * textLineHeight(theme.fontSize);
+    const add = (value, gap, fill) => {
+      const lines = wrap$1(value, textWidth, small), top2 = offset + gap;
+      content.push((x, y) => label2(x + inset, y + top2, lines.join("\n"), small, 400, fill));
+      offset = top2 + lines.length * textLineHeight(small);
     };
-    const metaTop = offset;
-    content.push((x, y) => priorityMarker(priority, x + inset + 5 * u, y + metaTop + 7 * u, 6 * u, primary) + label2(x + inset + 16 * u, y + metaTop, priorityLabels[priority], small, 650, theme.primary) + label2(
-      x + cardWidth - inset,
-      y + metaTop,
-      `${statusLabels[status]}${row.overdue ? " · 已逾期" : ""}`,
-      small,
-      650,
-      row.overdue || status === "blocked" ? theme.primary : theme.muted,
-      "end"
-    ));
-    offset += textLineHeight(small) + 4 * u;
-    add(item.label, theme.fontSize, 700);
-    add(`交付：${item.deliverable?.trim() || "—"}`);
-    add(`负责人：${owner || "—"}`, small, 650, owner ? accent : theme.muted);
-    const dateTop = offset;
-    content.push((x, y) => label2(x + inset, y + dateTop, `计划 ${item.plannedDate}`, small) + label2(x + cardWidth / 2 + 4 * u, y + dateTop, `实际 ${item.actualDate ?? "—"}`, small));
-    offset += textLineHeight(small) + 2 * u;
-    add(`进度：${progress === void 0 ? "未知" : `${progress}%`} · 偏差：${variance}`);
-    if (progress !== void 0) {
-      const barTop = offset + 2 * u, barWidth = cardWidth - inset * 2;
-      const bar = (x, y, w, fill) => `<rect x="${x + inset}" y="${y + barTop}" width="${w}" height="${4 * u}" rx="${2 * u}" fill="${fill}"/>`;
-      content.push((x, y) => bar(x, y, barWidth, border) + (progress > 0 ? bar(x, y, barWidth * progress / 100, color2) : ""));
-      offset += 9 * u;
+    const deliverable = item.deliverable?.trim();
+    if (deliverable) add(deliverable, 2 * u, theme.muted);
+    const facts = [];
+    if (item.actualDate !== void 0) facts.push(`实际 ${item.actualDate.slice(5)}`, variance);
+    else if (status !== "completed" && progress !== void 0) facts.push(`进度 ${progress}%`);
+    if (owner || facts.length) {
+      const lines = [];
+      for (const segment of [owner, ...facts].filter(Boolean)) {
+        const joined = lines.length ? `${lines[lines.length - 1]} · ${segment}` : segment;
+        if (lines.length && measure$1(joined, small) <= textWidth) lines[lines.length - 1] = joined;
+        else lines.push(...wrap$1(segment, textWidth, small));
+      }
+      const top2 = offset + 8 * u;
+      content.push((x, y) => {
+        const svg = label2(x + inset, y + top2, lines.join("\n"), small, 400, theme.text);
+        const first = esc(lines[0]), lead = esc(owner);
+        return owner && first.startsWith(lead) ? svg.replace(`>${first}</tspan>`, `><tspan fill="${color2}" font-weight="${weightOf(650)}">${lead}</tspan>${first.slice(lead.length)}</tspan>`) : svg;
+      });
+      offset = top2 + lines.length * textLineHeight(small);
     }
-    if (item.phase) add(`阶段：${item.phase}`, small, 400, theme.muted);
-    if (item.note) add(`备注：${item.note}`, small, 400, theme.muted);
-    const height = offset + 10 * u;
+    if (status !== "completed" && progress !== void 0) {
+      const barTop = offset + 6 * u, barHeight = 4 * u, barWidth = textWidth;
+      const bar = (x, y, w, fill) => `<rect x="${x + inset}" y="${y + barTop}" width="${w}" height="${barHeight}" rx="${barHeight / 2}" fill="${fill}"/>`;
+      content.push((x, y) => bar(x, y, barWidth, border) + (progress > 0 ? bar(x, y, barWidth * progress / 100, color2) : ""));
+      offset = barTop + barHeight;
+    }
+    if (item.note) add(item.note, 8 * u, theme.muted);
+    const height = offset + cardPadY;
+    const tooltip = [
+      item.label,
+      item.phase && `阶段：${item.phase}`,
+      deliverable && `交付：${deliverable}`,
+      owner && `负责人：${owner}`,
+      `计划 ${item.plannedDate} · 实际 ${item.actualDate ?? "—"}`,
+      `${statusText} · 进度 ${progress === void 0 ? "未知" : `${progress}%`} · 偏差 ${variance}`,
+      item.note && `备注：${item.note}`
+    ].filter(Boolean).join("\n");
     const card = {
       anchor: xAt(plannedDay),
       height,
       accent: owner ? color2 : muted,
-      render: (x, y) => `<g class="uml-milestone-card" data-editor-key="${esc(`milestone:${item.id}`)}"><title>${esc(item.label)}</title><rect x="${x}" y="${y}" width="${cardWidth}" height="${height}" rx="${radius}" fill="${surface}" stroke="${border}" stroke-width="${stroke}" pointer-events="all"/>` + line2(x + 3 * u, y + Math.max(8 * u, radius), x + 3 * u, y + height - Math.max(8 * u, radius), color2, 2.6 * u) + content.map((render) => render(x, y)).join("") + "</g>"
+      render: (x, y) => `<g class="uml-milestone-card" data-editor-key="${esc(`milestone:${item.id}`)}"><title>${esc(tooltip)}</title><rect x="${x}" y="${y}" width="${cardWidth}" height="${height}" rx="${radius}" fill="${surface}" stroke="${border}" stroke-width="${stroke}" pointer-events="all"/>` + line2(x + 3 * u, y + Math.max(8 * u, radius), x + 3 * u, y + height - Math.max(8 * u, radius), color2, 2.6 * u) + content.map((render) => render(x, y)).join("") + "</g>"
     };
     const side = index % 2 ? below : above;
     side.push(card);
   }
-  const report = [label2(pad, pad, "项目里程碑 · 自然日时间轴", theme.fontSize, 700, theme.primary)];
-  let top = pad + textLineHeight(theme.fontSize) + 5 * u;
+  const report = [];
+  let top = pad;
   if (spec.layout?.showTitle === true) {
     const size = 24 * u, title2 = wrap$1(spec.title, width - pad * 2, size);
     report.push(label2(pad, top, title2.join("\n"), size, 700));
@@ -102296,53 +102336,106 @@ function renderMilestone(spec, theme) {
     if (spec.description) {
       const description2 = wrap$1(spec.description, width - pad * 2, theme.fontSize);
       report.push(label2(pad, top, description2.join("\n"), theme.fontSize, 400, theme.muted));
-      top += description2.length * textLineHeight(theme.fontSize) + 4 * u;
+      top += description2.length * textLineHeight(theme.fontSize) + 6 * u;
     }
   }
-  report.push(label2(pad, top, `共 ${rows.length} 项  ·  已完成 ${completed}  ·  阻塞 ${blocked}  ·  逾期 ${asOfDay === void 0 ? "—" : overdue}`, small, 650));
-  top += textLineHeight(small) + 6 * u;
-  for (const [index, priority] of milestonePriorities.entries()) {
-    const x = pad + index * 64 * u;
-    report.push(
-      priorityMarker(priority, x + 6 * u, top + 7 * u, 6 * u, primary),
-      label2(x + 17 * u, top, priorityLabels[priority], small)
-    );
+  const headSize = 12 * u;
+  report.push(label2(pad, top, `共 ${rows.length} 项  ·  已完成 ${completed}  ·  阻塞 ${blocked}  ·  逾期 ${asOfDay === void 0 ? "—" : overdue}`, headSize, 650));
+  let right = width - pad;
+  if (data.asOfDate !== void 0) {
+    report.push(label2(right, top, `基准日 ${data.asOfDate}`, headSize, 600, theme.muted, "end"));
+    right -= measure$1(`基准日 ${data.asOfDate}`, headSize) + 24 * u;
   }
-  report.push(label2(pad + 194 * u, top, data.asOfDate === void 0 ? "未设置基准日 · 不判定逾期" : `基准日 ${data.asOfDate}`, small, 400, theme.muted));
-  report.push(label2(width - pad, top, "落点为计划日 · 同日共用落点", small, 400, theme.muted, "end"));
-  top += textLineHeight(small) + 18 * u;
-  const upper = placeCards(above, cardWidth, pad, width - pad, radius, u);
-  const lower = placeCards(below, cardWidth, pad, width - pad, radius, u);
-  const extent = (cards) => cards.reduce((depth, card) => Math.max(depth, card.depth + card.card.height), 46 * u);
-  const axisY = top + extent(upper);
-  const guides = [], leads = [], tiles = [];
+  for (const priority of [...milestonePriorities].reverse()) {
+    const x = right - measure$1(priorityLabels[priority], headSize);
+    report.push(
+      priorityMarker(priority, x - 9 * u, top + textLineHeight(headSize) / 2, 6 * u, primary),
+      label2(x, top, priorityLabels[priority], headSize, 400, theme.muted)
+    );
+    right = x - 28 * u;
+  }
+  top += textLineHeight(headSize) + 20 * u;
+  const anchors = [...days.entries()];
+  const markerRadius = anchors.map(([day], index) => {
+    const x = xAt(day), before = anchors[index - 1]?.[0], after = anchors[index + 1]?.[0];
+    const spacing = Math.min(before === void 0 ? Infinity : x - xAt(before), after === void 0 ? Infinity : xAt(after) - x);
+    return Math.max(8 * u, Math.min(12 * u, spacing * 0.42));
+  });
+  const maxRadius = Math.max(8 * u, ...markerRadius);
+  const dateRowHeight = textLineHeight(dateSize) - 2 * u;
+  const dateLabels = anchors.map(([day], index) => {
+    const x = xAt(day), text2 = mmdd(day), w = measure$1(text2, dateSize);
+    const year = formatDay(day).slice(0, 4);
+    const showYear = index === 0 || formatDay(anchors[index - 1][0]).slice(0, 4) !== year;
+    return { x, text: text2, year: showYear ? year : void 0, left: x - w / 2, right: x + w / 2 };
+  });
+  const dateRows = packRows(dateLabels, 8 * u);
+  const dateLaneHeights = Array(Math.max(-1, ...dateRows) + 1).fill(dateRowHeight);
+  for (const [index, dateLabel] of dateLabels.entries()) {
+    if (dateLabel.year) dateLaneHeights[dateRows[index]] = dateRowHeight + textLineHeight(yearSize);
+  }
+  let dateBandEnd = maxRadius + 10 * u;
+  const dateLaneTops = dateLaneHeights.map((height) => {
+    const laneTop = dateBandEnd;
+    dateBandEnd += height + 5 * u;
+    return laneTop;
+  });
+  const pillHeight = 22 * u, pillLabel = 12 * u, pillDate = 10.5 * u, pillGap = 5 * u;
+  const pills = [
+    ...keyDates.map((keyDate) => ({ day: keyDate.day, name: keyDate.label, note: keyDate.note, baseline: false })),
+    ...asOfDay === void 0 ? [] : [{ day: asOfDay, name: "基准日", note: void 0, baseline: true }]
+  ].sort((a, b) => a.day - b.day || Number(a.baseline) - Number(b.baseline)).map((pill) => {
+    const w = measure$1(pill.name, pillLabel) + 5 * u + measure$1(mmdd(pill.day), pillDate) + 20 * u;
+    const x = xAt(pill.day), clamp = (left2) => Math.max(pad, Math.min(width - pad - w, left2));
+    const blocked2 = (left2) => above.some((card) => Math.abs(card.anchor - x) > 1 && card.anchor > left2 - maxRadius && card.anchor < left2 + w + maxRadius);
+    const left = [x - w / 2, x - 12 * u, x + 12 * u - w].map(clamp).find((candidate) => !blocked2(candidate)) ?? clamp(x - w / 2);
+    return { ...pill, w, left, right: left + w };
+  }).sort((a, b) => a.left - b.left);
+  const pillRows = packRows(pills, 6 * u);
+  const pillBottom = maxRadius + 16 * u;
+  const pillExtent = pills.length ? pillBottom + (Math.max(...pillRows) + 1) * (pillHeight + pillGap) - pillGap : maxRadius;
+  const cardClearance = 28 * u;
+  const upperFirst = Math.max(56 * u, pillExtent + cardClearance), lowerFirst = dateBandEnd + cardClearance;
+  const upper = placeCards(above, cardWidth, pad, width - pad, radius, u, upperFirst);
+  const lower = placeCards(below, cardWidth, pad, width - pad, radius, u, lowerFirst, dateBandEnd);
+  const extent = (cards, minimum) => cards.reduce((depth, card) => Math.max(depth, card.depth + card.card.height), minimum);
+  const axisY = top + extent(upper, upperFirst);
+  const bottom = axisY + extent(lower, lowerFirst);
+  const backdrop = [], guides = [], stems = [], flags = [], leads = [], tiles = [];
   for (const [layer2, side] of [[upper, -1], [lower, 1]]) {
     for (const { card, x, depth, leadX, leadDepth } of layer2) {
-      leads.push(line2(card.anchor, axisY, leadX, axisY + side * leadDepth, card.accent));
+      const from = side === 1 ? dateBandEnd : 0;
+      leads.push(line2(card.anchor, axisY + side * from, leadX, axisY + side * leadDepth, card.accent));
       tiles.push(card.render(x, side === -1 ? axisY - depth - card.height : axisY + depth));
     }
   }
-  if (asOfDay !== void 0) {
-    const x = xAt(asOfDay);
-    guides.push(`<g class="uml-milestone-baseline">${line2(x, axisY - 19 * u, x, axisY + 8 * u, muted, 1.5 * u, true)}` + axisLabel(x, axisY - 37 * u, `基准日 ${data.asOfDate}`, 650) + "</g>");
+  const start = axisMin - 22 * u, end = axisMax + 34 * u, axisWidth = 3 * u;
+  const split = asOfDay === void 0 ? end : xAt(asOfDay);
+  const tail = asOfDay === void 0 ? primary : muted;
+  guides.push(`<g class="uml-milestone-axis">${split > start ? line2(start, axisY, split, axisY, primary, axisWidth) : ""}` + (split < end ? line2(split, axisY, end, axisY, tail, axisWidth) : "") + `<path d="M ${end - 9 * u} ${axisY - 5.5 * u} L ${end} ${axisY} L ${end - 9 * u} ${axisY + 5.5 * u}" fill="none" stroke="${tail}" stroke-width="${axisWidth}" stroke-linecap="round" stroke-linejoin="round"/></g>`);
+  for (const [index, pill] of pills.entries()) {
+    const x = xAt(pill.day), y = axisY - pillBottom - pillRows[index] * (pillHeight + pillGap) - pillHeight;
+    const kind = pill.baseline ? "uml-milestone-baseline" : "uml-milestone-keydate", color2 = pill.baseline ? muted : primary;
+    const guide = (from, to) => line2(x, from, x, to, color2, u, true, ` stroke-opacity="${pill.baseline ? 0.5 : 0.32}"`);
+    backdrop.push(`<g class="${kind}" pointer-events="none">${guide(top - 4 * u, axisY)}${guide(axisY + dateBandEnd, bottom)}</g>`);
+    const textTop = y + (pillHeight - pillLabel * 1.16) / 2, left = pill.left + 10 * u;
+    const ink = pill.baseline ? theme.muted : onPrimary;
+    const tip = [`${pill.name} ${formatDay(pill.day)}`, pill.note].filter(Boolean).join("\n");
+    stems.push(line2(x, y + pillHeight, x, axisY, color2, 1.6 * u));
+    flags.push(`<g class="${kind}"><title>${esc(tip)}</title><rect x="${pill.left}" y="${y}" width="${pill.w}" height="${pillHeight}" rx="${pillHeight / 2}"` + (pill.baseline ? ` fill="${hollow}" stroke="${muted}" stroke-width="${1.3 * u}"/>` : ` fill="${primary}"/>`) + label2(left, textTop, pill.name, pillLabel, 700, ink) + label2(left + measure$1(pill.name, pillLabel) + 5 * u, textTop + (pillLabel - pillDate) * 0.9, mmdd(pill.day), pillDate, 500, ink) + `<circle cx="${x}" cy="${axisY}" r="${3.6 * u}" fill="${color2}"${ring === void 0 ? "" : ` stroke="${esc(ring)}" stroke-width="${1.5 * u}"`}/></g>`);
   }
-  const start = axisMin - 22 * u, end = axisMax + 22 * u;
-  guides.push(`<g class="uml-milestone-axis">${line2(start, axisY, end, axisY, primary, 1.8 * u)}<path d="M ${end - 7 * u} ${axisY - 4 * u} L ${end} ${axisY} L ${end - 7 * u} ${axisY + 4 * u}" fill="none" stroke="${primary}" stroke-width="${1.8 * u}" stroke-linejoin="round"/></g>`);
-  const tickSteps = Math.min(4, span);
-  for (let i = 0; i <= tickSteps; i++) {
-    const day = tickSteps ? minDay + Math.round(i * span / tickSteps) : minDay;
-    const x = xAt(day);
-    guides.push(line2(x, axisY + 3 * u, x, axisY + 9 * u, muted), axisLabel(x, axisY + 14 * u, formatDay(day)));
+  guides.push(`<g class="uml-milestone-keydate-stems" pointer-events="none">${stems.join("")}</g>`, ...flags);
+  for (const [index, [day, { priority, count, done, warn, labels }]] of anchors.entries()) {
+    const x = xAt(day), r = markerRadius[index], complete = done === count;
+    const backing = ring === void 0 ? "" : priorityShape(priority, x, axisY, r, `fill="${esc(ring)}" stroke="${esc(ring)}" stroke-width="${6 * u}"`);
+    const body = priorityShape(priority, x, axisY, r, `fill="${complete ? primary : hollow}" stroke="${primary}" stroke-width="${warn ? 3.6 * u : 2.2 * u}"`);
+    const dot = warn && !complete ? `<circle cx="${x}" cy="${axisY + (priority === "critical" ? r * 0.1 : 0)}" r="${Math.max(2.4 * u, r * 0.28)}" fill="${primary}"/>` : "";
+    guides.push(`<g class="uml-milestone-planned"><title>${esc(`${formatDay(day)} · ${count} 项
+${labels.join("\n")}`)}</title>${backing}${body}${dot}</g>`);
+    const dateLabel = dateLabels[index], labelTop = axisY + dateLaneTops[dateRows[index]];
+    guides.push(`<g class="uml-milestone-date">${label2(x, labelTop, dateLabel.text, dateSize, 800, theme.primary, "middle")}` + (dateLabel.year ? label2(x, labelTop + dateRowHeight, dateLabel.year, yearSize, 500, theme.muted, "middle") : "") + "</g>");
   }
-  const anchors = [...days.entries()];
-  for (const [index, [day, { priority, count }]] of anchors.entries()) {
-    const x = xAt(day);
-    const before = anchors[index - 1]?.[0], after = anchors[index + 1]?.[0];
-    const spacing = Math.min(before === void 0 ? Infinity : x - xAt(before), after === void 0 ? Infinity : xAt(after) - x);
-    const r = Math.max(1.2 * u, Math.min(7 * u, spacing * 0.44));
-    guides.push(`<g class="uml-milestone-planned"><title>${formatDay(day)} · ${count} 项</title>` + priorityMarker(priority, x, axisY, r, primary) + "</g>");
-  }
-  return frame(spec, theme, width, axisY + extent(lower) + pad, `<g data-layout-root="" class="uml-milestone-timeline">${report.join("")}<g class="uml-milestone-leaders" pointer-events="none">${leads.join("")}</g>${guides.join("")}${tiles.join("")}</g>`);
+  return frame(spec, theme, width, bottom + pad, `<g data-layout-root="" class="uml-milestone-timeline">${report.join("")}${backdrop.join("")}<g class="uml-milestone-leaders" pointer-events="none">${leads.join("")}</g>${guides.join("")}${tiles.join("")}</g>`);
 }
 class SpecialPositions {
   constructor(spec) {

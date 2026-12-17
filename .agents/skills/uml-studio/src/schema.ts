@@ -62,6 +62,7 @@ const milestoneItem = object({
   status: en(...milestoneStatuses), owner: str, phase: str, note: str,
   deliverable: str, priority: en(...milestonePriorities),
 }, ['id', 'label', 'plannedDate'])
+const milestoneKeyDate = object({ date: calendarDate, label, note: str }, ['date', 'label'])
 const specSchema = {
   ...object({
     version: { const: 1 }, id, type: { type: 'string', enum: diagramTypes }, title: label, description: str,
@@ -75,7 +76,7 @@ const specSchema = {
     messages: array(object({ from: id, to: id, label: str, kind: en('sync', 'async', 'return', 'create', 'destroy', 'note', 'divider'), activate: { type: 'boolean' }, deactivate: { type: 'boolean' }, arrow: en('filled', 'open', 'none', 'cross'), dashed: { type: 'boolean' }, bidirectional: { type: 'boolean' }, position: en('left', 'right', 'over') }, ['from', 'to', 'label'])),
     fragments: array(object({ kind: en('alt', 'opt', 'loop', 'par', 'critical', 'break', 'rect'), label: str, from: { type: 'integer', minimum: 0 }, to: { type: 'integer', minimum: 0 }, elseAt: { type: 'integer', minimum: 0 }, elseLabel: str, elses: array(object({ at: { type: 'integer', minimum: 0 }, label: str }, ['at'])), color }, ['kind', 'label', 'from', 'to'])),
     fishbone: object({ effect: label, headStyle: { ...en(...fishboneHeadStyles), default: 'classic', description: '默认保留原版鱼头与比例；其余轮廓仅在显式选择时应用，不改变原因结构。' }, categories: array(object({ id, label, causes: array({ $ref: '#/definitions/cause' }, 1) }, ['id', 'label', 'causes']), 1) }, ['effect', 'categories']),
-    milestone: object({ asOfDate: calendarDate, items: { ...array(milestoneItem, 1), description: '每项里程碑的 ID 必须唯一。' } }, ['items']),
+    milestone: object({ asOfDate: calendarDate, keyDates: { ...array(milestoneKeyDate), description: '时间轴上的命名关键时间点（如 PI01、封版日），仅作标注，不参与统计与逾期判定。' }, items: { ...array(milestoneItem, 1), description: '每项里程碑的 ID 必须唯一。' } }, ['items']),
   }, ['version', 'type', 'title']),
   allOf: [
     { if: { properties: { type: { const: 'sequence' } } }, then: { required: ['participants', 'messages'], properties: { participants: { minItems: 1 }, messages: { minItems: 1 } } } },

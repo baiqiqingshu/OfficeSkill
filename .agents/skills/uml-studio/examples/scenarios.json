@@ -2576,9 +2576,13 @@
       "type": "milestone",
       "title": "平台迁移 · 阶段进度与计划偏差",
       "theme": "paper",
-      "description": "2026-07-20 有三项同日交付并作为基准日，观察单轴上下交错卡片的避让、责任人颜色、三类优先级与实际日期偏差。",
+      "description": "2026-07-20 有三项同日交付并作为基准日，观察单轴上下交错卡片的避让、责任人颜色、三类优先级、实际日期偏差，以及 PI03 / 封版关键时间点旗标与相邻里程碑日期标签的错位。",
       "milestone": {
         "asOfDate": "2026-07-20",
+        "keyDates": [
+          { "date": "2026-07-01", "label": "PI03", "note": "迁移迭代启动" },
+          { "date": "2026-07-15", "label": "封版", "note": "代码冻结，仅修复阻塞缺陷" }
+        ],
         "items": [
           { "id": "inventory", "label": "冻结应用与数据资产清单", "deliverable": "冻结版资产台账", "plannedDate": "2026-07-02", "actualDate": "2026-06-30", "owner": "平台组", "phase": "准备", "note": "提前完成两天" },
           { "id": "rehearsal", "label": "完成回滚演练", "deliverable": "回滚预案及演练记录", "priority": "high", "plannedDate": "2026-07-06", "actualDate": "2026-07-06", "owner": "运维组", "phase": "准备" },
