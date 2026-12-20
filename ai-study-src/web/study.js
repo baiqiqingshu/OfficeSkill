@@ -19,11 +19,12 @@ const paths = {
   check: 'M4 12l5 5L20 6',
   note: 'M5 3h14v13l-5 5H5zM14 21v-5h5M9 8h6M9 12h4'
 };
-const pages = {tree: '知识树', qa: '问答历史', doc: '知识库'};
+const pages = {tree: '专题学习', qa: '问答历史', doc: '知识库'};
 const states = {new: '未学习', learning: '学习中', mastered: '已掌握'};
 const labels = {topic: '专题', node: '节点', qa: '问答', doc: '资料'};
 let data, topic, nodes, node, page = 'tree', busy = false, timer, searchVersion = 0;
 let query = '', filter = '', collapsed = new Set(), treeOpen = false;
+let view = 'graph', qas, docs;
 
 // All record content goes through text nodes or form values, never HTML.
 function el(tag, cls, ...children) {
@@ -98,6 +99,8 @@ function choose(topicId, nodeId) {
     $('#notice').hidden = true;
   }
   nodes = data.nodes.filter(n => n.topicId === topic?.id);
+  qas = data.qas.filter(q => q.topicId === topic?.id);
+  docs = data.docs.filter(d => d.topicId === topic?.id);
   node = nodes.find(n => n.id === nodeId) || nodes.find(n => n.status === 'learning') || nodes[0];
   for (const ancestor of ancestry(node).slice(0, -1)) collapsed.delete(ancestor.id);
 }
@@ -109,12 +112,18 @@ function ancestry(n, group = nodes) {
   }
   return list;
 }
-function openPage(next, topicId = topic?.id, nodeId = node?.id) {
+function selectNode(id) {
+  openPage('tree', topic.id, id, true);
+}
+function openPage(next, topicId = topic?.id, nodeId = node?.id, reveal = false) {
   page = next;
   query = filter = '';
-  treeOpen = false;
   choose(topicId, nodeId);
+  treeOpen = reveal;
   render();
+  if (page === 'tree' && side.scrollHeight > side.clientHeight) {
+    side.querySelector('.branch.active')?.scrollIntoView({block: 'nearest'});
+  }
   main.scrollTop = 0;
   window.scrollTo(0, 0);
 }
@@ -172,7 +181,7 @@ function render() {
   searchVersion++;
   main.replaceChildren();
   if (!topic) {
-    main.append(el('h1', '', '新建第一个专题'), muted('一个项目可以有多个学习专题。每个专题都有独立的知识树、问答历史和知识库。'),
+    main.append(el('h1', '', '新建第一个专题'), muted('一个项目可以有多个学习专题。每个专题都有独立的知识图谱、问答历史和知识库。'),
       btn('新建专题', () => edit('topic'), 'plus', 'primary'));
   } else if (page === 'tree') reading();
   else archive();
@@ -193,41 +202,93 @@ function renderSide() {
   progress.value = mastered;
   progress.setAttribute('aria-label', '已掌握节点');
   side.append(div('spread stats', '已掌握', `${mastered} / ${nodes.length} 个节点`), progress);
-  const toggle = btn('知识树', () => { treeOpen = !treeOpen; renderSide(); }, treeOpen ? 'down' : 'right', 'mobile');
+  const toggle = btn('知识目录', () => { treeOpen = !treeOpen; renderSide(); }, treeOpen ? 'down' : 'right', 'mobile');
   toggle.setAttribute('aria-expanded', treeOpen);
-  side.append(div('spread tree-title', el('strong', '', '知识树'), toggle,
+  side.append(div('spread tree-title', el('strong', '', '知识目录'), toggle,
     btn('根节点', () => edit('node'), 'plus')));
   const tree = div(treeOpen ? 'branches open' : 'branches');
+  const search = el('input', 'node-search');
+  search.type = 'search';
+  search.placeholder = '搜索节点或笔记';
+  search.setAttribute('aria-label', search.placeholder);
+  const counts = new Map();
+  for (const q of qas) counts.set(q.nodeId, (counts.get(q.nodeId) || 0) + 1);
+  const results = div('node-results');
+  const searchFolded = new Set();
+  let matches;
+  search.oninput = () => {
+    const term = search.value.trim().toLowerCase();
+    searchFolded.clear();
+    matches = term ? new Set() : null;
+    if (term) {
+      for (const n of nodes) {
+        if (`${n.title}\n${n.notes || ''}`.toLowerCase().includes(term)) {
+          for (const ancestor of ancestry(n)) matches.add(ancestor);
+        }
+      }
+    }
+    results.replaceChildren(matches?.size === 0 ? muted('没有匹配节点。') : branch(''));
+  };
   function branch(parentId) {
     const list = el('ul', '');
     for (const n of nodes.filter(x => !x.parentId ? !parentId : x.parentId === parentId)) {
-      const hasKids = nodes.some(x => x.parentId === n.id);
-      const folded = collapsed.has(n.id);
+      if (matches && !matches.has(n)) continue;
+      const hasKids = nodes.some(x => x.parentId === n.id && (!matches || matches.has(x)));
+      const folds = matches ? searchFolded : collapsed;
+      const folded = folds.has(n.id);
       const toggle = hasKids && btn((folded ? '展开' : '收起') + n.title, () => {
-        if (folded) collapsed.delete(n.id); else collapsed.add(n.id);
-        renderSide();
+        if (folded) folds.delete(n.id); else folds.add(n.id);
+        results.replaceChildren(branch(''));
       }, folded ? 'right' : 'down', 'square');
       if (toggle) toggle.setAttribute('aria-expanded', !folded);
       const pick = btn(n.title, () => openPage('tree', topic.id, n.id), null, 'pick');
       pick.prepend(el('span', 'mark ' + n.status, n.status === 'mastered' && icon('check')));
-      pick.title = n.title + ' · ' + states[n.status];
+      const count = counts.get(n.id) || 0;
+      pick.append(el('span', 'count', count));
+      pick.title = `${n.title} · ${states[n.status]} · ${count} 条问答`;
       pick.setAttribute('aria-label', pick.title);
       const active = page === 'tree' && node === n;
+      if (active) pick.setAttribute('aria-current', 'true');
       list.append(el('li', '', div(active ? 'branch active' : 'branch', toggle || div('indent'), pick),
         hasKids && !folded && branch(n.id)));
     }
     return list;
   }
-  tree.append(nodes.length ? branch('') : muted('从一个根节点开始。'));
+  if (nodes.length) {
+    results.append(branch(''));
+    tree.append(search, results);
+  } else tree.append(muted('从一个根节点开始。'));
   side.append(tree);
 }
 const related = (items, id) => items.filter(x => x.topicId === topic.id && x.nodeId === id);
 const newest = (a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt);
 function reading() {
+  const metrics = div('metrics');
+  for (const [label, value] of [
+    ['知识节点', nodes.length],
+    ...Object.entries(states).map(([status, label]) => [label, nodes.filter(n => n.status === status).length]),
+    ['问答', qas.length], ['资料', docs.length]
+  ]) {
+    metrics.append(div('metric', el('span', '', label), el('strong', '', value)));
+  }
+  const views = div('view-switch segments');
+  for (const [mode, label] of [['graph', '知识图谱'], ['list', '目录阅读']]) {
+    const button = btn(label, () => {
+      if (view === mode) return;
+      view = mode;
+      openPage('tree');
+    });
+    button.setAttribute('aria-pressed', mode === view);
+    views.append(button);
+  }
+  main.append(div('spread', el('strong', '', topic.title), views), metrics);
   if (!node) {
-    main.append(el('h1', '', topic.title), muted('还没有知识节点。可先创建节点，也可直接记录问答或导入资料。'),
+    main.append(muted('还没有知识节点。可先创建节点，也可直接记录问答或导入资料。'),
       btn('新建根节点', () => edit('node'), 'plus', 'primary'));
     return;
+  }
+  if (view === 'graph' && window.studyGraph) {
+    main.append(window.studyGraph({topic, nodes, selectedId: node.id, qas, docs, onSelect: selectNode}));
   }
   const status = div('segments');
   for (const [value, name] of Object.entries(states)) {
@@ -244,6 +305,12 @@ function reading() {
   main.append(div('spread tools', status, row(
     btn('子节点', () => edit('node', {}, node.id), 'plus'),
     btn('编辑节点', () => edit('node', node), 'edit'))));
+  const links = nodes.filter(n => n !== node &&
+    (node.relatedIds?.includes(n.id) || n.relatedIds?.includes(node.id)));
+  if (links.length) {
+    main.append(row(el('strong', '', '相关节点'),
+      ...links.map(n => btn(n.title, () => selectNode(n.id), 'tree'))));
+  }
   main.append(div('spread section', row(icon('note'), el('h2', '', '节点笔记')),
     btn('编辑笔记', () => edit('node', node, '', true), 'edit')),
     node.notes ? text(node.notes) : muted('记录你的理解、疑问和下一步计划。'));
@@ -389,7 +456,7 @@ function edit(kind, item = {}, link = '', notesOnly = false) {
     form.append(el('label', '', label, input));
     return input;
   }
-  if (kind === 'topic' && !item.id) form.append(muted('新专题将拥有独立的知识树、问答历史和知识库。'));
+  if (kind === 'topic' && !item.id) form.append(muted('新专题将拥有独立的知识图谱、问答历史和知识库。'));
   if (importing) form.append(div('scope', `导入至「${topic.title}」的知识库`));
   if (!notesOnly && kind !== 'qa') {
     const name = field('title', importing ? '资料标题（可选）' : '标题', 'text', item.title || '', !importing);
@@ -398,9 +465,22 @@ function edit(kind, item = {}, link = '', notesOnly = false) {
   if (kind === 'topic') field('description', '专题说明', 'textarea');
   if (kind === 'node') {
     if (!notesOnly) {
-      const eligible = nodeOptions().filter(([id]) => !item.id || !ancestry(nodes.find(n => n.id === id)).includes(item));
+      const options = nodeOptions().filter(([id]) => id !== item.id);
+      const eligible = options.filter(([id]) => !item.id || !ancestry(nodes.find(n => n.id === id)).includes(item));
       field('parentId', '上级节点', select('上级节点', [['', '根节点'], ...eligible], item.parentId || link));
       field('status', '学习进度', select('学习进度', Object.entries(states), item.status || 'new'));
+      if (options.length) {
+        const relations = el('fieldset', 'relations', el('legend', '', '关联节点（可多选）'));
+        for (const [id, path] of options) {
+          const box = el('input', '');
+          box.type = 'checkbox';
+          box.name = 'relatedIds';
+          box.value = id;
+          box.defaultChecked = item.relatedIds?.includes(id) || false;
+          relations.append(el('label', '', box, path));
+        }
+        form.append(relations);
+      }
     }
     field('notes', '节点笔记', 'textarea').rows = notesOnly ? 13 : 6;
   }
@@ -453,7 +533,17 @@ function edit(kind, item = {}, link = '', notesOnly = false) {
       return;
     }
     const record = {...item, ...Object.fromEntries(fields)};
-    if (kind === 'node') record.topicId = topic.id;
+    if (kind === 'node') {
+      record.topicId = topic.id;
+      if (!notesOnly) {
+        const ids = fields.getAll('relatedIds');
+        const previous = item.relatedIds || [];
+        if (ids.length || previous.length) {
+          record.relatedIds = ids.length === previous.length && ids.every(id => previous.includes(id))
+            ? previous : ids;
+        }
+      }
+    }
     if (kind === 'qa') {
       record.tags = [...new Set(record.tags.split(/[,，]/).map(s => s.trim()).filter(Boolean))];
       record.createdAt = item.createdAt && localTime(item.createdAt) === record.createdAt

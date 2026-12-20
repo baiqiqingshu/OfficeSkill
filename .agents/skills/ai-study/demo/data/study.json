@@ -23,6 +23,7 @@
       "id": "refresh",
       "topicId": "boot32",
       "parentId": "startup",
+      "relatedIds": ["backoff"],
       "title": "容器刷新与单例创建",
       "notes": "能区分 BeanDefinition 和 Bean 实例。复习时举出一个刷新完成后仍未创建的 Bean。",
       "status": "mastered",

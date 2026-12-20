@@ -1,0 +1,136 @@
+study-knowledge-graph {
+  display: flex;
+  flex-direction: column;
+  container-type: inline-size;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  height: clamp(290px, 38vh, 360px);
+  margin-bottom: 14px;
+  flex: none;
+  overflow: hidden;
+  border: 1px solid #e0e7f0;
+  border-radius: 15px;
+  box-shadow: 0 2px 5px #1b386406;
+  background: #fff;
+  color: #172640;
+  font: 13px/1.4 "Microsoft YaHei UI", "PingFang SC", sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+study-knowledge-graph .sg-bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  padding: 7px 10px 7px 16px;
+  border-bottom: 1px solid #e8edf5;
+  white-space: nowrap;
+  color: #67768e;
+  font-size: 12px;
+}
+study-knowledge-graph .sg-bar strong {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-right: 10px;
+  color: #172640;
+  font-size: 14px;
+  font-weight: 600;
+}
+study-knowledge-graph .sg-bar svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+study-knowledge-graph .sg-bar strong svg { color: #2563df; width: 18px; height: 18px }
+study-knowledge-graph .sg-legend { margin-left: 16px }
+study-knowledge-graph .sg-legend::before {
+  content: "";
+  display: inline-block;
+  width: 20px;
+  vertical-align: middle;
+  border-top: 2px dashed #859be2;
+  margin-right: 6px;
+}
+study-knowledge-graph .sg-bar button {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  color: #526683;
+  background: transparent;
+  cursor: pointer;
+}
+study-knowledge-graph .sg-bar button:is(:hover, :focus-visible) {
+  color: #165bd2;
+  background: #eaf3ff;
+  outline-color: #629dff;
+}
+study-knowledge-graph .sg-first { margin-left: auto }
+study-knowledge-graph .sg-percent { width: 40px; text-align: center }
+study-knowledge-graph .sg-canvas {
+  display: block;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  height: 100%;
+  stroke: none;
+  fill: none;
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+  background: radial-gradient(#dfe7f3 .85px, transparent 1px) center / 18px 18px #f8fbff;
+}
+study-knowledge-graph .sg-canvas:active { cursor: grabbing }
+study-knowledge-graph .sg-edge { stroke: #bdcee6; stroke-width: 1.6 }
+study-knowledge-graph .sg-related { stroke: #899fe1; stroke-dasharray: 4 5 }
+study-knowledge-graph .sg-active { stroke: #4687ed; stroke-width: 2.2 }
+study-knowledge-graph .sg-card {
+  --sg-state: #687990;
+  cursor: pointer;
+  outline: none;
+}
+study-knowledge-graph .sg-learning { --sg-state: #2563d8 }
+study-knowledge-graph .sg-mastered { --sg-state: #038564 }
+study-knowledge-graph .sg-card rect {
+  fill: #fff;
+  stroke: #d6e0ee;
+  stroke-width: 1;
+  filter: drop-shadow(0 2px 2px #2346780b);
+}
+study-knowledge-graph .sg-card text {
+  fill: #182944;
+  font: 600 14px "Microsoft YaHei UI", "PingFang SC", sans-serif;
+}
+study-knowledge-graph .sg-card .sg-meta { fill: var(--sg-state); font-size: 11px; font-weight: 400 }
+study-knowledge-graph .sg-card circle { fill: var(--sg-state) }
+study-knowledge-graph .sg-new circle { fill: white; stroke: #91a2b8; stroke-width: 1.5 }
+study-knowledge-graph .sg-root { cursor: grab; --sg-state: #dfeeff }
+study-knowledge-graph .sg-root rect { fill: #2864d8; stroke: #255ec8 }
+study-knowledge-graph .sg-root text { fill: white }
+study-knowledge-graph .sg-card[role]:hover rect { stroke: #80aeff; stroke-width: 1.5 }
+study-knowledge-graph .sg-card.sg-selected rect {
+  fill: #eaf4ff;
+  stroke: #357aee;
+  stroke-width: 2;
+  filter: drop-shadow(0 2px 4px #3777ed26);
+}
+study-knowledge-graph .sg-selected text:not(.sg-meta) { fill: #104fb4 }
+study-knowledge-graph .sg-card[role]:focus-visible rect { stroke: #103f99; stroke-width: 3 }
+@container (max-width: 465px) {
+  study-knowledge-graph .sg-bar { padding: 5px 6px 5px 10px }
+  study-knowledge-graph .sg-bar span:not(.sg-percent) { display: none }
+  study-knowledge-graph .sg-bar strong { gap: 5px; margin-right: 2px }
+  study-knowledge-graph .sg-bar button { height: 36px }
+}
+@container (max-width: 275px) {
+  study-knowledge-graph .sg-bar strong svg,
+  study-knowledge-graph .sg-percent { display: none }
+}

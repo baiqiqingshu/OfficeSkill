@@ -31,11 +31,12 @@ type Topic struct {
 
 type Node struct {
 	Record
-	TopicID  string `json:"topicId"`
-	ParentID string `json:"parentId"`
-	Title    string `json:"title"`
-	Notes    string `json:"notes"`
-	Status   string `json:"status"`
+	TopicID    string   `json:"topicId"`
+	ParentID   string   `json:"parentId"`
+	RelatedIDs []string `json:"relatedIds,omitempty"`
+	Title      string   `json:"title"`
+	Notes      string   `json:"notes"`
+	Status     string   `json:"status"`
 }
 
 type QA struct {
@@ -117,6 +118,23 @@ func (s *State) validate() error {
 			return errors.New("节点状态必须为 new、learning 或 mastered")
 		}
 		nodes[n.ID] = n
+	}
+	for _, n := range s.Nodes {
+		seen := make(map[string]bool, len(n.RelatedIDs))
+		for _, id := range n.RelatedIDs {
+			target, ok := nodes[id]
+			switch {
+			case id == n.ID:
+				return errors.New("节点不能关联自身")
+			case seen[id]:
+				return fmt.Errorf("节点 %s 重复关联了节点 %s", n.ID, id)
+			case !ok:
+				return fmt.Errorf("节点 %s 关联的节点 %q 不存在；删除前请先解除关联", n.ID, id)
+			case target.TopicID != n.TopicID:
+				return errors.New("节点不能跨专题关联")
+			}
+			seen[id] = true
+		}
 	}
 	linked := func(topic, node string) bool {
 		return topics[topic] && (node == "" || nodes[node].TopicID == topic)
@@ -204,6 +222,10 @@ func edit[T any](ch change, rows *[]T, meta func(*T) *Record) (*T, error) {
 			if fields[name] == nil {
 				return nil, fmt.Errorf("更新须提交完整记录，缺少 %s", name)
 			}
+		}
+		// Older clients omit relatedIds; an explicit [] clears the links.
+		if n, ok := any(&item).(*Node); ok && n.RelatedIDs == nil {
+			n.RelatedIDs = any((*rows)[i]).(Node).RelatedIDs
 		}
 		if ch.Kind != "qa" || r.CreatedAt == "" {
 			r.CreatedAt = old.CreatedAt

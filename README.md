@@ -20,6 +20,8 @@
 
 ## AI 辅助学习快速演示（Windows x64）
 
+“专题学习”默认展示交互式知识图谱。点击节点查看笔记、问答和资料，在“编辑节点”中添加跨分支关联。需要专注阅读时切换到“目录阅读”，当前节点保持不变。详见[图谱操作说明](docs/AI伴学知识图谱实施方案.md)。
+
 双击 **`.agents/skills/ai-study/demo/ai-study.exe`**，即可在独立的 WebView2 桌面窗口中体验「Spring Boot 源码解析」，无需初始化或打开浏览器。桌面模式需要 Microsoft Edge WebView2 Runtime。若只想启动本机服务，在技能目录 `.agents/skills/ai-study/` 下打开 PowerShell，执行以下命令，再用浏览器访问输出的地址：
 
 ```powershell
