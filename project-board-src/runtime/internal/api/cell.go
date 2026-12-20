@@ -65,7 +65,7 @@ func (s *Server) patchCell(w http.ResponseWriter, r *http.Request, d spec.Datase
 
 	conflict := errors.New("该单元格已被修改或行已删除，请刷新后重试")
 	var value any
-	e = s.Store.Write("admin", "cell-update", d.ID, true, func(tx *sql.Tx) error {
+	revision, e := s.Store.WriteWithRevision("admin", "cell-update", d.ID, true, func(tx *sql.Tx) error {
 		validated, err := schema.Value(col, input)
 		if err != nil {
 			return fmt.Errorf("%s：%w", col.Title, err)
@@ -91,5 +91,5 @@ func (s *Server) patchCell(w http.ResponseWriter, r *http.Request, d spec.Datase
 		Fail(w, http.StatusConflict, "CELL_CONFLICT", e)
 		return
 	}
-	respond(w, map[string]any{"rid": *req.RID, "field": col.Key, "value": value}, e)
+	respond(w, map[string]any{"rid": *req.RID, "field": col.Key, "value": value, "revision": revision}, e)
 }

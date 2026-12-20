@@ -23,6 +23,9 @@ type Store struct {
 	Dir      string
 	Mu       sync.Mutex
 	revision atomic.Int64
+	// Mu 保护整个看板的连续编辑批次；从首笔提交起计时，不随每笔编辑延长。
+	cellSnapshotID int64
+	cellSnapshotAt time.Time
 }
 
 const metadata = `CREATE TABLE IF NOT EXISTS _meta_board(key TEXT PRIMARY KEY,value TEXT NOT NULL);
@@ -67,6 +70,18 @@ func (s *Store) Project() (*spec.Project, error) {
 	e = json.Unmarshal([]byte(raw), &p)
 	return &p, e
 }
+
+// Settings 与 project 由 SaveProject 在同一事务更新，无需缓存或解析页面和数据集。
+func (s *Store) Settings() (map[string]any, error) {
+	var raw []byte
+	if e := s.DB.QueryRow(`SELECT value FROM _meta_board WHERE key='settings'`).Scan(&raw); e != nil {
+		return nil, e
+	}
+	var settings map[string]any
+	e := json.Unmarshal(raw, &settings)
+	return settings, e
+}
+
 func SaveProject(tx *sql.Tx, p *spec.Project) error {
 	_, e := tx.Exec(`INSERT OR REPLACE INTO _meta_board(key,value) VALUES('project',?)`, JSON(p))
 	if e != nil {
@@ -184,8 +199,21 @@ func (s *Store) Init(p *spec.Project, seeds map[string][]map[string]any) error {
 		return SaveProject(tx, p)
 	})
 }
+
+// Snapshot 由已持有 Mu 的恢复流程调用。
 func (s *Store) Snapshot(reason string) (int64, error) {
-	name := time.Now().Format("20060102_150405.000000000") + ".db"
+	id, e := s.createSnapshot(reason)
+	if e == nil {
+		s.cellSnapshotID = 0
+		s.pruneSnapshots()
+	}
+	return id, e
+}
+
+const snapshotName = "20060102_150405.000000000.db"
+
+func (s *Store) createSnapshot(reason string) (int64, error) {
+	name := time.Now().Format(snapshotName)
 	file := filepath.Join(s.Dir, "backups", name)
 	if _, e := s.DB.Exec(`VACUUM INTO ?`, file); e != nil {
 		return 0, e
@@ -196,68 +224,99 @@ func (s *Store) Snapshot(reason string) (int64, error) {
 	}
 	res, e := s.DB.Exec(`INSERT INTO _snapshot(ts,reason,file,size) VALUES(?,?,?,?)`, time.Now().Format(time.RFC3339), reason, name, info.Size())
 	if e != nil {
+		os.Remove(file)
 		return 0, e
 	}
-	id, _ := res.LastInsertId()
+	return res.LastInsertId()
+}
+
+func (s *Store) pruneSnapshots() {
 	count := 20
 	max := int64(2 << 30)
-	if p, e := s.Project(); e == nil {
-		if n, ok := p.Board.Settings["snapshotRetention"].(float64); ok && n >= 1 {
+	if settings, e := s.Settings(); e == nil {
+		if n, ok := settings["snapshotRetention"].(float64); ok && n >= 1 {
 			count = int(n)
 		}
-		if n, ok := p.Board.Settings["snapshotMaxBytes"].(float64); ok && n > 0 {
+		if n, ok := settings["snapshotMaxBytes"].(float64); ok && n > 0 {
 			max = int64(n)
 		}
 	}
 	entries, _ := os.ReadDir(filepath.Join(s.Dir, "backups"))
 	sort.Slice(entries, func(i, j int) bool { return entries[i].Name() > entries[j].Name() })
 	var total int64
-	for i, f := range entries {
+	kept := 0
+	for _, f := range entries {
+		if _, e := time.Parse(snapshotName, f.Name()); e != nil || !f.Type().IsRegular() {
+			continue
+		}
 		inf, e := f.Info()
 		if e != nil {
 			continue
 		}
 		total += inf.Size()
-		if i >= count || total > max {
-			os.Remove(filepath.Join(s.Dir, "backups", f.Name()))
-			s.DB.Exec(`DELETE FROM _snapshot WHERE file=?`, f.Name())
+		// 即使单库超过容量限制，也保留最新的恢复点。
+		if kept > 0 && (kept >= count || total > max) {
+			if os.Remove(filepath.Join(s.Dir, "backups", f.Name())) == nil {
+				s.DB.Exec(`DELETE FROM _snapshot WHERE file=?`, f.Name())
+			}
+			continue
 		}
+		kept++
 	}
-	return id, nil
 }
+
 func (s *Store) Write(channel, action, target string, snapshot bool, fn func(*sql.Tx) error) error {
+	_, e := s.WriteWithRevision(channel, action, target, snapshot, fn)
+	return e
+}
+
+func (s *Store) WriteWithRevision(channel, action, target string, snapshot bool, fn func(*sql.Tx) error) (int64, error) {
 	s.Mu.Lock()
 	defer s.Mu.Unlock()
-	var sid int64
+	cell := snapshot && action == "cell-update"
+	var sid, created int64
 	var e error
-	if snapshot {
-		sid, e = s.Snapshot(action)
+	if cell && s.cellSnapshotID != 0 && time.Since(s.cellSnapshotAt) < time.Minute {
+		sid = s.cellSnapshotID
+	} else if snapshot {
+		created, e = s.createSnapshot(action)
 		if e != nil {
-			return e
+			return 0, e
 		}
+		sid = created
 	}
 	tx, e := s.DB.BeginTx(context.Background(), nil)
 	if e != nil {
-		s.dropSnapshot(sid)
-		return e
+		s.dropSnapshot(created)
+		return 0, e
 	}
 	defer tx.Rollback()
 	if e = fn(tx); e != nil {
 		tx.Rollback()
-		s.dropSnapshot(sid)
-		return e
+		s.dropSnapshot(created)
+		return 0, e
 	}
 	if _, e = tx.Exec(`INSERT INTO _audit_log(ts,actor,channel,action,target,summary,snapshot_id) VALUES(?,?,?,?,?,?,?)`, time.Now().Format(time.RFC3339), channel, channel, action, target, "操作完成（不记录数据行）", sid); e != nil {
 		tx.Rollback()
-		s.dropSnapshot(sid)
-		return e
+		s.dropSnapshot(created)
+		return 0, e
 	}
 	if e = tx.Commit(); e != nil {
-		s.dropSnapshot(sid)
-		return e
+		s.dropSnapshot(created)
+		return 0, e
 	}
-	s.revision.Add(1)
-	return nil
+	revision := s.revision.Add(1)
+	if !cell {
+		s.cellSnapshotID = 0
+	} else if created != 0 {
+		s.cellSnapshotID = created
+		s.cellSnapshotAt = time.Now()
+	}
+	// 提交后再按保留策略清理，避免冲突或回滚挤掉旧备份。
+	if created != 0 {
+		s.pruneSnapshots()
+	}
+	return revision, nil
 }
 
 // dropSnapshot 删除写入失败时预先生成的快照，避免失败的重试把真实备份挤出保留名额。

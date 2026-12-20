@@ -141,14 +141,29 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		defer s.adminMu.Unlock()
 	}
 	local := Local(r)
-	p, e := s.Store.Project()
+	poll := r.Method == "GET" && strings.TrimRight(r.URL.Path, "/") == "/api/board/revision"
+	var p *spec.Project
+	var settings map[string]any
+	var e error
+	if poll {
+		settings, e = s.Store.Settings()
+	} else {
+		p, e = s.Store.Project()
+		if e == nil {
+			settings = p.Board.Settings
+		}
+	}
 	if e != nil {
 		Fail(w, 500, "STORE_ERROR", fmt.Errorf("无法读取看板定义"))
 		return
 	}
-	lan, _ := p.Board.Settings["lan"].(bool)
+	lan, _ := settings["lan"].(bool)
 	if !local && !lan && !s.Container {
 		Fail(w, 403, "LOCAL_ONLY", fmt.Errorf("尚未开启局域网访问"))
+		return
+	}
+	if poll {
+		s.revision(w)
 		return
 	}
 	protected := strings.HasPrefix(r.URL.Path, "/api/admin") || strings.HasPrefix(r.URL.Path, "/api/agent") || strings.HasPrefix(r.URL.Path, "/admin")
@@ -312,10 +327,6 @@ func (s *Server) viewer(w http.ResponseWriter, r *http.Request, p *spec.Project,
 			b.Settings[k] = p.Board.Settings[k]
 		}
 		OK(w, map[string]any{"board": b, "boardId": b.ID, "title": b.Title, "theme": b.Theme, "tokens": b.Tokens, "settings": b.Settings, "pages": p.Pages, "canEdit": canEdit})
-		return
-	}
-	if len(parts) == 1 && parts[0] == "revision" && r.Method == "GET" {
-		s.revision(w)
 		return
 	}
 	if len(parts) == 2 && parts[0] == "pages" && r.Method == "GET" {

@@ -20,7 +20,7 @@ const skill = join(repository, '.agents', 'skills', 'project-board')
 const runtime = join(source, 'runtime')
 const web = join(source, 'web')
 const bin = join(skill, 'bin')
-const version = process.env.FB_VERSION || '0.5.0'
+const version = process.env.FB_VERSION || '0.5.1'
 if (!/^[0-9A-Za-z._+-]+$/.test(version)) throw new Error('版本号只能包含字母、数字和 ._+-')
 if (process.platform !== 'win32') throw new Error('构建必须在 Windows 主机执行（UPX 产物图标依赖 Windows 资源 API）')
 function run(command, args, cwd, env = {}) {
@@ -96,8 +96,7 @@ writeFileSync(join(bin, 'SHA256SUMS'), sums.join(''))
 const example = join(skill, 'examples', 'rd-delivery')
 const treeExample = join(skill, 'examples', 'tree-board')
 const demoDir = resolve(process.env.FB_DEMO_DIR || join(skill, 'demo'))
-const demo = join(demoDir, '研发交付看板示例.exe')
-const treeDemo = join(demoDir, '多维表格联动示例.exe')
+const demo = join(demoDir, '项目看板示例.exe')
 const smokeExe = join(temporary, 'smoke_board.exe')
 run(cliExe, ['validate', '--dir', example, '--json'], runtime)
 run(cliExe, ['validate', '--dir', treeExample, '--json'], runtime)
@@ -106,5 +105,4 @@ run(cliExe, ['pack', '--dir', example, '--out', join(temporary, 'smoke_board_ico
 // 两种打包方式都成功后，再用普通打包产物更新分发示例。
 mkdirSync(demoDir, { recursive: true })
 cpSync(smokeExe, demo)
-run(cliExe, ['pack', '--dir', treeExample, '--out', treeDemo, '--json'], runtime)
-console.log(`构建完成：${version}；示例：${demo}、${treeDemo}`)
+console.log(`构建完成：${version}；示例：${demo}`)

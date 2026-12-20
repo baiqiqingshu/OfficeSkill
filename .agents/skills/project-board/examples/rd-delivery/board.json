@@ -1,6 +1,6 @@
 {
   "boardId": "rd-delivery-demo",
-  "title": "研发交付看板",
+  "title": "项目看板",
   "specVersion": 1,
   "theme": "steel",
   "tokens": {},
@@ -9,6 +9,7 @@
     "refreshSeconds": 60
   },
   "pages": [
+    "tasks",
     "overview",
     "schedule",
     "requirements",

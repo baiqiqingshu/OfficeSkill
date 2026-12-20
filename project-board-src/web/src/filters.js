@@ -25,7 +25,10 @@ export const FilterField = {
   watch: { modelValue: { immediate: true, handler(v) { if (this.kind === 'text') this.text = Array.isArray(v) ? v.join(',') : (v || '') } } },
   created() {
     this.emitText = debounce(v => this.$emit('change', v || undefined), 400)
-    this.$watch(() => [state.optionVersion, this.def.dataset, this.def.field, this.def.options?.length], async (_, __, onCleanup) => {
+    this.$watch(() => [
+      state.optionVersion, state.datasetOptionVersions.get(this.def.dataset),
+      this.def.dataset, this.def.field, this.def.options?.length
+    ], async (_, __, onCleanup) => {
       let stale = false
       onCleanup(() => { stale = true })
       const def = this.def

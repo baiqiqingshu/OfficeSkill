@@ -3,7 +3,7 @@ import { Icon } from './icons.js'
 import { MultiCell } from './multiCell.js'
 import { resultOf, rowsOf, colKey, colTitle } from './options.js'
 import { fmtValue, statusOf, STATUS_COLORS } from './util.js'
-import { state } from './store.js'
+import { state, toast } from './store.js'
 import './multiTable.css'
 
 const ops = { contains: '包含', notContains: '不包含', eq: '等于', ne: '不等于', gt: '大于', gte: '不小于', lt: '小于', lte: '不大于', empty: '为空', notEmpty: '不为空' }
@@ -138,7 +138,7 @@ export function MultiTable(pillStatus) {
     name: 'MultiTable', components: { Icon, MultiCell },
     props: { widget: Object, data: Object, theme: String },
     data: () => ({
-      session: null, pane: '', draft: '', selected: '', ops,
+      session: null, pane: '', draft: '', selected: '', ops, edit: null, queued: null,
       rowHeight, offset: 0, capacity: 30, observer: null, body: null, drag: null, target: ''
     }),
     computed: {
@@ -194,7 +194,8 @@ export function MultiTable(pillStatus) {
       view() { return this.model?.views.find(v => v.id === this.model.active) },
       visible() {
         return this.view.columns.map(k => this.columns.get(k)).filter(Boolean).map(c => ({
-          ...c, width: Math.max(84, Number(c.width) || (this.label === c.field ? 260 : c.numeric ? 116 : 164))
+          ...c, editable: this.editable && c.field !== '_rid',
+          width: Math.max(84, Number(c.width) || (this.label === c.field ? 260 : c.numeric ? 116 : 164))
         }))
       },
       tableWidth() { return this.visible.reduce((sum, c) => sum + c.width, 52) },
@@ -217,8 +218,33 @@ export function MultiTable(pillStatus) {
         return out
       },
       start() { return Math.min(Math.max(0, this.lines.length - this.capacity), Math.max(0, this.offset - overscan)) },
-      windowRows() { return this.lines.slice(this.start, this.start + this.capacity + 2 * overscan) },
-      remaining() { return this.lines.length - this.start - this.windowRows.length },
+      editIndex() {
+        if (!this.edit || !this.view || !this.editable) return -1
+        const { rid, field, type, index } = this.edit
+        if (!this.visible.some(c => c.field === field && c.type === type)) return -1
+        if (this.lines[index]?.row._rid === rid) return index
+        return this.lines.findIndex(n => n.row._rid === rid)
+      },
+      windowRows() {
+        // 只额外保留正在编辑的一行；滚出窗口时不销毁输入法、草稿或进行中的请求。
+        const rows = []
+        let next = 0
+        const gap = end => {
+          if (end > next) rows.push({ gap: end - next, i: next })
+          next = end
+        }
+        const add = i => {
+          gap(i)
+          rows.push({ n: this.lines[i], i })
+          next++
+        }
+        const end = Math.min(this.lines.length, this.start + this.capacity + 2 * overscan)
+        if (this.editIndex >= 0 && this.editIndex < this.start) add(this.editIndex)
+        for (let i = this.start; i < end; i++) add(i)
+        if (this.editIndex >= end) add(this.editIndex)
+        gap(this.lines.length)
+        return rows
+      },
       nameTaken() { return this.model.views.some(v => v.name === this.draft.trim() && (this.pane !== '重命名' || v !== this.view)) },
       sortMap() { return new Map(this.view.sort.map(s => [s.field, s.dir])) }
     },
@@ -227,6 +253,7 @@ export function MultiTable(pillStatus) {
         try { this.selected = localStorage.getItem(key) || '' } catch { this.selected = '' }
       } },
       schema: { immediate: true, handler() {
+        this.edit = this.queued = null
         this.release()
         this.endDrag()
         this.top()
@@ -251,12 +278,47 @@ export function MultiTable(pillStatus) {
           this.session.failed = false
         } catch { this.session.failed = true }
       } },
-      'model.active'() { this.pane = ''; this.top() },
+      'model.active'() { this.edit = this.queued = null; this.pane = ''; this.top() },
+      editIndex(i) {
+        if (i !== -1 || !this.edit) return
+        if (!this.edit.saving) toast('记录或列已不可编辑，编辑已结束。', 'warn')
+        this.edit = this.queued = null
+      },
       filters: { deep: true, handler() { if (this.view) this.top() } }
     },
     beforeUnmount() { this.observer?.disconnect(); this.release() },
     methods: {
       needsValue, pillStatus, textValue: text,
+      activate(event) {
+        if (this.drag || !this.editable || event.target.closest('button,.mc-editor')) return
+        const cell = event.target.closest('td.mc-editable')
+        if (!cell) return
+        if (event.type === 'keydown') {
+          if (event.repeat || event.isComposing || !['Enter', 'F2', ' '].includes(event.key)) return
+        } else if (event.type === 'click' && event.detail !== 0 &&
+          !['touch', 'pen'].includes(event.pointerType) && !event.sourceCapabilities?.firesTouchEvents &&
+          (event.pointerType || !window.matchMedia?.('(pointer: coarse)').matches)) return
+        event.preventDefault()
+        event.stopPropagation()
+        const index = Number(cell.parentElement.getAttribute('aria-rowindex')) - 2
+        const n = this.lines[index]
+        const c = this.visible[cell.cellIndex - 1]
+        if (!n?.rid || !c?.editable) return
+        const next = { rid: n.row._rid, index, field: c.field, type: c.type, cell, saving: false }
+        if (!this.edit) this.edit = next
+        else if (this.edit.saving) this.queued = next
+        else this.edit.cell.querySelector('.mc-input')?.focus()
+      },
+      finishEdit(restore) {
+        const cell = this.edit.cell
+        this.edit = this.queued?.cell.isConnected ? this.queued : null
+        this.queued = null
+        if (restore && !this.edit) this.$nextTick(() => cell.focus({ preventScroll: true }))
+      },
+      failedEdit() {
+        this.edit.saving = false
+        this.queued = null
+      },
       selectTable(key) {
         this.selected = key
         try { localStorage.setItem(this.tabKey, key) } catch { if (this.session) this.session.failed = true }
@@ -280,7 +342,7 @@ export function MultiTable(pillStatus) {
         this.top()
       },
       beginDrag(e, kind, key) {
-        this.drag = { kind, key }
+        this.drag = { kind, key, source: kind === 'row' ? this.lines[key].rid : this.visible[key].field }
         e.dataTransfer.effectAllowed = 'move'
         e.dataTransfer.setData('text/plain', kind)
       },
@@ -297,8 +359,9 @@ export function MultiTable(pillStatus) {
       },
       drop(kind, key) {
         if (!this.drag || this.target !== kind + key) return
-        const from = this.drag.key
+        const { key: from, source } = this.drag
         this.endDrag()
+        if (source !== (kind === 'row' ? this.lines[from]?.rid : this.visible[from]?.field)) return
         if (kind === 'col') return this.move(from, key - from)
         const a = this.lines[from], b = this.lines[key]
         if (!a || !b || a.parent !== b.parent) return
@@ -436,28 +499,35 @@ export function MultiTable(pillStatus) {
               <span>{{ c.title }}</span><Icon v-if="sortMap.has(c.field)" :name="sortMap.get(c.field)==='asc'?'arrow-up':'arrow-down'" :size="13"/>
             </button>
           </th></tr></thead>
-          <tbody>
-          <tr v-if="start" aria-hidden="true"><td class="mt-spacer" :colspan="visible.length+1" :style="{height:start*rowHeight+'px'}"></td></tr>
-          <tr v-for="(n,i) in windowRows" :key="n.rid || n.index" :aria-rowindex="start+i+2"
-            @dragover="hover($event,'row',start+i)" @drop.prevent="drop('row',start+i)"
-            :class="{'mt-context':!n.match,'mt-before':target==='row'+(start+i)&&drag.key>start+i,'mt-after':target==='row'+(start+i)&&drag.key<start+i}">
-            <td class="mt-index" :draggable="!!n.rid" @dragstart="beginDrag($event,'row',start+i)"
-              :title="tree?'拖动行号调整同级顺序':'拖动行号调整当前视图顺序'"><span>{{ start+i+1 }}</span><Icon name="grip" :size="17"/></td>
-            <td v-for="c in visible" :key="c.field" :class="{num:c.numeric&&label!==c.field}" :title="textValue(n.row[c.field])"
+          <tbody @dblclick="activate" @click="activate" @keydown="activate">
+          <template v-for="{n,i,gap} in windowRows" :key="gap?'gap:'+i:n.rid?'row:'+n.rid:n.index">
+          <tr v-if="gap" aria-hidden="true"><td class="mt-spacer" :colspan="visible.length+1" :style="{height:gap*rowHeight+'px'}"></td></tr>
+          <tr v-else :aria-rowindex="i+2"
+            @dragover="hover($event,'row',i)" @drop.prevent="drop('row',i)"
+            :class="{'mt-context':!n.match,'mt-before':target==='row'+i&&drag.key>i,'mt-after':target==='row'+i&&drag.key<i}">
+            <td class="mt-index" :draggable="!!n.rid" @dragstart="beginDrag($event,'row',i)"
+              :title="tree?'拖动行号调整同级顺序':'拖动行号调整当前视图顺序'"><span>{{ i+1 }}</span><Icon name="grip" :size="17"/></td>
+            <td v-for="c in visible" :key="c.field" :class="{num:c.numeric&&label!==c.field,'mc-editable':c.editable&&n.rid,'mc-active':i===editIndex&&edit.field===c.field}"
+              :tabindex="c.editable&&n.rid ? (i===editIndex&&edit.field===c.field ? -1 : 0) : null"
+              :title="textValue(n.row[c.field])+(c.editable&&n.rid?'  双击、轻触或按 Enter 编辑':'')"
               :style="c.field===label?{'--mt-indent':'min(55%, '+n.depth*16+'px)'}:null">
+              <MultiCell v-if="i===editIndex&&edit.field===c.field" :row="n.row" :column="c" :dataset="dataset"
+                @finish="finishEdit" @saving="edit.saving=true" @failed="failedEdit"/>
+              <template v-else>
               <span class="mt-indent" v-if="c.field===label">
                 <button v-if="n.children.length" class="fb-iconbtn small" :aria-expanded="!folded.has(n.id)" :aria-label="folded.has(n.id)?'展开子项':'折叠子项'" @click="toggle(n.id)">
                   <Icon :name="folded.has(n.id)?'chevron-right':'chevron-down'" :size="14"/>
                 </button><span v-else style="width:24px"></span>
                 <span v-if="n.issue" class="fb-tag warn">{{ n.issue }}</span>
               </span>
-              <MultiCell :row="n.row" :column="c" :dataset="dataset" :editable="editable">
+              <span class="mc-display">
                 <span v-if="(c.pill||c.statusMap)&&textValue(n.row[c.field])" class="fb-tag dot" :class="pillStatus(n.row[c.field],c.statusMap)">{{ n.row[c.field] }}</span>
                 <span v-else :style="{color:color(c,n.row[c.field])}">{{ display(c,n.row[c.field]) }}</span>
-              </MultiCell>
+              </span>
+              </template>
             </td>
           </tr>
-          <tr v-if="remaining" aria-hidden="true"><td class="mt-spacer" :colspan="visible.length+1" :style="{height:remaining*rowHeight+'px'}"></td></tr>
+          </template>
           </tbody>
         </table>
         <div v-if="!lines.length" class="mt-empty">{{ rows.length?'没有符合筛选条件的记录':'暂无数据' }}

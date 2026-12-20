@@ -1,0 +1,55 @@
+{
+  "id": "tasks",
+  "title": "项目任务",
+  "description": "项目、阶段、任务与子任务共用一张表。项目的上级编号留空，其他节点填写直接上级的编号。负责人使用脱敏代号。",
+  "primaryKey": ["id"],
+  "columns": [
+    {
+      "key": "id",
+      "title": "节点编号",
+      "type": "string",
+      "rules": { "required": true, "unique": true }
+    },
+    {
+      "key": "parent_id",
+      "title": "上级编号",
+      "type": "string"
+    },
+    {
+      "key": "name",
+      "title": "项目 / 任务",
+      "type": "string",
+      "rules": { "required": true, "maxLength": 60 },
+      "display": { "width": 280 }
+    },
+    {
+      "key": "kind",
+      "title": "类型",
+      "type": "enum",
+      "rules": { "required": true, "enum": ["项目", "阶段", "任务", "子任务"] }
+    },
+    {
+      "key": "owner",
+      "title": "负责人",
+      "type": "enum",
+      "rules": { "required": true, "enum": ["P01", "P02", "P03", "P04", "P05", "P06"] }
+    },
+    {
+      "key": "status",
+      "title": "状态",
+      "type": "enum",
+      "rules": { "required": true, "enum": ["未开始", "进行中", "受阻", "已完成"] }
+    },
+    {
+      "key": "plan_end",
+      "title": "计划完成",
+      "type": "date",
+      "rules": { "required": true },
+      "display": { "width": 110 }
+    }
+  ],
+  "excel": {
+    "sheetName": "数据",
+    "protectHeader": false
+  }
+}

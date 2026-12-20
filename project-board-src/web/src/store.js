@@ -1,5 +1,5 @@
 // 全局状态：看板信息、页面、控件数据、主题、刷新、toast
-import { reactive } from 'vue'
+import { markRaw, reactive } from 'vue'
 import { api, ApiError } from './api.js'
 import { isDarkTheme } from './util.js'
 
@@ -9,6 +9,7 @@ export const state = reactive({
   widgetData: {},       // widgetId -> {loading,error,data,updatedAt}
   filters: {},          // 页面筛选值 key -> value
   optionVersion: 0,
+  datasetOptionVersions: new Map(),
   theme: 'steel',       // 兼容旧值：steel=浅色 / graphite=深色
   online: true,
   updatedAt: null,
@@ -107,32 +108,52 @@ export async function loadPage(pageId, isCurrent = () => true) {
 }
 
 let querySeq = 0
+const widgetJobs = new WeakMap()
 export async function loadWidgetData(widget, filters) {
   const id = widget.id
   if (!state.widgetData[id]) state.widgetData[id] = { loading: false, error: null, data: null, updatedAt: null, seq: 0 }
   const slot = state.widgetData[id] // 取响应式代理，保证后续写入可触发更新
-  const mySeq = slot.seq = ++querySeq
+  slot.seq = ++querySeq
+  // 同一控件最多一个在途请求，期间的多次刷新只补查最后一次。
+  const active = widgetJobs.get(slot)
+  if (active) {
+    active.next = { widget, filters }
+    return active.promise
+  }
+  const job = { next: { widget, filters } }
+  widgetJobs.set(slot, job)
   slot.loading = true
+  job.promise = runWidgetJob(id, slot, job)
+  return job.promise
+}
+
+async function runWidgetJob(id, slot, job) {
   try {
-    const res = await api('/api/board/query', { method: 'POST', body: { widgetId: id, filters: filters || {} } })
-    if (slot.seq !== mySeq) return // 已有更新的请求，丢弃过期响应
-    slot.data = res
-    slot.error = null
-    slot.updatedAt = new Date()
-    state.online = true
-  } catch (e) {
-    if (slot.seq !== mySeq) return
-    if (e.code === 'NETWORK') {
-      state.online = false // 断线保留旧数据
-      if (revisionWatch && state.widgetData[id] === slot) revisionWatch.revision = null
-    } else {
-      slot.error = e
+    while (job.next && state.widgetData[id] === slot) {
+      const { widget, filters } = job.next
+      job.next = null
+      try {
+        const res = await api('/api/board/query', { method: 'POST', body: { widgetId: id, filters: filters || {} } })
+        if (job.next || state.widgetData[id] !== slot) continue
+        // 明细以整份快照替换，保留 slot.data 的响应性，不代理每一行。
+        slot.data = widget.type === 'multi-table' && res ? markRaw(res) : res
+        slot.error = null
+        slot.updatedAt = new Date()
+        state.online = true
+      } catch (e) {
+        if (job.next || state.widgetData[id] !== slot) continue
+        if (e.code === 'NETWORK') {
+          state.online = false // 断线保留旧数据
+          if (revisionWatch) revisionWatch.revision = null
+        } else {
+          slot.error = e
+        }
+      }
     }
   } finally {
-    if (slot.seq === mySeq) {
-      slot.loading = false
-      state.updatedAt = new Date()
-    }
+    widgetJobs.delete(slot)
+    slot.loading = false
+    if (state.widgetData[id] === slot) state.updatedAt = new Date()
   }
 }
 
@@ -140,19 +161,34 @@ export async function loadWidgetData(widget, filters) {
 export function hasQuery(w) { return !!(w && (w.query || (w.queries && Object.keys(w.queries).length))) }
 
 export function refreshPageWidgets() {
+  return refreshWidgets()
+}
+
+function refreshWidgets(dataset, skipBusy = false) {
   const seen = new Set()
   const requests = []
   walkWidgets(state.page?.widgets, w => {
     if (!w.id || !hasQuery(w) || seen.has(w.id)) return
+    if (dataset && w.query?.dataset !== dataset &&
+        !Object.values(w.queries || {}).some(q => q?.dataset === dataset)) return
+    if (skipBusy && state.widgetData[w.id]?.loading) return
     seen.add(w.id)
     requests.push(loadWidgetData(w, state.filters))
   })
   return Promise.all(requests)
 }
 
-export function notifyDataChanged() {
-  clearFilterOptionCache()
-  return refreshPageWidgets()
+export function notifyDataChanged(dataset, revision) {
+  const watch = revisionWatch
+  // 只确认连续的本地写入。PATCH 可乱序返回，缺号可能来自其他窗口，
+  // 不能直接跳到最新版本；下次轮询仍有缺口时整页补查。
+  if (watch && Number.isSafeInteger(watch.revision) && Number.isSafeInteger(revision)) {
+    if (revision <= watch.revision || watch.local.has(revision)) return Promise.resolve([])
+    watch.local.add(revision)
+    while (watch.local.delete(watch.revision + 1)) watch.revision++
+  }
+  clearFilterOptionCache(dataset)
+  return refreshWidgets(dataset)
 }
 
 // 在初次数据查询之前获取基线，避免将查询期间发生的写入误认为已显示。
@@ -169,8 +205,12 @@ async function pollRevision() {
   if (!watch || watch.busy || document.hidden) return
   watch.busy = true
   try {
+    const before = watch.revision
     const revision = await readRevision()
     if (watch !== revisionWatch || revision === null || revision === watch.revision) return
+    // 轮询请求发出后本地保存已推进版本，不用旧响应回退基线。
+    if (before !== watch.revision && revision < watch.revision) return
+    watch.local.clear()
     watch.revision = revision
     await notifyDataChanged()
   } finally {
@@ -182,12 +222,12 @@ let refreshTimer = null
 export function startAutoRefresh(revision, sec = state.board?.settings?.refreshSeconds ?? 60) {
   stopAutoRefresh()
   clearFilterOptionCache()
-  revisionWatch = { revision, busy: false, timer: setInterval(pollRevision, 3000) }
+  revisionWatch = { revision, local: new Set(), busy: false, timer: setInterval(pollRevision, 3000) }
   document.addEventListener('visibilitychange', pollRevision)
   if (sec > 0) {
     refreshTimer = setInterval(() => {
       if (document.hidden) return // 页面不可见时不刷新，节省资源
-      refreshPageWidgets()
+      refreshWidgets(null, true)
     }, sec * 1000)
   }
 }
@@ -199,24 +239,40 @@ export function stopAutoRefresh() {
 
 // ---------- 筛选器选项（过滤器定义只给 dataset/field 时，向后端取去重值）----------
 const optionCache = new Map()
+const optionJobs = new Map()
 export async function loadFilterOptions(def) {
   if (!def || !def.dataset || !def.field) return []
-  const key = def.dataset + '.' + def.field
-  if (optionCache.has(key)) return optionCache.get(key)
-  const p = api('/api/admin/query', {
-    method: 'POST',
-    body: { dataset: def.dataset, dimensions: [{ field: def.field }], sort: [{ by: def.field, dir: 'asc' }], limit: 200 }
-  }).then(res => {
-    const out = (res.rows || []).map(r => r[def.field]).filter(v => v !== null && v !== undefined && v !== '').map(String)
-    return out
+  const { dataset, field } = def
+  if (!optionCache.has(dataset)) optionCache.set(dataset, new Map())
+  const fields = optionCache.get(dataset)
+  if (fields.has(field)) return fields.get(field)
+  // 缓存失效不打断在途查询；等它结束后只执行仍有效的最新一轮。
+  const key = JSON.stringify([dataset, field])
+  const p = Promise.resolve(optionJobs.get(key)).then(async () => {
+    if (optionCache.get(dataset) !== fields) return []
+    const res = await api('/api/admin/query', {
+      method: 'POST',
+      body: { dataset, dimensions: [{ field }], sort: [{ by: field, dir: 'asc' }], limit: 200 }
+    })
+    return (res.rows || []).map(r => r[field]).filter(v => v !== null && v !== undefined && v !== '').map(String)
   }).catch(() => {
-    if (optionCache.get(key) === p) optionCache.delete(key)
+    fields.delete(field)
     return []
+  }).finally(() => {
+    if (optionJobs.get(key) === p) optionJobs.delete(key)
   })
-  optionCache.set(key, p)
+  optionJobs.set(key, p)
+  fields.set(field, p)
   return p
 }
-export function clearFilterOptionCache() {
+export function clearFilterOptionCache(dataset) {
+  if (dataset) {
+    optionCache.delete(dataset)
+    const versions = state.datasetOptionVersions
+    versions.set(dataset, (versions.get(dataset) || 0) + 1)
+    return
+  }
   optionCache.clear()
+  state.datasetOptionVersions.clear()
   state.optionVersion++
 }

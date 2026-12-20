@@ -1,5 +1,5 @@
 import { api } from './api.js'
-import { notifyDataChanged } from './store.js'
+import { notifyDataChanged, toast } from './store.js'
 import { validateCell } from './rowedit.js'
 import './multiCell.css'
 
@@ -10,24 +10,23 @@ function inputValue(type, value) {
   return String(value)
 }
 
+const conflict = '原值已更新，未保存。请复制草稿，按 Esc 后重新编辑。'
+
+// 只在激活格挂载。草稿交给原生控件管理，避免逐字触发表格渲染或被刷新覆盖。
 export const MultiCell = {
   name: 'MultiCell',
-  props: {
-    row: { type: Object, required: true },
-    column: { type: Object, required: true },
-    dataset: String,
-    editable: Boolean
+  props: { row: Object, column: Object, dataset: String },
+  emits: ['finish', 'saving', 'failed'],
+  data() {
+    const original = this.row[this.column.field] ?? null
+    return {
+      original, initial: inputValue(this.column.type, original),
+      saving: false, closed: false, composing: false, error: ''
+    }
   },
-  data: () => ({ edit: null }),
   computed: {
-    identity() {
-      const { field, type } = this.column
-      if (!this.editable || !this.dataset || !field || field === '_rid' || this.row._rid == null || this.row._rid === '') return ''
-      return JSON.stringify([this.dataset, this.row._rid, field, type])
-    },
-    current() { return this.row[this.column.field] ?? null },
     label() { return this.column.title || this.column.field },
-    changedElsewhere() { return this.edit && this.current !== this.edit.original },
+    changedElsewhere() { return (this.row[this.column.field] ?? null) !== this.original },
     numeric() { return ['number', 'int'].includes(this.column.type) },
     choices() {
       if (this.column.type === 'bool') return ['是', '否']
@@ -40,110 +39,102 @@ export const MultiCell = {
       return null
     }
   },
-  watch: {
-    // 刷新可能替换整行对象；只在单元格身份变化或失去编辑权限时放弃会话。
-    identity() { this.edit = null }
+  mounted() {
+    const el = this.$refs.input
+    el.value = this.initial
+    // 浏览器可能规范化换行与日期秒数；不改动时不要写回。
+    this.initial = el.value
+    el.focus({ preventScroll: true })
+    if (el.tagName === 'TEXTAREA') el.select()
+    if (this.choices) {
+      try { el.showPicker?.() } catch { /* 不支持直接唤起时仍可用原生下拉 */ }
+    }
   },
+  beforeUnmount() { this.closed = true },
   methods: {
-    begin() {
-      if (!this.identity || this.edit) return
-      const original = this.current
-      const initial = inputValue(this.column.type, original)
-      this.edit = { original, initial, draft: initial, saving: false, error: '' }
-      this.$nextTick(() => {
-        const el = this.$refs.input
-        el?.focus()
-        if (el?.tagName === 'TEXTAREA') el.select()
-      })
+    finish(restoreSelect = false) {
+      this.closed = true
+      const input = this.$refs.input
+      const restore = input === document.activeElement || (restoreSelect && document.activeElement === document.body)
+      this.$emit('finish', restore)
     },
-    activate(event) {
-      const touch = event.pointerType === 'touch' || event.sourceCapabilities?.firesTouchEvents ||
-        (!event.pointerType && window.matchMedia?.('(pointer: coarse)').matches)
-      if (touch || event.pointerType === 'pen' || event.detail === 0) this.begin()
-    },
-    finish() {
-      if (this.edit?.saving) return
-      const restore = this.$refs.editor?.contains(document.activeElement)
-      this.edit = null
-      if (restore) this.$nextTick(() => this.$refs.display?.focus({ preventScroll: true }))
+    fail(message) {
+      this.error = message
+      toast(`${this.label}：${message}`, 'error', 6000)
+      if (!this.closed) this.$emit('failed')
     },
     keydown(event) {
-      if (event.isComposing || event.keyCode === 229) return
+      if (this.composing || event.isComposing || event.keyCode === 229) return
       if (event.key === 'Escape') {
         event.preventDefault()
-        this.finish()
-      } else if (event.key === 'Enter' && !event.shiftKey && event.target === this.$refs.input) {
+        if (!this.saving) this.finish()
+      } else if (event.key === 'Enter' && !event.shiftKey) {
         event.preventDefault()
         if (!event.repeat) this.save()
       }
     },
+    blur() {
+      // 先让中文输入法落字；失败后失焦不再自动重试同一份草稿。
+      this.$nextTick(() => {
+        if (!this.error && !this.composing) this.save()
+      })
+    },
+    compositionEnd() {
+      this.composing = false
+      if (this.$refs.input !== document.activeElement) this.blur()
+    },
     async save() {
-      const session = this.edit
-      if (!session || session.saving || !this.identity || this.changedElsewhere) return
+      const el = this.$refs.input
+      if (this.closed || this.saving || this.composing || !el) return
       const { field, type } = this.column
-      const { original, draft, initial } = session
-      if (this.$refs.input.validity?.badInput) {
-        session.error = '请填写完整的日期或时间'
-        return
-      }
-      if (draft === initial) return this.finish()
-      let value = this.numeric ? draft.trim() : draft
-      session.error = validateCell(this.column, value)
-      if (session.error) return
+      const { original } = this
+      if (el.validity.badInput) return this.fail('请填写完整的日期或时间')
+      if (el.value === this.initial) return this.finish()
+      if (this.changedElsewhere) return this.fail(conflict)
+      let value = this.numeric ? el.value.trim() : el.value
+      const error = validateCell(this.column, value)
+      if (error) return this.fail(error + '，请修改后重试')
       if (value === '') value = null
       else if (this.numeric) {
         value = Number(value)
         if (!Number.isFinite(value) || (type === 'int' && !Number.isSafeInteger(value))) {
-          session.error = '数字超出可编辑范围'
-          return
+          return this.fail('数字超出可编辑范围')
         }
       } else if (type === 'bool') value = value === '是'
       else if (type === 'datetime') value = value.replace('T', ' ')
       if (value === original) return this.finish()
 
-      session.saving = true
+      // 禁用原生 select 会让焦点临时回到 body，不要抢走用户已移至别处的焦点。
+      const restoreSelect = !!this.choices && el === document.activeElement
+      this.saving = true
+      this.$emit('saving')
+      let result
       try {
-        await api(`/api/admin/datasets/${encodeURIComponent(this.dataset)}/cell`, {
+        result = await api(`/api/admin/datasets/${encodeURIComponent(this.dataset)}/cell`, {
           method: 'PATCH', body: { rid: this.row._rid, field, value, original }
         })
       } catch (err) {
-        session.saving = false
-        session.error = err.message || '未能保存，请重试'
+        this.saving = false
+        this.fail(err.status === 409 ? conflict : (err.message || '未能保存') + '，按 Enter 重试或 Esc 取消')
         return
       }
-      // 请求期间表格可能已复用该组件，不关闭另一条记录的编辑器。
-      session.saving = false
-      if (this.edit === session) this.finish()
-      notifyDataChanged()
+      if (!this.closed) this.finish(restoreSelect)
+      notifyDataChanged(this.dataset, result.revision)
     }
   },
   template: `
-    <slot v-if="!identity">{{ current }}</slot>
-    <span v-else-if="!edit" ref="display" class="mc-display" tabindex="0" role="button"
-      :aria-label="'编辑' + label + '：' + (current ?? '空')"
-      :title="String(current ?? '') + '  双击、轻触或按 Enter 编辑'"
-      @click="activate" @dblclick.stop.prevent="begin"
-      @keydown.enter.stop.prevent="!$event.repeat && begin()" @keydown.f2.stop.prevent="begin"
-      @keydown.space.stop.prevent="begin">
-      <slot>{{ current }}</slot>
-    </span>
-    <span v-else ref="editor" class="mc-editor" :class="{'mc-invalid':edit.error || changedElsewhere}"
-      :aria-busy="edit.saving" title="" @click.stop @dblclick.stop @keydown.stop="keydown" @input="edit.error=''">
-      <select v-if="choices" ref="input" class="mc-input" v-model="edit.draft" :disabled="edit.saving" :aria-label="label">
+    <span class="mc-editor" :class="{'mc-invalid':error || changedElsewhere}"
+      :aria-busy="saving" :title="error || 'Enter 保存，Esc 取消'"
+      @click.stop @dblclick.stop @keydown.stop="keydown" @input="error=''" @focusout="blur"
+      @compositionstart="composing=true" @compositionend="compositionEnd">
+      <select v-if="choices" ref="input" class="mc-input" :disabled="saving" :aria-label="label" :aria-invalid="!!error" @change="save">
         <option value="">留空</option>
-        <option v-if="edit.initial && !choices.includes(edit.initial)" disabled :value="edit.initial">{{ edit.initial }}</option>
+        <option v-if="initial && !choices.includes(initial)" disabled :value="initial">{{ initial }}</option>
         <option v-for="item in choices" :key="item" :value="item">{{ item }}</option>
       </select>
       <input v-else-if="dateType" ref="input" class="mc-input" :type="dateType" step="1"
-        v-model="edit.draft" :readonly="edit.saving" :aria-label="label">
-      <textarea v-else ref="input" class="mc-input" :rows="numeric ? 1 : 2" :inputmode="numeric ? 'decimal' : 'text'"
-        v-model="edit.draft" :readonly="edit.saving" :aria-label="label" :aria-invalid="!!edit.error"></textarea>
-      <span v-if="changedElsewhere && !edit.saving" role="alert">原值已更新，请复制草稿后取消，再重新编辑。</span>
-      <span v-else-if="edit.error" role="alert">{{ edit.error }}</span>
-      <span class="mc-actions">
-        <button class="fb-btn small" type="button" :disabled="edit.saving" @click="finish">取消</button>
-        <button class="fb-btn small primary" type="button" :disabled="edit.saving || changedElsewhere"
-          @click="save">{{ edit.saving ? '保存中…' : '保存' }}</button>
-      </span>
+        :readonly="saving" :aria-label="label" :aria-invalid="!!error">
+      <textarea v-else ref="input" class="mc-input" rows="1" wrap="off" :inputmode="numeric ? 'decimal' : 'text'"
+        :readonly="saving" :aria-label="label" :aria-invalid="!!error"></textarea>
     </span>`
 }
