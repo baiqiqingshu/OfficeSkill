@@ -78,13 +78,12 @@
   color: var(--fb-accent-hover);
 }
 .mt-tools .fb-btn b { font-variant-numeric: tabular-nums; font-weight: 500; }
-.mt-board .mt-tools .fb-btn:is([aria-pressed=true], .mt-active), .mt-summary .mt-restore:not(:disabled) {
+.mt-board .mt-tools .fb-btn[aria-pressed=true], .mt-summary .mt-restore:not(:disabled) {
   color: var(--fb-accent-hover);
 }
 .mt-board .mt-tools .fb-btn.small[aria-pressed=true] { background-color: var(--fb-accent-soft); }
 .mt-board .fb-select.small { padding-right: 26px; max-width: 180px; }
 .mt-count { color: var(--fb-text-2); }
-.mt-pane .mt-count { margin-inline-start: 6px; }
 .mt-pane {
   flex: none;
   max-height: max(92px, 42%);
@@ -95,7 +94,6 @@
 .mt-line + * { margin-top: 5px; }
 .mt-line label { display: flex; align-items: center; gap: 6px; min-width: min(180px,55%); cursor: pointer; }
 .mt-line input.fb-input { width: 160px; max-width: 100%; }
-.mt-line input::placeholder { color: var(--fb-text-2); }
 .fb-inline-edit.mt-board .fb-table-wrap {
   min-height: 82px;
   border-color: var(--mt-grid);
@@ -167,7 +165,7 @@
   max-width: 100%;
   vertical-align: middle;
   align-items: center;
-  gap: 4px;
+  gap: 2px;
   font: inherit;
   color: inherit;
   cursor: pointer;
@@ -175,8 +173,34 @@
   background: transparent;
   padding: 3px 0;
 }
-.mt-board .mt-head:hover, .mt-head svg { color: var(--fb-accent); }
-.mt-board .mt-head svg { flex: none; }
+.mt-head:is(:hover, [aria-expanded=true]), .mt-head svg, .mt-head small { color: var(--fb-accent); }
+.mt-head :is(svg, small) { flex: none; }
+.mt-head .mt-filter { color: #3485ef; fill: currentColor; }
+.mt-head small { margin-left: -3px; }
+.mt-head:not(:hover, [aria-expanded=true]) svg:last-child { color: var(--fb-text-2); }
+/* The sticky th anchors the handle; keep its hit area clear of the draggable button. */
+.mt-board .fb-table.compact th:has(> .mt-resizer) {
+  --mt-grip: 12px;
+  padding-right: var(--mt-grip);
+}
+.mt-board th > .mt-resizer {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: var(--mt-grip);
+  cursor: col-resize;
+  touch-action: none;
+}
+.mt-resizer:is(:hover, :focus-visible, .is-resizing) {
+  box-shadow: inset -2px 0 var(--fb-accent);
+}
+.mt-board table.mt-resizing, .mt-board table.mt-resizing * {
+  -webkit-user-select: none;
+  user-select: none;
+  cursor: col-resize;
+}
+@media (any-pointer: coarse) {
+  .mt-board .fb-table.compact th:has(> .mt-resizer) { --mt-grip: 24px; }
+}
 .mt-board td > .mc-display {
   display: inline-block;
   vertical-align: middle;

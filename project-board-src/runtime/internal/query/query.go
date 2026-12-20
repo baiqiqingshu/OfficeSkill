@@ -154,8 +154,12 @@ func Compile(q Query, p *spec.Project, filters map[string]any) (string, []any, [
 				add(k, k, "string")
 			} else if q.multiTable {
 				add(k, c.Title, c.Type)
-				if len(c.Rules.Enum) > 0 {
-					columns[len(columns)-1]["rules"] = map[string]any{"enum": c.Rules.Enum}
+				if len(c.Rules.Enum) > 0 || c.Type == "bool" {
+					rules := map[string]any{"required": c.Rules.Required}
+					if len(c.Rules.Enum) > 0 {
+						rules["enum"] = c.Rules.Enum
+					}
+					columns[len(columns)-1]["rules"] = rules
 				}
 			} else {
 				add(k, c.Title, "string")

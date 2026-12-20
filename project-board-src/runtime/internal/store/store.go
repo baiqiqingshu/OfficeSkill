@@ -61,14 +61,54 @@ func Open(dir string) (*Store, error) {
 func (s *Store) Revision() int64 { return s.revision.Load() }
 func (s *Store) Close() error    { return s.DB.Close() }
 func (s *Store) Project() (*spec.Project, error) {
+	return readProject(s.DB)
+}
+
+func readProject(db interface{ QueryRow(string, ...any) *sql.Row }) (*spec.Project, error) {
 	var raw string
-	e := s.DB.QueryRow(`SELECT value FROM _meta_board WHERE key='project'`).Scan(&raw)
+	e := db.QueryRow(`SELECT value FROM _meta_board WHERE key='project'`).Scan(&raw)
 	if e != nil {
 		return nil, e
 	}
 	var p spec.Project
 	e = json.Unmarshal([]byte(raw), &p)
 	return &p, e
+}
+
+// EnsureEnumOption 与单元格更新共用事务，不能用请求开始时的项目副本覆盖最新配置。
+func EnsureEnumOption(tx *sql.Tx, dataset, key, option string) (any, error) {
+	option = strings.TrimSpace(option)
+	if option == "" {
+		return nil, fmt.Errorf("新增枚举选项不能为空")
+	}
+	p, err := readProject(tx)
+	if err != nil {
+		return nil, err
+	}
+	d, err := p.Dataset(dataset)
+	if err != nil {
+		return nil, err
+	}
+	for i := range d.Columns {
+		col := &d.Columns[i]
+		if col.Key != key {
+			continue
+		}
+		if col.Type != "enum" {
+			return nil, fmt.Errorf("仅枚举字段支持新增选项")
+		}
+		// 复用枚举匹配规则，包括全半角转换及忽略大小写时的原选项拼写。
+		if value, err := schema.Value(*col, option); err == nil {
+			return value, nil
+		}
+		col.Rules.Enum = append(col.Rules.Enum, option)
+		value, err := schema.Value(*col, option)
+		if err != nil {
+			return nil, fmt.Errorf("%s：%w", col.Title, err)
+		}
+		return value, SaveProject(tx, p)
+	}
+	return nil, fmt.Errorf("数据集中不存在字段 %s", key)
 }
 
 // Settings 与 project 由 SaveProject 在同一事务更新，无需缓存或解析页面和数据集。

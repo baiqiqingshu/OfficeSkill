@@ -1,6 +1,7 @@
 import { markRaw } from 'vue'
 import { Icon } from './icons.js'
 import { MultiCell } from './multiCell.js'
+import { ColumnMenu } from './columnMenu.js'
 import { resultOf, rowsOf, colKey, colTitle } from './options.js'
 import { fmtValue, statusOf, STATUS_COLORS } from './util.js'
 import { state, toast } from './store.js'
@@ -15,6 +16,8 @@ const collator = new Intl.Collator('zh-CN', { numeric: true, sensitivity: 'base'
 const needsValue = op => op !== 'empty' && op !== 'notEmpty'
 const sessions = new Map() // 同页的放大窗口与原表共享当前视图
 const rowHeight = 34
+const minWidth = 84, maxWidth = 16384
+const clampWidth = width => Math.max(minWidth, Math.min(maxWidth, Math.round(width)))
 const overscan = 10
 const pageSizes = [10, 20, 50, 100, 200, 0]
 
@@ -143,7 +146,7 @@ function fullView(views, initial) {
     id = 'all-' + i
     name = '全部记录 ' + i
   }
-  const view = { id, name, columns: [...initial], filters: [], sort: [], manual: [], collapsed: [], filteredCollapsed: [] }
+  const view = { id, name, columns: [...initial], widths: {}, filters: [], sort: [], manual: [], collapsed: [], filteredCollapsed: [] }
   views.unshift(view)
   return view
 }
@@ -161,6 +164,9 @@ function normalize(raw, columns, initial) {
       id, name: text(v.name) || '视图 ' + (views.length + 1),
       pageSize: validSize(v.pageSize),
       columns: visible.length ? visible : [...initial],
+      widths: Object.fromEntries(Object.entries(v.widths || {})
+        .filter(([k, w]) => valid(k) && Number.isFinite(w) && w > 0)
+        .map(([k, w]) => [k, clampWidth(w)])),
       filters: list(v.filters).filter(f => valid(f?.field) && Object.hasOwn(ops, f.op))
         .map(f => ({ field: f.field, op: f.op, value: text(f.value) })),
       sort: list(v.sort).filter(s => valid(s?.field || s?.by))
@@ -176,11 +182,11 @@ function normalize(raw, columns, initial) {
 
 export function MultiTable(pillStatus) {
   return {
-    name: 'MultiTable', components: { Icon, MultiCell },
+    name: 'MultiTable', components: { Icon, MultiCell, ColumnMenu },
     props: { widget: Object, data: Object, theme: String },
     data: () => ({
       session: null, pane: '', draft: '', selected: '', ops, edit: null, queued: null,
-      page: 1, pageSizes,
+      page: 1, pageSizes, menu: null, bodyWidth: 0, resize: null, minWidth, maxWidth,
       rowHeight, offset: 0, capacity: 30, observer: null, body: null, drag: null, target: ''
     }),
     computed: {
@@ -237,10 +243,28 @@ export function MultiTable(pillStatus) {
       visible() {
         return this.view.columns.map(k => this.columns.get(k)).filter(Boolean).map(c => ({
           ...c, choiceColor: choiceColors(c, pillStatus), editable: this.editable && c.field !== '_rid',
-          width: Math.max(84, Number(c.width) || (this.label === c.field ? 260 : c.numeric ? 116 : 164))
+          width: Math.max(minWidth, Number(c.width) || (this.label === c.field ? 260 : c.numeric ? 116 : 164))
         }))
       },
-      tableWidth() { return this.visible.reduce((sum, c) => sum + c.width, 52) },
+      defaultWidths() {
+        // 按原始比例累计取整，再单独覆盖手调列，不将宽度差分摊给其他列。
+        const total = this.visible.reduce((sum, c) => sum + c.width, 0)
+        const scale = Math.max(1, (this.bodyWidth - 52) / total)
+        let edge = 0
+        return this.visible.map(c => {
+          const left = Math.round(edge)
+          edge += c.width * scale
+          return Math.round(edge) - left
+        })
+      },
+      columnWidths() {
+        return this.visible.map(({ field }, i) => {
+          if (this.resize?.field === field) return this.resize.width
+          const saved = this.view.widths[field]
+          return Number.isFinite(saved) ? saved : this.defaultWidths[i]
+        })
+      },
+      tableWidth() { return this.columnWidths.reduce((sum, width) => sum + width, 52) },
       label() { return this.tree && (this.view.columns.includes(this.tree.labelField) ? this.tree.labelField : this.view.columns[0]) },
       filters() { return (this.view?.filters || []).filter(f => !needsValue(f.op) || text(f.value)) },
       forest() { return forest(this.rows, this.tree, this.filters, this.view.sort, this.view.manual) },
@@ -294,13 +318,15 @@ export function MultiTable(pillStatus) {
         return rows
       },
       nameTaken() { return this.model.views.some(v => v.name === this.draft.trim() && (this.pane !== '重命名' || v !== this.view)) },
-      sortMap() { return new Map(this.view.sort.map(s => [s.field, s.dir])) }
+      filteredFields() { return new Set(this.filters.map(f => f.field)) },
+      sortMap() { return new Map(this.view.sort.map((s, i) => [s.field, { dir: s.dir, rank: i + 1 }])) }
     },
     watch: {
       tabKey: { immediate: true, handler(key) {
         try { this.selected = localStorage.getItem(key) || '' } catch { this.selected = '' }
       } },
       schema: { immediate: true, handler() {
+        this.menu = null
         this.edit = this.queued = null
         this.release()
         this.endDrag()
@@ -326,7 +352,8 @@ export function MultiTable(pillStatus) {
           this.session.failed = false
         } catch { this.session.failed = true }
       } },
-      'model.active'() { this.edit = this.queued = null; this.pane = ''; this.goPage(1) },
+      'model.active'() { this.menu = this.edit = this.queued = null; this.pane = ''; this.goPage(1) },
+      'view.columns': { deep: true, handler() { this.cancelResize() } },
       pageSize() { this.goPage(1) },
       pageCount(count) { if (this.page > count) this.goPage(count) },
       editIndex(i) {
@@ -338,7 +365,7 @@ export function MultiTable(pillStatus) {
     },
     beforeUnmount() { this.observer?.disconnect(); this.release() },
     methods: {
-      needsValue, textValue: text,
+      textValue: text,
       activate(event) {
         if (this.drag || !this.editable || event.target.closest('button,.mc-editor')) return
         const cell = event.target.closest('td.mc-editable')
@@ -374,6 +401,7 @@ export function MultiTable(pillStatus) {
         try { localStorage.setItem(this.tabKey, key) } catch { if (this.session) this.session.failed = true }
       },
       release() {
+        this.cancelResize()
         if (this.session && !--this.session.refs) sessions.delete(this.session.schema)
         this.session = null
       },
@@ -382,7 +410,10 @@ export function MultiTable(pillStatus) {
         this.observer?.disconnect()
         this.body = el
         if (!el) return
-        this.observer = new ResizeObserver(() => { this.capacity = Math.ceil(el.clientHeight / rowHeight) })
+        this.observer = new ResizeObserver(() => {
+          this.bodyWidth = el.clientWidth
+          this.capacity = Math.ceil(el.clientHeight / rowHeight)
+        })
         this.observer.observe(el)
       },
       top() { this.offset = 0; if (this.body) this.body.scrollTop = 0 },
@@ -399,7 +430,42 @@ export function MultiTable(pillStatus) {
         this.pane = ''
         this.goPage(1)
       },
+      beginResize(e, field, i) {
+        if (this.drag || this.resize || e.button !== 0 || !e.isPrimary) return
+        this.menu = null
+        const handle = e.currentTarget, width = this.columnWidths[i]
+        handle.setPointerCapture(e.pointerId)
+        handle.focus({ preventScroll: true })
+        this.resize = { handle, field, pointerId: e.pointerId, x: e.clientX, start: width, width }
+      },
+      previewResize(e) {
+        const r = this.resize
+        if (r && r.pointerId === e.pointerId) r.width = clampWidth(r.start + e.clientX - r.x)
+      },
+      finishResize(e) {
+        const r = this.resize
+        if (!r || r.pointerId !== e.pointerId) return
+        this.previewResize(e)
+        if (r.width !== r.start) this.view.widths = { ...this.view.widths, [r.field]: r.width }
+        this.cancelResize()
+      },
+      cancelResize(e) {
+        const r = this.resize
+        if (!r || (e && r.pointerId !== e.pointerId)) return
+        this.resize = null
+        if (r.handle.hasPointerCapture(r.pointerId)) r.handle.releasePointerCapture(r.pointerId)
+      },
+      stepWidth(field, i, delta) {
+        if (this.drag || this.resize) return
+        const width = clampWidth(this.columnWidths[i] + delta)
+        if (width !== this.columnWidths[i]) this.view.widths = { ...this.view.widths, [field]: width }
+      },
+      resetWidth(field) {
+        if (!this.drag && !this.resize) delete this.view.widths[field]
+      },
       beginDrag(e, kind, key) {
+        if (this.resize) return e.preventDefault()
+        this.menu = null
         this.drag = { kind, key, source: kind === 'row' ? this.lines[key].rid : this.visible[key].field }
         e.dataTransfer.effectAllowed = 'move'
         e.dataTransfer.setData('text/plain', kind)
@@ -430,6 +496,7 @@ export function MultiTable(pillStatus) {
         this.view.sort = []
       },
       open(name) {
+        this.menu = null
         this.pane = this.pane === name ? '' : name
         this.draft = name === '重命名' ? this.view.name : ''
         this.$nextTick(() => this.$refs.name?.focus())
@@ -454,10 +521,34 @@ export function MultiTable(pillStatus) {
         const a = this.view.columns
         a.splice(i + delta, 0, a.splice(i, 1)[0])
       },
-      order(k) {
-        const dir = this.sortMap.get(k)
-        this.view.sort = dir === 'desc' ? [] : [{ field: k, dir: dir ? 'desc' : 'asc' }]
-        this.top()
+      openMenu(anchor, column) {
+        if (this.drag || this.resize) return
+        this.pane = ''
+        this.menu = this.menu?.anchor === anchor ? null : { anchor, column }
+      },
+      applySort(dir) {
+        const { field } = this.menu.column
+        const { sort } = this.view
+        const index = sort.findIndex(s => s.field === field)
+        if (dir === 'reset') {
+          this.view.sort = []
+          this.view.manual = []
+        } else if (!dir) {
+          this.view.sort = sort.filter(s => s.field !== field)
+        } else if (index < 0) sort.push({ field, dir })
+        else sort[index].dir = dir
+        this.finishMenu()
+      },
+      applyFilters(rules) {
+        this.view.filters = rules
+          ? this.view.filters.filter(f => f.field !== this.menu.column.field).concat(rules)
+          : []
+        this.finishMenu()
+      },
+      finishMenu() {
+        this.menu = null
+        this.view.filteredCollapsed = []
+        this.goPage(1)
       },
       toggle(id) {
         if (this.folded.has(id)) this.view[this.foldKey] = this.view[this.foldKey].filter(k => k !== id)
@@ -470,7 +561,7 @@ export function MultiTable(pillStatus) {
       color(c, v) { return STATUS_COLORS[statusOf(v, c.thresholds)] }
     },
     template: `
-    <section class="fb-inline-edit mt-board fb-scroll" @keydown.esc="pane=''; endDrag()" @dragend="endDrag">
+    <section class="fb-inline-edit mt-board fb-scroll" @keydown.esc="menu=null; pane=''; endDrag(); cancelResize()" @dragend="endDrag">
       <nav class="mt-tabs fb-scroll" v-if="tables.length>1 || p.tableNames?.[table]" aria-label="数据表">
         <button v-for="key in tables" :key="key" :aria-pressed="key===table" @click="selectTable(key)"
           :title="p.tableNames?.[key] || key"><Icon name="w-table" :size="15"/><span>{{ p.tableNames?.[key] || key }}</span></button>
@@ -484,9 +575,8 @@ export function MultiTable(pillStatus) {
         <button class="fb-iconbtn small" title="新建视图" aria-label="新建视图" @click="open('新建视图')"><Icon name="plus" :size="15"/></button>
         <button class="fb-btn small" @click="open('重命名')">管理视图</button>
         <span class="mt-sep"></span>
-        <button class="fb-btn small" v-for="(n,k) in {列设置:view.columns.length,筛选:filters.length,排序:view.sort.length || (view.manual.length?'手动':'')}" :key="k"
-          :aria-pressed="pane===k" :class="{'mt-active':k!=='列设置' && n}" @click="open(k)">
-          <Icon :name="k==='列设置'?'columns':k==='筛选'?'filter':'arrow-down'" :size="14"/>{{ k }} <b v-if="n">{{ n }}</b>
+        <button class="fb-btn small" :aria-pressed="pane==='列设置'" @click="open('列设置')">
+          <Icon name="columns" :size="14"/>列设置 <b>{{ view.columns.length }}</b>
         </button>
         <template v-if="tree && forest.branches.length">
           <button class="fb-btn small" @click="view[foldKey]=[]" :disabled="!folded.size">全部展开</button>
@@ -509,26 +599,6 @@ export function MultiTable(pillStatus) {
             </template>
           </div>
         </template>
-        <template v-else-if="pane==='筛选' || pane==='排序'">
-          <div class="mt-line" v-for="(r,i) in (pane==='筛选'?view.filters:view.sort)" :key="i" @input="pane==='筛选' && (view.filteredCollapsed=[])">
-            <span>{{ pane==='筛选'?(i?'且':'当'):i+1 }}</span>
-            <select class="fb-select small" aria-label="字段" v-model="r.field">
-              <option v-for="c in columns.values()" :key="c.field" :value="c.field" :disabled="pane==='排序' && r.field!==c.field && sortMap.has(c.field)">{{ c.title }}</option>
-            </select>
-            <template v-if="pane==='筛选'">
-              <select class="fb-select small" aria-label="条件" v-model="r.op"><option v-for="(v,k) in ops" :value="k">{{ v }}</option></select>
-              <input v-if="needsValue(r.op)" class="fb-input small" aria-label="筛选值" placeholder="输入筛选值" v-model="r.value">
-            </template>
-            <select v-else class="fb-select small" aria-label="方向" v-model="r.dir"><option value="asc">升序</option><option value="desc">降序</option></select>
-            <button class="fb-iconbtn small danger" aria-label="移除规则" @click="(pane==='筛选'?view.filters:view.sort).splice(i,1)"><Icon name="trash" :size="14"/></button>
-          </div>
-          <button class="fb-btn small" v-if="pane==='筛选'" @click="view.filters.push({field:view.columns[0],op:'contains',value:''})">添加条件</button>
-          <template v-else>
-            <button class="fb-btn small" :disabled="sortMap.size>=columns.size" @click="view.sort.push({field:[...columns.keys()].find(k=>!sortMap.has(k)),dir:'asc'})">添加排序</button>
-            <button class="fb-btn small" v-if="view.manual.length || view.sort.length" @click="view.manual=[];view.sort=[];top()">恢复原始顺序</button>
-            <span class="mt-count">拖动行号可改为手动排序{{ tree?'，仅限同级':'' }}</span>
-          </template>
-        </template>
         <div class="mt-line" v-else-if="pane==='删除'">删除「{{ view.name }}」视图？
           <button class="fb-btn small" @click="remove">确认删除</button><button class="fb-btn small" @click="pane=''">取消</button>
         </div>
@@ -547,15 +617,30 @@ export function MultiTable(pillStatus) {
         <span v-if="res.meta?.total>rows.length">共 {{ res.meta.total }} 条，仅对本次读取的 {{ rows.length }} 条应用视图。</span>
       </div>
       <div class="fb-table-wrap" :ref="observeBody" :key="scope" @scroll.passive="offset=Math.floor($event.target.scrollTop/rowHeight/5)*5">
-        <table class="fb-table compact" :aria-rowcount="lines.length+1" :style="{minWidth:tableWidth+'px','--mt-row':rowHeight+'px'}">
-          <colgroup><col style="width:52px"><col v-for="c in visible" :key="c.field" :style="{width:'calc((100% - 52px) * '+c.width/(tableWidth-52)+')'}"></colgroup>
+        <table class="fb-table compact" :class="{'mt-resizing':resize}" :aria-rowcount="lines.length+1" :style="{width:tableWidth+'px','--mt-row':rowHeight+'px'}">
+          <colgroup><col style="width:52px"><col v-for="(c,i) in visible" :key="c.field" :style="{width:columnWidths[i]+'px'}"></colgroup>
           <thead><tr><th class="mt-index" title="拖动行号调整当前视图顺序">序号</th>
-          <th v-for="(c,i) in visible" :key="c.field" draggable="true"
+          <th v-for="(c,i) in visible" :key="c.field"
             @dragstart="beginDrag($event,'col',i)" @dragover="hover($event,'col',i)" @drop.prevent="drop('col',i)"
             :class="{num:c.numeric&&label!==c.field,'mt-col-before':target==='col'+i&&drag.key>i,'mt-col-after':target==='col'+i&&drag.key<i}">
-            <button class="mt-head" draggable="true" :title="c.title+' · 点击排序，拖动调列'" @click="order(c.field)">
-              <span>{{ c.title }}</span><Icon v-if="sortMap.has(c.field)" :name="sortMap.get(c.field)==='asc'?'arrow-up':'arrow-down'" :size="13"/>
+            <button class="mt-head" draggable="true" :title="c.title+' · 点击排序或筛选，拖动调列'"
+              :aria-expanded="menu?.column.field===c.field" @click.stop="openMenu($event.currentTarget,c)">
+              <span>{{ c.title }}</span>
+              <Icon v-if="filteredFields.has(c.field)" class="mt-filter" name="filter" :size="13"/>
+              <template v-if="sortMap.has(c.field)">
+                <Icon :name="sortMap.get(c.field).dir==='asc'?'arrow-up':'arrow-down'" :size="13"/>
+                <small v-if="view.sort.length>1">{{ sortMap.get(c.field).rank }}</small>
+              </template>
+              <Icon name="chevron-down" :size="12"/>
             </button>
+            <span class="mt-resizer" :class="{'is-resizing':resize?.field===c.field}"
+              role="separator" aria-orientation="vertical" tabindex="0" :aria-label="c.title+'列宽'"
+              :aria-valuemin="minWidth" :aria-valuemax="maxWidth" :aria-valuenow="columnWidths[i]"
+              title="拖动或按左右方向键调整列宽，双击恢复默认列宽"
+              @pointerdown.stop.prevent="beginResize($event,c.field,i)" @pointermove="previewResize"
+              @pointerup="finishResize" @pointercancel="cancelResize" @lostpointercapture="cancelResize"
+              @click.stop @dblclick.stop.prevent="resetWidth(c.field)"
+              @keydown.left.stop.prevent="stepWidth(c.field,i,-8)" @keydown.right.stop.prevent="stepWidth(c.field,i,8)"></span>
           </th></tr></thead>
           <tbody @dblclick="activate" @click="activate" @keydown="activate">
           <template v-for="{n,i,gap} in windowRows" :key="gap?'gap:'+i:n.rid?'row:'+n.rid:n.index">
@@ -589,9 +674,11 @@ export function MultiTable(pillStatus) {
           </tbody>
         </table>
         <div v-if="!lines.length" class="mt-empty">{{ rows.length?'没有符合筛选条件的记录':'暂无数据' }}
-          <button v-if="filters.length" class="fb-btn small" @click="view.filters=[]">清空筛选</button>
+          <button v-if="filters.length" class="fb-btn small" @click="applyFilters()">清空筛选</button>
         </div>
       </div>
+      <ColumnMenu v-if="menu" :key="menu.column.field" :anchor="menu.anchor" :column="menu.column" :view="view" :ops="ops"
+        @close="menu=null" @sort="applySort" @filter="applyFilters" @clear-filters="applyFilters()"/>
       <nav class="mt-pager" aria-label="表格分页">
         <span class="mt-range" aria-live="polite">{{ lines.length ? pageStart+1 : 0 }}–{{ pageEnd }} / 共 {{ lines.length }} 行</span>
         <select class="fb-select small" aria-label="每页行数" :value="pageSize" @change="view.pageSize=Number($event.target.value)">

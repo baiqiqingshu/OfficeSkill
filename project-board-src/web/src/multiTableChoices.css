@@ -1,7 +1,9 @@
-.mt-board .mt-choice {
+/* Teleport 后菜单不在表格内；容器不增加权重，确保 data-tone 覆盖默认色。 */
+:where(.mt-board, .mc-choice-menu) .mt-choice {
   --mt-tint: #689aff;
   display: inline-block;
   box-sizing: border-box;
+  min-width: 0;
   max-width: 100%;
   vertical-align: middle;
   padding: 0 9px;
@@ -24,7 +26,7 @@
 .mt-choice[data-tone="rose"]   { --mt-tint: #f57ab7; }
 .mt-choice[data-tone="stop"]   { --mt-tint: #93a0b4; }
 
-:root[data-theme="dark"] .mt-board .mt-choice {
+:root[data-theme="dark"] :where(.mt-board, .mc-choice-menu) .mt-choice {
   background: color-mix(in srgb, var(--mt-tint) 28%, #151b25);
   color: color-mix(in srgb, var(--mt-tint) 18%, white);
 }
