@@ -8,11 +8,25 @@
   <link rel="icon" type="image/svg+xml" href="icon.svg">
   <link rel="stylesheet" href="study.css">
   <link rel="stylesheet" href="graph.css">
+  <link rel="stylesheet" href="reader.css">
+  <link rel="stylesheet" href="sidebar.css">
+  <link rel="stylesheet" href="controls.css">
   <script defer src="graph.js"></script>
+  <script defer src="sidebar.js"></script>
   <script defer src="study.js"></script>
+  <script defer src="controls.js"></script>
 </head>
 <body>
   <header>
+    <button type="button" id="sidebar-toggle" aria-controls="study-sidebar" aria-expanded="true"
+            aria-label="收起侧栏" title="收起侧栏">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <rect x="2" y="4" width="20" height="16" rx="3"/>
+        <path d="M9 4v16"/>
+        <path class="sidebar-arrow" d="m17 9-3 3 3 3"/>
+      </svg>
+      目录
+    </button>
     <div class="brand">
       <img src="icon.svg" alt="" width="44" height="44">AI 伴学
     </div>
@@ -20,7 +34,10 @@
     <div id="sync"></div>
   </header>
   <div id="workspace">
-    <aside aria-label="专题目录"></aside>
+    <aside id="study-sidebar" aria-label="专题目录" hidden></aside>
+    <div id="sidebar-resizer" role="separator" tabindex="0" aria-orientation="vertical"
+         aria-controls="study-sidebar" aria-label="侧栏宽度" aria-valuemin="300" aria-valuenow="350"
+         title="拖动或按左右方向键调整侧栏宽度，双击恢复默认"></div>
     <main><p role="status">正在读取本地记录…</p></main>
   </div>
   <dialog aria-labelledby="editor-title"></dialog>

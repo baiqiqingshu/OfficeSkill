@@ -1,0 +1,187 @@
+/* Shared field states; leave native arrows and calendars intact by default. */
+:root {
+  --field-hover: #7999c8;
+  --option-hover: #eff5ff;
+  --picker-shadow: 0 8px 26px rgb(18 48 94 / .18), 0 2px 5px rgb(18 48 94 / .09);
+}
+::placeholder { color: var(--faint) }
+:is(input:not([type=checkbox]), textarea, select):enabled:hover { border-color: var(--field-hover) }
+:is(input:not([type=checkbox]), textarea, select):enabled:focus {
+  border-color: var(--blue);
+  outline: 2px solid #bcd7ff;
+  outline-offset: 0;
+}
+:is(input, textarea, select):disabled {
+  background: var(--canvas);
+  color: var(--faint);
+  cursor: not-allowed;
+}
+.editor :is(input, textarea, select):enabled:user-invalid {
+  border-color: #b52034;
+  outline-color: #ffced6;
+}
+input[type=date] { font-variant-numeric: tabular-nums; color-scheme: light }
+input[type=date]::-webkit-datetime-edit-fields-wrapper { padding: 0 }
+input[type=date]::-webkit-calendar-picker-indicator {
+  margin: 0;
+  padding: 4px;
+  border-radius: 5px;
+  cursor: pointer;
+}
+input[type=date]::-webkit-calendar-picker-indicator:hover { background-color: var(--selected) }
+.criteria, .dates, .topic-picker { min-width: 0 }
+.topic-picker select { width: 0; min-width: 0 }
+.topic-picker .square { flex-shrink: 0 }
+
+/* Keep the browser's implicit anchor, typeahead, form value and focus model. */
+@supports (appearance: base-select) and selector(select::picker(select)) {
+  select:not([multiple], [size]), select::picker(select) { appearance: base-select }
+  select:not([multiple], [size]) {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    white-space: nowrap;
+    overflow: hidden;
+    padding-inline: 10px 12px;
+  }
+  select::picker-icon {
+    content: "";
+    flex: none;
+    width: 7px;
+    height: 7px;
+    border: solid var(--faint);
+    border-width: 0 1.7px 1.7px 0;
+    transform: translateY(-2px) rotate(45deg);
+  }
+  select:open { border-color: var(--blue) }
+  select:open::picker-icon {
+    border-color: var(--blue);
+    transform: translateY(2px) rotate(225deg);
+  }
+  select::picker(select), .session-options {
+    box-sizing: border-box;
+    min-inline-size: anchor-size(width);
+    max-inline-size: min(calc(100vw - 16px), max(anchor-size(width), 32rem));
+    max-block-size: min(44dvh, 22rem);
+    margin-block: 4px;
+    border: none;
+    border-radius: 10px;
+    padding: 5px;
+    background: var(--paper);
+    color: var(--ink);
+    box-shadow: var(--picker-shadow);
+    overflow: auto;
+    overscroll-behavior: contain;
+    scroll-padding: 5px;
+    scrollbar-width: thin;
+    scrollbar-color: #b4c6df transparent;
+    font: inherit;
+    font-weight: 400;
+  }
+  select option, .session-options [role=option] {
+    min-height: 36px;
+    padding: 7px 10px;
+    border-radius: 6px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    line-height: 1.5;
+    cursor: pointer;
+  }
+  select option { align-items: center; gap: 10px }
+  select option::checkmark {
+    content: "";
+    flex: none;
+    order: 1;
+    margin-inline-start: auto;
+    width: 6px;
+    height: 11px;
+    border: solid var(--blue);
+    border-width: 0 2px 2px 0;
+    transform: translateY(-1px) rotate(45deg);
+  }
+  select option:enabled:hover, .session-options [role=option]:hover {
+    background: var(--option-hover);
+    color: #104eae;
+  }
+  select option:enabled:checked, .session-options [aria-selected=true] {
+    background: var(--selected);
+    color: #0d479e;
+    font-weight: 600;
+  }
+  select option:enabled:checked:hover { background: #d4e7ff }
+  select option:focus-visible, .session-options [aria-selected=true] {
+    outline: 2px solid var(--blue);
+    outline-offset: -2px;
+  }
+  select option:disabled { color: var(--faint); cursor: not-allowed }
+  input[name=sessionId] { anchor-name: --session-field }
+  .session-options {
+    position: fixed;
+    position-anchor: --session-field;
+    inset: auto;
+    position-area: bottom span-right;
+    position-try-fallbacks: flip-block;
+    margin-inline: 0;
+    inline-size: anchor-size(width);
+    position-visibility: anchors-visible;
+  }
+}
+
+dialog {
+  border: none;
+  border-radius: 14px;
+  box-shadow: 0 22px 72px rgb(11 34 74 / .24);
+  overscroll-behavior: contain;
+}
+dialog::backdrop { background: rgb(16 35 66 / .36) }
+.dialog-head { background: #f5f9ff; color: #15325c }
+.dialog-head .square:hover { background: var(--selected) }
+.editor > label, .relations legend { color: #2c415f }
+.editor :is(input, select, textarea) { color: var(--ink) }
+.editor textarea { padding: 9px 11px; overflow-wrap: anywhere }
+.editor textarea[readonly] { background: var(--canvas) }
+.editor .muted, .editor .error:not(:empty) {
+  padding: 9px 12px;
+  background: var(--option-hover);
+  color: #355679;
+  border-radius: 7px;
+  font-size: 13px;
+}
+.editor .error:not(:empty) { background: #fff0f2; color: #a4172b }
+.editor > :is(.spread, .row):last-child {
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+  gap: 10px;
+}
+.editor button[type=submit] { min-width: 78px }
+.relations {
+  border-color: #cfd7e3;
+  max-height: min(240px, 36dvh);
+  scroll-padding: 6px;
+}
+.relations:focus-within { border-color: var(--field-hover) }
+.relations label {
+  min-height: 36px;
+  padding-inline: 9px;
+  gap: 10px;
+  overflow-wrap: anywhere;
+}
+.relations label + label { margin-top: 2px }
+.relations label:hover { background: var(--option-hover) }
+.relations label:has(:checked):hover { background: #d4e7ff }
+.relations label:has(:focus-visible) { outline: 2px solid var(--blue); outline-offset: -2px }
+#notice {
+  z-index: 2;
+  background: #15325c;
+  bottom: max(20px, env(safe-area-inset-bottom));
+  overflow-wrap: anywhere;
+}
+@media (max-width: 800px) {
+  select option, .session-options [role=option] { min-height: 40px }
+  .dates input[type=date]::-webkit-calendar-picker-indicator { padding: 2px }
+}
+@media (forced-colors: active) {
+  dialog, .session-options { border: 1px solid CanvasText }
+  select::picker(select) { border: 1px solid CanvasText }
+}

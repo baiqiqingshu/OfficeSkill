@@ -17,12 +17,12 @@ const paths = {
   check: 'M4 12l5 5L20 6',
   note: 'M5 3h14v13l-5 5H5zM14 21v-5h5M9 8h6M9 12h4'
 };
-const pages = {tree: '专题学习', summary: '总结文档'};
+const pages = {summary: '总结文档', tree: '专题学习'};
 const states = {new: '未学习', learning: '学习中', mastered: '已掌握'};
 const labels = {topic: '专题', node: '节点', summary: '总结'};
-let data, topic, nodes, node, page = 'tree', busy = false, timer;
+let data, topic, nodes, node, page = 'summary', busy = false, timer;
 let query = '', filter = '', collapsed = new Set(), treeOpen = false;
-let view = 'graph', summaries, start = '', end = '', sort = 'updated';
+let view = 'graph', summaries, summaryId, start = '', end = '', sort = 'updated';
 
 // All record content goes through text nodes or form values, never HTML.
 function el(tag, cls, ...children) {
@@ -89,6 +89,7 @@ function choose(topicId, nodeId) {
   const previousId = topic?.id;
   topic = data.topics.find(t => t.id === topicId) || data.topics[0];
   if (previousId !== topic?.id) {
+    summaryId = undefined;
     query = filter = start = end = '';
     collapsed.clear();
     treeOpen = false;
@@ -112,10 +113,12 @@ function ancestry(n, group = nodes) {
 function selectNode(id) {
   openPage('tree', topic.id, id, true);
 }
-function openPage(next, topicId = topic?.id, nodeId = node?.id, reveal = false) {
+function openPage(next, topicId = topic?.id, nodeId = node?.id, reveal = false, documentId) {
+  if (page !== next) side.scrollTop = 0;
   page = next;
   query = filter = start = end = '';
   choose(topicId, nodeId);
+  if (page === 'summary') summaryId = documentId;
   treeOpen = reveal;
   render();
   if (page === 'tree' && side.scrollHeight > side.clientHeight) {
@@ -124,7 +127,7 @@ function openPage(next, topicId = topic?.id, nodeId = node?.id, reveal = false) 
   main.scrollTop = 0;
   window.scrollTo(0, 0);
 }
-async function update(request, message, createdKind) {
+async function update(request, message, createdKind, destinationId = topic?.id) {
   if (busy) return;
   busy = true;
   $('#workspace').inert = $('header').inert = true;
@@ -140,10 +143,14 @@ async function update(request, message, createdKind) {
     for (const key of ['topics', 'nodes', 'summaries']) data[key] ??= [];
     if (dialog.open) dialog.close();
     if (createdKind) {
-      const key = createdKind + 's';
-      const fresh = data[key].find(x => (createdKind === 'topic' || x.topicId === topic.id) &&
+      const key = createdKind === 'summary' ? 'summaries' : createdKind + 's';
+      const fresh = data[key].find(x => (createdKind === 'topic' || x.topicId === destinationId) &&
         !previous[key].some(old => old.id === x.id && old.topicId === x.topicId));
-      if (createdKind === 'topic') openPage('tree', fresh?.id, '');
+      if (createdKind === 'summary') {
+        side.scrollTop = 0;
+        openPage('summary', destinationId, node?.id, false, fresh?.id);
+        window.studySidebar?.showContent();
+      } else if (createdKind === 'topic') openPage(page, fresh?.id, '');
       else openPage('tree', topic.id, fresh?.id);
     } else {
       choose(topic?.id, node?.id);
@@ -168,6 +175,8 @@ function refresh() {
   return update(() => api('state'), data && '已刷新本地记录');
 }
 function render() {
+  $('#workspace').dataset.page = page;
+  side.setAttribute('aria-label', page === 'summary' ? '专题与总结文档' : '专题与知识目录');
   $('nav').replaceChildren(...Object.entries(pages).map(([key, label]) => {
     const b = btn(label, () => openPage(key), key);
     if (key === page) b.setAttribute('aria-current', 'page');
@@ -191,6 +200,7 @@ function renderSide() {
   side.append(div('spread', row(el('strong', '', '项目专题'), el('span', 'count', data.topics.length)),
     btn('新建专题', () => edit('topic'), 'plus', 'outline new-topic')),
     div('topic-picker', picks, btn('编辑专题', () => edit('topic', topic), 'edit', 'square')));
+  if (page === 'summary') return;
   if (topic.description) side.append(muted(topic.description));
   const mastered = nodes.filter(n => n.status === 'mastered').length;
   const progress = el('progress', '');
@@ -319,27 +329,27 @@ function reading() {
 function displayTime(value) {
   return value ? new Date(value).toLocaleString('zh-CN', {hour12: false}) : '暂无记录';
 }
-function sessions(items, link) {
+function groupSessions(items) {
   // 已排序的首篇决定会话位置，组内保留相同排序。
   const groups = new Map();
   for (const item of items) {
     if (!groups.has(item.sessionId)) groups.set(item.sessionId, []);
     groups.get(item.sessionId).push(item);
   }
-  return Array.from(groups, ([sessionId, group]) =>
+  return groups;
+}
+function sessions(items, link) {
+  return Array.from(groupSessions(items), ([sessionId, group]) =>
     el('section', 'session', div('spread session-bar',
       el('h3', '', `Agent 会话 · ${sessionId}（${group.length} 篇）`),
       btn('同会话新增', () => edit('summary', {sessionId}, link), 'plus')),
     ...group.map(entry)));
 }
 function entry(item) {
-  const linked = nodes.find(n => n.id === item.nodeId);
   const meta = div('meta', `更新：${displayTime(item.updatedAt)}`,
-    `创建：${displayTime(item.createdAt)}`, page !== 'tree' && (linked
-    ? btn(linked.title, () => openPage('tree', topic.id, linked.id), 'tree')
-    : '未关联节点'));
+    `创建：${displayTime(item.createdAt)}`);
   const details = el('details', '', el('summary', '', icon('right'), item.title), text(item.content));
-  details.open = page === 'tree' || !!query;
+  details.open = true;
   for (const tag of item.tags || []) meta.append(el('span', 'tag', '#' + tag));
   return el('article', '', details, div('spread', meta, row(
     btn('复制续学提示', () => copyPrompt(item), 'copy'),
@@ -349,13 +359,38 @@ function entry(item) {
 function nodeOptions(group = nodes) {
   return group.map(n => [n.id, ancestry(n, group).map(x => x.title).join(' / ')]);
 }
+function readSummary(item) {
+  const linked = nodes.find(n => n.id === item.nodeId);
+  const heading = el('h1', '', item.title);
+  heading.id = 'reader-title';
+  const article = el('article', 'reader',
+    heading,
+    div('meta reader-meta',
+      el('span', '', `更新于 ${displayTime(item.updatedAt)}`),
+      el('span', '', `创建于 ${displayTime(item.createdAt)}`)),
+    div('meta reader-links', linked
+      ? btn(linked.title, () => selectNode(linked.id), 'tree')
+      : '未关联节点', ...(item.tags || []).map(tag => el('span', 'tag', '#' + tag))),
+    div('reader-actions',
+      btn('复制续学提示', () => copyPrompt(item), 'copy', 'primary'),
+      btn('同会话新增', () => edit('summary', {sessionId: item.sessionId}, item.nodeId), 'plus', 'outline'),
+      btn('编辑总结', () => edit('summary', item), 'edit', 'square'),
+      btn('删除总结', () => remove('summary', item), 'delete', 'square danger')),
+    text(item.content),
+    div('reader-source', 'Agent 会话 · ' + item.sessionId));
+  article.setAttribute('aria-labelledby', heading.id);
+  main.replaceChildren(article);
+  main.scrollTop = 0;
+}
 function archive() {
   const input = el('input', '');
   input.type = 'search';
   input.placeholder = '搜索标题、正文、标签或会话 ID';
   input.setAttribute('aria-label', input.placeholder);
   input.value = query;
-  const results = div('results');
+  const results = div('doc-list');
+  const count = el('span', 'doc-count');
+  count.setAttribute('role', 'status');
   const picks = select('按节点筛选', [['', '全部节点'], ['-', '未关联节点'], ...nodeOptions()], filter, value => {
     filter = value;
     load();
@@ -373,26 +408,29 @@ function archive() {
   from.type = to.type = 'date';
   from.value = start;
   to.value = end;
-  input.oninput = from.onchange = to.onchange = load;
+  input.oninput = from.onchange = to.onchange = () => load();
   const reset = btn('清空筛选', () => {
     input.value = from.value = to.value = picks.value = filter = '';
-    load();
+    picks.dispatchEvent(new Event('change', {bubbles: true}));
     input.focus();
   });
-  const form = div('search', div('criteria', input, picks, order),
-    div('dates', el('label', '', '更新起始日期', from), el('label', '', '更新结束日期', to), reset));
-  const link = () => filter === '-' ? '' : filter;
-  main.append(div('spread heading', el('h1', '', pages[page]),
-    btn('新增总结', () => edit('summary', {}, link()), 'plus', 'primary')),
-    div('scope', '当前专题 · ' + topic.title),
-    form, results);
-  function load() {
+  side.append(div('spread doc-heading', el('strong', '', pages.summary),
+    btn('新增总结', () => edit('summary', {}, filter === '-' ? '' : filter), 'plus', 'primary')),
+    div('doc-filters', input, div('doc-options', picks, order),
+      div('doc-dates', el('label', '', '更新起始日期', from), el('label', '', '更新结束日期', to))),
+    div('spread doc-status', count, reset), results);
+  function empty(title, hint) {
+    summaryId = undefined;
+    count.textContent = '0 篇总结';
+    results.replaceChildren(muted(title));
+    main.replaceChildren(div('reader-empty', el('h1', '', title), muted(hint)));
+  }
+  function load(initial = false) {
     query = input.value.trim();
     start = from.value;
     end = to.value;
     if (start && end && start > end) {
-      results.replaceChildren(div('error', '起始日期不能晚于结束日期，请调整日期范围。'));
-      return;
+      return empty('起始日期不能晚于结束日期', '请调整更新日期范围。');
     }
     const term = query.toLowerCase();
     const items = summaries.filter(s => {
@@ -404,11 +442,41 @@ function archive() {
       return !term || [s.title, s.content, s.sessionId, ...(s.tags || [])]
         .some(value => value.toLowerCase().includes(term));
     }).sort(sorts[sort][1]);
-    const groups = sessions(items, link());
-    results.replaceChildren(muted(items.length ? `${groups.length} 个会话 · ${items.length} 篇总结` :
-      summaries.length ? '没有匹配的总结，请调整筛选条件。' : '当前专题还没有总结。'), ...groups);
+    if (!items.length) return summaries.length
+      ? empty('没有匹配的总结', '请更换搜索词或清空筛选。')
+      : empty('当前专题还没有总结', '在文档目录中点击「新增总结」，记录第一次学习。');
+    const groups = groupSessions(items);
+    count.textContent = `${groups.size} 个会话 · ${items.length} 篇总结`;
+    const selected = (initial && items.find(item => item.id === summaryId)) || items[0];
+    summaryId = selected.id;
+    results.replaceChildren();
+    for (const [sessionId, group] of groups) {
+      const name = el('h3', '', '会话 · ' + sessionId);
+      name.title = sessionId;
+      const section = el('section', 'doc-group', div('doc-session', name, el('span', '', `${group.length} 篇`)));
+      for (const item of group) {
+        const pick = btn(item.title, () => {
+          results.querySelector('[aria-current]')?.removeAttribute('aria-current');
+          pick.setAttribute('aria-current', 'true');
+          summaryId = item.id;
+          readSummary(item);
+          window.studySidebar?.showContent();
+        }, null, 'doc-pick');
+        const created = sort === 'created' || sort === 'first';
+        const date = localTime(created ? item.createdAt : item.updatedAt).slice(0, 10);
+        pick.replaceChildren(icon('summary'), div('doc-caption', el('span', '', item.title),
+          el('small', '', `${created ? '创建' : '更新'}于 ${date}`)));
+        if (selected === item) pick.setAttribute('aria-current', 'true');
+        section.append(pick);
+      }
+      results.append(section);
+    }
+    readSummary(selected);
+    if (initial && selected !== items[0]) {
+      results.querySelector('[aria-current]')?.scrollIntoView({block: 'nearest'});
+    }
   }
-  load();
+  load(true);
 }
 
 function closeEditor() {
@@ -529,10 +597,10 @@ function edit(kind, item = {}, link = '', notesOnly = false) {
       record.sessionId = record.sessionId.trim() || crypto.randomUUID();
       record.tags = [...new Set(record.tags.split(/[,，]/).map(s => s.trim()).filter(Boolean))];
     }
-    const created = !item.id && kind !== 'summary' ? kind : null;
+    const created = !item.id ? kind : null;
     const destination = data.topics.find(t => t.id === record.topicId);
     const message = kind === 'summary' && destination !== topic ? `总结已保存至「${destination.title}」` : '已保存' + labels[kind];
-    update(() => change(kind, record), message, created);
+    update(() => change(kind, record), message, created, record.topicId);
   };
   editor(title, form, kind === 'summary');
   form.elements[0].focus();

@@ -1,0 +1,127 @@
+/* 文档目录与专题管理共用侧栏滚动区。 */
+.doc-heading {
+  margin: 14px 0 10px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+.doc-heading strong { font-size: 15px }
+.doc-heading button { padding-inline: 9px }
+.doc-filters, .doc-options, .doc-dates {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+.doc-options { grid-template-columns: minmax(0, 1fr) 108px }
+.doc-options > * { min-width: 0 }
+.doc-filters :is(input, select) { font-size: 13px; min-height: 36px }
+.doc-filters input::placeholder { color: var(--faint) }
+.doc-dates { grid-template-columns: repeat(auto-fit, minmax(min(100%, 125px), 1fr)) }
+.doc-dates label { gap: 4px; color: var(--faint); font-size: 12px; font-weight: 500 }
+.doc-dates input { color: var(--ink); padding-inline: 4px; font-size: 12px }
+.doc-status { margin-top: 6px; padding-bottom: 6px; border-bottom: 1px solid var(--line) }
+.doc-count, .doc-status button { font-size: 12px }
+.doc-count, .doc-session { color: var(--faint) }
+.doc-status button { color: var(--blue); padding-inline: 5px }
+.doc-list > .muted { margin-block: 16px }
+.doc-group { margin: 16px 0 6px }
+.doc-session {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 4px 6px;
+  font-size: 12px;
+}
+.doc-session h3 {
+  margin: 0;
+  flex: 1;
+  font: inherit;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.doc-pick {
+  justify-content: start;
+  align-items: start;
+  gap: 8px;
+  width: 100%;
+  padding: 10px;
+  text-align: left;
+  color: #243953;
+  font-size: 14px;
+  line-height: 1.5;
+  border-radius: 8px;
+}
+.doc-pick svg { margin-top: 3px; color: #52719b }
+.doc-caption { min-width: 0 }
+.doc-caption span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.doc-caption small {
+  display: block;
+  margin-top: 3px;
+  color: var(--faint);
+  font-size: 12px;
+  font-weight: 400;
+}
+.doc-pick[aria-current] { color: #10499f; background: var(--selected); font-weight: 650 }
+.doc-pick[aria-current] :is(svg, small) { color: #315c98 }
+
+/* 阅读栏以正文行长为基准，不随大屏无限拉宽。 */
+.reader, .reader-empty {
+  margin-inline: auto;
+  max-width: 74ch;
+  padding-block: clamp(10px, 2vw, 36px) 48px;
+  font-size: 16px;
+}
+.reader h1, .reader-empty h1 {
+  color: #142c50;
+  font-size: clamp(24px, 2.15vw, 34px);
+  line-height: 1.4;
+  letter-spacing: -.02em;
+  text-wrap: balance;
+}
+.reader-meta { margin-top: 12px; column-gap: 18px }
+.reader-links { margin-top: 8px }
+.reader-links button { background: #eff5ff }
+.reader-links button:hover { background: var(--selected) }
+.reader-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 16px 0 24px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--line);
+}
+.reader-actions .outline + .square { margin-left: auto }
+.reader .prose {
+  color: #23344c;
+  font-size: inherit;
+  line-height: 1.95;
+  text-wrap: pretty;
+  line-break: strict;
+}
+.reader-source {
+  margin-top: 36px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+  color: var(--faint);
+}
+.reader-empty { text-align: center; padding-top: 16vh }
+.reader-empty h1 { font-size: 22px; margin-bottom: 10px }
+@media (max-width: 800px) {
+  .doc-filters :is(input, select) { min-height: 40px }
+  .doc-filters input[type=search], .doc-options select { font-size: 16px }
+  .doc-options { grid-template-columns: minmax(0, 1fr) 116px }
+  .doc-dates { grid-template-columns: repeat(auto-fit, minmax(min(100%, 148px), 1fr)) }
+  .doc-dates input { font-size: 16px }
+  .reader { padding-block: 6px 20px }
+  .reader-actions { gap: 4px; padding-bottom: 14px; margin-bottom: 18px }
+  .reader-actions :is(.primary, .outline) { padding-inline: 6px }
+  .reader .prose { line-height: 1.85 }
+}
