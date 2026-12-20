@@ -34,25 +34,28 @@ $root = 'D:\学习\后端 示例'
 
 ### 启动与停止（Windows x64）
 
-服务监听 `127.0.0.1`。同一 EXE 可同时为不同知识库打开多个浏览器页面和桌面窗口，每个实例使用独立的空闲端口。按需选择下面的启动方式，切换库时改用对应的 `$root`。`Start-Process` 会拼接参数，故用一个参数字符串并在根路径两侧保留双引号，以兼容空格。
-
-**一律用 `Start-Process` 后台启动。** 服务脱离当前 PowerShell 会话独立存活，会话或终端关闭不会结束程序。不要用 `&` 前台运行 `serve`，服务会占用会话并随之关闭。
+**Agent 一律用 `start` 启动后台服务**，每个实例使用独立端口：
 
 ```powershell
-# 默认浏览器，关闭网页不会停服
-Start-Process -FilePath $exe -ArgumentList ('--root "{0}" --port 47863' -f $root)
-# 桌面窗口，需要 Microsoft Edge WebView2 Runtime，关窗即停
-Start-Process -FilePath $exe -ArgumentList ('--root "{0}" --desktop --port 47864' -f $root)
-# 无窗口后台服务，访问 http://127.0.0.1:47865，不自动打开网页
-Start-Process -FilePath $exe -ArgumentList ('--root "{0}" serve --port 47865' -f $root)
+$port = 47863 # 按本库配置填写
+& $exe --root $root start --port $port | Out-Host
+if ($LASTEXITCODE -ne 0) { throw "ai-study 启动失败：$LASTEXITCODE" }
 ```
 
-停止时指定启动时的根路径和端口。在任意 PowerShell 会话设置相同的 `$exe` 和 `$root` 后执行对应命令：
+CMD 示例（`/wait` 只等待短暂的启动器，无需保留窗口）：
+
+```cmd
+start "" /wait "%USERPROFILE%\.agents\skills\ai-study\bin\ai-study.exe" --root "D:\学习\后端 示例" start --port 47863
+```
+
+`start` 通过内嵌 PowerShell 调用本机 Windows CIM，创建独立、无窗口的 `serve`，仅监听 `127.0.0.1`。不弹框、不自动开网页、不设自启。正常登录会话内可关闭终端，不保证注销或重启后存活。若系统策略限制 PowerShell 或 CIM，报告错误，不回退到前台 `serve`。
+
+启动成功后，核验服务对应的知识库根路径与 `$root` 一致，再将返回的 URL 发给用户。仅在用户主动要求时打开网页或桌面窗口（`--desktop`，需 WebView2，关窗即停）；关闭网页不停服。
+
+重复启动同库同端口会复用原实例，不改变其生命周期。旧方式启动的实例应先按原根路径和端口正常 `stop`，再 `start`。端口冲突时不得终止其他进程。停止命令：
 
 ```powershell
-& $exe --root $root stop --port 47863 | Out-Host # 浏览器
-& $exe --root $root stop --port 47864 | Out-Host # 桌面
-& $exe --root $root stop --port 47865 | Out-Host # 无窗口
+& $exe --root $root stop --port $port | Out-Host
 ```
 
 ### 浏览和续学

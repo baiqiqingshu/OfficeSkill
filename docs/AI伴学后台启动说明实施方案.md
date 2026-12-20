@@ -1,5 +1,7 @@
 # AI 伴学后台启动说明实施方案
 
+> 历史方案，已由《AI伴学独立后台启动实施方案》取代。`Start-Process` 不能保证进程在 Agent 清理子进程后存活。现在使用 `& $exe --root $root start --port $port | Out-Host`。
+
 ## 背景
 
 `.agents/skills/ai-study/SKILL.md`「启动与停止」中无窗口实例写作 `& $exe --root $root serve --port 47865 | Out-Host`，属前台调用：服务进程占用当前 PowerShell 会话，Agent 会话或终端关闭时程序被一并杀掉。浏览器和桌面两种启动方式已是 `Start-Process` 后台脱离会话，需要对齐 serve 并明确"一律后台启动"。

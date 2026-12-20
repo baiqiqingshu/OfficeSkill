@@ -36,6 +36,61 @@ func (p project) instanceID(port int, token string) string {
 	return fmt.Sprintf("%x", sha256.Sum256([]byte(p.tokenPath(port)+"\x00"+token)))
 }
 
+func instanceClient() *http.Client {
+	return &http.Client{
+		Transport:     &http.Transport{Proxy: nil},
+		Timeout:       4 * time.Second,
+		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
+	}
+}
+
+func probeInstance(client *http.Client, base string) (string, error) {
+	resp, err := client.Get(base)
+	if err != nil {
+		return "", err
+	}
+	resp.Body.Close()
+	if resp.StatusCode != http.StatusNoContent {
+		return "", nil
+	}
+	return resp.Header.Get("X-AI-Study-Instance"), nil
+}
+
+func (p project) startServer(port int) error {
+	host := address(port)
+	// Only launch when we can bind the same address as serve.
+	listener, err := net.Listen("tcp4", host)
+	launch := err == nil
+	if launch {
+		listener.Close()
+		if err := p.launchBackground(port); err != nil {
+			return err
+		}
+	}
+	client := instanceClient()
+	defer client.CloseIdleConnections()
+	deadline := time.Now().Add(10 * time.Second)
+	for {
+		client.Timeout = min(4*time.Second, time.Until(deadline))
+		if client.Timeout <= 0 {
+			return fmt.Errorf("等待 %s 本库服务启动超时", host)
+		}
+		id, err := probeInstance(client, "http://"+host+"/api/instance")
+		if err == nil {
+			// serve writes a fresh token before answering the first request.
+			var token string
+			if readJSON(p.tokenPath(port), &token) == nil && token != "" && id == p.instanceID(port, token) {
+				fmt.Println("http://" + address(port))
+				return nil
+			}
+		}
+		if err == nil || !launch {
+			return fmt.Errorf("%s 已被占用或不可用，无法确认是本库服务，请用 --port N 更换端口", host)
+		}
+		time.Sleep(100 * time.Millisecond)
+	}
+}
+
 func (p project) stopServer(port int) error {
 	host := address(port)
 	var token string
@@ -46,20 +101,15 @@ func (p project) stopServer(port int) error {
 		return fmt.Errorf("本库在 %s 没有可用的停服令牌，请核对 --port", host)
 	}
 	id := p.instanceID(port, token)
-	client := http.Client{
-		Transport:     &http.Transport{Proxy: nil},
-		Timeout:       4 * time.Second,
-		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
-	}
+	client := instanceClient()
 	defer client.CloseIdleConnections()
 	// Verify the listener before sending any credential or destructive request.
 	base := "http://" + host + "/api/instance"
-	resp, err := client.Get(base)
+	actual, err := probeInstance(client, base)
 	if err != nil {
 		return fmt.Errorf("无法连接本库服务：%w", err)
 	}
-	resp.Body.Close()
-	if resp.StatusCode != http.StatusNoContent || resp.Header.Get("X-AI-Study-Instance") != id {
+	if actual != id {
 		return fmt.Errorf("%s 不是本库服务，拒绝停止", host)
 	}
 	req, err := http.NewRequest(http.MethodPost, base+"/"+id+"/stop", nil)
@@ -67,7 +117,7 @@ func (p project) stopServer(port int) error {
 		return err
 	}
 	req.Header.Set("Authorization", "Bearer "+token)
-	resp, err = client.Do(req)
+	resp, err := client.Do(req)
 	if err != nil {
 		return err
 	}

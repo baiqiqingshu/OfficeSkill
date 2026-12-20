@@ -18,14 +18,15 @@ var example []byte
 const defaultPort = 47863
 const usage = `用法:
   ai-study.exe init DIR [--demo]                      在新目录或空目录创建知识库
-  ai-study.exe --root DIR [--desktop | serve | stop] [--port N]
+  ai-study.exe --root DIR [--desktop | serve | start | stop] [--port N]
   ai-study.exe --root DIR state
   ai-study.exe --root DIR migrate                     备份 v1/v2 并迁移到 v3 Markdown
   ai-study.exe --root DIR apply [UTF8文件]
   ai-study.exe --root DIR search [--topic ID] 关键词
 
 已有知识库请用 --root DIR 指向包含 knowledge/ 的目录，也可紧跟在命令后。
-默认打开浏览器（127.0.0.1:47863），--desktop 打开桌面客户端，serve 仅启动服务。`
+默认打开浏览器（127.0.0.1:47863），--desktop 打开桌面客户端，serve 前台运行服务。
+start 后台启动或复用本库服务并输出网址，stop 停止本库服务。`
 
 func main() {
 	if err := run(os.Args[1:]); err != nil {
@@ -39,7 +40,7 @@ func parseService(args []string) (string, int, error) {
 	havePort := false
 	for len(args) > 0 {
 		switch args[0] {
-		case "--desktop", "serve", "stop":
+		case "--desktop", "serve", "start", "stop":
 			if mode != "" {
 				return "", 0, errors.New(usage)
 			}
@@ -105,12 +106,15 @@ func run(args []string) error {
 	args = args[2:]
 	var result any
 	switch {
-	case len(args) == 0 || args[0] == "--port" || args[0] == "--desktop" || args[0] == "serve" || args[0] == "stop":
+	case len(args) == 0 || args[0] == "--port" || args[0] == "--desktop" || args[0] == "serve" || args[0] == "start" || args[0] == "stop":
 		mode, port, err := parseService(args)
 		if err != nil {
 			return err
 		}
-		if mode == "stop" {
+		switch mode {
+		case "start":
+			return p.startServer(port)
+		case "stop":
 			return p.stopServer(port)
 		}
 		err = p.serve(mode, port)

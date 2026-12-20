@@ -25,7 +25,7 @@ Start-Process $exe -ArgumentList ('--root "{0}" --desktop --port 47864' -f $a)
 Start-Process $exe -ArgumentList ('--root "{0}" --desktop --port 47865' -f $b)
 
 # 另开一个无面板网页实例；访问 http://127.0.0.1:47866
-Start-Process $exe -ArgumentList ('--root "{0}" serve --port 47866' -f $a)
+& $exe --root $a start --port 47866 | Out-Host
 & $exe --root $a state | Out-Host
 & $exe --root $a search --topic boot32 "SpringApplication" | Out-Host
 
@@ -35,7 +35,7 @@ Start-Process $exe -ArgumentList ('--root "{0}" serve --port 47866' -f $a)
 & $exe --root $b stop --port 47865 | Out-Host
 ```
 
-省略启动模式将打开默认浏览器，关闭浏览器标签不等于停止服务。窗口或网页标题显示目录名及端口。桌面模式需要 WebView2 Runtime，各实例的缓存按路径和端口区分。同一根目录的多个实例共享该库数据，不同根目录不共享数据。所有启动方式一律用 `Start-Process` 后台拉起，服务脱离 PowerShell 会话独立存活；不要用 `&` 前台运行 `serve`，会话关闭会终止服务。
+省略启动模式将打开默认浏览器，关闭浏览器标签不等于停止服务。窗口或网页标题显示目录名及端口。桌面模式需要 WebView2 Runtime，各实例的缓存按路径和端口区分。同一根目录的多个实例共享该库数据，不同根目录不共享数据。Agent 启动网页服务时使用 `start`，不要直接调用 `serve` 或用 `Start-Process` 托管服务；后两者可能随 Agent 会话关闭而退出。
 
 旧版迁移时先按旧方式停止原实例，改用技能内的程序启动，`--root` 指向原来包含 `knowledge/` 的目录。无需移动或重建数据。后续更新只更新技能程序，使用同一个待替换程序的实例应先正常退出。
 
