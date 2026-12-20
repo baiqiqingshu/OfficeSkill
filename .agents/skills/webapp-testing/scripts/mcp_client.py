@@ -43,8 +43,6 @@ class McpClient:
         self.counter = 0
         self.broken = False
         self.tools = {}
-        # Lightpanda allocates a Mcp-Session-Id per client; obscura is a
-        # single-session server whose isolation comes from owning the process.
         self.require_session = require_session
         self.close_tool = close_tool or "session_close"
         self.token = os.getenv(token_env, "") if token_env else ""
@@ -69,7 +67,7 @@ class McpClient:
             response = connection.getresponse()
             sid = response.getheader("Mcp-Session-Id")
             if not 200 <= response.status < 300:
-                raise McpTransportError(f"Native MCP HTTP {response.status}; verify mcp_url points to /mcp, not a CDP port")
+                raise McpTransportError(f"Native MCP HTTP {response.status}; verify mcp_url points to /mcp")
             if "id" not in payload:
                 return {}, sid
             if "text/event-stream" in (response.getheader("Content-Type") or ""):

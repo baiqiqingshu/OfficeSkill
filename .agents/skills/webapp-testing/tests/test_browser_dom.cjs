@@ -1,4 +1,3 @@
-// Development tests with jsdom; these are not Lightpanda compatibility results.
 const {JSDOM} = require('jsdom');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');

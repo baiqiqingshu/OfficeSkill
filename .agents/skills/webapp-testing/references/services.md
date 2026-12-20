@@ -1,11 +1,13 @@
 # 服务、鉴权与运行配置
 
+推荐先读 [项目与环境](项目与环境.md)，使用 `--env qa`。下列为兼容的手工运行模式。
+
 ## 地址与 token
 
 `--frontend-url` 接受 `http://HOST:5173` 或 `HOST:5173`；后端默认使用前端同源 `/api` 代理，suite 的 `api_base` 可改。独立后端使用 `--api-url http://HOST:8080/api`。HTTP step 的 `path` 追加至 API 基地址。
 
 ```text
-python SKILL_DIR/scripts/webtest.py run --suite cases/suite.json --frontend-url http://127.0.0.1:5173 --token TOKEN
+python SKILL_DIR/scripts/webtest.py run --suite cases/suite.json --frontend-url http://127.0.0.1:5173
 ```
 
 推荐环境变量 `WEBTEST_TOKEN`，避免命令历史存储；未传 CLI token 时执行器读取它。`auth` 定义 `mode`（token/none）、`header`、`prefix`。无需鉴权时显式设 `mode: none`，不要用假 token。
@@ -15,14 +17,12 @@ HTTP 步骤按 auth 注入业务请求头。浏览器可用 `browser.storage.loc
 | 后端 | storage | 浏览器请求头 |
 |---|---|---|
 | 默认内置 obscura | `browser_set_storage_state` 在首个 goto 前按 origin 写入；同一会话只写一次，不需要先访问根页 | 不自动注入 auth 头；由应用自身读取 token 并鉴权 |
-| 外部 Lightpanda MCP | 首个 goto 先访问前端同源 `/`，写 storage，再导航目标页；同一会话只写一次。根页需可访问，重定向到其它 origin 会失败 | 同上 |
-| 显式 Playwright | context 的前导航 init script，在前端 origin 的页面脚本执行前写入 | 按 auth 仅注入前端同源请求；跨域 API 由应用自身处理 |
 
-需要首个请求就带业务头时，显式选择 Playwright 后端。HTTP 登录响应的 cookie 不会自动转移至浏览器；HttpOnly cookie/复杂登录应通过浏览器内的项目登录流程完成。
+HTTP 登录响应的 cookie 不会自动转移至浏览器；HttpOnly cookie/复杂登录应通过浏览器内的项目登录流程完成。
 
 `browser.mcp_token_env` 仅用于 MCP 服务/代理 bearer 鉴权，不是业务 token，也不会作为业务请求头发送。
 
-若需要关闭鉴权，先查项目已有 local/test profile。只有用户明确授权且目标为隔离测试环境时才启用；新增绕过应限制于该 profile、带明确默认关闭开关。不要修改默认 SecurityFilterChain、生产配置或全局 `permitAll`。无此授权时保留鉴权并要求 token。
+缺少凭据时报告配置缺口，不改鉴权或索取个人令牌。
 
 ## 启停服务
 
@@ -74,7 +74,7 @@ SQL 步骤支持单条命名参数语句，放在 setup、cases 或 teardown。�
 
 ```text
 python SKILL_DIR/scripts/webtest.py export --suite cases/suite.json --output delivery/feature
-python delivery/feature/run.py --frontend-url http://HOST:5173 --token TOKEN
+python delivery/feature/run.py --frontend-url http://HOST:5173
 ```
 
 导出包含执行入口/模块、suite、引用的 SQL、内置 bin/obscura 浏览器、依赖说明和 RUN.md。目标目录需为空。SQL 文件必须是 suite 目录内部的 `.sql`，导出会拷贝并重写路径。不会复制目标 Java/Vue 应用、数据库或密码。服务 cwd 转为源项目绝对路径，同机器可启动；跨机器默认连接已启动服务，或先调整 services 路径与浏览器二进制。

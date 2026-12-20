@@ -2,7 +2,6 @@
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import os
 from pathlib import Path
-import socket
 import sys
 import threading
 import time
@@ -49,21 +48,14 @@ class Handler(BaseHTTPRequestHandler):
         pass
 
 
-def free_port():
-    with socket.socket() as probe:
-        probe.bind(("127.0.0.1", 0))
-        return probe.getsockname()[1]
-
-
 class BundledObscuraSmoke(unittest.TestCase):
     @unittest.skipUnless(_obscura_binary({}), "No obscura binary in SKILL_DIR/bin/obscura or WEBTEST_OBSCURA_BIN")
     def test_auto_start_actions_and_owned_process_cleanup(self):
-        port = free_port()
         server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
         thread = threading.Thread(target=server.serve_forever, daemon=True)
         thread.start()
         session = BrowserSession(f"http://127.0.0.1:{server.server_port}",
-            config={"mcp_url": f"http://127.0.0.1:{port}/mcp", "timeout_ms": 10000,
+            config={"timeout_ms": 10000,
                     "storage": {"localStorage": {"app-token": "bundled-seed"}}},
             auth={"mode": "none"})
         try:
@@ -82,6 +74,7 @@ class BundledObscuraSmoke(unittest.TestCase):
                 {"action": "click", "selector": "#submit"},
             ]})
             self.assertEqual(result["engine"], "obscura-mcp")
+            port = session.client.url.port
             self.assertIsNotNone(session._process)  # Owned bundled process, not an external server.
             result = session.run_step({"actions": [
                 {"action": "wait_for", "selector": "#saving", "state": "hidden"},

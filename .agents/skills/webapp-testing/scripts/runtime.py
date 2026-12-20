@@ -70,6 +70,79 @@ def json_path(data, path):
     return data
 
 
+def _load_factories(cases, base):
+    # Module suites share the project's tests/functional/fixtures directory.
+    root = next((p for p in (base, *base.parents)
+                 if p.name == "functional" and p.parent.name == "tests"), base)
+    factories = {}
+    for case in cases:
+        if not isinstance(case, dict) or "fixtures" not in case:
+            continue
+        if not isinstance(case["fixtures"], list):
+            raise SuiteError("case.fixtures must be a list")
+        aliases = set()
+        for ref in case["fixtures"]:
+            if not isinstance(ref, dict) or set(ref) - {"factory", "as", "overrides"}:
+                raise SuiteError("Expected a fixture with factory, optional as and overrides")
+            name = ref.get("factory")
+            alias = ref.get("as", name)
+            if not all(isinstance(x, str) and re.fullmatch(r"[A-Za-z_][A-Za-z0-9_-]*", x)
+                       for x in (name, alias)) or alias in aliases:
+                raise SuiteError("Invalid factory name or duplicate fixture alias")
+            aliases.add(alias)
+            if name not in factories:
+                directory = (root / "fixtures").resolve()
+                path = (directory / f"{name}.json").resolve()
+                if not directory.is_relative_to(root) or path.parent != directory:
+                    raise SuiteError("Factory must stay inside the project's fixtures directory")
+                try:
+                    spec = json.loads(path.read_text(encoding="utf-8-sig"))
+                except (OSError, json.JSONDecodeError) as exc:
+                    raise SuiteError(f"Cannot read factory {name}: {exc}") from exc
+                fields = {"path", "json", "marker_field", "marker_path", "id_path", "create_status", "delete_status",
+                          "create_json", "delete_json"}
+                if not isinstance(spec, dict) or set(spec) - fields or not isinstance(spec.get("json"), dict):
+                    raise SuiteError(f"Invalid factory structure: {name}")
+                if not re.fullmatch(r"(?:/[A-Za-z0-9_-]+)+", str(spec.get("path", ""))):
+                    raise SuiteError(f"{name}: expected a relative collection path such as /customers")
+                if not isinstance(spec.get("marker_field"), str) or not spec["marker_field"]:
+                    raise SuiteError(f"{name}: marker_field is required")
+                if spec["marker_field"] in spec["json"] or spec.get("marker_path") == spec.get("id_path"):
+                    raise SuiteError(f"{name}: marker must be separate from defaults and ID")
+                for field in ("create_json", "delete_json"):
+                    checks = spec.get(field, {})
+                    if not isinstance(checks, dict) or any(not re.fullmatch(r"\$(?:\.[\w-]+|\[\d+\])+", k) for k in checks):
+                        raise SuiteError(f"{name}: invalid {field} assertions")
+                if spec.get("marker_path") in spec.get("create_json", {}):
+                    raise SuiteError(f"{name}: marker assertion is automatic")
+                for key in ("id_path", "marker_path"):
+                    if not isinstance(spec.get(key), str) or not re.fullmatch(r"\$(?:\.[\w-]+|\[\d+\])+", spec[key]):
+                        raise SuiteError(f"{name}: invalid {key}")
+                if spec.get("create_status", 201) not in (200, 201) or spec.get("delete_status", 204) not in (200, 204):
+                    raise SuiteError(f"{name}: unsupported create/delete status")
+                factories[name] = spec
+            spec = factories[name]
+            overrides = ref.get("overrides", {})
+            if (not isinstance(overrides, dict) or set(overrides) - spec["json"].keys()
+                    or spec["marker_field"] in overrides):
+                raise SuiteError(f"{name}: override only declared, non-marker fields")
+    return factories
+
+
+def _fixture_steps(case, factories):
+    for ref in case.get("fixtures", []):
+        spec = factories[ref["factory"]]
+        alias = ref.get("as", ref["factory"])
+        marker = "wt-${case_key}-" + alias
+        yield alias, spec, {
+            "type": "http", "id": f"fixture:{alias}", "method": "POST", "path": spec["path"],
+            "json": {**spec["json"], **ref.get("overrides", {}), spec["marker_field"]: marker},
+            "expect": {"status": spec.get("create_status", 201),
+                       "json": {**spec.get("create_json", {}), spec["marker_path"]: marker}},
+            "capture": {f"fixture.{alias}.id": spec["id_path"], f"fixture.{alias}.marker": spec["marker_path"]},
+        }
+
+
 def load_suite(path):
     path = Path(path).resolve()
     try:
@@ -77,6 +150,9 @@ def load_suite(path):
     except (OSError, json.JSONDecodeError) as exc:
         raise SuiteError(f"Cannot read suite: {exc}") from exc
     validate_suite(suite, path.parent)
+    if "_factories" in suite:
+        raise SuiteError("_factories is reserved")
+    suite["_factories"] = _load_factories(suite["cases"], path.parent)
     return suite
 
 
@@ -84,6 +160,8 @@ def validate_suite(suite, base):
     if not isinstance(suite, dict) or suite.get("version") != 1:
         raise SuiteError("Suite must be an object with version: 1")
     auth = suite.get("auth", {"mode": "token"})
+    if suite.get("isolation", "suite") not in ("case", "suite"):
+        raise SuiteError("isolation must be case or suite")
     if not isinstance(auth, dict) or auth.get("mode", "token") not in {"token", "none"}:
         raise SuiteError("auth.mode must be token or none")
     for name in ("variables", "databases", "services", "browser"):
@@ -106,6 +184,7 @@ def validate_suite(suite, base):
         if not case.get("steps"):
             raise SuiteError(f"Case {case['id']} needs steps")
         groups.append((case["id"], case["steps"]))
+        groups.append((case["id"], case.get("teardown", [])))
     for label, steps in groups:
         if not isinstance(steps, list):
             raise SuiteError(f"{label}: steps must be a list")
@@ -125,6 +204,9 @@ def validate_suite(suite, base):
                     raise SuiteError(f"{label}: unknown HTTP assertion")
                 if not isinstance(expect.get("json", {}), dict) or not isinstance(step.get("capture", {}), dict):
                     raise SuiteError(f"{label}: json assertions and capture must be objects")
+                if (any(k.startswith("fixture.") for k in step.get("capture", {}))
+                        or set(step.get("capture", {})) & {"run_id", "case_id", "case_key", "environment", "token", "api_url", "frontend_url"}):
+                    raise SuiteError(f"{label}: capture cannot replace runtime variables")
                 for path in [*expect.get("json", {}).keys(), *step.get("capture", {}).values()]:
                     if not isinstance(path, str) or not re.fullmatch(r"\$(?:\.[^.[\]]+|\[\d+\])*", path):
                         raise SuiteError(f"{label}: unsupported JSON path: {path!r}")
@@ -525,7 +607,13 @@ def _write_report(report, output, redactor):
     lines = [f"# {report['name']}", "", f"Status: **{report['status']}** · {report['duration_seconds']:.3f}s", "", f"Frontend: {report['frontend_url']}", f"API: {report['api_url']}", ""]
     if report.get("error"):
         lines.extend([f"Error: {report['error']}", ""])
-    for group in [report["setup"], *report["cases"], report["teardown"]]:
+    lines.extend([f"Environment: {report['environment']}", f"Run: {report['run_id']}", ""])
+    groups = [report["setup"]]
+    for case in report["cases"]:
+        groups.append(case)
+        if "teardown" in case:
+            groups.append(case["teardown"])
+    for group in [*groups, report["teardown"]]:
         lines.extend([f"## {group['id']} — {group['status']}", ""])
         for step in group["steps"]:
             lines.append(f"- {step['id']} ({step['type']}): **{step['status']}** · {step.get('duration_seconds', 0):.3f}s")
@@ -539,27 +627,46 @@ def _write_report(report, output, redactor):
     return report
 
 
-def run_suite(suite_path, frontend_url, token=None, api_url=None, output=None, start_services=False, stop_services=False, state_dir=None, browser_backend=None, mcp_url=None, cdp_url=None):
+def _profile(suite, environment):
+    if environment not in ("local", "dev", "test", "qa", "ci"):
+        raise SuiteError("Unknown environment")
+    prefix = f"WEBTEST_{environment.upper()}_"
+    frontend = os.getenv(prefix + "FRONTEND_URL")
+    if not frontend:
+        raise SuiteError("Set " + prefix + "FRONTEND_URL")
+    for config in suite.get("databases", {}).values():
+        config["url_env"] = prefix + config["url_env"]
+        if not os.getenv(config["url_env"]):
+            raise SuiteError("Set " + config["url_env"])
+    if not suite.get("api_base", "/api").startswith("/") or suite.get("api_base", "/api").startswith("//"):
+        raise SuiteError("Named environments require a relative /api_base")
+    browser = suite.get("browser", {})
+    if "mcp_url" in browser or not browser.get("auto_start", True):
+        raise SuiteError("Named environments require a private Obscura process; omit browser.mcp_url")
+    token = ""
+    if suite.get("auth", {}).get("mode", "token") == "token":
+        token = os.getenv(prefix + "TOKEN", "")
+        path = os.getenv(prefix + "TOKEN_FILE")
+        if path and token:
+            raise SuiteError("Choose one token source for " + environment)
+        if path:
+            token = Path(path).read_text(encoding="utf-8-sig").strip()
+        if not token or "\n" in token or "\r" in token:
+            raise SuiteError(f"Provide a test credential via {prefix}TOKEN or {prefix}TOKEN_FILE")
+    return frontend, os.getenv(prefix + "API_URL"), token
+
+
+def run_suite(suite_path, frontend_url=None, token=None, api_url=None, output=None, start_services=False,
+              stop_services=False, state_dir=None, mcp_url=None, environment=None):
     suite_path = Path(suite_path).resolve()
     suite = load_suite(suite_path)
-    if browser_backend is not None or mcp_url is not None or cdp_url is not None:
+    if environment:
+        if any(x is not None for x in (frontend_url, api_url, token, mcp_url)) or start_services or stop_services:
+            raise SuiteError("Do not mix named environments with manual connection or service overrides")
+        frontend_url, api_url, token = _profile(suite, environment)
+    if mcp_url is not None:
         browser_config = dict(suite.get("browser", {}))
-        if browser_backend is not None:
-            browser_config["backend"] = browser_backend
-            if browser_backend == "playwright":
-                browser_config.pop("mcp_url", None)
-                browser_config.pop("mcp_token_env", None)
-                browser_config.pop("obscura_bin", None)
-                browser_config.pop("auto_start", None)
-            else:
-                browser_config.pop("cdp_url", None)
-                if browser_backend == "lightpanda":
-                    browser_config.pop("obscura_bin", None)
-                    browser_config.pop("auto_start", None)
-        if mcp_url is not None:
-            browser_config["mcp_url"] = mcp_url
-        if cdp_url is not None:
-            browser_config["cdp_url"] = cdp_url
+        browser_config["mcp_url"] = mcp_url
         suite["browser"] = browser_config
         from browser import validate_config
         validate_config(browser_config, allow_variables=True)
@@ -569,14 +676,17 @@ def run_suite(suite_path, frontend_url, token=None, api_url=None, output=None, s
     auth = suite.get("auth", {"mode": "token"})
     if auth.get("mode", "token") == "token" and not token:
         raise SuiteError("Authentication token required: use --token or WEBTEST_TOKEN, or explicitly set auth.mode=none for an authorized test service")
-    variables = {**suite.get("variables", {}), "token": token, "frontend_url": frontend_url, "api_url": api_url}
+    run_id = uuid.uuid4().hex
+    variables = {**suite.get("variables", {}), "token": token, "frontend_url": frontend_url, "api_url": api_url,
+                 "environment": environment or "manual", "run_id": run_id}
     variables = interpolate(variables, variables)
     redactor = Redactor(suite, token)
     databases = Databases(suite.get("databases", {}), suite_path.parent, redactor)
     browser_session = None
     start_time = time.monotonic()
     report = {"name": suite.get("name", suite_path.stem), "suite": str(suite_path), "started_at": dt.datetime.now(dt.timezone.utc).isoformat(), "frontend_url": frontend_url, "api_url": api_url, "status": "pass", "setup": {"id": "setup", "status": "skipped", "steps": []}, "cases": [], "teardown": {"id": "teardown", "status": "skipped", "steps": []}}
-    output = Path(output).resolve() if output else suite_path.parent / ".webtest" / "runs" / (dt.datetime.now().strftime("%Y%m%d-%H%M%S-") + uuid.uuid4().hex[:6])
+    report.update(run_id=run_id, environment=environment or "manual")
+    output = Path(output).resolve() if output else suite_path.parent / ".webtest" / "runs" / report["environment"] / run_id
 
     def group(label, steps, skip=False, continue_on_error=False):
         nonlocal browser_session
@@ -593,6 +703,8 @@ def run_suite(suite_path, frontend_url, token=None, api_url=None, output=None, s
                 redactor.observe(step)
                 item["evidence"] = {key: step[key] for key in ("method", "path", "sql", "file") if key in step}
                 if step["type"] == "http":
+                    if environment and _origin(_join(api_url, step["path"])) != _origin(api_url):
+                        raise SuiteError("Named environments cannot call a different API origin")
                     item["evidence"]["method"] = step.get("method", "GET").upper()
                     evidence = http_step(step, api_url, auth, token, variables, redactor)
                 elif step["type"] == "sql":
@@ -621,8 +733,54 @@ def run_suite(suite_path, frontend_url, token=None, api_url=None, output=None, s
             report["services"] = service_command("start", suite_path, state_dir)
         report["setup"] = group("setup", suite.get("setup", []))
         skip = report["setup"]["status"] != "pass"
-        for case in suite["cases"]:
-            report["cases"].append(group(case["id"], case["steps"], skip=skip))
+        isolated = suite.get("isolation") == "case" or bool(environment) or bool(suite["_factories"])
+        shared = variables
+        for index, case in enumerate(suite["cases"], 1):
+            if isolated:
+                if browser_session is not None:
+                    browser_session.close()
+                    browser_session = None
+                variables = dict(shared)
+            variables.update(case_id=case["id"], case_key=f"{run_id}-{index}")
+            releases = []
+            prepared = []
+            try:
+                for alias, spec, create in _fixture_steps(case, suite["_factories"]):
+                    if skip:
+                        break
+                    preparation = group(case["id"], [create])
+                    item = preparation["steps"][0]
+                    prepared.append(item)
+                    if item["status"] != "pass":
+                        break
+                    # Freeze the verified ID now; later case steps cannot retarget cleanup.
+                    key = variables[f"fixture.{alias}.id"]
+                    if type(key) not in (int, str) or not re.fullmatch(r"[A-Za-z0-9_-]+", str(key)):
+                        item.update(status="error", error="Invalid fixture ID; check for residual data by marker")
+                        break
+                    expected = {"status": spec.get("delete_status", 204)}
+                    if spec.get("delete_json"):
+                        expected["json"] = spec["delete_json"]
+                    releases.append({"type": "http", "id": f"release:{alias}", "method": "DELETE",
+                                     "path": f"{spec['path']}/{key}", "expect": expected})
+                failed = bool(prepared) and prepared[-1]["status"] != "pass"
+                result = group(case["id"], case["steps"], skip=skip or failed)
+                result["steps"][:0] = prepared
+                if failed:
+                    result["status"] = prepared[-1]["status"]
+                report["cases"].append(result)
+            finally:
+                teardown = case.get("teardown", []) if len(releases) == len(case.get("fixtures", [])) else []
+                if not skip and (teardown or releases):
+                    cleanup = group(f"{case['id']}:teardown", [*teardown, *reversed(releases)], continue_on_error=True)
+                    if report["cases"] and report["cases"][-1]["id"] == case["id"]:
+                        result["teardown"] = cleanup
+                        if cleanup["status"] != "pass":
+                            result["status"] = "error"
+                variables = shared
+        if isolated and browser_session is not None:
+            browser_session.close()
+            browser_session = None
     except Exception as exc:
         report["status"], report["error"] = "error", f"{type(exc).__name__}: {exc}"
     finally:

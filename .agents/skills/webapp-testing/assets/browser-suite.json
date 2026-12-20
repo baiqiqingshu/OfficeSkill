@@ -2,13 +2,12 @@
   "version": 1,
   "name": "需改写的示例：分阶段完成前端表单提交",
   "auth": {"mode": "token"},
-  "variables": {"test_name": "webtest-ui-demo"},
+  "isolation": "case",
+  "variables": {"test_name": "wt-${run_id}"},
   "browser": {
     "backend": "obscura",
-    "mcp_url": "http://127.0.0.1:8000/mcp",
     "timeout_ms": 10000,
     "step_timeout_ms": 60000,
-    "poll_interval_ms": 100,
     "storage": {"localStorage": {"token": "${token}"}}
   },
   "cases": [{

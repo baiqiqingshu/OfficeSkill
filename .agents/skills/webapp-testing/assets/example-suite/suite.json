@@ -3,30 +3,23 @@
   "name": "示例：订单创建、审批、页面展示和持久化",
   "api_base": "/api",
   "auth": {"mode": "token", "header": "Authorization", "prefix": "Bearer "},
-  "variables": {"test_name": "webtest-order-demo", "quantity": 2},
+  "isolation": "case",
+  "variables": {"test_name": "wt-${run_id}", "quantity": 2},
   "browser": {
     "backend": "obscura",
-    "mcp_url": "http://127.0.0.1:8000/mcp",
     "timeout_ms": 10000,
     "storage": {"localStorage": {"token": "${token}"}}
   },
   "databases": {"main": {"url_env": "TEST_DATABASE_URL"}},
   "services": {},
-  "setup": [
-    {
-      "type": "http", "id": "create-customer", "method": "POST", "path": "/customers",
-      "json": {"name": "${test_name}"},
-      "expect": {"status": 201, "json": {"$.data.name": "${test_name}"}},
-      "capture": {"customer_id": "$.data.id"}
-    }
-  ],
   "cases": [
     {
       "id": "order-create-approve", "name": "创建并审批订单后可在详情、列表及数据库查询",
+      "fixtures": [{"factory": "customer", "as": "buyer"}],
       "steps": [
         {
           "type": "http", "id": "create-order", "method": "POST", "path": "/orders",
-          "json": {"customerId": "${customer_id}", "name": "${test_name}", "quantity": "${quantity}"},
+          "json": {"customerId": "${fixture.buyer.id}", "name": "${test_name}", "quantity": "${quantity}"},
           "expect": {"status": 201, "json": {"$.data.status": "DRAFT"}},
           "capture": {"order_id": "$.data.id"}
         },
@@ -54,6 +47,9 @@
           "params": {"id": "${order_id}", "test_name": "${test_name}"},
           "expect": {"row_count": 1, "rows": [{"status": "APPROVED", "quantity": "${quantity}"}]}
         }
+      ],
+      "teardown": [
+        {"type": "http", "method": "DELETE", "path": "/orders/${order_id}", "expect": {"status": 204}}
       ]
     },
     {
@@ -63,9 +59,5 @@
           "json": {"name": "${test_name}"}, "expect": {"status": 401}}
       ]
     }
-  ],
-  "teardown": [
-    {"type": "http", "method": "DELETE", "path": "/orders/${order_id}", "expect": {"status": 204}},
-    {"type": "http", "method": "DELETE", "path": "/customers/${customer_id}", "expect": {"status": 204}}
   ]
 }

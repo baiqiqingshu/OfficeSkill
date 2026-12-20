@@ -1,0 +1,9 @@
+{
+  "path": "/customers",
+  "json": {"category": "STANDARD"},
+  "marker_field": "name",
+  "marker_path": "$.data.name",
+  "id_path": "$.data.id",
+  "create_status": 201,
+  "delete_status": 204
+}

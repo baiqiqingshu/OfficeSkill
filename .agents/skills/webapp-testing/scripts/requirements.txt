@@ -1,6 +1,5 @@
 # Python 3.10+: HTTP, SQLite and default native obscura MCP use stdlib only.
-# bin/obscura is bundled and auto-started on loopback; no Playwright/Chromium/LLM required.
-# Optional fallback: python -m pip install "playwright>=1.55,<2"
+# bin/obscura is bundled and auto-started on loopback; no Chromium/LLM required.
 # SQLAlchemy + drivers are optional; install only the target database driver:
 # python -m pip install "SQLAlchemy>=2,<3" "PyMySQL>=1.1,<2"
 # python -m pip install "SQLAlchemy>=2,<3" "psycopg[binary]>=3.2,<4"

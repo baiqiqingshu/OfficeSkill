@@ -1,4 +1,4 @@
-"""Local HTTP protocol/control-flow fixtures for both native dialects; not real browser compatibility tests."""
+"""Local HTTP protocol/control-flow fixtures for Obscura; not real browser compatibility tests."""
 import asyncio
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
@@ -13,7 +13,7 @@ import unittest
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-from browser import BrowserSession, PlaywrightBrowserSession, validate_config
+from browser import BrowserSession, validate_config
 from browser_mcp import NativeBrowserSession
 from mcp_client import McpClient, McpToolError, McpTransportError
 from project import export_suite
@@ -25,8 +25,6 @@ def content(value, **extra):
 
 class Fixture:
     TOOLS = {
-        "lightpanda": {"goto", "evaluate", "waitForScript", "click", "fill", "selectOption",
-                       "setChecked", "press", "scroll", "session_close", "waitForSelector"},
         "obscura": {"browser_navigate", "browser_evaluate", "browser_wait_for_function",
                     "browser_click", "browser_fill", "browser_select_option", "browser_press_key",
                     "browser_network_requests", "browser_close", "browser_set_storage_state",
@@ -39,7 +37,7 @@ class Fixture:
              "browser_network_requests": "requests", "browser_wait_for": "waitForSelector",
              "browser_set_storage_state": "storage_state"}
 
-    def __init__(self, dialect="lightpanda"):
+    def __init__(self, dialect="obscura"):
         self.dialect = dialect
         self.requests, self.closed, self.sessions = [], [], {}
         self.state = {"url": "about:blank", "values": {}, "checked": False,
@@ -125,8 +123,6 @@ class Fixture:
 
     def call(self, state, name, args):
         if name == "session_close":
-            if self.dialect == "lightpanda":
-                assert args["id"] not in (None, "default")
             self.closed.append(self.dialect)
         elif name == "goto":
             state["url"] = args["url"]
@@ -229,13 +225,11 @@ class NativeTestsBase:
         self.addCleanup(session.close)
         return session
 
-    def test_default_is_native_without_importing_playwright(self):
-        with patch.dict(sys.modules, {"playwright": None, "playwright.async_api": None}):
-            session = self.session()
-            self.assertIsInstance(session, NativeBrowserSession)
-            result = session.run_step({"actions": [{"action": "goto", "path": "/"}]})
-            self.assertEqual(result["engine"], self.dialect + "-mcp")
-        self.assertIsInstance(BrowserSession(self.fixture.url, {"backend": "playwright"}), PlaywrightBrowserSession)
+    def test_default_is_native_obscura(self):
+        session = self.session()
+        self.assertIsInstance(session, NativeBrowserSession)
+        result = session.run_step({"actions": [{"action": "goto", "path": "/"}]})
+        self.assertEqual(result["engine"], self.dialect + "-mcp")
         for config in [{"cdp_url": "ws://localhost:9222"}, {"backend": []}, {"backend": "playwright", "mcp_url": "http://localhost/mcp"}]:
             with self.subTest(config=config), self.assertRaises(ValueError):
                 validate_config(config)
@@ -319,7 +313,7 @@ class NativeTestsBase:
         self.assertEqual(len(self.fixture.calls(self.TOOL["fill"])), 1)
         self.assertEqual(self.fixture.calls(self.TOOL["click"]), [])
 
-    def test_exported_http_browser_sql_suite_runs_without_playwright_and_reuses_session(self):
+    def test_exported_http_browser_sql_suite_runs_and_reuses_session(self):
         suite = {"version": 1, "auth": {"mode": "none"},
             "browser": {"backend": self.dialect, "mcp_url": self.fixture.url + "/mcp"},
             "databases": {"main": {"url_env": "WEBTEST_MCP_DB"}}, "cases": [{"id": "mixed", "steps": [
@@ -339,66 +333,6 @@ class NativeTestsBase:
             self.assertEqual(process.returncode, 0, process.stdout + process.stderr)
             self.assertEqual(json.loads(process.stdout)["status"], "pass")
         self.assertEqual(len(self.fixture.calls(self.TOOL["close"])), 1)
-
-
-class LightpandaTests(NativeTestsBase, unittest.TestCase):
-    dialect = "lightpanda"
-    TOOL = {"goto": "goto", "evaluate": "evaluate", "wait": "waitForScript", "click": "click",
-            "fill": "fill", "select": "selectOption", "check": "setChecked", "press": "press",
-            "scroll": "scroll", "close": "session_close", "requests": None, "storage_state": None}
-
-    def test_json_and_sse_keep_isolated_sessions_headers_and_cleanup(self):
-        for sse in (False, True):
-            self.fixture.sse = sse
-            async def check():
-                first, second = McpClient(self.fixture.url + "/mcp", "WEBTEST_MCP_TEST_TOKEN"), McpClient(self.fixture.url + "/mcp")
-                await first.connect(1)
-                await second.connect(1)
-                self.assertNotEqual(first.session_id, second.session_id)
-                await first.tool("press", {"key": "Enter"}, 1)
-                await first.close()
-                self.assertNotIn(second.session_id, self.fixture.closed)
-                await second.close()
-            with patch.dict("os.environ", {"WEBTEST_MCP_TEST_TOKEN": "service-secret"}):
-                asyncio.run(check())
-        calls = [r for r in self.fixture.requests if isinstance(r[0], dict) and r[0]["method"] == "tools/list"]
-        self.assertTrue(all(r[1] != "default" and r[2]["MCP-Protocol-Version"] == "2024-11-05" for r in calls))
-        self.assertEqual(calls[0][2]["Authorization"], "Bearer service-secret")
-
-    def test_shared_default_session_is_rejected_before_page_actions(self):
-        self.fixture.isolated = False
-        with self.assertRaisesRegex(McpTransportError, "isolated session"):
-            self.session().run_step({"actions": [{"action": "goto", "path": "/"}]})
-        self.assertEqual(self.fixture.calls("goto"), [])
-        self.assertEqual(self.fixture.closed, [])
-
-    def test_navigation_checks_status_and_timeout_even_when_iserror_is_false(self):
-        for result in [content("Navigated successfully. HTTP 404 Not Found."),
-                       content("Navigation started (HTTP 200 OK) but the page did not finish loading before the timeout."),
-                       content("Navigated"), content("error page", structuredContent={"httpStatus": 500})]:
-            self.fixture.navigation = result
-            with self.subTest(result=result), self.assertRaises((AssertionError, McpTransportError)):
-                self.session().run_step({"actions": [{"action": "goto", "path": "/"}]})
-
-    def test_storage_seed_precedes_target_navigation_only_once(self):
-        session = self.session(storage={"localStorage": {"app-token": "${token}"}})
-        session.run_step({"actions": [{"action": "goto", "path": "/orders"}]})
-        session.run_step({"actions": [{"action": "goto", "path": "/other"}]})
-        self.assertEqual([a["url"] for a in self.fixture.calls("goto")],
-                         [self.fixture.url + p for p in ("/", "/orders", "/other")])
-        self.assertTrue(next(iter(self.fixture.sessions.values()))["storage_seeded"])
-
-    def test_scroll_converts_deltas_and_rejects_no_movement(self):
-        for selector_support in (False, True):
-            self.fixture.scroll_selector = selector_support
-            result = self.session().run_step({"actions": [{"action": "scroll", "selector": "#list", "y": 100}]})
-            args = self.fixture.calls("scroll")[-1]
-            self.assertEqual((args["x"], args["y"]), (10, 120))
-            self.assertEqual("selector" in args, selector_support)
-            self.assertEqual(result["actions"][0]["result"]["after"]["y"], 120)
-        self.fixture.scroll_moves = False
-        with self.assertRaisesRegex(AssertionError, "did not move"):
-            self.session().run_step({"actions": [{"action": "scroll", "y": 100}]})
 
 
 class ObscuraTests(NativeTestsBase, unittest.TestCase):
@@ -451,12 +385,12 @@ class ObscuraTests(NativeTestsBase, unittest.TestCase):
         origins = self.fixture.storage_args["state"]["origins"]
         self.assertEqual(origins[0]["origin"], self.fixture.url)
         self.assertIn(["app-token", ""], origins[0]["localStorage"])
-        # Without the storage tool the executor falls back to the same-origin seed.
+        # Missing pre-navigation support must not trigger an unauthenticated visit.
         self.fixture.missing.add("browser_set_storage_state")
         other = self.session(storage={"localStorage": {"app-token": "x"}})
-        other.run_step({"actions": [{"action": "goto", "path": "/orders"}]})
-        self.assertEqual([a["url"] for a in self.fixture.calls("browser_navigate")][-2:],
-                         [self.fixture.url + p for p in ("/", "/orders")])
+        with self.assertRaisesRegex(McpTransportError, "browser_set_storage_state"):
+            other.run_step({"actions": [{"action": "goto", "path": "/orders"}]})
+        self.assertEqual(len(self.fixture.calls("browser_navigate")), 2)
 
     def test_check_and_scroll_dispatch_through_dom_evaluate(self):
         session = self.session()

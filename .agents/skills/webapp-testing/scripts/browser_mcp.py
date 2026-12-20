@@ -1,8 +1,7 @@
-"""Deterministic native MCP executor (obscura default, Lightpanda kept); no Playwright import/install."""
+"""Obscura MCP executor."""
 from __future__ import annotations
 
 import json
-import math
 import os
 from pathlib import Path
 import re
@@ -14,32 +13,20 @@ import time
 
 from urllib.parse import urlsplit
 
-from browser import DOM_SCRIPT, READ_ACTIONS, PlaywrightBrowserSession, _origin
+from browser import DOM_SCRIPT, READ_ACTIONS, BatchSession, _origin
 from mcp_client import McpClient, McpTransportError, result_json, result_text
 
-SKILL_DIR = Path(__file__).resolve().parents[1]
+MODULE_DIR = Path(__file__).resolve().parent
+SKILL_DIR = MODULE_DIR.parent if MODULE_DIR.name == "scripts" and not (MODULE_DIR / "bin").is_dir() else MODULE_DIR
 
-# Native tool names differ between browser engines. check/scroll are absent on
-# obscura; those dispatch through the shared DOM helper instead (atomic: the
-# helper rechecks preconditions, dispatches once, and verifies the outcome).
-DIALECTS = {
-    "lightpanda": {
-        "engine": "lightpanda-mcp", "owned_session": True, "close_tool": "session_close",
-        "goto": "goto", "evaluate": "evaluate", "wait": "waitForScript",
-        "requests": None, "storage_state": None, "wait_selector": "waitForSelector",
-        "actions": {"click": "click", "fill": "fill", "select": "selectOption",
-                    "check": "setChecked", "press": "press", "scroll": "scroll"},
-        "required": {"evaluate", "waitForScript", "goto", "session_close"},
-    },
-    "obscura": {
-        "engine": "obscura-mcp", "owned_session": False, "close_tool": "browser_close",
-        "goto": "browser_navigate", "evaluate": "browser_evaluate", "wait": "browser_wait_for_function",
-        "requests": "browser_network_requests", "storage_state": "browser_set_storage_state",
-        "actions": {"click": "browser_click", "fill": "browser_fill",
-                    "select": "browser_select_option", "press": "browser_press_key"},
-        "required": {"browser_navigate", "browser_evaluate", "browser_wait_for_function",
-                     "browser_network_requests", "browser_close"},
-    },
+OBSCURA = {
+    "engine": "obscura-mcp", "owned_session": False, "close_tool": "browser_close",
+    "goto": "browser_navigate", "evaluate": "browser_evaluate", "wait": "browser_wait_for_function",
+    "requests": "browser_network_requests", "storage_state": "browser_set_storage_state",
+    "actions": {"click": "browser_click", "fill": "browser_fill",
+                "select": "browser_select_option", "press": "browser_press_key"},
+    "required": {"browser_navigate", "browser_evaluate", "browser_wait_for_function",
+                 "browser_network_requests", "browser_close"},
 }
 
 _LOOPBACK = {"127.0.0.1", "localhost", "::1"}
@@ -63,10 +50,10 @@ def _reachable(host, port, timeout=0.4):
         return False
 
 
-class NativeBrowserSession(PlaywrightBrowserSession):
+class NativeBrowserSession(BatchSession):
     def __init__(self, frontend_url, config=None, auth=None, token=""):
         super().__init__(frontend_url, {"backend": "obscura", **(config or {})}, auth, token)
-        self.dialect = DIALECTS[self.config["backend"]]
+        self.dialect = OBSCURA
         self.engine = self.dialect["engine"]
         self.client = None
         self._process = None
@@ -111,9 +98,16 @@ class NativeBrowserSession(PlaywrightBrowserSession):
 
     async def _connect(self):
         url = self.config.get("mcp_url", "http://127.0.0.1:8000/mcp")
+        private = "mcp_url" not in self.config and self.config.get("auto_start", True)
+        if private:
+            with socket.socket() as sock:
+                sock.bind(("127.0.0.1", 0))
+                url = f"http://127.0.0.1:{sock.getsockname()[1]}/mcp"
         parts = urlsplit(url)
-        if (self.config["backend"] == "obscura" and self.config.get("auto_start", True)
-                and parts.hostname in _LOOPBACK and parts.port and not _reachable(parts.hostname, parts.port)):
+        if private and _reachable(parts.hostname, parts.port):
+            raise McpTransportError("Private Obscura port already in use")
+        if (self.config.get("auto_start", True)
+                and parts.hostname in _LOOPBACK and parts.port and (private or not _reachable(parts.hostname, parts.port))):
             self._spawn(parts)
         self.client = McpClient(url, self.config.get("mcp_token_env"),
                                 require_session=self.dialect["owned_session"],
@@ -136,7 +130,7 @@ class NativeBrowserSession(PlaywrightBrowserSession):
         missing = self.dialect["required"] - self.client.tools.keys()
         if missing:
             raise McpTransportError("Native MCP lacks required tools: " + ", ".join(sorted(missing)))
-        self._page = self  # Shared executor's owned-session marker, not a Playwright page.
+        self._page = self
 
     async def _tool(self, name, arguments):
         return await self.client.tool(name, arguments, self._remaining())
@@ -145,10 +139,9 @@ class NativeBrowserSession(PlaywrightBrowserSession):
         # Engines return bare strings as text, objects as JSON. An object
         # envelope keeps strings, booleans and objects unambiguous on the wire.
         tool = self.dialect["evaluate"]
-        key = "script" if self.config["backend"] == "lightpanda" else "expression"
         result = result_json(await self._tool(tool, {
-            key: "({value: (" + script + ")})",
-            "timeoutMs" if key == "expression" else "timeout": max(1, int(self._remaining() * 1000) - 20)}))
+            "expression": "({value: (" + script + ")})",
+            "timeoutMs": max(1, int(self._remaining() * 1000) - 20)}))
         if not isinstance(result, dict) or "value" not in result:
             raise McpTransportError("Native MCP evaluate did not return the expected value envelope")
         return result["value"]
@@ -172,15 +165,11 @@ class NativeBrowserSession(PlaywrightBrowserSession):
 
     async def _wait(self, expression, predicate):
         timeout = max(1, int(self._remaining() * 1000) - 20)
-        if self.config["backend"] == "obscura":
-            # wait_for_function polls an expression; a throw may only read as
-            # falsy. Surface permanent errors as truthy so the re-evaluation
-            # after the wait raises the real error instead of a bare timeout.
-            script = "(() => { const s = " + expression + "; if(s.error && !s.retryable) return true; return " + predicate + "; })()"
-            await self._tool(self.dialect["wait"], {"function": script, "timeout": timeout, "pollIntervalMs": 100})
-        else:
-            script = "(() => { const s = " + expression + "; if(s.error && !s.retryable) throw new Error(s.error); return " + predicate + "; })()"
-            await self._tool(self.dialect["wait"], {"script": script, "timeout": timeout})
+        # wait_for_function polls an expression; a throw may only read as
+        # falsy. Surface permanent errors as truthy so the re-evaluation
+        # after the wait raises the real error instead of a bare timeout.
+        script = "(() => { const s = " + expression + "; if(s.error && !s.retryable) return true; return " + predicate + "; })()"
+        await self._tool(self.dialect["wait"], {"function": script, "timeout": timeout, "pollIntervalMs": 100})
 
     async def _read_assertion(self, action):
         name = action["action"]
@@ -210,8 +199,6 @@ class NativeBrowserSession(PlaywrightBrowserSession):
 
     async def _main_document_status(self, target, actual):
         tool = self.dialect["requests"]
-        if tool is None:
-            return None  # Lightpanda reports status in the goto result itself.
         text = result_text(await self._tool(tool, {}))
         entries = re.findall(r"\[(\d{3})\]\s+\S+\s+(\S+)", text)
         for wanted in (actual, target):
@@ -221,11 +208,7 @@ class NativeBrowserSession(PlaywrightBrowserSession):
         return -1 if entries else None
 
     async def _goto(self, target):
-        if self.config["backend"] == "obscura":
-            result = await self._tool(self.dialect["goto"], {"url": target, "waitUntil": "domcontentloaded"})
-        else:
-            result = await self._tool(self.dialect["goto"], {"url": target, "waitUntil": "domcontentloaded",
-                                                           "timeout": max(1, int(self._remaining() * 1000) - 20)})
+        result = await self._tool(self.dialect["goto"], {"url": target, "waitUntil": "domcontentloaded"})
         text = result_text(result)
         structured = result.get("structuredContent", {})
         status = structured.get("httpStatus") if isinstance(structured, dict) else None
@@ -258,16 +241,8 @@ class NativeBrowserSession(PlaywrightBrowserSession):
             await self._tool(self.dialect["storage_state"], {"state": state})
             self._storage_ready = True
             return
-        # Lightpanda has no pre-navigation storage hook. Load the same origin,
-        # seed app storage, then navigate again so app scripts see the values.
-        await self._goto(self._url("/"))
-        payload = {"origin": origin, "storage": storage}
-        ok = await self._js("(payload => { if(location.origin !== payload.origin) return false; "
-            "for(const area of ['localStorage','sessionStorage']) for(const [key,value] of Object.entries(payload.storage[area]||{})) "
-            "window[area].setItem(key,String(value)); return true; })(" + json.dumps(payload, ensure_ascii=False) + ")")
-        if ok is not True:
-            raise AssertionError("Native MCP could not seed storage on the frontend origin")
-        self._storage_ready = True
+
+        raise McpTransportError("Obscura lacks browser_set_storage_state")
 
     async def _dom_dispatch(self, action, name, data):
         """Dispatch through the shared DOM helper: rechecks, dispatches once, verifies."""
@@ -323,8 +298,6 @@ class NativeBrowserSession(PlaywrightBrowserSession):
             return {"ok": True}
         if name not in self.dialect["actions"]:
             return await self._dom_dispatch(action, name, data)
-        if name == "scroll":
-            return await self._scroll(action, selector, data)
         if name == "select" and isinstance(data, list):
             # Native selectOption supports one value; keep existing multi-select
             # semantics through the shared DOM helper, without replay.
@@ -337,7 +310,6 @@ class NativeBrowserSession(PlaywrightBrowserSession):
             "click": {"selector": selector},
             "fill": {"selector": selector, "value": str(data)},
             "select": {"selector": selector, "value": str(data)},
-            "check": {"selector": selector, "checked": data},
             "press": {"selector": selector, "key": data},
         }[name]
         await self._tool(self.dialect["actions"][name], args)
@@ -351,41 +323,10 @@ class NativeBrowserSession(PlaywrightBrowserSession):
         required |= {names[action["action"]] for action in step["actions"]
                      if action["action"] in names
                      and not (action["action"] == "select" and isinstance(action.get("value"), list))}
-        if self.config["backend"] == "lightpanda":
-            scroll_properties = self.client.tools.get("scroll", {}).get("inputSchema", {}).get("properties", {})
-            if "selector" not in scroll_properties and any(
-                    action["action"] == "scroll" and action.get("selector") for action in step["actions"]):
-                required.add("waitForSelector")
         missing = required - self.client.tools.keys()
         if missing:
             raise McpTransportError("Native MCP lacks tools required by this batch: " + ", ".join(sorted(missing)))
         return await super()._execute(step)
-
-    async def _scroll(self, action, selector, data):
-        before = await self._evaluate(action, "scroll_state")
-        if not all(isinstance(before.get(axis), (int, float)) and math.isfinite(before[axis]) for axis in ("x", "y")):
-            raise AssertionError("Native MCP scroll offsets are unsupported")
-        arguments = {axis: before[axis] + data[axis] for axis in ("x", "y")}
-        if selector:
-            properties = self.client.tools.get("scroll", {}).get("inputSchema", {}).get("properties", {})
-            if "selector" in properties:
-                arguments["selector"] = selector
-            else:
-                node = await self._tool("waitForSelector", {"selector": selector, "timeout": max(1, int(self._remaining() * 1000) - 20)})
-                structured = node.get("structuredContent", {})
-                node_id = structured.get("backendNodeId") if isinstance(structured, dict) else None
-                match = re.search(r"backendNodeId\s*:\s*(\d+)", result_text(node))
-                if node_id is None and match:
-                    node_id = int(match[1])
-                if type(node_id) is not int:
-                    raise McpTransportError("Native MCP did not resolve a scroll target node")
-                arguments["backendNodeId"] = node_id
-        await self._tool("scroll", arguments)
-        after = await self._evaluate(action, "scroll_state")
-        if before["x"] == after.get("x") and before["y"] == after.get("y"):
-            raise AssertionError("Native MCP scroll did not move: boundary or unsupported layout; no replay")
-        return {"ok": True, "before": {key: before[key] for key in ("x", "y")},
-                "after": {key: after[key] for key in ("x", "y")}, "semantics": "DOM offsets; no visual validation"}
 
     async def _diagnostic(self):
         self._action_deadline = time.monotonic() + 1

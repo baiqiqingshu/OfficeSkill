@@ -141,13 +141,54 @@ def _new_output(output):
     return out
 
 
-def init_suite(output):
+def init_suite(output=None, project=None):
+    if project:
+        root = Path(project).resolve(strict=True)
+        output = (root / "tests" / "functional").resolve()
+        if not output.is_relative_to(root):
+            raise ValueError("Test directory must be inside the project")
     out = _new_output(output)
     assets = SKILL_DIR / "assets" / "example-suite"
     if not assets.is_dir():
         raise ValueError("Example assets are not included in this execution-only bundle; use the source skill to initialize")
     shutil.copytree(assets, out, dirs_exist_ok=True)
+    _write(out / ".gitignore", ".webtest/\n.env*\n*.local.json\n*.log\n*.sqlite*\n*.db\ncoverage/\n")
     return out / "suite.json"
+
+
+def init_unit(source):
+    src = Path(source).resolve(strict=True)
+    text = src.read_text(encoding="utf-8-sig")
+    if src.suffix == ".java":
+        root = next((p for p in src.parents if p.parts[-3:] == ("src", "main", "java")), None)
+        package = re.search(r"(?m)^\s*package\s+([\w.]+)\s*;", text)
+        if not root or not package or tuple(package[1].split(".")) != src.parent.relative_to(root).parts:
+            raise ValueError("Expected src/main/java with a matching package declaration")
+        if not re.fullmatch(r"[A-Za-z_]\w*", src.stem):
+            raise ValueError("Expected a Java class name")
+        module = root.parents[2]
+        dest = module / "src/test/java" / src.relative_to(root).with_name(src.stem + "Test.java")
+        template = "service.java.tpl"
+        fields = {"PACKAGE": package[1], "CLASS": src.stem}
+    elif src.suffix == ".vue":
+        module = next((p for p in src.parents if (p / "package.json").is_file()), None)
+        if not module or not src.is_relative_to(module / "src") or "__tests__" in src.parts:
+            raise ValueError("Expected a Vue component under a package's src directory")
+        ext = "ts" if re.search(r"""<script\b[^>]*\blang\s*=\s*['"]tsx?['"]""", text) else "js"
+        dest = src.parent / "__tests__" / f"{src.stem}.spec.{ext}"
+        template = "component.spec.tpl"
+        fields = {"COMPONENT": json.dumps("../" + src.name)}
+    else:
+        raise ValueError("Supported targets: .java and .vue")
+    if not dest.resolve().is_relative_to(module):
+        raise ValueError("Test path must stay inside its module")
+    body = (SKILL_DIR / "assets" / "unit" / template).read_text(encoding="utf-8")
+    for key, value in fields.items():
+        body = body.replace("{{" + key + "}}", value)
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    with dest.open("x", encoding="utf-8") as handle:
+        handle.write(body)
+    return dest
 
 
 def _check_secrets(value, trail="suite"):
@@ -171,6 +212,7 @@ def export_suite(suite, output):
     from runtime import load_suite
     data = load_suite(source)
     _check_secrets(data)
+    factories = data.pop("_factories")
     # Validate file references before creating the delivery directory.
     copies = []
     def collect(value):
@@ -198,7 +240,11 @@ def export_suite(suite, output):
             if not cwd.is_absolute():
                 service["cwd"] = str((source.parent / cwd).resolve())
     out = _new_output(output)
-    for name in ("webtest.py", "runtime.py", "browser.py", "browser_mcp.py", "mcp_client.py", "browser_dom.js", "pandascript.py", "project.py"):
+    if factories:
+        (out / "fixtures").mkdir()
+        for name, spec in factories.items():
+            _json(out / "fixtures" / f"{name}.json", spec)
+    for name in ("webtest.py", "runtime.py", "browser.py", "browser_mcp.py", "mcp_client.py", "browser_dom.js", "project.py"):
         shutil.copy2(Path(__file__).parent / name, out / name)
     bundled = Path(__file__).resolve().parents[1] / "bin" / "obscura"
     if bundled.is_dir():
@@ -214,18 +260,18 @@ def export_suite(suite, output):
         shutil.copy2(requirements, out / "requirements.txt")
     _write(out / "RUN.md", """# 功能用例执行包
 
-Python 3.10+。默认 HTTP＋SQLite＋原生 MCP 客户端仅用标准库，无需 Playwright、Node、模型或 API key。默认浏览器为本包内置的 obscura（bin/obscura），缺省时需自行提供；其它数据库按需安装驱动。
+Python 3.10+。默认 HTTP＋SQLite＋原生 MCP 客户端仅用标准库，无需 Node、模型或 API key。默认浏览器为本包内置的 obscura（bin/obscura），缺省时需自行提供；其它数据库按需安装驱动。
 
 ```text
 python webtest.py validate --suite suite.json
 python run.py --frontend-url http://HOST:5173
 ```
 
-推荐环境变量 WEBTEST_TOKEN；后端默认由前端 /api 代理，独立后端用 --api-url。数据库 URL 用 suite.databases 的 url_env 指定的环境变量。先审阅 suite：setup 预处理、cases 执行、teardown 定向清理；sql/ 为引用文件。默认报告在本包 .webtest/runs，失败返回非零。
+推荐 `python run.py --env qa`，配置 WEBTEST_QA_FRONTEND_URL、可选 WEBTEST_QA_API_URL、测试身份提供的 WEBTEST_QA_TOKEN 或 WEBTEST_QA_TOKEN_FILE。数据库 url_env 也加 WEBTEST_QA_ 前缀。环境模式连接已启动服务，逐例隔离变量及浏览器，不混用手工参数。手工模式使用 WEBTEST_TOKEN 和原 url_env。先审阅 suite：setup 预处理、cases 执行、用例及套件 teardown 定向清理；SQL 不自动回滚。报告在 .webtest/runs，失败返回非零。
 
 ## 默认：内置 obscura 原生 MCP
 
-browser.backend 默认 obscura，mcp_url 默认 http://127.0.0.1:8000/mcp。该地址在回环地址且无人监听时，自动以 `bin/obscura/obscura[.exe] mcp --http --host 127.0.0.1 --port 8000` 拉起本包二进制，进程随运行结束终止；OBSCURA_ALLOW_PRIVATE_NETWORK=1 已设置，允许访问 localhost/局域网被测服务。已有 MCP 服务监听同端口时直接连接（tools/list 校验能力），不抢占也不停止它。
+仅支持 Obscura MCP。默认用本包二进制在独立回环端口启动，随浏览器会话结束终止。不要共享浏览器端口。
 
 跨机器或缺少内置二进制时：从 https://github.com/h4ckf0r0day/obscura/releases 取对应平台资产，经 suite 的 browser.obscura_bin 或环境变量 WEBTEST_OBSCURA_BIN 指定；也可手工 `obscura mcp --http --port 8000 --allow-private-network` 后再运行。非回环 mcp_url 不自动拉起；browser.auto_start: false 可关闭拉起。mcp_token_env 可指定服务 bearer token 的环境变量名，与业务 token 分开。obscura MCP 是单浏览器服务，会话隔离来自独立进程；连接外部共享实例时 browser_close 会关闭其全部标签页。
 
@@ -233,31 +279,13 @@ frontend-url 必须同时可被 Python 与 obscura 访问。同机默认走 127.
 
 原生后端不注入浏览器请求头，使用应用自身登录或 token storage。obscura 通过 browser_set_storage_state 在导航前按 origin 写入 browser.storage，同会话只写一次。HTTP 步骤仍按 auth 注入业务头，HTTP 登录 cookie 不自动转移给浏览器。
 
-## 可选 Playwright＋CDP
-
-```text
-python -m pip install "playwright>=1.55,<2"
-bin/obscura/obscura serve --port 9222 --allow-private-network   # 或任何 CDP 服务
-python run.py --frontend-url http://HOST:5173 --browser-backend playwright --cdp-url ws://127.0.0.1:9222
-```
-
-需另行启动 CDP 服务。suite 可持久配置 browser.backend=playwright 与 cdp_url；旧配置只有 cdp_url 时补 backend。无需 playwright install chromium。保留前导航 storage init script 和前端同源 auth 头注入。失败不自动切换后端；原生键盘等行为与 DOM 事件后端可能不同，切换需回归目标控件。
-
 ## 动作与独立长流程
 
-支持 goto、click、fill、select、check、press、scroll、snapshot、wait_for、assert_text、assert_value、assert_visible、assert_checked、assert_url。唯一 #ID 定位，多 browser 步骤共用页面。timeout_ms 默认 10000，step_timeout_ms 默认 60000；poll_interval_ms 默认 100 仅用于 Playwright，原生使用服务端等待。
+支持 goto、click、fill、select、check、press、scroll、snapshot、wait_for、assert_text、assert_value、assert_visible、assert_checked、assert_url。唯一 #ID 定位，多 browser 步骤共用页面。timeout_ms 默认 10000，step_timeout_ms 默认 60000；原生使用服务端等待。
 
 只重试就绪检查/读取；已发出点击或输入后的超时/断连不重放，先查 HTTP/数据库结果。MCP 传输失败后拒绝继续使用该会话。失败报告含动作序号、last_state 和限量结构快照，省略输入值、正文及工具回显。按业务阶段拆步骤，以业务断言收尾。
 
-原生 press 使用引擎按键工具，Enter 可能触发表单默认行为；Playwright 后端只派发 DOM keydown/keyup。scroll.x/y 为增量并核对移动。DOM 可见/滚动不证明视觉、虚拟列表或无限滚动正确。iframe、Shadow DOM、文件上传、拖拽和原生弹窗需额外适配。
-
-超长连续纯前端流程可另写 PandaScript，它需要另行提供的 Lightpanda 二进制（obscura 无等价物）：
-
-```text
-python webtest.py pandascript --script frontend-batch.js --executable lightpanda --timeout 120 --output reports/frontend-batch.json
-```
-
-脚本需自行提供，不从 suite 自动转换。使用 new Page()，只有 goto 需要 await，其它方法同步；无 Node/DOM 全局，页面检查用 page.evaluate/waitForScript。凭据用进程环境 LP_*，动作参数写 $LP_* 占位符。顶层 return 带 status: pass 或 fail 的 JSON 对象，stdout 不加日志，调试用 console.error。包装器检查退出码及明确状态，生成独立脱敏报告；超时停止直接子进程、不重放，不保证 wrapper 的远端进程树停止。每次是新会话，不接续 suite 的页面、cookie、storage 或变量。
+原生 press 使用引擎按键工具，Enter 可能触发表单默认行为。scroll.x/y 为增量并核对移动。DOM 可见/滚动不证明视觉、虚拟列表或无限滚动正确。iframe、Shadow DOM、文件上传、拖拽和原生弹窗需额外适配。
 
 ## 数据库与服务
 

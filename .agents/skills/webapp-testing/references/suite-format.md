@@ -4,7 +4,9 @@ JSON 顶层 `version: 1`、`name`、`cases`；其余字段按需提供。`cases`
 
 ## 变量
 
-`variables` 保存非秘密业务参数。`${var}` 为整个值时保留原类型，嵌入字符串时转为字符串。`${token}` 来自运行时 token。HTTP `capture` 可把真实响应数据保存为变量，再用于后续 path、body、SQL 参数和浏览器输入。缺失变量报错，不变成空字符串。变量作用域为整个 suite；独立用例使用不同变量名避免意外依赖。
+每例可通过 `fixtures` 引用 [项目数据工厂](数据工厂.md)。如 `{"factory":"customer","as":"buyer"}`，后续步骤使用 `${fixture.buyer.id}` 和 `${fixture.buyer.marker}`。`fixture.` 是保留的 capture 前缀。
+
+`variables` 保存非秘密业务参数。`${var}` 为整个值时保留原类型，嵌入字符串时转为字符串。`${token}` 来自运行时 token。HTTP `capture` 可把真实响应数据保存为变量，再用于后续 path、body、SQL 参数和浏览器输入。缺失变量报错，不变成空字符串。新模板设置 `isolation: "case"`；命名环境强制逐例隔离。共享变量在 setup 中准备；每例可用 `teardown` 数组定向回收本例数据。见 [项目与环境](项目与环境.md)。
 
 ```json
 {
@@ -44,12 +46,12 @@ JSON 顶层 `version: 1`、`name`、`cases`；其余字段按需提供。`cases`
 
 ## 浏览器
 
-顶层 `browser.backend` 默认 `obscura`，使用内置二进制的原生 HTTP MCP；`mcp_url` 默认 `http://127.0.0.1:8000/mcp`，回环地址无人监听时自动拉起（`auto_start: false` 关闭；`obscura_bin` 指定其它二进制路径）。可用 `mcp_token_env` 指定服务 bearer token 的环境变量名。`backend: lightpanda` 连接外部 Lightpanda MCP。显式 `backend: playwright` 时使用 `cdp_url`（默认 `ws://127.0.0.1:9222`），才需要安装 Playwright。两类 endpoint 字段不能混用；旧 cdp_url 配置需补 backend。
+仅支持 `browser.backend: "obscura"`。默认自动拉起独立回环进程。手工连接专用实例时可指定 `mcp_url`。
 
-`timeout_ms` 默认 10000，`step_timeout_ms` 默认 60000；单位为毫秒。`poll_interval_ms` 默认 100，仅用于 Playwright；原生 MCP 使用服务端等待。可配置 `storage.localStorage`、`storage.sessionStorage`，注入时机和请求头行为见 [服务鉴权](services.md)。多个 browser 步骤复用独立会话和页面，结束只关闭自有会话/context，保留服务；失败不自动切换后端。长流程、预算及重试边界见 [浏览器执行层](browser-control.md)。
+`timeout_ms` 默认 10000，`step_timeout_ms` 默认 60000；单位为毫秒。原生 MCP 使用服务端等待。可配置 `storage.localStorage`、`storage.sessionStorage`，注入时机和请求头行为见 [服务鉴权](services.md)。多个 browser 步骤复用独立会话和页面，结束只关闭自有会话/context，保留服务；失败不自动切换后端。长流程、预算及重试边界见 [浏览器执行层](browser-control.md)。
 
 ```json
-{"browser": {"backend": "obscura", "mcp_url": "http://127.0.0.1:8000/mcp"}}
+{"browser": {"backend": "obscura"}}
 ```
 
 ```json
@@ -73,7 +75,7 @@ JSON 顶层 `version: 1`、`name`、`cases`；其余字段按需提供。`cases`
 | click | `selector`，拒绝禁用或隐藏控件；原生使用 click 工具 |
 | select | `selector` + `value`（字符串/数组），仅原生 select；自定义 Vue 下拉用 click 对应控件/选项 ID |
 | check | `selector` + `checked`（默认 true），checkbox/radio |
-| press | `selector` + `key`；支持 Enter、Escape、Tab、ArrowUp/Down/Left/Right、单个空格；原生使用 press 工具，Enter 可能触发表单默认行为；Playwright 后端只派发 DOM keydown/keyup |
+| press | `selector` + `key`；支持 Enter、Escape、Tab、ArrowUp/Down/Left/Right、单个空格；原生使用 press 工具，Enter 可能触发表单默认行为 |
 | scroll | `x`/`y` 增量，至少一个非零整数；可带 `selector` 滚动容器，否则滚动页面；偏移不变明确失败 |
 | snapshot | 可带 `selector` 限定子树；`max_nodes` 默认 30，上限 80；只返回限量结构状态，省略正文和输入值 |
 | wait_for | `selector` + `state`（attached/detached/visible/hidden/enabled，默认 attached）；enabled 要求 DOM 可见且启用 |
@@ -93,4 +95,4 @@ JSON 顶层 `version: 1`、`name`、`cases`；其余字段按需提供。`cases`
 
 browser 的成功 evidence 记录动作序号、控件和耗时；失败包含已完成动作、`failed_action`（序号从 1 起）、`last_state`、限量结构 `snapshot`。不重复存储输入值和期望文本；具体用例与预期保留在 suite 中。先用 `python SKILL_DIR/scripts/webtest.py validate --suite cases/suite.json` 做不连接服务的结构校验；通过只证明结构合法。
 
-`export` 校验 suite、复制引用 SQL 和全部后端模块。导出后 `python run.py --frontend-url URL --token TOKEN`；需要时追加 `--api-url`、`--output`、`--start-services`、`--stop-services`、`--browser-backend`、`--mcp-url`、`--cdp-url`。原生路径无 pip 必装依赖。PandaScript 通过独立命令运行并生成独立报告，不与 suite 共享浏览器会话。更多环境约定见 [服务配置](services.md)。
+`export` 复制 suite、SQL、执行器和内置 Obscura。导出后 `python run.py --env qa`，见 [服务配置](services.md)。

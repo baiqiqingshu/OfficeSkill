@@ -119,7 +119,7 @@
         el.dispatchEvent(new KeyboardEvent('keydown', {key: data, bubbles: true, cancelable: true}));
         el.dispatchEvent(new KeyboardEvent('keyup', {key: data, bubbles: true, cancelable: true}));
     } else if (operation === 'scroll') {
-        // Lightpanda can have scroll stubs. Verify offsets instead of reporting success.
+        // Verify offsets instead of reporting success.
         const before = {x: Number(el.scrollLeft), y: Number(el.scrollTop)};
         if (!Number.isFinite(before.x) || !Number.isFinite(before.y)) return failure('Scroll offsets are unsupported', false, state);
         if (prepare) return {ok: true, ...state};
