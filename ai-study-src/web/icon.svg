@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="512" height="512" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="pine" x2=".32" y2="1">
+      <stop stop-color="#246754"/>
+      <stop offset=".55" stop-color="#104839"/>
+      <stop offset="1" stop-color="#062b26"/>
+    </linearGradient>
+    <radialGradient id="light">
+      <stop stop-color="#ffd775" stop-opacity=".32"/>
+      <stop offset="1" stop-color="#ffd775" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="gold" x2=".24" y2="1">
+      <stop stop-color="#fff3ba"/>
+      <stop offset=".56" stop-color="#ffd273"/>
+      <stop offset="1" stop-color="#dc9137"/>
+    </linearGradient>
+    <linearGradient id="paper">
+      <stop stop-color="#fff9e5"/>
+      <stop offset=".36" stop-color="#fffef7"/>
+      <stop offset=".8" stop-color="#f9edcf"/>
+      <stop offset="1" stop-color="#dec495"/>
+    </linearGradient>
+    <g id="folio">
+      <path fill="#031f1c" opacity=".6" d="M56 222Q158 203 256 296V444Q173 402 71 401Q56 401 56 385Z"/>
+      <path fill="url(#gold)" d="M56 216Q147 203 256 288V434Q172 392 70 390Q56 390 56 376Z"/>
+      <path fill="#134738" d="M71 198Q165 189 256 281V420Q182 375 71 373Z"/>
+      <path fill="#f1dbaf" d="M83 194Q174 186 249 270V404Q182 360 83 359Z"/>
+      <path fill="#b59769" d="M97 175Q190 182 249 263V399Q183 338 97 334Z"/>
+      <path fill="url(#paper)" d="M104 162Q104 152 115 154C170 163 216 195 249 246V396C211 350 161 327 112 322Q104 321 104 313Z"/>
+      <path fill="#fffef6" d="M104 162Q104 152 115 154C170 163 216 195 249 246C205 194 156 166 104 162"/>
+    </g>
+    <path id="spark" d="M0-85C10-27 17-14 69 0C17 14 10 27 0 85C-10 27-17 14-69 0C-17-14-10-27 0-85Z"/>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#pine)"/>
+  <rect x="5" y="5" width="502" height="502" rx="108" fill="none" stroke="#f0ddb2" opacity=".18" stroke-width="3"/>
+  <circle cx="256" cy="148" r="172" fill="url(#light)"/>
+  <use xlink:href="#folio"/>
+  <use xlink:href="#folio" transform="translate(512 0) scale(-1 1)"/>
+  <path fill="#edbe6b" d="M241 409L256 415L271 409V427L256 434L241 427Z"/>
+  <g fill="url(#gold)">
+    <use xlink:href="#spark" transform="translate(256 137)"/>
+    <use xlink:href="#spark" transform="translate(157 109) scale(.35)"/>
+    <use xlink:href="#spark" transform="translate(349 90) scale(.28)"/>
+  </g>
+  <path fill="#fff7c7" d="M256 52Q253 136 187 137C239 123 246 110 256 52M256 222Q259 138 325 137C273 151 266 164 256 222"/>
+</svg>

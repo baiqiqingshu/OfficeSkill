@@ -103,7 +103,7 @@ func (s *State) validate() error {
 	}
 	topics := map[string]bool{}
 	for _, t := range s.Topics {
-		if !valid(t.Record) || strings.TrimSpace(t.Title) == "" {
+		if !valid(t.Record) || !filepath.IsLocal(t.ID) || strings.TrimSpace(t.Title) == "" {
 			return errors.New("专题标题为空或记录无效")
 		}
 		topics[t.ID] = true
@@ -243,18 +243,6 @@ func (s *State) apply(ch change) error {
 			}
 		}
 		return err
-	case "doc":
-		var d Doc
-		if ch.Op != "delete" || decodeJSON(ch.Item, &d) != nil {
-			return errors.New("资料只支持按 id 删除")
-		}
-		for i, old := range s.Docs {
-			if old.ID == d.ID {
-				s.Docs = slices.Delete(s.Docs, i, i+1)
-				return nil
-			}
-		}
-		return errors.New("资料不存在")
 	default:
 		return errors.New("kind 必须为 topic、node、qa 或 doc")
 	}
@@ -262,8 +250,57 @@ func (s *State) apply(ch change) error {
 
 type project string
 
-func (p project) knowledgeDir() string     { return filepath.Join(string(p), "knowledge") }
-func (p project) docPath(id string) string { return filepath.Join(p.knowledgeDir(), id+".txt") }
+func (p project) knowledgeDir() string      { return filepath.Join(string(p), "knowledge") }
+func (p project) topicDir(id string) string { return filepath.Join(p.knowledgeDir(), id) }
+func (p project) docPath(d Doc) string      { return filepath.Join(p.topicDir(d.TopicID), d.ID+".txt") }
+
+func checkDir(path string) error {
+	info, err := os.Lstat(path)
+	if err != nil {
+		return err
+	}
+	if !info.IsDir() {
+		return errors.New("资料目录无效")
+	}
+	return nil
+}
+
+// Only use IDs from validated state. Legacy projects stored text directly in knowledge/.
+func (p project) existingDocPath(d Doc) (string, error) {
+	if err := checkDir(p.knowledgeDir()); err != nil {
+		return "", err
+	}
+	if err := checkDir(p.topicDir(d.TopicID)); err != nil && !os.IsNotExist(err) {
+		return "", err
+	}
+	path := p.docPath(d)
+	info, err := os.Lstat(path)
+	if os.IsNotExist(err) {
+		path = filepath.Join(p.knowledgeDir(), d.ID+".txt")
+		info, err = os.Lstat(path)
+	}
+	if err != nil {
+		return "", err
+	}
+	if !info.Mode().IsRegular() {
+		return "", errors.New("资料路径不是普通文件")
+	}
+	return path, nil
+}
+
+func (s *State) removeDoc(ch change) (Doc, error) {
+	var d Doc
+	if ch.Op != "delete" || decodeJSON(ch.Item, &d) != nil {
+		return Doc{}, errors.New("资料只支持按 id 删除")
+	}
+	for i, old := range s.Docs {
+		if old.ID == d.ID && (d.TopicID == "" || d.TopicID == old.TopicID) {
+			s.Docs = slices.Delete(s.Docs, i, i+1)
+			return old, nil
+		}
+	}
+	return Doc{}, errors.New("资料不存在")
+}
 
 func createFile(path string, src io.Reader, mode os.FileMode) error {
 	f, err := os.OpenFile(path, os.O_CREATE|os.O_WRONLY|os.O_EXCL, mode)
@@ -317,18 +354,17 @@ func (p project) transact(ch *change, doc *Doc, text string) (*State, error) {
 	if err := s.validate(); err != nil {
 		return nil, err
 	}
-	var removed string
+	var removed Doc
+	topicCount := len(s.Topics)
 	switch {
+	case ch != nil && ch.Kind == "doc":
+		removed, err = s.removeDoc(*ch)
+		if err != nil {
+			return nil, err
+		}
 	case ch != nil:
 		if err := s.apply(*ch); err != nil {
 			return nil, err
-		}
-		if ch.Kind == "doc" {
-			var d Doc
-			if err := decodeJSON(ch.Item, &d); err != nil {
-				return nil, err
-			}
-			removed = p.docPath(d.ID)
 		}
 	case doc != nil:
 		doc.ID, doc.CreatedAt = rand.Text(), timestamp()
@@ -340,19 +376,47 @@ func (p project) transact(ch *change, doc *Doc, text string) (*State, error) {
 	if err := s.validate(); err != nil {
 		return nil, err
 	}
+	var newDir string
+	if len(s.Topics) > topicCount || doc != nil {
+		if err := os.MkdirAll(p.knowledgeDir(), 0700); err != nil {
+			return nil, err
+		}
+		if err := checkDir(p.knowledgeDir()); err != nil {
+			return nil, err
+		}
+	}
+	if len(s.Topics) > topicCount {
+		newDir = p.topicDir(s.Topics[topicCount].ID)
+		if err := os.Mkdir(newDir, 0700); err != nil {
+			return nil, err
+		}
+	}
 	if doc != nil {
-		if err := createFile(p.docPath(doc.ID), strings.NewReader(text), 0600); err != nil {
+		if err := os.MkdirAll(p.topicDir(doc.TopicID), 0700); err != nil {
+			return nil, err
+		}
+		if err := checkDir(p.topicDir(doc.TopicID)); err != nil {
+			return nil, err
+		}
+		if err := createFile(p.docPath(*doc), strings.NewReader(text), 0600); err != nil {
 			return nil, err
 		}
 	}
 	if err := replaceState(path, &s); err != nil {
 		if doc != nil {
-			os.Remove(p.docPath(doc.ID))
+			os.Remove(p.docPath(*doc))
+		}
+		if newDir != "" {
+			os.Remove(newDir)
 		}
 		return nil, err
 	}
-	if removed != "" {
-		if err := os.Remove(removed); err != nil && !os.IsNotExist(err) {
+	if removed.ID != "" {
+		file, err := p.existingDocPath(removed)
+		if err == nil {
+			err = os.Remove(file)
+		}
+		if err != nil && !os.IsNotExist(err) {
 			log.Printf("资料已移除，但清理正文失败: %v", err)
 		}
 	}
@@ -374,9 +438,8 @@ func (p project) search(topic, query string) ([]SearchHit, error) {
 	if err != nil {
 		return nil, err
 	}
-	hits := searchDocuments(p.knowledgeDir(), s.Docs, topic, strings.TrimSpace(query))
-	if hits == nil {
-		hits = []SearchHit{}
+	if topic != "" && !slices.ContainsFunc(s.Topics, func(t Topic) bool { return t.ID == topic }) {
+		return nil, errors.New("专题不存在")
 	}
-	return hits, nil
+	return p.searchDocuments(s.Docs, topic, query), nil
 }

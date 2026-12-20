@@ -39,7 +39,7 @@ button {
 }
 button:hover, summary:hover { background: var(--leaf); color: var(--pine) }
 button:disabled { opacity: .6; cursor: wait }
-svg:not(.brand svg) {
+svg {
   width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor;
   stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round;
 }
@@ -73,7 +73,12 @@ aside {
   padding: 22px clamp(18px, 1.8vw, 30px);
 }
 aside strong { font-size: 15px }
-aside select { margin: 7px 0 10px; font-weight: 600; font-size: 16px }
+.new-topic { padding: 5px 10px; gap: 4px }
+.topic-picker { display: flex; align-items: center; gap: 6px; margin: 12px 0 10px }
+.topic-picker select { flex: 1; font-weight: 600; font-size: 16px; color: var(--pine) }
+.topic-picker select:hover { border-color: var(--green) }
+.scope { color: var(--ochre); font-size: 14px; font-weight: 600 }
+main > .scope { margin-bottom: 6px }
 aside .muted { font-size: 13px; line-height: 1.8 }
 .stats { margin-top: 22px; color: var(--faint); font-size: 13px }
 progress { display: block; width: 100%; height: 6px; border: none; margin-top: 8px; accent-color: var(--green) }
@@ -95,7 +100,7 @@ ul ul { margin-left: 13px; padding-left: 6px; border-left: 1px solid #c8cfc1 }
 .mark.learning { border-color: var(--ochre) }
 .learning::after { content: ""; width: 7px; height: 7px; border-radius: inherit; background: var(--ochre) }
 .mark.mastered { border: none; background: var(--green); color: white }
-.mark svg:not(.brand svg) { width: 12px; height: 12px; stroke-width: 3 }
+.mark svg { width: 12px; height: 12px; stroke-width: 3 }
 
 main { flex: 1; padding: 40px max(4vw, (100% - var(--rail) - 920px) / 2) 100px }
 main > .muted { margin: 12px 0 }
@@ -175,14 +180,14 @@ label { display: grid; gap: 6px; font-weight: 600; font-size: 14px; min-width: 0
   body { height: auto }
   header { height: auto; flex-wrap: wrap; padding: 0 }
   .brand { width: auto; height: 60px; font-size: 22px }
-  .brand svg { width: 31px }
+  .brand img { width: 38px; height: 38px }
   #sync { margin-right: 10px }
   nav { order: 1; width: 100%; height: 48px; justify-content: space-evenly }
   nav button { font-size: 15px; padding-inline: 7px; gap: 5px }
   #workspace { display: block }
   aside, main { width: 100%; overflow: visible; scrollbar-gutter: auto; padding: 20px 5vw }
   aside { padding-block: 10px; border: 0; border-bottom: 1px solid var(--line) }
-  aside select { margin: 3px 0 }
+  .topic-picker { margin: 7px 0 3px }
   aside > .muted, .tree-title strong, .branches:not(.open) { display: none }
   .mobile { display: flex !important; font-weight: bold }
   .stats { margin-top: 9px }

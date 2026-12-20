@@ -27,7 +27,7 @@ type SearchHit struct {
 	Snippet string `json:"snippet"`
 }
 
-func searchDocuments(dir string, docs []Doc, topicID, query string) []SearchHit {
+func (p project) searchDocuments(docs []Doc, topicID, query string) []SearchHit {
 	hits := []SearchHit{}
 	q := strings.ToLower(strings.TrimSpace(query))
 	if q == "" {
@@ -37,7 +37,11 @@ func searchDocuments(dir string, docs []Doc, topicID, query string) []SearchHit 
 		if topicID != "" && doc.TopicID != topicID {
 			continue
 		}
-		data, err := os.ReadFile(filepath.Join(dir, doc.ID+".txt"))
+		path, err := p.existingDocPath(doc)
+		if err != nil {
+			continue
+		}
+		data, err := os.ReadFile(path)
 		if err != nil {
 			continue
 		}

@@ -29,3 +29,13 @@ project-board-src/web/node_modules/
 project-board-src/web/dist/
 # Project Board demo 运行产生的数据目录（不入库）
 .agents/skills/project-board/demo/*.data/
+
+# AI Study 演示项目：保留内置示例，忽略运行时文件和新导入的资料
+.agents/skills/ai-study/demo/*.WebView2/
+.agents/skills/ai-study/demo/data/*
+!.agents/skills/ai-study/demo/data/study.json
+.agents/skills/ai-study/demo/knowledge/*
+!.agents/skills/ai-study/demo/knowledge/boot32/
+.agents/skills/ai-study/demo/knowledge/boot32/*
+!.agents/skills/ai-study/demo/knowledge/boot32/bootauto.txt
+!.agents/skills/ai-study/demo/knowledge/boot32/bootrun.txt

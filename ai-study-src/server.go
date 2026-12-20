@@ -1,18 +1,17 @@
 package main
 
 import (
+	"context"
 	"embed"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
 	"io/fs"
-	"log"
 	"mime"
 	"net"
 	"net/http"
 	"os"
-	"os/exec"
 	"strings"
 	"time"
 )
@@ -20,7 +19,7 @@ import (
 //go:embed web
 var web embed.FS
 
-func (p project) serve(openBrowser bool) error {
+func (p project) serve(desktop bool) error {
 	if _, err := p.state(); err != nil {
 		return err
 	}
@@ -61,16 +60,23 @@ func (p project) serve(openBrowser bool) error {
 		static.ServeHTTP(w, r)
 	})
 	server := http.Server{Handler: handler, ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 60 * time.Second, IdleTimeout: 60 * time.Second}
-	fmt.Println(origin)
-	if openBrowser {
-		cmd := exec.Command("rundll32.exe", "url.dll,FileProtocolHandler", origin)
-		if err := cmd.Start(); err != nil {
-			log.Printf("请手动打开上述网址: %v", err)
-		} else {
-			go cmd.Wait()
-		}
+	if !desktop {
+		fmt.Println(origin)
+		return server.Serve(listener)
 	}
-	return server.Serve(listener)
+	done := make(chan error, 1)
+	go func() { done <- server.Serve(listener) }()
+	windowErr := runDesktop(origin)
+	// Allow an in-flight save to finish when the user closes the window.
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	if err := server.Shutdown(ctx); err != nil {
+		server.Close()
+	}
+	if err := <-done; !errors.Is(err, http.ErrServerClosed) {
+		return err
+	}
+	return windowErr
 }
 
 func jsonError(w http.ResponseWriter, status int, message string) {
@@ -87,9 +93,13 @@ func (p project) api(w http.ResponseWriter, r *http.Request) {
 	case "GET /api/state":
 		result, err = p.state()
 	case "GET /api/search":
+		if query.Get("topicId") == "" {
+			jsonError(w, 400, "必须提供 topicId")
+			return
+		}
 		result, err = p.search(query.Get("topicId"), query.Get("q"))
 	case "GET /api/doc":
-		result, err = p.document(query.Get("id"))
+		result, err = p.document(query.Get("topicId"), query.Get("id"))
 	case "POST /api/apply":
 		if typ, _, _ := mime.ParseMediaType(r.Header.Get("Content-Type")); typ != "application/json" {
 			jsonError(w, 415, "请提交 application/json")
@@ -116,14 +126,21 @@ func (p project) api(w http.ResponseWriter, r *http.Request) {
 	json.NewEncoder(w).Encode(result)
 }
 
-func (p project) document(id string) (map[string]string, error) {
+func (p project) document(topicID, id string) (map[string]string, error) {
+	if topicID == "" || id == "" {
+		return nil, errors.New("必须提供 topicId 和 id")
+	}
 	s, err := p.state()
 	if err != nil {
 		return nil, err
 	}
 	for _, d := range s.Docs {
-		if d.ID == id {
-			b, err := os.ReadFile(p.docPath(d.ID))
+		if d.TopicID == topicID && d.ID == id {
+			path, err := p.existingDocPath(d)
+			if err != nil {
+				return nil, err
+			}
+			b, err := os.ReadFile(path)
 			if err != nil {
 				return nil, err
 			}

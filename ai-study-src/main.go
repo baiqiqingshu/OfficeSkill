@@ -15,10 +15,13 @@ import (
 //go:embed demo.json demo/*.txt
 var example embed.FS
 
-const usage = "用法: ai-study.exe init DIR [--demo] | serve | state | apply [UTF8文件] | search 关键词"
+const usage = "用法: ai-study.exe init DIR [--demo] | serve | state | apply [UTF8文件] | search [--topic ID] 关键词"
 
 func main() {
 	if err := run(os.Args[1:]); err != nil {
+		if len(os.Args) == 1 {
+			showStartupError(err)
+		}
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}
@@ -64,7 +67,14 @@ func run(args []string) error {
 		}
 		result, err = p.apply(data)
 	case args[0] == "search" && len(args) >= 2:
-		result, err = p.search("", strings.Join(args[1:], " "))
+		topic, words := "", args[1:]
+		if words[0] == "--topic" {
+			if len(words) < 3 || strings.TrimSpace(words[1]) == "" {
+				return errors.New(usage)
+			}
+			topic, words = words[1], words[2:]
+		}
+		result, err = p.search(topic, strings.Join(words, " "))
 	case (args[0] == "--help" || args[0] == "-h") && len(args) == 1:
 		fmt.Println(usage)
 		return nil
@@ -125,12 +135,19 @@ func initialize(exe, dir string, demo bool) error {
 		if err := s.validate(); err != nil {
 			return err
 		}
+		for _, t := range s.Topics {
+			path := project(dir).topicDir(t.ID)
+			if err := os.Mkdir(path, 0700); err != nil {
+				return err
+			}
+			created = append(created, path)
+		}
 		for _, d := range s.Docs {
 			text, err := example.ReadFile("demo/" + d.ID + ".txt")
 			if err != nil {
 				return err
 			}
-			if err := write(project(dir).docPath(d.ID), bytes.NewReader(text), 0600); err != nil {
+			if err := write(project(dir).docPath(d), bytes.NewReader(text), 0600); err != nil {
 				return err
 			}
 		}

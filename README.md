@@ -20,13 +20,26 @@
 
 ## AI 辅助学习快速演示（Windows x64）
 
-在 `.agents/skills/ai-study/` 目录打开 PowerShell，运行以下命令，将 `DIR` 替换为新项目的目录路径（例如 `D:\StudyDemo`）：
+双击 **`.agents/skills/ai-study/demo/ai-study.exe`**，即可在独立的 WebView2 桌面窗口中体验「Spring Boot 源码解析」，无需初始化或打开浏览器。桌面模式需要 Microsoft Edge WebView2 Runtime。若只想启动本机服务，在技能目录 `.agents/skills/ai-study/` 下打开 PowerShell，执行以下命令，再用浏览器访问输出的地址：
 
 ```powershell
-bin/ai-study.exe init DIR --demo
+[Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
+$OutputEncoding = [Console]::OutputEncoding
+.\demo\ai-study.exe serve | Out-Host
 ```
 
-初始化完成后，打开新项目目录，双击其中的 `ai-study.exe` 启动演示。
+演示中的改动会写回示例目录。要保存个人学习记录，请在技能目录打开 PowerShell，在 Git 仓库外新建独立项目：
+
+```powershell
+[Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
+$OutputEncoding = [Console]::OutputEncoding
+.\bin\ai-study.exe init "D:\StudyDemo" --demo | Out-Host  # 去掉 --demo 可创建空项目
+# 以下命令针对带示例的新项目
+D:\StudyDemo\ai-study.exe state | Out-Host
+D:\StudyDemo\ai-study.exe search --topic boot32 "SpringApplication" | Out-Host
+```
+
+初始化后双击新项目中的 `ai-study.exe`。手动调用 `/skill:ai-study` 时，Agent 先用 `state` 确认专题，再执行 `search --topic ID 关键词`。多个专题都可能匹配时先请用户选择，检索和归档只针对选定专题。资料保存在 `knowledge/<topicId>/<docId>.txt`，兼容旧版平铺的 `knowledge/<docId>.txt`。
 
 ## 直接体验
 
