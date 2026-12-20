@@ -20,6 +20,7 @@ func (p project) topicDir(id string) string { return filepath.Join(p.knowledgeDi
 func (p project) marker() string            { return filepath.Join(p.knowledgeDir(), ".format") }
 
 const knowledgeFormat = "ai-study-knowledge-v1"
+const readableFormat = "ai-study-knowledge-v2"
 
 func checkDir(path string) error {
 	info, err := os.Lstat(path)
@@ -237,7 +238,7 @@ func readRows[T any](dir, topic string, rows *[]T, ids func(T) (string, string))
 	return nil
 }
 
-func (p project) load() (*State, error) {
+func (p project) loadV1() (*State, error) {
 	entries, err := os.ReadDir(p.knowledgeDir())
 	if err != nil {
 		return nil, err
@@ -308,6 +309,9 @@ func (p project) legacy() (*State, error) {
 }
 
 func (p project) lockKnowledge() (*os.File, error) {
+	if err := checkDir(string(p)); err != nil {
+		return nil, err
+	}
 	if err := checkDir(p.knowledgeDir()); err != nil {
 		return nil, err
 	}
@@ -330,7 +334,7 @@ func (p project) initKnowledge(s *State) error {
 	if _, err := os.Lstat(filepath.Join(string(p), "data", "study.json")); !os.IsNotExist(err) {
 		return errors.New("发现旧库，请直接打开项目进行迁移")
 	}
-	return p.save(nil, s, true)
+	return p.saveReadable(nil, s)
 }
 
 func (p project) transact(ch *change) (*State, error) {
@@ -356,12 +360,28 @@ func (p project) transact(ch *change) (*State, error) {
 		if err := p.save(nil, old, true); err != nil {
 			return nil, err
 		}
+		format = knowledgeFormat
 	} else if err != nil {
 		return nil, err
-	} else if format != knowledgeFormat {
+	}
+	if format == readableFormat {
+		s, err := p.loadReadable()
+		if err != nil || ch == nil {
+			return s, err
+		}
+		before := readableFiles(s)
+		if err := s.apply(*ch); err != nil {
+			return nil, err
+		}
+		if err := p.saveReadable(before, s); err != nil {
+			return nil, err
+		}
+		return s, nil
+	}
+	if format != knowledgeFormat {
 		return nil, errors.New("未知知识库版本")
 	}
-	s, err := p.load()
+	s, err := p.loadV1()
 	if err != nil {
 		return nil, err
 	}

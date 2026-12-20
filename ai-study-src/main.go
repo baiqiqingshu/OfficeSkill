@@ -20,6 +20,7 @@ const usage = `用法:
   ai-study.exe init DIR [--demo]                      在新目录或空目录创建知识库
   ai-study.exe --root DIR [--desktop | serve | stop] [--port N]
   ai-study.exe --root DIR state
+  ai-study.exe --root DIR migrate                     备份 v1 并迁移到可读目录
   ai-study.exe --root DIR apply [UTF8文件]
   ai-study.exe --root DIR search [--topic ID] 关键词
 
@@ -119,6 +120,8 @@ func run(args []string) error {
 		return err
 	case args[0] == "state" && len(args) == 1:
 		result, err = p.state()
+	case args[0] == "migrate" && len(args) == 1:
+		result, err = p.migrate()
 	case args[0] == "apply" && len(args) <= 2:
 		var data []byte
 		if len(args) == 2 {
@@ -150,6 +153,9 @@ func run(args []string) error {
 
 func initialize(dir string, demo bool) error {
 	if err := os.MkdirAll(dir, 0700); err != nil {
+		return err
+	}
+	if err := checkDir(dir); err != nil {
 		return err
 	}
 	files, err := os.ReadDir(dir)

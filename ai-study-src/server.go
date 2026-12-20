@@ -203,13 +203,44 @@ func jsonError(w http.ResponseWriter, status int, message string) {
 	json.NewEncoder(w).Encode(map[string]string{"error": message})
 }
 
+type webState struct {
+	*State
+	Paths map[string]string `json:"paths"`
+}
+
+func (p project) webState(s *State, err error) (*webState, error) {
+	if err != nil {
+		return nil, err
+	}
+	paths, err := p.recordPaths(s)
+	if err != nil {
+		return nil, err
+	}
+	for _, t := range s.Topics {
+		paths[t.ID] = filepath.Dir(paths[t.ID])
+	}
+	for _, n := range s.Nodes {
+		// Legacy nodes share a directory, so target their individual JSON files.
+		if path := paths[n.ID]; filepath.Base(path) == "node.json" {
+			paths[n.ID] = filepath.Dir(path)
+		}
+	}
+	for _, item := range s.Summaries {
+		if item.NodeID == "" {
+			// 未归类 in v2; the shared summaries directory in v1.
+			paths["other:"+item.TopicID] = filepath.Dir(paths[item.ID])
+		}
+	}
+	return &webState{State: s, Paths: paths}, nil
+}
+
 func (p project) api(w http.ResponseWriter, r *http.Request) {
 	var result any
 	var err error
 	query := r.URL.Query()
 	switch r.Method + " " + r.URL.Path {
 	case "GET /api/state":
-		result, err = p.state()
+		result, err = p.webState(p.state())
 	case "GET /api/search":
 		if query.Get("topicId") == "" {
 			jsonError(w, 400, "必须提供 topicId")
@@ -232,7 +263,7 @@ func (p project) api(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == "/api/markdown" {
 			result, err = renderMarkdown(data)
 		} else {
-			result, err = p.apply(data)
+			result, err = p.webState(p.apply(data))
 		}
 	default:
 		jsonError(w, 404, "接口或请求方法不正确")
