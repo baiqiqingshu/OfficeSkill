@@ -36,16 +36,18 @@ $root = 'D:\学习\后端 示例'
 
 服务监听 `127.0.0.1`。同一 EXE 可同时为不同知识库打开多个浏览器页面和桌面窗口，每个实例使用独立的空闲端口。按需选择下面的启动方式，切换库时改用对应的 `$root`。`Start-Process` 会拼接参数，故用一个参数字符串并在根路径两侧保留双引号，以兼容空格。
 
+**一律用 `Start-Process` 后台启动。** 服务脱离当前 PowerShell 会话独立存活，会话或终端关闭不会结束程序。不要用 `&` 前台运行 `serve`，服务会占用会话并随之关闭。
+
 ```powershell
 # 默认浏览器，关闭网页不会停服
 Start-Process -FilePath $exe -ArgumentList ('--root "{0}" --port 47863' -f $root)
 # 桌面窗口，需要 Microsoft Edge WebView2 Runtime，关窗即停
 Start-Process -FilePath $exe -ArgumentList ('--root "{0}" --desktop --port 47864' -f $root)
-# 无窗口，仅输出 URL，不自动打开网页
-& $exe --root $root serve --port 47865 | Out-Host
+# 无窗口后台服务，访问 http://127.0.0.1:47865，不自动打开网页
+Start-Process -FilePath $exe -ArgumentList ('--root "{0}" serve --port 47865' -f $root)
 ```
 
-停止时指定启动时的根路径和端口。若 `serve` 占用终端，在另一 PowerShell 窗口设置相同的 `$exe` 和 `$root` 后执行对应命令：
+停止时指定启动时的根路径和端口。在任意 PowerShell 会话设置相同的 `$exe` 和 `$root` 后执行对应命令：
 
 ```powershell
 & $exe --root $root stop --port 47863 | Out-Host # 浏览器
