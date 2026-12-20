@@ -161,10 +161,12 @@ func propsOf(k string) m {
 		p["actualEnd"] = str("实际结束字段", "晚于计划结束即判定延期（标红）")
 		p["showActual"] = boolean("显示实际条", "默认开启")
 	case "multi-table":
-		p["columns"] = adv("初始列", `[{"field":"name","title":"任务","width":220}]，其他查询列可在视图中选用`, "array")
-		p["tree"] = adv("树形关系", `{"idField":"id","parentField":"parent_id","labelField":"name"}`, "object")
-		p["views"] = adv("预设视图", `[{"id":"open","name":"待办","columns":["name"],"filters":[{"field":"status","op":"eq","value":"待办"}],"sort":[{"field":"name","dir":"asc"}]}]`, "array")
-		p["defaultView"] = str("默认视图 ID", "默认使用第一个视图")
+		p["tableNames"] = adv("表名", `查询名到显示标题的映射，例如 {"main":"项目任务","risks":"风险台账"}`, "object")
+		p["trees"] = adv("分表树形关系", `按查询名配置，例如 {"main":{"idField":"id","parentField":"parent_id","labelField":"name"}}`, "object")
+		p["columns"] = adv("主表初始列", `[{"field":"name","title":"任务","width":220}]，其他查询列可在个人视图中选用`, "array")
+		p["tree"] = adv("主表树形关系", `{"idField":"id","parentField":"parent_id","labelField":"name"}`, "object")
+		p["views"] = adv("主表预设视图", `[{"id":"open","name":"待办","columns":["name"],"filters":[{"field":"status","op":"eq","value":"待办"}],"sort":[{"field":"name","dir":"asc"}]}]`, "array")
+		p["defaultView"] = str("主表默认视图 ID", "默认使用第一个视图")
 	case "table":
 		p["pageSize"] = integer("每页行数", "默认 20")
 		p["sortable"] = boolean("允许点击表头排序", "默认开启")
@@ -258,7 +260,7 @@ func queryExample(k string) m {
 	case "gantt":
 		return m{"dataset": "milestones", "rows": m{"fields": []string{"name", "project", "plan_start", "plan_end", "actual_start", "actual_end", "progress", "status"}, "page": 1, "pageSize": 500}}
 	case "multi-table":
-		return m{"dataset": "milestones", "rows": m{"page": 1, "pageSize": 1000}}
+		return m{"dataset": "milestones", "rows": m{}}
 	case "table":
 		return m{"dataset": "daily_output", "rows": m{"fields": []string{"date", "line", "shift", "qty"}, "page": 1, "pageSize": 100}}
 	case "spc":

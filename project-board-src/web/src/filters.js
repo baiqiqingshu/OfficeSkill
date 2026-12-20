@@ -1,6 +1,6 @@
 // 页面筛选器：枚举(单选/多选)、日期、日期区间、文本；供页面筛选栏与 filter-bar 控件共用
 import { Select, MultiSelect, DatePicker, DateRangePicker } from './ui.js'
-import { loadFilterOptions } from './store.js'
+import { loadFilterOptions, state } from './store.js'
 import { debounce } from './util.js'
 
 export const FilterField = {
@@ -25,10 +25,17 @@ export const FilterField = {
   watch: { modelValue: { immediate: true, handler(v) { if (this.kind === 'text') this.text = Array.isArray(v) ? v.join(',') : (v || '') } } },
   created() {
     this.emitText = debounce(v => this.$emit('change', v || undefined), 400)
-    if (!(this.def.options && this.def.options.length) && this.def.dataset && this.def.field) {
-      this.loading = true
-      loadFilterOptions(this.def).then(list => { this.loaded = list }).finally(() => { this.loading = false })
-    }
+    this.$watch(() => [state.optionVersion, this.def.dataset, this.def.field, this.def.options?.length], async (_, __, onCleanup) => {
+      let stale = false
+      onCleanup(() => { stale = true })
+      const def = this.def
+      this.loading = !!(!def.options?.length && def.dataset && def.field)
+      const list = this.loading ? await loadFilterOptions(def) : null
+      if (!stale) {
+        this.loaded = list
+        this.loading = false
+      }
+    }, { immediate: true })
   },
   methods: {
     chip(o) { this.$emit('change', this.one === o ? undefined : o) },

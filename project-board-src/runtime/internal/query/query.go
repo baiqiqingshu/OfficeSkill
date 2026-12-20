@@ -49,19 +49,9 @@ type Query struct {
 	multiTable bool
 }
 
-// 仅已注册的多维表格可扩大本地视图的数据窗口，不改变通用明细 API 的限制。
+// 仅多维表格的明细由前端分页；通用明细 API 仍限制返回行数。
 func (q Query) ForWidget(kind string) Query {
-	if kind == "multi-table" && q.Rows != nil {
-		rows := *q.Rows
-		if rows.PageSize <= 0 || rows.PageSize > 5000 {
-			rows.PageSize = 5000
-		}
-		if rows.Page < 1 {
-			rows.Page = 1
-		}
-		q.Rows = &rows
-		q.multiTable = true
-	}
+	q.multiTable = kind == "multi-table" && q.Rows != nil
 	return q
 }
 type Result struct {
@@ -141,17 +131,35 @@ func Compile(q Query, p *spec.Project, filters map[string]any) (string, []any, [
 				fields = append(fields, c.Key)
 			}
 		}
+		if q.multiTable {
+			selects = append(selects, `"_rid"`)
+			add("_rid", "_rid", "int")
+			for _, post := range q.Post {
+				if post["as"] == "_rid" {
+					return "", nil, nil, fmt.Errorf("后处理不能覆盖行标识 _rid")
+				}
+			}
+		}
 		for _, k := range fields {
+			if q.multiTable && k == "_rid" {
+				continue
+			}
 			s, e := col(k)
 			if e != nil {
 				return "", nil, nil, e
 			}
 			selects = append(selects, s)
-			title := k
-			if c, ok := d.Column(k); ok {
-				title = c.Title
+			c, ok := d.Column(k)
+			if !ok {
+				add(k, k, "string")
+			} else if q.multiTable {
+				add(k, c.Title, c.Type)
+				if len(c.Rules.Enum) > 0 {
+					columns[len(columns)-1]["rules"] = map[string]any{"enum": c.Rules.Enum}
+				}
+			} else {
+				add(k, c.Title, "string")
 			}
-			add(k, title, "string")
 		}
 	} else {
 		for _, dim := range q.Dimensions {
@@ -328,6 +336,9 @@ func Compile(q Query, p *spec.Project, filters map[string]any) (string, []any, [
 	if len(order) > 0 {
 		sql += " ORDER BY " + strings.Join(order, ",")
 	}
+	if q.multiTable {
+		return sql, args, columns, nil
+	}
 	limit := q.Limit
 	if limit <= 0 || limit > 5000 {
 		limit = 5000
@@ -338,7 +349,7 @@ func Compile(q Query, p *spec.Project, filters map[string]any) (string, []any, [
 		if limit <= 0 {
 			limit = 50
 		}
-		if !q.multiTable && limit > 500 {
+		if limit > 500 {
 			limit = 500
 		}
 		page := q.Rows.Page
@@ -370,7 +381,11 @@ func Run(ctx context.Context, s *store.Store, p *spec.Project, q Query, filters 
 		e = Post(&result, q.Post)
 	}
 	result.Meta["count"] = len(result.Rows)
-	if q.Rows != nil && e == nil {
+	if q.multiTable && e == nil {
+		result.Meta["total"] = len(result.Rows)
+		result.Meta["page"] = 1
+		result.Meta["pageSize"] = len(result.Rows)
+	} else if q.Rows != nil && e == nil {
 		cut := strings.LastIndex(sql, " LIMIT ? OFFSET ?")
 		if cut >= 0 {
 			var total int64

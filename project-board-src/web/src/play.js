@@ -1,5 +1,5 @@
 // 演示模式 /play：1920×1080 设计稿缩放、键盘、进度条、Wake Lock、按需自动轮播、超高页分段
-import { state, loadBoard, loadWidgetData, refreshPageWidgets, stopAutoRefresh, applyTheme, hasQuery } from './store.js'
+import { state, loadBoard, readRevision, refreshPageWidgets, startAutoRefresh, stopAutoRefresh, applyTheme } from './store.js'
 import { api } from './api.js'
 import { BoardGrid, GAP, ROW_H } from './components.js'
 import { Icon } from './icons.js'
@@ -74,6 +74,7 @@ export const PlayView = {
     const q = this.$route.query
     try {
       if (!state.board) await loadBoard()
+      if (this._gone) return
       if (q.theme) applyTheme(q.theme, state.board.tokens)
       const interval = Number(q.interval)
       this.interval = Number.isFinite(interval) ? interval : 0
@@ -85,7 +86,9 @@ export const PlayView = {
       this.paused = !this.explicitAuto
       this.showControls = q.controls !== '0'
       this.showProgress = q.progress !== '0'
-      this.pages = await this.fetchPages()
+      const [pages, revision] = await Promise.all([this.fetchPages(), readRevision()])
+      if (this._gone) return
+      this.pages = pages
       if (!this.pages.length) { this.err = '没有可演示的页面'; return }
       this.fit()
       window.addEventListener('resize', this.fit)
@@ -94,6 +97,7 @@ export const PlayView = {
       document.addEventListener('fullscreenchange', this.onFullscreenChange)
       document.addEventListener('webkitfullscreenchange', this.onFullscreenChange)
       this.onMove()
+      startAutoRefresh(revision, this.refreshSec)
       this.showPage(0)
       this.requestWakeLock()
       this.ready = true
@@ -107,7 +111,7 @@ export const PlayView = {
     document.removeEventListener('visibilitychange', this._onVis)
     document.removeEventListener('fullscreenchange', this.onFullscreenChange)
     document.removeEventListener('webkitfullscreenchange', this.onFullscreenChange)
-    clearInterval(this._tick); clearInterval(this._refr); clearTimeout(this._hideT)
+    clearInterval(this._tick); clearTimeout(this._hideT)
     if (this._wl) this._wl.release().catch(() => {})
     this.leaveFullscreen()
     stopAutoRefresh()
@@ -139,7 +143,15 @@ export const PlayView = {
         if (!this.loop) { this.exit(); return }
         i = 0
         // 每轮结束后在后台重新读取页面定义，让管理端的修改在大屏上生效
-        this.fetchPages().then(p => { if (!this._gone && p.length) this.pages = p }).catch(() => {})
+        const cycle = this._cycle = Symbol()
+        this.fetchPages().then(p => {
+          if (this._gone || cycle !== this._cycle || !p.length) return
+          this.pages = p
+          if (!this.pageDef) { this.showPage(0); return }
+          const changed = JSON.stringify(state.page) !== JSON.stringify(this.pageDef)
+          state.page = this.pageDef
+          if (changed) refreshPageWidgets()
+        }).catch(() => {})
       }
       this.idx = Math.max(0, i)
       const slide = this.currentSlide
@@ -147,7 +159,7 @@ export const PlayView = {
       const def = slide.def
       state.page = def
       state.filters = {}
-      for (const w of def.widgets || []) if (hasQuery(w)) loadWidgetData(w, {})
+      refreshPageWidgets()
       // 进度条：累计“未暂停”的时间，暂停后继续不会立即跳页；无正数时长时保持手动模式
       clearInterval(this._tick)
       const dur = this.pageDuration(def)
@@ -162,8 +174,6 @@ export const PlayView = {
           if (elapsed >= ms) this.next()
         }, 200)
       }
-      clearInterval(this._refr)
-      if (this.refreshSec > 0) this._refr = setInterval(() => { if (!document.hidden) refreshPageWidgets() }, this.refreshSec * 1000)
     },
     next() { this.showPage(this.idx + 1) },
     prev() { this.showPage(Math.max(0, this.idx - 1)) },

@@ -8,6 +8,7 @@ export const state = reactive({
   page: null,           // 当前页面完整定义 {id,title,filters,widgets,play,layout}
   widgetData: {},       // widgetId -> {loading,error,data,updatedAt}
   filters: {},          // 页面筛选值 key -> value
+  optionVersion: 0,
   theme: 'steel',       // 兼容旧值：steel=浅色 / graphite=深色
   online: true,
   updatedAt: null,
@@ -83,14 +84,25 @@ export async function loadBoard() {
   return data
 }
 
-export async function loadPage(pageId) {
-  const data = await api(`/api/board/pages/${encodeURIComponent(pageId)}`)
+function walkWidgets(widgets, visit) {
+  for (const w of widgets || []) {
+    visit(w)
+    if (Array.isArray(w.props?.widgets)) walkWidgets(w.props.widgets, visit)
+  }
+}
+
+export async function loadPage(pageId, isCurrent = () => true) {
+  const [data, revision] = await Promise.all([
+    api(`/api/board/pages/${encodeURIComponent(pageId)}`),
+    readRevision()
+  ])
+  if (!isCurrent()) return
   state.page = data
   // 清理已不在当前页的控件数据，避免长期运行时累积
   const keep = new Set()
-  const walk = ws => { for (const w of ws || []) { keep.add(w.id); walk(w.props && w.props.widgets) } }
-  walk(data.widgets)
+  walkWidgets(data.widgets, w => keep.add(w.id))
   for (const id of Object.keys(state.widgetData)) if (!keep.has(id)) delete state.widgetData[id]
+  startAutoRefresh(revision)
   return data
 }
 
@@ -112,6 +124,7 @@ export async function loadWidgetData(widget, filters) {
     if (slot.seq !== mySeq) return
     if (e.code === 'NETWORK') {
       state.online = false // 断线保留旧数据
+      if (revisionWatch && state.widgetData[id] === slot) revisionWatch.revision = null
     } else {
       slot.error = e
     }
@@ -127,19 +140,50 @@ export async function loadWidgetData(widget, filters) {
 export function hasQuery(w) { return !!(w && (w.query || (w.queries && Object.keys(w.queries).length))) }
 
 export function refreshPageWidgets() {
-  if (!state.page || !state.page.widgets) return
-  for (const w of state.page.widgets) {
-    if (hasQuery(w)) loadWidgetData(w, state.filters)
-    // 面板内嵌子控件同样带查询
-    const children = (w.props && w.props.widgets) || []
-    for (const c of children) if (c.id && (c.query || c.queries)) loadWidgetData(c, state.filters)
+  const seen = new Set()
+  const requests = []
+  walkWidgets(state.page?.widgets, w => {
+    if (!w.id || !hasQuery(w) || seen.has(w.id)) return
+    seen.add(w.id)
+    requests.push(loadWidgetData(w, state.filters))
+  })
+  return Promise.all(requests)
+}
+
+export function notifyDataChanged() {
+  clearFilterOptionCache()
+  return refreshPageWidgets()
+}
+
+// 在初次数据查询之前获取基线，避免将查询期间发生的写入误认为已显示。
+export async function readRevision() {
+  try {
+    const data = await api('/api/board/revision', { timeout: 3000 })
+    return data.revision ?? null
+  } catch { return null }
+}
+
+let revisionWatch = null
+async function pollRevision() {
+  const watch = revisionWatch
+  if (!watch || watch.busy || document.hidden) return
+  watch.busy = true
+  try {
+    const revision = await readRevision()
+    if (watch !== revisionWatch || revision === null || revision === watch.revision) return
+    watch.revision = revision
+    await notifyDataChanged()
+  } finally {
+    watch.busy = false
   }
 }
 
 let refreshTimer = null
-export function startAutoRefresh() {
+export function startAutoRefresh(revision, sec = state.board?.settings?.refreshSeconds ?? 60) {
   stopAutoRefresh()
-  const sec = (state.board && state.board.settings && state.board.settings.refreshSeconds) || 60
+  clearFilterOptionCache()
+  revisionWatch = { revision, busy: false, timer: setInterval(pollRevision, 3000) }
+  document.addEventListener('visibilitychange', pollRevision)
   if (sec > 0) {
     refreshTimer = setInterval(() => {
       if (document.hidden) return // 页面不可见时不刷新，节省资源
@@ -148,6 +192,8 @@ export function startAutoRefresh() {
   }
 }
 export function stopAutoRefresh() {
+  document.removeEventListener('visibilitychange', pollRevision)
+  if (revisionWatch) { clearInterval(revisionWatch.timer); revisionWatch = null }
   if (refreshTimer) { clearInterval(refreshTimer); refreshTimer = null }
 }
 
@@ -163,8 +209,14 @@ export async function loadFilterOptions(def) {
   }).then(res => {
     const out = (res.rows || []).map(r => r[def.field]).filter(v => v !== null && v !== undefined && v !== '').map(String)
     return out
-  }).catch(() => { optionCache.delete(key); return [] })
+  }).catch(() => {
+    if (optionCache.get(key) === p) optionCache.delete(key)
+    return []
+  })
   optionCache.set(key, p)
   return p
 }
-export function clearFilterOptionCache() { optionCache.clear() }
+export function clearFilterOptionCache() {
+  optionCache.clear()
+  state.optionVersion++
+}

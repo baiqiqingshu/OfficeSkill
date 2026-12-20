@@ -3,20 +3,56 @@
   "title": "任务总览",
   "widgets": [
     {
-      "id": "task_tree",
-      "type": "multi-table",
-      "title": "项目任务分解",
-      "grid": { "x": 0, "y": 0, "w": 12, "h": 16 },
+      "id": "blocked_nodes",
+      "type": "kpi",
+      "title": "受阻节点数",
+      "grid": { "x": 0, "y": 0, "w": 4, "h": 3 },
       "query": {
         "dataset": "tasks",
-        "rows": {
-          "fields": ["_rid", "id", "parent_id", "name", "kind", "owner", "status", "plan_end"],
-          "page": 1,
-          "pageSize": 500
+        "filters": [{ "field": "status", "op": "eq", "value": "受阻" }],
+        "measures": [{ "agg": "count", "as": "blocked" }]
+      },
+      "props": { "value": "blocked" }
+    },
+    {
+      "id": "finished_nodes",
+      "type": "kpi",
+      "title": "已完成节点数",
+      "grid": { "x": 4, "y": 0, "w": 4, "h": 3 },
+      "query": {
+        "dataset": "tasks",
+        "filters": [{ "field": "status", "op": "eq", "value": "已完成" }],
+        "measures": [{ "agg": "count", "as": "finished" }]
+      },
+      "props": { "value": "finished" }
+    },
+    {
+      "id": "open_risks",
+      "type": "kpi",
+      "title": "待处理风险数",
+      "grid": { "x": 8, "y": 0, "w": 4, "h": 3 },
+      "query": {
+        "dataset": "risks",
+        "filters": [{ "field": "state", "op": "eq", "value": "待处理" }],
+        "measures": [{ "agg": "count", "as": "pending" }]
+      },
+      "props": { "value": "pending" }
+    },
+    {
+      "id": "task_tree",
+      "type": "multi-table",
+      "title": "项目跟进",
+      "grid": { "x": 0, "y": 3, "w": 12, "h": 16 },
+      "queries": {
+        "main": {
+          "dataset": "tasks",
+          "rows": {},
+          "sort": [{ "by": "id", "dir": "asc" }]
         },
-        "sort": [{ "by": "id", "dir": "asc" }]
+        "risks": { "dataset": "risks", "rows": {} }
       },
       "props": {
+        "tableNames": { "main": "项目任务分解", "risks": "风险台账" },
         "views": [
           { "id": "all", "name": "全部任务" },
           {
@@ -33,11 +69,8 @@
           "labelField": "name"
         },
         "columns": [
-          { "key": "name", "title": "项目 / 任务" },
-          { "key": "kind", "title": "类型" },
-          { "key": "owner", "title": "负责人" },
-          { "key": "status", "title": "状态" },
-          { "key": "plan_end", "title": "计划完成" }
+          { "field": "name", "title": "项目 / 任务" },
+          "kind", "owner", "status", "plan_end"
         ]
       }
     }

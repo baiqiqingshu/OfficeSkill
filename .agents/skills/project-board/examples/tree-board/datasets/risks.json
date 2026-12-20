@@ -1,0 +1,13 @@
+{
+  "id": "risks",
+  "title": "风险台账",
+  "primaryKey": ["code"],
+  "columns": [
+    { "key": "code", "title": "风险编号", "type": "string", "rules": { "required": true, "unique": true } },
+    { "key": "summary", "title": "风险描述", "type": "string", "rules": { "required": true } },
+    { "key": "severity", "title": "影响程度", "type": "enum", "rules": { "required": true, "enum": ["高", "中", "低"] } },
+    { "key": "action", "title": "应对措施", "type": "string" },
+    { "key": "state", "title": "处理状态", "type": "enum", "rules": { "required": true, "enum": ["待处理", "已处理"] } }
+  ],
+  "excel": { "sheetName": "数据", "protectHeader": false }
+}

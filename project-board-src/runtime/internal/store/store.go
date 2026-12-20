@@ -14,13 +14,15 @@ import (
 	"sort"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 )
 
 type Store struct {
-	DB  *sql.DB
-	Dir string
-	Mu  sync.Mutex
+	DB       *sql.DB
+	Dir      string
+	Mu       sync.Mutex
+	revision atomic.Int64
 }
 
 const metadata = `CREATE TABLE IF NOT EXISTS _meta_board(key TEXT PRIMARY KEY,value TEXT NOT NULL);
@@ -48,9 +50,13 @@ func Open(dir string) (*Store, error) {
 		db.Close()
 		return nil, e
 	}
-	return &Store{DB: db, Dir: dir}, nil
+	s := &Store{DB: db, Dir: dir}
+	// 重启后也让仍打开的页面感知变化；微秒时间戳可由 JS 整数精确表示。
+	s.revision.Store(time.Now().UnixMicro())
+	return s, nil
 }
-func (s *Store) Close() error { return s.DB.Close() }
+func (s *Store) Revision() int64 { return s.revision.Load() }
+func (s *Store) Close() error    { return s.DB.Close() }
 func (s *Store) Project() (*spec.Project, error) {
 	var raw string
 	e := s.DB.QueryRow(`SELECT value FROM _meta_board WHERE key='project'`).Scan(&raw)
@@ -248,8 +254,10 @@ func (s *Store) Write(channel, action, target string, snapshot bool, fn func(*sq
 	}
 	if e = tx.Commit(); e != nil {
 		s.dropSnapshot(sid)
+		return e
 	}
-	return e
+	s.revision.Add(1)
+	return nil
 }
 
 // dropSnapshot 删除写入失败时预先生成的快照，避免失败的重试把真实备份挤出保留名额。

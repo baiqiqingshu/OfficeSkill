@@ -1,4 +1,6 @@
+import { markRaw } from 'vue'
 import { Icon } from './icons.js'
+import { MultiCell } from './multiCell.js'
 import { resultOf, rowsOf, colKey, colTitle } from './options.js'
 import { fmtValue, statusOf, STATUS_COLORS } from './util.js'
 import { state } from './store.js'
@@ -11,6 +13,9 @@ const field = c => typeof c === 'string' ? c : c?.field || c?.key
 const collator = new Intl.Collator('zh-CN', { numeric: true, sensitivity: 'base' })
 const needsValue = op => op !== 'empty' && op !== 'notEmpty'
 const sessions = new Map() // 同页的放大窗口与原表共享当前视图
+const rowHeight = 34
+const overscan = 10
+const noChildren = []
 
 function compare(a, b) {
   if (Number.isFinite(+a) && Number.isFinite(+b)) return +a - +b
@@ -33,10 +38,10 @@ function matches(row, { field, op, value }) {
 }
 
 // 先建父链，再断环；不依赖输入顺序，也不递归遍历深树。
-function forest(rows, tree, filters, sort) {
+function forest(rows, tree, filters, sort, manual) {
   const nodes = rows.map((row, index) => ({
-    row, index, children: [], match: filters.every(f => matches(row, f)),
-    id: tree ? text(row[tree.idField]) : ''
+    row, index, children: tree ? [] : noChildren, match: !filters.length || filters.every(f => matches(row, f)),
+    id: tree ? text(row[tree.idField]) : '', rid: text(row._rid), parent: null
   }))
   if (tree) {
     const ids = new Map()
@@ -47,7 +52,7 @@ function forest(rows, tree, filters, sort) {
       else if (!ids.get(n.id)) n.issue = '编号重复'
       else if (pid === n.id) n.issue = '父级指向自身'
       else if (pid && !ids.get(pid)) n.issue = ids.has(pid) ? '父级编号重复' : '当前数据未找到父级'
-      else n.parent = ids.get(pid)
+      else n.parent = ids.get(pid) || null
     }
     for (const start of nodes) {
       let n = start
@@ -59,20 +64,26 @@ function forest(rows, tree, filters, sort) {
     }
   }
   // 命中子项时保留其祖先；仅在兄弟节点之间应用排序。
-  for (const node of nodes) {
-    if (!node.match) continue
-    for (let n = node; n && !n.keep; n = n.parent) n.keep = true
-  }
-  const kept = nodes.filter(n => n.keep)
-  if (sort.length) kept.sort((a, b) => {
+  // 手动排序保存完整顺序，清除筛选或展开分支时不丢失隐藏记录的位置。
+  const ranks = new Map(manual.map((rid, i) => [rid, i]))
+  if (sort.length || ranks.size) nodes.sort((a, b) => {
     for (const { field, dir } of sort) {
       const x = text(a.row[field]), y = text(b.row[field])
       if (Boolean(x) !== Boolean(y)) return x ? -1 : 1
       const d = compare(x, y)
       if (d) return dir === 'desc' ? -d : d
     }
-    return a.index - b.index
+    return (ranks.get(a.rid) ?? Infinity) - (ranks.get(b.rid) ?? Infinity) || a.index - b.index
   })
+  if (!tree) {
+    const roots = filters.length ? nodes.filter(n => n.match) : nodes
+    return { nodes, roots, branches: [], count: roots.length, issues: 0 }
+  }
+  for (const node of nodes) {
+    if (!node.match) continue
+    for (let n = node; n && !n.keep; n = n.parent) n.keep = true
+  }
+  const kept = nodes.filter(n => n.keep)
   const roots = [], branches = []
   for (const n of kept) {
     if (!n.parent) roots.push(n)
@@ -81,7 +92,20 @@ function forest(rows, tree, filters, sort) {
       n.parent.children.push(n)
     }
   }
-  return { roots, branches, count: kept.filter(n => n.match).length, issues: kept.filter(n => n.issue).length }
+  return { nodes, roots, branches, count: kept.filter(n => n.match).length, issues: kept.filter(n => n.issue).length }
+}
+
+function fullView(views, initial) {
+  const existing = views.find(v => !v.filters.length && !v.collapsed.length)
+  if (existing) return existing
+  let id = 'all', name = '全部记录'
+  for (let i = 2; views.some(v => v.id === id || v.name === name); i++) {
+    id = 'all-' + i
+    name = '全部记录 ' + i
+  }
+  const view = { id, name, columns: [...initial], filters: [], sort: [], manual: [], collapsed: [], filteredCollapsed: [] }
+  views.unshift(view)
+  return view
 }
 
 function normalize(raw, columns, initial) {
@@ -100,79 +124,119 @@ function normalize(raw, columns, initial) {
         .map(f => ({ field: f.field, op: f.op, value: text(f.value) })),
       sort: list(v.sort).filter(s => valid(s?.field || s?.by))
         .map(s => ({ field: s.field || s.by, dir: s.dir === 'desc' ? 'desc' : 'asc' })),
+      manual: markRaw(list(v.manual).map(text)),
       collapsed: list(v.collapsed).map(text), filteredCollapsed: list(v.filteredCollapsed).map(text)
     })
   }
-  if (!views.length) views.push({ id: 'all', name: '全部记录', columns: [...initial], filters: [], sort: [], collapsed: [], filteredCollapsed: [] })
-  return { views, active: ids.has(text(raw?.active)) ? text(raw.active) : views[0].id }
+  const preferred = views.find(v => v.id === text(raw?.defaultView) && !v.filters.length && !v.collapsed.length)
+  const active = ids.has(text(raw?.active)) ? text(raw.active) : preferred?.id || fullView(views, initial).id
+  return { views, active }
 }
 
 export function MultiTable(pillStatus) {
   return {
-    name: 'MultiTable', components: { Icon },
+    name: 'MultiTable', components: { Icon, MultiCell },
     props: { widget: Object, data: Object, theme: String },
-    data: () => ({ session: null, pane: '', draft: '', limit: 100, ops }),
+    data: () => ({
+      session: null, pane: '', draft: '', selected: '', ops,
+      rowHeight, offset: 0, capacity: 30, observer: null, body: null, drag: null, target: ''
+    }),
     computed: {
       p() { return this.widget.props || {} },
-      res() { return resultOf(this.data, 'main') },
+      tables() {
+        const keys = Object.keys(this.widget.queries || {})
+        return keys.length ? keys : ['main']
+      },
+      tabKey() { return 'fb:multiTable:tab:' + JSON.stringify([state.board?.boardId, state.page?.id, this.widget.id]) },
+      table() { return this.tables.includes(this.selected) ? this.selected : this.tables.includes('main') ? 'main' : this.tables[0] },
+      primary() { return this.table === 'main' || this.tables.length === 1 },
+      query() { return this.widget.queries?.[this.table] || this.widget.query || {} },
+      dataset() { return this.query.dataset || '' },
+      editable() {
+        const q = this.query
+        return !!(state.board?.canEdit && this.dataset && q.rows && !q.dimensions?.length && !q.measures?.length && !q.post?.length)
+      },
+      res() { return this.tables.length === 1 ? resultOf(this.data, this.table) : this.data?.[this.table] },
       rows() { return rowsOf(this.res) },
+      definitions() { return this.primary ? list(this.p.columns) : [] },
       columns() {
-        const defs = new Map(list(this.p.columns).map(c => [field(c), typeof c === 'object' ? c : {}]))
+        const defs = new Map(this.definitions.map(c => [field(c), typeof c === 'object' ? c : {}]))
         const result = new Map()
         for (const c of list(this.res?.columns)) {
           const k = colKey(c), def = defs.get(k)
           if (!k || (k === '_rid' && !def)) continue
-          result.set(k, { ...def, field: k, title: def?.title || colTitle(c), numeric: typeof this.rows[0]?.[k] === 'number' })
+          result.set(k, { ...def, field: k, type: c.type, rules: c.rules, title: def?.title || colTitle(c), numeric: typeof this.rows[0]?.[k] === 'number' })
         }
         return result
       },
       initial() {
-        const keys = list(this.p.columns).filter(c => !c?.hidden).map(field).filter(k => this.columns.has(k))
+        const keys = this.definitions.filter(c => !c?.hidden).map(field).filter(k => this.columns.has(k))
         return keys.length ? [...new Set(keys)] : [...this.columns.keys()]
       },
+      treeConfig() { return this.p.trees?.[this.table] ?? (this.primary ? this.p.tree : null) },
       tree() {
-        const t = this.p.tree
+        const t = this.treeConfig
         const keys = new Set(list(this.res?.columns).map(colKey))
         return t && t.idField !== t.parentField && keys.has(t.idField) && keys.has(t.parentField) ? t : null
       },
       scope() {
         if (!this.columns.size) return ''
-        const q = this.widget.query || this.widget.queries?.main
-        return 'fb:multiTable:1:' + JSON.stringify([state.board?.boardId, state.page?.id, this.widget.id, q?.dataset])
+        const parts = [state.board?.boardId, state.page?.id, this.widget.id, this.dataset]
+        if (this.table !== 'main') parts.push(this.table)
+        return 'fb:multiTable:1:' + JSON.stringify(parts)
       },
-      schema() { return JSON.stringify([this.scope, [...this.columns.keys()], this.p]) },
+      signature() {
+        const { tableNames, trees, ...props } = this.p
+        return JSON.stringify(this.primary ? { ...props, tree: this.treeConfig || undefined } : { tree: this.treeConfig })
+      },
+      schema() { return JSON.stringify([this.scope, [...this.columns.keys()], this.signature]) },
       model() { return this.session?.model },
       view() { return this.model?.views.find(v => v.id === this.model.active) },
-      visible() { return this.view.columns.map(k => this.columns.get(k)).filter(Boolean) },
+      visible() {
+        return this.view.columns.map(k => this.columns.get(k)).filter(Boolean).map(c => ({
+          ...c, width: Math.max(84, Number(c.width) || (this.label === c.field ? 260 : c.numeric ? 116 : 164))
+        }))
+      },
+      tableWidth() { return this.visible.reduce((sum, c) => sum + c.width, 52) },
       label() { return this.tree && (this.view.columns.includes(this.tree.labelField) ? this.tree.labelField : this.view.columns[0]) },
       filters() { return (this.view?.filters || []).filter(f => !needsValue(f.op) || text(f.value)) },
-      forest() { return forest(this.rows, this.tree, this.filters, this.view.sort) },
+      forest() { return forest(this.rows, this.tree, this.filters, this.view.sort, this.view.manual) },
       foldKey() { return this.filters.length ? 'filteredCollapsed' : 'collapsed' },
       folded() { return new Set(this.view[this.foldKey]) },
       lines() {
+        if (!this.tree) return this.forest.roots
         const out = [], stack = this.forest.roots.map(n => [n, 0]).reverse()
         while (stack.length) {
           const [n, depth] = stack.pop()
-          out.push({ ...n, depth })
+          n.depth = depth
+          out.push(n)
           if (!this.folded.has(n.id)) {
             for (let i = n.children.length - 1; i >= 0; i--) stack.push([n.children[i], depth + 1])
           }
         }
         return out
       },
+      start() { return Math.min(Math.max(0, this.lines.length - this.capacity), Math.max(0, this.offset - overscan)) },
+      windowRows() { return this.lines.slice(this.start, this.start + this.capacity + 2 * overscan) },
+      remaining() { return this.lines.length - this.start - this.windowRows.length },
       nameTaken() { return this.model.views.some(v => v.name === this.draft.trim() && (this.pane !== '重命名' || v !== this.view)) },
       sortMap() { return new Map(this.view.sort.map(s => [s.field, s.dir])) }
     },
     watch: {
+      tabKey: { immediate: true, handler(key) {
+        try { this.selected = localStorage.getItem(key) || '' } catch { this.selected = '' }
+      } },
       schema: { immediate: true, handler() {
         this.release()
+        this.endDrag()
+        this.top()
         if (!this.scope) return
-        const key = this.scope, signature = JSON.stringify(this.p)
+        const key = this.scope, signature = this.signature
         let session = sessions.get(this.schema)
         if (!session) {
           let saved, failed = false
           try { saved = JSON.parse(localStorage.getItem(key)) } catch { failed = true }
-          const raw = saved?.signature === signature ? saved : { views: this.p.views, active: this.p.defaultView }
+          const raw = saved?.signature === signature ? saved : this.primary ? { views: this.p.views, defaultView: this.p.defaultView } : {}
           session = { key, signature, schema: this.schema, model: normalize(raw, this.columns, this.initial), failed, refs: 0 }
           sessions.set(this.schema, session)
         }
@@ -190,14 +254,60 @@ export function MultiTable(pillStatus) {
       'model.active'() { this.pane = ''; this.top() },
       filters: { deep: true, handler() { if (this.view) this.top() } }
     },
-    beforeUnmount() { this.release() },
+    beforeUnmount() { this.observer?.disconnect(); this.release() },
     methods: {
       needsValue, pillStatus, textValue: text,
+      selectTable(key) {
+        this.selected = key
+        try { localStorage.setItem(this.tabKey, key) } catch { if (this.session) this.session.failed = true }
+      },
       release() {
         if (this.session && !--this.session.refs) sessions.delete(this.session.schema)
         this.session = null
       },
-      top() { this.limit = 100; if (this.$refs.body) this.$refs.body.scrollTop = 0 },
+      observeBody(el) {
+        if (this.body === el) return
+        this.observer?.disconnect()
+        this.body = el
+        if (!el) return
+        this.observer = new ResizeObserver(() => { this.capacity = Math.ceil(el.clientHeight / rowHeight) })
+        this.observer.observe(el)
+      },
+      top() { this.offset = 0; if (this.body) this.body.scrollTop = 0 },
+      restore() {
+        this.model.active = fullView(this.model.views, this.initial).id
+        this.pane = ''
+        this.top()
+      },
+      beginDrag(e, kind, key) {
+        this.drag = { kind, key }
+        e.dataTransfer.effectAllowed = 'move'
+        e.dataTransfer.setData('text/plain', kind)
+      },
+      endDrag() { this.drag = null; this.target = '' },
+      hover(e, kind, key) {
+        if (this.drag?.kind !== kind) return
+        const source = this.drag.key
+        if (source === key || (kind === 'row' && this.lines[source]?.parent !== this.lines[key]?.parent)) {
+          this.target = ''
+          return
+        }
+        e.preventDefault()
+        this.target = kind + key
+      },
+      drop(kind, key) {
+        if (!this.drag || this.target !== kind + key) return
+        const from = this.drag.key
+        this.endDrag()
+        if (kind === 'col') return this.move(from, key - from)
+        const a = this.lines[from], b = this.lines[key]
+        if (!a || !b || a.parent !== b.parent) return
+        const nodes = this.forest.nodes.slice()
+        const dest = nodes.indexOf(b)
+        nodes.splice(dest, 0, nodes.splice(nodes.indexOf(a), 1)[0])
+        this.view.manual = markRaw(nodes.map(n => n.rid))
+        this.view.sort = []
+      },
       open(name) {
         this.pane = this.pane === name ? '' : name
         this.draft = name === '重命名' ? this.view.name : ''
@@ -239,20 +349,34 @@ export function MultiTable(pillStatus) {
       color(c, v) { return STATUS_COLORS[statusOf(v, c.thresholds)] }
     },
     template: `
-    <section v-if="view" class="fb-inline-edit mt-board fb-scroll" @keydown.esc="pane=''">
-      <div class="mt-tools fb-scroll">
+    <section class="fb-inline-edit mt-board fb-scroll" @keydown.esc="pane=''; endDrag()" @dragend="endDrag">
+      <nav class="mt-tabs fb-scroll" v-if="tables.length>1 || p.tableNames?.[table]" aria-label="数据表">
+        <button v-for="key in tables" :key="key" :aria-pressed="key===table" @click="selectTable(key)"
+          :title="p.tableNames?.[key] || key"><Icon name="w-table" :size="15"/><span>{{ p.tableNames?.[key] || key }}</span></button>
+      </nav>
+      <template v-if="view">
+      <div class="mt-bar">
+       <div class="mt-tools fb-scroll">
         <select class="fb-select small" aria-label="切换视图" v-model="model.active">
           <option v-for="v in model.views" :key="v.id" :value="v.id">{{ v.name }}</option>
         </select>
-        <button class="fb-btn small" @click="open('新建视图')"><Icon name="plus" :size="13"/>新建视图</button>
-        <button class="fb-btn small" @click="open('重命名')">管理</button>
-        <button class="fb-btn small" v-for="(n,k) in {列设置:view.columns.length,筛选:filters.length,排序:view.sort.length}" :key="k"
-          :aria-pressed="pane===k" @click="open(k)">{{ k }} <b v-if="n">{{ n }}</b></button>
+        <button class="fb-iconbtn small" title="新建视图" aria-label="新建视图" @click="open('新建视图')"><Icon name="plus" :size="15"/></button>
+        <button class="fb-btn small" @click="open('重命名')">管理视图</button>
+        <span class="mt-sep"></span>
+        <button class="fb-btn small" v-for="(n,k) in {列设置:view.columns.length,筛选:filters.length,排序:view.sort.length || (view.manual.length?'手动':'')}" :key="k"
+          :aria-pressed="pane===k" :class="{'mt-active':k!=='列设置' && n}" @click="open(k)">
+          <Icon :name="k==='列设置'?'columns':k==='筛选'?'filter':'arrow-down'" :size="14"/>{{ k }} <b v-if="n">{{ n }}</b>
+        </button>
         <template v-if="tree && forest.branches.length">
           <button class="fb-btn small" @click="view[foldKey]=[]" :disabled="!folded.size">全部展开</button>
           <button class="fb-btn small" @click="view[foldKey]=[...forest.branches]">全部折叠</button>
         </template>
-        <span class="mt-count">{{ forest.count }} / {{ rows.length }} 条</span>
+       </div>
+       <div class="mt-summary">
+        <span class="mt-count"><template v-if="filters.length">匹配 {{ forest.count }} / </template>{{ rows.length }} 条</span>
+        <button class="fb-btn small mt-restore" :disabled="!view.filters.length && !folded.size" @click="restore"
+          title="显示所有记录并展开树，保留当前视图设置"><Icon name="refresh" :size="13"/>恢复全量</button>
+       </div>
       </div>
       <div v-if="pane" class="mt-pane fb-scroll">
         <template v-if="pane==='列设置'">
@@ -278,7 +402,11 @@ export function MultiTable(pillStatus) {
             <button class="fb-iconbtn small danger" aria-label="移除规则" @click="(pane==='筛选'?view.filters:view.sort).splice(i,1)"><Icon name="trash" :size="14"/></button>
           </div>
           <button class="fb-btn small" v-if="pane==='筛选'" @click="view.filters.push({field:view.columns[0],op:'contains',value:''})">添加条件</button>
-          <button class="fb-btn small" v-else :disabled="sortMap.size>=columns.size" @click="view.sort.push({field:[...columns.keys()].find(k=>!sortMap.has(k)),dir:'asc'})">添加排序</button>
+          <template v-else>
+            <button class="fb-btn small" :disabled="sortMap.size>=columns.size" @click="view.sort.push({field:[...columns.keys()].find(k=>!sortMap.has(k)),dir:'asc'})">添加排序</button>
+            <button class="fb-btn small" v-if="view.manual.length || view.sort.length" @click="view.manual=[];view.sort=[];top()">恢复原始顺序</button>
+            <span class="mt-count">拖动行号可改为手动排序{{ tree?'，仅限同级':'' }}</span>
+          </template>
         </template>
         <div class="mt-line" v-else-if="pane==='删除'">删除「{{ view.name }}」视图？
           <button class="fb-btn small" @click="remove">确认删除</button><button class="fb-btn small" @click="pane=''">取消</button>
@@ -291,36 +419,53 @@ export function MultiTable(pillStatus) {
           <button type="button" v-if="pane==='重命名'" class="fb-btn small" :disabled="model.views.length===1" @click="pane='删除'">删除视图</button>
         </form>
       </div>
-      <div class="mt-note" role="status" v-if="session.failed || forest.issues || (p.tree && !tree) || res.meta?.total>rows.length">
+      <div class="mt-note" role="status" v-if="session.failed || forest.issues || (treeConfig && !tree) || res.meta?.total>rows.length">
         <span v-if="session.failed">浏览器存储不可用，视图仅在本次查看时有效。</span>
-        <span v-if="p.tree && !tree">请检查编号列和父级列，当前按平铺显示。</span>
+        <span v-if="treeConfig && !tree">请检查编号列和父级列，当前按平铺显示。</span>
         <span v-if="forest.issues">{{ forest.issues }} 条层级异常，已置于顶层。</span>
         <span v-if="res.meta?.total>rows.length">共 {{ res.meta.total }} 条，仅对本次读取的 {{ rows.length }} 条应用视图。</span>
       </div>
-      <div class="fb-table-wrap" ref="body">
-        <table class="fb-table compact">
-          <thead><tr><th v-for="c in visible" :key="c.field" :style="{minWidth:(Number(c.width)||90)+'px'}" :class="{num:c.numeric&&label!==c.field}">
-            <button class="mt-head" @click="order(c.field)">{{ c.title }}<Icon v-if="sortMap.has(c.field)" :name="sortMap.get(c.field)==='asc'?'arrow-up':'arrow-down'" :size="13"/></button>
+      <div class="fb-table-wrap" :ref="observeBody" :key="scope" @scroll.passive="offset=Math.floor($event.target.scrollTop/rowHeight/5)*5">
+        <table class="fb-table compact" :aria-rowcount="lines.length+1" :style="{minWidth:tableWidth+'px','--mt-row':rowHeight+'px'}">
+          <colgroup><col style="width:52px"><col v-for="c in visible" :key="c.field" :style="{width:'calc((100% - 52px) * '+c.width/(tableWidth-52)+')'}"></colgroup>
+          <thead><tr><th class="mt-index" title="拖动行号调整当前视图顺序">序号</th>
+          <th v-for="(c,i) in visible" :key="c.field" draggable="true"
+            @dragstart="beginDrag($event,'col',i)" @dragover="hover($event,'col',i)" @drop.prevent="drop('col',i)"
+            :class="{num:c.numeric&&label!==c.field,'mt-col-before':target==='col'+i&&drag.key>i,'mt-col-after':target==='col'+i&&drag.key<i}">
+            <button class="mt-head" draggable="true" :title="c.title+' · 点击排序，拖动调列'" @click="order(c.field)">
+              <span>{{ c.title }}</span><Icon v-if="sortMap.has(c.field)" :name="sortMap.get(c.field)==='asc'?'arrow-up':'arrow-down'" :size="13"/>
+            </button>
           </th></tr></thead>
-          <tbody><tr v-for="n in lines.slice(0,limit)" :key="n.index" :class="{'mt-context':!n.match}">
-            <td v-for="c in visible" :key="c.field" :class="{num:c.numeric&&label!==c.field}" :title="textValue(n.row[c.field])">
-              <span class="mt-indent" v-if="c.field===label" :style="{paddingLeft:Math.min(18,n.depth)*16+'px'}">
+          <tbody>
+          <tr v-if="start" aria-hidden="true"><td class="mt-spacer" :colspan="visible.length+1" :style="{height:start*rowHeight+'px'}"></td></tr>
+          <tr v-for="(n,i) in windowRows" :key="n.rid || n.index" :aria-rowindex="start+i+2"
+            @dragover="hover($event,'row',start+i)" @drop.prevent="drop('row',start+i)"
+            :class="{'mt-context':!n.match,'mt-before':target==='row'+(start+i)&&drag.key>start+i,'mt-after':target==='row'+(start+i)&&drag.key<start+i}">
+            <td class="mt-index" :draggable="!!n.rid" @dragstart="beginDrag($event,'row',start+i)"
+              :title="tree?'拖动行号调整同级顺序':'拖动行号调整当前视图顺序'"><span>{{ start+i+1 }}</span><Icon name="grip" :size="17"/></td>
+            <td v-for="c in visible" :key="c.field" :class="{num:c.numeric&&label!==c.field}" :title="textValue(n.row[c.field])"
+              :style="c.field===label?{'--mt-indent':'min(55%, '+n.depth*16+'px)'}:null">
+              <span class="mt-indent" v-if="c.field===label">
                 <button v-if="n.children.length" class="fb-iconbtn small" :aria-expanded="!folded.has(n.id)" :aria-label="folded.has(n.id)?'展开子项':'折叠子项'" @click="toggle(n.id)">
                   <Icon :name="folded.has(n.id)?'chevron-right':'chevron-down'" :size="14"/>
                 </button><span v-else style="width:24px"></span>
                 <span v-if="n.issue" class="fb-tag warn">{{ n.issue }}</span>
               </span>
-              <span v-if="(c.pill||c.statusMap)&&textValue(n.row[c.field])" class="fb-tag dot" :class="pillStatus(n.row[c.field],c.statusMap)">{{ n.row[c.field] }}</span>
-              <span v-else :style="{color:color(c,n.row[c.field])}">{{ display(c,n.row[c.field]) }}</span>
+              <MultiCell :row="n.row" :column="c" :dataset="dataset" :editable="editable">
+                <span v-if="(c.pill||c.statusMap)&&textValue(n.row[c.field])" class="fb-tag dot" :class="pillStatus(n.row[c.field],c.statusMap)">{{ n.row[c.field] }}</span>
+                <span v-else :style="{color:color(c,n.row[c.field])}">{{ display(c,n.row[c.field]) }}</span>
+              </MultiCell>
             </td>
-          </tr></tbody>
+          </tr>
+          <tr v-if="remaining" aria-hidden="true"><td class="mt-spacer" :colspan="visible.length+1" :style="{height:remaining*rowHeight+'px'}"></td></tr>
+          </tbody>
         </table>
         <div v-if="!lines.length" class="mt-empty">{{ rows.length?'没有符合筛选条件的记录':'暂无数据' }}
           <button v-if="filters.length" class="fb-btn small" @click="view.filters=[]">清空筛选</button>
         </div>
-        <button v-if="lines.length>limit" class="fb-btn small" @click="limit+=100">加载更多（还剩 {{ lines.length-limit }} 行）</button>
       </div>
-    </section>
-    <div v-else class="fb-widget-state">{{ res?'没有可用列，请检查查询字段':'请绑定明细查询' }}</div>`
+      </template>
+      <div v-else class="fb-widget-state">{{ res?'没有可用列，请检查查询字段':'请绑定明细查询' }}</div>
+    </section>`
   }
 }

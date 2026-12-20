@@ -37,7 +37,7 @@ const colOptions = cols => (cols || []).map(c => ({ value: c.key, label: c.title
 
 // ============ 查询编辑器：数据集 → 维度 → 度量 → 筛选 ============
 export const QueryEditor = {
-  props: { modelValue: Object, datasets: Array, rowLimit: { type: Number, default: 500 } },
+  props: { modelValue: Object, datasets: Array, fullDetail: Boolean },
   emits: ['update:modelValue'],
   components: { Select, MultiSelect, Switch, Icon },
   setup() { return { BUCKETS, AGGS, OPS } },
@@ -60,7 +60,7 @@ export const QueryEditor = {
     },
     setMode(rows) {
       const q = { ...this.q }
-      if (rows) { delete q.dimensions; delete q.measures; q.rows = { fields: [], page: 1, pageSize: 50 } }
+      if (rows) { delete q.dimensions; delete q.measures; q.rows = this.fullDetail ? {} : { fields: [], page: 1, pageSize: 50 } }
       else { delete q.rows; q.measures = [{ field: '', agg: 'sum', as: 'v1' }] }
       this.$emit('update:modelValue', q)
     },
@@ -93,15 +93,15 @@ export const QueryEditor = {
   <div>
     <div class="fb-form-row"><label>数据集</label><div class="ctl">
       <Select block :options="dsOpts" :modelValue="q.dataset||''" empty-label="（未绑定）" @update:modelValue="v=>set('dataset', v)" /></div></div>
-    <div class="fb-form-row"><label>查询方式</label><div class="ctl">
+    <div v-if="!fullDetail || !rowsMode" class="fb-form-row"><label>查询方式</label><div class="ctl">
       <Switch :modelValue="rowsMode" @update:modelValue="setMode">明细行模式（不汇总，逐行展示）</Switch></div></div>
 
     <template v-if="rowsMode">
       <div class="fb-form-row"><label>显示的列</label><div class="ctl">
-        <MultiSelect block :options="colOpts" :modelValue="q.rows.fields||[]" placeholder="全部列" @update:modelValue="v=>setRows('fields', v)" /></div></div>
-      <div class="fb-form-row"><label>每次读取行数</label><div class="ctl">
-        <input type="number" class="fb-input" style="width:140px" min="1" :max="rowLimit" :value="q.rows.pageSize||(rowLimit===500?50:rowLimit)" @change="setRows('pageSize', Math.min(rowLimit, Math.max(1, Number($event.target.value)||50)))" />
-        <div class="hint">明细行模式单次最多 {{ rowLimit }} 行{{ rowLimit>500?'，预览最多 500 行':'' }}</div></div></div>
+        <MultiSelect block :options="colOpts" :modelValue="(q.rows.fields||[]).filter(k=>!fullDetail || k!=='_rid')" placeholder="全部列" @update:modelValue="v=>setRows('fields', v)" /></div></div>
+      <div v-if="!fullDetail" class="fb-form-row"><label>每次读取行数</label><div class="ctl">
+        <input type="number" class="fb-input" style="width:140px" min="1" max="500" :value="q.rows.pageSize||50" @change="setRows('pageSize', Math.min(500, Math.max(1, Number($event.target.value)||50)))" />
+        <div class="hint">明细行模式单次最多 500 行</div></div></div>
     </template>
     <template v-else>
       <div class="fb-form-row"><label>维度（分组）</label><div class="ctl">
@@ -162,12 +162,14 @@ export const WidgetDrawer = {
   methods: {
     async runPreview() {
       this.previewing = true
+      const preview = q => adminApi.previewQuery(this.form.type === 'multi-table' && q.rows
+        ? { ...q, rows: { ...q.rows, page: 1, pageSize: 500 } } : q)
       try {
         if (this.hasQueries) {
           const out = {}
-          for (const [k, q] of Object.entries(this.form.queries)) out[k] = await adminApi.previewQuery(q)
+          for (const [k, q] of Object.entries(this.form.queries)) out[k] = await preview(q)
           this.preview = out
-        } else this.preview = await adminApi.previewQuery(this.form.query || {})
+        } else this.preview = await preview(this.form.query || {})
         toast('预览已更新', 'ok', 1800)
       } catch (e) { this.preview = null; toastError(e) }
       this.previewing = false
@@ -209,7 +211,8 @@ export const WidgetDrawer = {
 
     <template v-else-if="tab==='query'">
       <div class="fb-banner warn" v-if="hasQueries" style="margin-bottom:12px"><Icon class="ico" name="alert" :size="16" /><span>该控件使用多查询（queries），请在「高级 JSON」中编辑。</span></div>
-      <QueryEditor v-else :modelValue="form.query" :datasets="datasets" :row-limit="form.type==='multi-table'?5000:500" @update:modelValue="setQuery" />
+      <QueryEditor v-else :modelValue="form.query" :datasets="datasets" :full-detail="form.type==='multi-table'" @update:modelValue="setQuery" />
+      <div v-if="form.type==='multi-table'" class="hint">展示页读取符合查询条件的全部明细，忽略 page 和 pageSize。编辑器每张表仅预览前 500 行。</div>
     </template>
 
     <JsonField v-else v-model="form" @valid="v=>valid=v" />
@@ -321,7 +324,7 @@ export const WidgetWizard = {
   data() {
     return {
       step: 0, type: '', dataset: '', dims: [], measures: [], title: '', text: '',
-      tableMode: 'rows', fields: [], tree: {}, gantt: {}, gauge: { min: 0, max: 100 }, w: 4, h: 4, creating: false
+      tableMode: 'rows', fields: [], extraTables: [], tree: {}, gantt: {}, gauge: { min: 0, max: 100 }, w: 4, h: 4, creating: false
     }
   },
   setup() { return { SPECS, GROUPS, GANTT_FIELDS, BUCKETS, AGGS, widgetTitle, widgetDesc, widgetIcon } },
@@ -368,7 +371,7 @@ export const WidgetWizard = {
   methods: {
     resetData(keepType) {
       const s = this.spec
-      this.dims = []; this.measures = []; this.fields = []; this.gantt = {}; this.tree = {}
+      this.dims = []; this.measures = []; this.fields = []; this.extraTables = []; this.gantt = {}; this.tree = {}
       if (s && !s.table && !s.gantt) {
         for (let i = 0; i < this.dimRange[0]; i++) this.dims.push({ field: '', bucket: '' })
         for (let i = 0; i < this.meaRange[0]; i++) this.measures.push({ field: '', agg: 'sum', title: '' })
@@ -393,9 +396,19 @@ export const WidgetWizard = {
       const query = { dataset: this.dataset }
       if (!s) return { query, props: {} }
       if (s.multi) {
-        query.rows = { page: 1, pageSize: 5000 }
+        query.rows = {}
         if (this.fields.length) out.props.columns = this.fields
         if (this.tree.parentField) out.props.tree = { ...this.tree }
+        if (this.extraTables.length) {
+          const queries = { main: query }
+          out.props.tableNames = { main: this.ds.title || this.dataset }
+          this.extraTables.forEach((dataset, i) => {
+            const name = `table${i + 2}`
+            queries[name] = { dataset, rows: {} }
+            out.props.tableNames[name] = this.datasets.find(d => d.id === dataset)?.title || dataset
+          })
+          return { queries, props: out.props }
+        }
         return { query, props: out.props }
       }
       if (s.gantt) {
@@ -453,10 +466,11 @@ export const WidgetWizard = {
     async create() {
       this.creating = true
       try {
-        const { query, props } = this.build()
+        const { query, queries, props } = this.build()
         const id = newWidgetId(this.existingIds)
         const w = { id, pageId: this.pageId, type: this.type, title: this.title || widgetTitle(this.type), grid: { x: 0, y: this.y || 0, w: this.w, h: this.h }, props }
         if (query) w.query = query
+        if (queries) w.queries = queries
         await adminApi.createWidget(w)
         const { pageId, ...widget } = w
         toast('控件已添加', 'ok')
@@ -501,6 +515,10 @@ export const WidgetWizard = {
         <EmptyState v-if="!dataset" compact icon="database" title="先选择数据集" desc="控件的数据来自数据集中的列。" />
 
         <template v-else-if="spec && spec.multi">
+          <div class="fb-form-row" v-if="dsOpts.length>1"><label>其他数据表</label><div class="ctl">
+            <MultiSelect block :options="dsOpts.filter(d=>d.value!==dataset)" v-model="extraTables" placeholder="可选，添加后可切换表" />
+            <div class="hint">下方配置只用于主表。其他表默认平铺，可在「高级 JSON」中用 props.trees 按查询名设置父子关系。</div></div></div>
+          <div class="hint">展示页读取全部匹配明细，可拖排行列、设置个人视图。有管理权限时可直接双击单元格编辑源数据。</div>
           <div class="fb-form-row"><label>初始显示列</label><div class="ctl">
             <MultiSelect block :options="colOpts" v-model="fields" placeholder="全部列" /></div></div>
           <div class="fb-form-row"><label>父级编号列</label><div class="ctl">
@@ -598,9 +616,9 @@ export const PagesSection = {
       this.loading = false
     },
     dsTitle(w) {
-      const id = w.query && w.query.dataset
-      const d = this.datasets.find(x => x.id === id)
-      return d ? d.title : (id || '—')
+      const ids = Object.values(w.queries || {}).map(q => q.dataset)
+      if (!ids.length && w.query) ids.push(w.query.dataset)
+      return [...new Set(ids)].map(id => this.datasets.find(d => d.id === id)?.title || id).join('、') || '—'
     },
     async createPage() {
       if (!/^[a-z][a-z0-9_]{0,39}$/.test(this.newPageForm.id) || !this.newPageForm.title) { toast('页面 ID 须为小写字母开头（可含数字、下划线），标题必填', 'error'); return }

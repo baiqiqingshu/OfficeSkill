@@ -175,7 +175,8 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	if protected && !local && (token == "" || subtle.ConstantTimeCompare([]byte(token), []byte(given)) != 1) {
+	canEdit := local || (!s.Container && token != "" && subtle.ConstantTimeCompare([]byte(token), []byte(given)) == 1)
+	if protected && !canEdit {
 		if !strings.HasPrefix(r.URL.Path, "/api/") {
 			w.Header().Set("Content-Type", "text/html; charset=utf-8")
 			w.WriteHeader(403)
@@ -206,7 +207,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	r.Body = http.MaxBytesReader(w, r.Body, limit)
 	if strings.HasPrefix(r.URL.Path, "/api/") {
-		s.route(w, r, p)
+		s.route(w, r, p, canEdit)
 		return
 	}
 	if strings.HasPrefix(r.URL.Path, "/custom/") || strings.HasPrefix(r.URL.Path, "/assets/") {
@@ -229,7 +230,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	w.Write(b)
 }
-func (s *Server) route(w http.ResponseWriter, r *http.Request, p *spec.Project) {
+func (s *Server) route(w http.ResponseWriter, r *http.Request, p *spec.Project, canEdit bool) {
 	parts := strings.Split(strings.Trim(r.URL.Path, "/"), "/")
 	if r.URL.Path == "/api/health" {
 		OK(w, map[string]any{"boardId": p.Board.ID, "version": s.Version, "service": "project-board"})
@@ -241,7 +242,7 @@ func (s *Server) route(w http.ResponseWriter, r *http.Request, p *spec.Project) 
 	}
 	switch parts[1] {
 	case "board":
-		s.viewer(w, r, p, parts[2:])
+		s.viewer(w, r, p, parts[2:], canEdit)
 	case "admin":
 		s.admin(w, r, p, parts[2:])
 	case "agent":
@@ -303,14 +304,18 @@ func (s *Server) runWidget(r *http.Request, p *spec.Project, id string, filters 
 	}
 	return query.Run(r.Context(), s.Store, p, q.ForWidget(widget.Type), filters)
 }
-func (s *Server) viewer(w http.ResponseWriter, r *http.Request, p *spec.Project, parts []string) {
+func (s *Server) viewer(w http.ResponseWriter, r *http.Request, p *spec.Project, parts []string, canEdit bool) {
 	if len(parts) == 0 && r.Method == "GET" {
 		b := p.Board
 		b.Settings = map[string]any{}
 		for _, k := range []string{"refreshSeconds", "shifts"} {
 			b.Settings[k] = p.Board.Settings[k]
 		}
-		OK(w, map[string]any{"board": b, "boardId": b.ID, "title": b.Title, "theme": b.Theme, "tokens": b.Tokens, "settings": b.Settings, "pages": p.Pages})
+		OK(w, map[string]any{"board": b, "boardId": b.ID, "title": b.Title, "theme": b.Theme, "tokens": b.Tokens, "settings": b.Settings, "pages": p.Pages, "canEdit": canEdit})
+		return
+	}
+	if len(parts) == 1 && parts[0] == "revision" && r.Method == "GET" {
+		s.revision(w)
 		return
 	}
 	if len(parts) == 2 && parts[0] == "pages" && r.Method == "GET" {

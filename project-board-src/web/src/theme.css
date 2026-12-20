@@ -703,6 +703,13 @@ input[type="file"]::file-selector-button {
   .fb-header { gap: 10px; padding: 0 12px; }
   .fb-brand .name { max-width: 120px; }
 }
+@media (max-width: 600px) {
+  .fb-header { height: auto; flex-wrap: wrap; row-gap: 0; }
+  .fb-header > .fb-brand { flex: 1; min-width: 0; min-height: 48px; }
+  .fb-header > .fb-hactions { margin-left: auto; }
+  .fb-header > .fb-pagetabs { order: 1; flex: 0 0 100%; min-height: 40px; }
+  .fb-header > .fb-pagetabs a { flex-shrink: 0; }
+}
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 1ms !important; transition-duration: 1ms !important; }
 }

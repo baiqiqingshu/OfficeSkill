@@ -1,5 +1,5 @@
 // 看板浏览页 / 与 /p/:pageId
-import { state, loadBoard, loadPage, refreshPageWidgets, startAutoRefresh, stopAutoRefresh, toastError } from './store.js'
+import { state, loadBoard, loadPage, refreshPageWidgets, stopAutoRefresh, toastError } from './store.js'
 import { PageHeader, PageFilters, BoardGrid } from './components.js'
 import { ErrorState, EmptyState, Skeleton } from './ui.js'
 
@@ -7,22 +7,26 @@ export const BoardView = {
   components: { PageHeader, PageFilters, BoardGrid, ErrorState, EmptyState, Skeleton },
   data: () => ({ ready: false, fatal: null }),
   async mounted() { await this.init(true) },
-  beforeUnmount() { stopAutoRefresh() },
+  beforeUnmount() { this._request = null; stopAutoRefresh() },
   watch: {
     '$route.params.pageId'() { this.init() }
   },
   provide() { return { fbFilters: () => state.filters } },
   methods: {
     async init(reloadBoard) {
+      const request = this._request = Symbol()
+      const isCurrent = () => this._request === request
       this.fatal = null
       try {
         if (reloadBoard || !state.board) await loadBoard() // 进入页面时重新取看板定义（管理端可能刚改过）
+        if (!isCurrent()) return
         let pid = this.$route.params.pageId
         const pages = (state.board.pages || [])
         if (pid && !pages.some(p => p.id === pid)) { this.$router.replace('/'); return }
         if (!pid) pid = pages.length ? pages[0].id : null
-        if (!pid) { state.page = null; this.ready = true; return }
-        await loadPage(pid)
+        if (!pid) { stopAutoRefresh(); state.page = null; this.ready = true; return }
+        await loadPage(pid, isCurrent)
+        if (!isCurrent()) return
         document.title = [state.board.title, state.page.title].filter(Boolean).join(' · ') || '工业看板'
         // 从 URL 恢复筛选：?f_line=L1,L2&f_date=2026-01-01,2026-01-31
         const f = {}
@@ -31,9 +35,9 @@ export const BoardView = {
         }
         state.filters = f
         refreshPageWidgets()
-        startAutoRefresh()
         this.ready = true
       } catch (e) {
+        if (!isCurrent()) return
         this.fatal = e
         toastError(e)
       }

@@ -376,6 +376,10 @@ func (s *Server) datasets(w http.ResponseWriter, r *http.Request, p *spec.Projec
 		respond(w, out, e)
 		return
 	}
+	if len(a) == 3 && a[2] == "cell" && r.Method == "PATCH" {
+		s.patchCell(w, r, d)
+		return
+	}
 	if a[2] == "rows" {
 		if len(a) == 3 && r.Method == "GET" {
 			q := query.Query{Dataset: id, Rows: &query.RowMode{Page: parseInt(r.URL.Query().Get("page"), 1), PageSize: parseInt(r.URL.Query().Get("pageSize"), 50)}}
@@ -599,7 +603,7 @@ func (s *Server) checkWidget(p *spec.Project, w spec.Widget) error {
 		if e := json.Unmarshal(raw, &q); e != nil {
 			return fmt.Errorf("控件 %s 查询 %s 的 JSON 不正确：%w", w.ID, name, e)
 		}
-		if _, _, _, e := query.Compile(q, p, nil); e != nil {
+		if _, _, _, e := query.Compile(q.ForWidget(w.Type), p, nil); e != nil {
 			return fmt.Errorf("控件 %s 查询 %s：%w", w.ID, name, e)
 		}
 	}

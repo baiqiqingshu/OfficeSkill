@@ -21,7 +21,14 @@ description: 创建企业内网项目看板、工业看板、生产看板、车�
 
 ### 多维表格
 
-在任意页面添加 `multi-table`，可单独占一页或与指标并排。先看 [树形示例](examples/tree-board/pages/tasks.json) 和 [控件说明](references/widgets.md)，用 `bin\project_board.exe widgets multi-table` 查看参数。选择明细字段，按需配置 `props.tree`，节点键须唯一并包含父节点字段。用户可自定义显示列、筛选、排序和新建视图；个人视图在当前浏览器保存，不会修改源数据。树形数据应在同一查询窗口内返回，最多 5000 行。
+在任意页面添加 `multi-table`，可单独占一页或与关联指标并排。先看 [树形与指标联动示例](examples/tree-board/pages/tasks.json) 和 [控件说明](references/widgets.md)，用 `bin\project_board.exe widgets multi-table` 查看参数。
+
+- **默认全量**：单表用 `query: {"dataset":"tasks","rows":{}}`，返回查询和页面筛选范围内的全部明细，不再按旧 `pageSize` 截断。指定 `rows.fields` 时，包含用户需要切换的候选列。隐藏列不是访问控制，敏感字段应从查询中排除。
+- **切换展示表**：多表改用 `queries`，每个名称对应一条明细查询，主表命名为 `main`。在 `props.tableNames` 配置中文表名。树形表用 `props.tree`，确保节点键唯一，查询含父节点字段。
+- **个人视图**：展示页即可切换表、新建视图、修改筛选和排序、显隐列、拖动表头及行。树形表仅调整同级顺序。视图设置保存在当前浏览器，不改变其他人的布局。
+- **直接编辑**：有管理写权限的用户在展示页双击单元格编辑，无需进入布局编辑。保存会写入当前看板数据集，触发关联指标、图表和其他已打开页面的数据刷新。匿名局域网访客和 Docker 外部展示端仍为只读。不会回写 MySQL 或 PostgreSQL；下次同步可能覆盖本地修改。
+
+快速体验：双击 `demo\多维表格联动示例.exe`，或执行 `bin\project_board.exe preview --dir examples\tree-board --port 28380`。在主表将一条受阻记录改为进行中，检查受阻统计和“受阻跟进”视图；预览使用临时库，正式留存请运行打包后的看板。
 
 ### Docker 内网交付
 
