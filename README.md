@@ -20,7 +20,7 @@
 
 ## AI 辅助学习快速演示（Windows x64）
 
-默认打开“总结文档”。在左侧按关键词、节点或更新日期筛选，排序后点击会话中的文档，右侧阅读完整总结。“专题学习”保留知识图谱和目录阅读。两个页面都能收起侧栏，桌面上可拖动分隔条调宽。详见[阅读与侧栏说明](docs/AI伴学总结阅读与侧栏实施方案.md)和[文件知识库说明](docs/AI伴学文件知识库实施方案.md)。
+默认打开“总结文档”。左侧用一棵树展示所有专题，按 **专题 → 多级知识目录 → 总结** 展开。知识节点通过 `parentId` 组织层级，未关联节点的总结放在各自专题的“未归类”下。点击标题在右侧阅读全文。“专题学习”保留知识图谱和目录阅读。两页的每个树节点都能在该行点击“复制提示词”续学。侧栏可收起，桌面上可拖动分隔条调宽。详见[全专题总结树](docs/AI伴学全专题总结树实施方案.md)和[文件知识库说明](docs/AI伴学文件知识库实施方案.md)。
 
 双击 **`.agents/skills/ai-study/demo/ai-study.exe`**，后台服务会在默认浏览器打开「Spring Boot 源码解析」，无需桌面客户端。若只想启动本机服务，在技能目录 `.agents/skills/ai-study/` 下打开 PowerShell，启动后手动访问 `http://127.0.0.1:47863`：
 
@@ -45,7 +45,7 @@ D:\StudyDemo\ai-study.exe state | Out-Host
 D:\StudyDemo\ai-study.exe search --topic boot32 "SpringApplication" | Out-Host
 ```
 
-初始化后双击新项目中的 `ai-study.exe`。可在项目 `AGENTS.md` 写入 `AI 伴学知识库根目录：D:\StudyDemo`。手动调用 `/skill:ai-study` 时，Agent 先用 `state` 确认专题，再执行 `search --topic ID 关键词`。专题、节点和总结分文件保存在 `knowledge/<topicId>/` 下，不要将个人知识库提交到 Git。
+初始化后双击新项目中的 `ai-study.exe`。可在项目 `AGENTS.md` 写入 `AI 伴学知识库根目录：D:\StudyDemo`。仅在手动调用 `/skill:ai-study` 或从技能菜单选择后启用。Agent 先用 `state` 确认专题，再执行 `search --topic ID 关键词`，只在该专题内按知识逻辑复用节点或逐级补齐目录。通过 CLI `apply` 新增 `summary` 时，填写 `topicId`、`nodeId`、`title`、`content`、`tags`，用 `nodeId` 关联对应知识点。专题、节点和总结分文件保存在 `knowledge/<topicId>/` 下，不要将个人知识库提交到 Git。
 
 ## 直接体验
 

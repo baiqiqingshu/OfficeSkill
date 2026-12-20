@@ -41,7 +41,7 @@ type Summary struct {
 	Record
 	TopicID   string   `json:"topicId"`
 	NodeID    string   `json:"nodeId"`
-	SessionID string   `json:"sessionId"`
+	SessionID string   `json:"sessionId,omitempty"`
 	Title     string   `json:"title"`
 	Content   string   `json:"content"`
 	Tags      []string `json:"tags"`
@@ -228,9 +228,6 @@ func (s *State) apply(ch change) error {
 	case "summary":
 		q, err := edit(ch, &s.Summaries, func(q *Summary) *Record { return &q.Record })
 		if q != nil {
-			if strings.TrimSpace(q.SessionID) == "" {
-				q.SessionID = rand.Text()
-			}
 			if q.Tags == nil {
 				q.Tags = []string{}
 			}
@@ -248,12 +245,12 @@ func (s *State) apply(ch change) error {
 }
 
 type SearchHit struct {
-	ID        string `json:"id"`
-	TopicID   string `json:"topicId"`
-	NodeID    string `json:"nodeId"`
-	SessionID string `json:"sessionId"`
-	Title     string `json:"title"`
-	Snippet   string `json:"snippet"`
+	ID       string `json:"id"`
+	TopicID  string `json:"topicId"`
+	NodeID   string `json:"nodeId"`
+	NodePath string `json:"nodePath,omitempty"`
+	Title    string `json:"title"`
+	Snippet  string `json:"snippet"`
 }
 
 func (p project) search(topic, query string) ([]SearchHit, error) {
@@ -269,14 +266,30 @@ func (p project) search(topic, query string) ([]SearchHit, error) {
 	if q == "" {
 		return hits, nil
 	}
+	nodes := make(map[string]Node, len(s.Nodes))
+	for _, n := range s.Nodes {
+		nodes[n.ID] = n
+	}
+	paths := map[string]string{"": ""}
 	for _, sum := range s.Summaries {
 		if topic != "" && sum.TopicID != topic {
 			continue
 		}
+		path, ok := paths[sum.NodeID]
+		if !ok {
+			var titles []string
+			for id := sum.NodeID; id != ""; id = nodes[id].ParentID {
+				titles = append(titles, nodes[id].Title)
+			}
+			slices.Reverse(titles)
+			path = strings.Join(titles, " / ")
+			paths[sum.NodeID] = path
+		}
 		lower := strings.ToLower(sum.Content)
 		pos := strings.Index(lower, q)
 		if pos < 0 {
-			if !strings.Contains(strings.ToLower(strings.Join([]string{sum.Title, sum.SessionID, strings.Join(sum.Tags, "\n")}, "\n")), q) {
+			fields := strings.Join([]string{sum.Title, path, strings.Join(sum.Tags, "\n")}, "\n")
+			if !strings.Contains(strings.ToLower(fields), q) {
 				continue
 			}
 			pos = 0
@@ -291,7 +304,7 @@ func (p project) search(topic, query string) ([]SearchHit, error) {
 		if end < len(runes) {
 			snippet += "…"
 		}
-		hits = append(hits, SearchHit{sum.ID, sum.TopicID, sum.NodeID, sum.SessionID, sum.Title, snippet})
+		hits = append(hits, SearchHit{sum.ID, sum.TopicID, sum.NodeID, path, sum.Title, snippet})
 	}
 	return hits, nil
 }

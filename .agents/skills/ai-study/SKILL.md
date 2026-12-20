@@ -57,11 +57,11 @@ Start-Process -FilePath $exe -ArgumentList '--desktop','--port','47864'
 
 ### 浏览和续学
 
-打开后默认进入「总结文档」。在左侧切换专题，按关键词、节点或更新日期筛选，选择排序方式，再点击会话下的文档标题。右侧显示该篇完整总结，可沿关联节点进入「专题学习」。后者的侧栏显示知识目录，正文区保留图谱与目录阅读。
+打开后默认进入「总结文档」。左侧用一棵树展示所有专题：**专题 → 多级知识目录 → 总结**。知识节点按 `parentId` 逐级展开，总结按 `nodeId` 挂在对应节点下，未关联节点的总结放在所属专题的「未归类」下。点击标题在右侧阅读全文，也可沿关联节点进入「专题学习」，结合知识目录和图谱阅读。
 
 查看今天的总结：在左侧「更新日期」选择「今天」，按本机自然日列出今天新增或更新的总结。也可选近 3 天、近 7 天或自定义日期范围。选「全部」取消日期限制，其他筛选条件保留。
 
-两个页签的侧栏顶部都有「复制提示词」按钮。「总结文档」按选中的总结复制续学提示，「专题学习」按当前节点复制续学提示。无内容时按钮禁用。复制后可直接粘贴给 Agent 继续学习。
+「总结文档」中的专题、各级知识节点、「未归类」和总结，以及「专题学习」知识目录中的每个节点，都可以在对应行点击「复制提示词」。手动启用本技能后，把提示词粘贴给 Agent，从该行对应的范围续学。
 
 两页均可收起或展开侧栏。桌面上拖动侧栏与正文之间的分隔条调整宽度。若找不到刚归档的总结，先刷新本地记录，再检查当前专题与筛选条件。
 
@@ -88,14 +88,13 @@ knowledge/<topicId>/summaries/<id>.json
 
 除非用户要求只读或不记录，每个有价值的学习回合结束时主动归档。每篇聚焦一个知识点，标题点明主题，正文写清结论、原理、适用边界、可操作的验证步骤和预期结果，按需补充出处和自测题。脱离聊天也应能读懂；不要逐条抄录问答、寒暄或敏感信息。笔记保留原内容，简要追加已理解之处、易错点和下一步，未回答的练习不能算已掌握。
 
-**每次 Agent 对话唯一一个 `sessionId`。** 优先用当前对话的稳定唯一 ID；没有时首次归档生成一次 UUID，记在本对话上下文中。后续各轮即使切换节点或重开 shell 也复用该值，新对话必须换新值。`sessionId` 只分组，不是文章 `id`。同一对话可写多篇总结：不同知识点分别新增，同一篇的补充按文章 `id` 更新，不能仅按 `sessionId` 覆盖。
+**先定位知识路径，再归档总结。** 在已确认的专题内，从大类到具体知识点逐级查找，优先复用含义相同的节点。缺少层级时按知识逻辑从上到下创建节点，将上一级返回的 `id` 填入下一级的 `parentId`。不要按对话、日期或提问顺序建目录。用最贴切节点的 `id` 作为总结的 `nodeId`；暂时无法确定归属时才放入「未归类」。不同知识点分别新增总结，同一篇的补充按文章 `id` 更新。
 
 `apply` 一次接收一个 JSON 对象。以下以示例项目为例，先核对 `state` 中的专题与节点，再通过标准输入保存一篇总结：
 
 ```powershell
-$sessionId = [guid]::NewGuid().ToString() # 仅本对话首次且没有稳定 ID 时执行
 $item = @{
-  topicId = 'boot32'; nodeId = 'refresh'; sessionId = $sessionId
+  topicId = 'boot32'; nodeId = 'refresh'
   title = 'Spring Boot 3.2：Runner 与就绪事件的执行顺序'
   content = '上下文刷新后才调用 Runner，因此可以注入已创建的单例。所有 Runner 成功返回后才发布 ApplicationReadyEvent。在 ApplicationRunner.run 和就绪事件监听器中分别打印 runner、ready，启动应用应依次看到 runner、ready。让 Runner 抛出异常再启动：启动失败，不会打印 ready。'
   tags = @('启动顺序','Runner')
@@ -103,9 +102,9 @@ $item = @{
 @{kind='summary'; op='save'; item=$item} | ConvertTo-Json -Depth 5 | & $exe apply | Out-Host
 ```
 
-同一对话若还学习了「懒加载对单例创建时机的影响」，复用 `$sessionId`，换成对应的标题、正文、标签与节点，再提交一个不含 `id` 的新对象。也可改用 UTF-8 无 BOM 文件：`& $exe apply "D:\学习\后端\本次变更.json" | Out-Host`，同一变更不要重复提交。
+也可改用 UTF-8 无 BOM 文件：`& $exe apply "D:\学习\后端\本次变更.json" | Out-Host`，同一变更不要重复提交。
 
-- `save` 新增省略 `id`，先专题再父子节点再总结，每步从返回的完整状态取实际 ID。`kind` 为 `topic` 时填 `title,description`；`node` 填 `topicId,parentId,title,notes,status`（根 `parentId` 为空串）；`summary` 填 `topicId,nodeId,sessionId,title,content,tags`（未绑定节点用空串，标签用字符串数组）。
+- `save` 新增省略 `id`，先专题再父子节点再总结，每步从返回的完整状态取实际 ID。`kind` 为 `topic` 时填 `title,description`；`node` 填 `topicId,parentId,title,notes,status`（根 `parentId` 为空串）；`summary` 填 `topicId,nodeId,title,content,tags`（未绑定节点时 `nodeId` 用空串，标签用字符串数组）。
 - 节点可选填 `relatedIds` 字符串数组，例如示例中 `refresh` 的 `"relatedIds":["backoff"]`。仅引用同专题已存在的其他节点，不自引、不重复。旧数据缺少此字段表示无关联；更新时省略则保留原关联，传数组则整体替换，传 `[]` 清空。删除被引用的节点前，先从各引用节点的数组中移除目标 ID，保留其余关联。
 - 查重和归档仅限所选专题，写入前核对记录、父节点和关联节点均属于该专题。更新前重读最新记录，保留 `id` 及所有未改字段，提交完整对象。节点状态为 `new/learning/mastered`；新增关联总结后按最新状态保存笔记，别用旧状态覆盖。只有用户明确确认才标记掌握。
 - 删除须用户明确确认目标，使用 `op:"delete"` 和 `item:{"id":"实际ID"}`。

@@ -1,11 +1,8 @@
 /* 文档目录与专题管理共用侧栏滚动区。 */
-.doc-heading {
-  margin: 8px 0 6px;
-  padding-top: 8px;
-  border-top: 1px solid var(--line);
-}
+.doc-heading { margin-bottom: 8px; gap: 4px }
+.doc-heading .row { gap: 2px }
 .doc-heading strong { font-size: 15px }
-.doc-heading button { min-height: 28px; padding: 3px 8px }
+.doc-heading button { min-height: 30px; padding: 3px 5px; gap: 3px; font-size: 13px }
 .doc-filters, .doc-options, .doc-dates {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -50,22 +47,41 @@
 .doc-dates input { color: var(--ink); padding-inline: 4px; font-size: 12px }
 .doc-status { margin-top: 3px; padding-bottom: 3px; border-bottom: 1px solid var(--line) }
 .doc-count, .doc-status button { font-size: 12px }
-.doc-count, .doc-session { color: var(--faint) }
+.doc-count { color: var(--faint); font-weight: 400; font-variant-numeric: tabular-nums; white-space: nowrap }
 .doc-status button { color: var(--blue); min-height: 25px; padding: 2px 4px }
 .doc-list > .muted { margin-block: 16px }
-.doc-group { margin: 8px 0 0 }
-.doc-session {
-  display: flex;
+.doc-list > .doc-group { margin-top: 6px }
+.doc-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  gap: 12px;
-  margin: 0 4px 2px;
-  font-size: 12px;
+  gap: 2px;
+  padding-inline-start: min(calc(var(--depth) * 12px), 22%);
 }
-.doc-session h3 {
-  margin: 0;
+.doc-row .prompt-copy { width: 28px; min-height: 30px }
+.doc-toggle {
+  padding: 4px;
+  gap: 5px;
+  font-size: 13px;
+  text-align: left;
+  font-weight: 500;
+}
+.doc-list > .doc-group > .doc-row .doc-toggle {
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 650;
+}
+.doc-toggle svg { width: 14px; height: 14px; color: var(--faint) }
+.doc-toggle[aria-expanded=true] svg { transform: rotate(90deg) }
+.doc-add {
+  color: var(--blue);
+  margin-inline-start: min(calc(var(--depth) * 12px), 22%);
+  font-size: 12px;
+  min-height: 28px;
+}
+.doc-label {
   flex: 1;
-  font: inherit;
-  font-weight: 600;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -92,6 +108,7 @@
 }
 .doc-caption small {
   display: flex;
+  overflow: hidden;
   align-items: center;
   gap: 4px;
   white-space: nowrap;
@@ -156,6 +173,9 @@
 .reader-empty { text-align: center; padding-top: 16vh }
 .reader-empty h1 { font-size: 22px; margin-bottom: 10px }
 @media (max-width: 800px) {
+  .doc-row .prompt-copy { width: 38px; min-height: 40px }
+  .doc-heading button, .doc-add, .doc-status button, .doc-presets button { min-height: 36px }
+  .doc-presets { flex-wrap: wrap; flex-basis: 100% }
   .doc-filters :is(input, select) { min-height: 40px }
   .doc-filters input[type=search], .doc-options select { font-size: 16px }
   .doc-options { grid-template-columns: minmax(0, 1fr) 116px }

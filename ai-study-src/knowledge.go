@@ -111,6 +111,23 @@ func (p project) files(s *State) map[string]any {
 	return files
 }
 
+// An interrupted older migration may have written a date-based sessionId.
+// Reuse that file only if every other field matches the source summary.
+func matchesLegacySummary(data []byte, item any) bool {
+	want, ok := item.(Summary)
+	if !ok || want.SessionID != "" {
+		return false
+	}
+	var prev Summary
+	if decodeJSON(data, &prev) != nil {
+		return false
+	}
+	date, legacy := strings.CutPrefix(prev.SessionID, "legacy-")
+	created, _, _ := strings.Cut(want.CreatedAt, "T")
+	prev.SessionID = ""
+	return legacy && date == created && reflect.DeepEqual(prev, want)
+}
+
 func (p project) save(before map[string]any, s *State, initialize bool) (err error) {
 	if err = s.validate(); err != nil {
 		return err
@@ -163,7 +180,7 @@ func (p project) save(before map[string]any, s *State, initialize bool) (err err
 						return e
 					}
 					expected, e := json.MarshalIndent(item, "", "  ")
-					if e == nil && bytes.Equal(prev, expected) {
+					if e == nil && (bytes.Equal(prev, expected) || matchesLegacySummary(prev, item)) {
 						continue
 					}
 				}
@@ -282,11 +299,9 @@ func (p project) legacy() (*State, error) {
 	}
 	s := &State{old.Topics, old.Nodes, []Summary{}}
 	for _, q := range old.QAs {
-		// 旧问答没有会话信息，按原创建日期迁移归组，不代表真实会话。
-		date, _, _ := strings.Cut(q.CreatedAt, "T")
 		s.Summaries = append(s.Summaries, Summary{
 			Record: q.Record, TopicID: q.TopicID, NodeID: q.NodeID,
-			SessionID: "legacy-" + date, Title: q.Question, Content: q.Answer, Tags: q.Tags,
+			Title: q.Question, Content: q.Answer, Tags: q.Tags,
 		})
 	}
 	return s, s.validate()

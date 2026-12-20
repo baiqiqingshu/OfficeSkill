@@ -59,7 +59,7 @@ input[type=date]::-webkit-calendar-picker-indicator:hover { background-color: va
     border-color: var(--blue);
     transform: translateY(2px) rotate(225deg);
   }
-  select::picker(select), .session-options {
+  select::picker(select) {
     box-sizing: border-box;
     min-inline-size: anchor-size(width);
     max-inline-size: min(calc(100vw - 16px), max(anchor-size(width), 32rem));
@@ -79,7 +79,7 @@ input[type=date]::-webkit-calendar-picker-indicator:hover { background-color: va
     font: inherit;
     font-weight: 400;
   }
-  select option, .session-options [role=option] {
+  select option {
     min-height: 36px;
     padding: 7px 10px;
     border-radius: 6px;
@@ -100,32 +100,21 @@ input[type=date]::-webkit-calendar-picker-indicator:hover { background-color: va
     border-width: 0 2px 2px 0;
     transform: translateY(-1px) rotate(45deg);
   }
-  select option:enabled:hover, .session-options [role=option]:hover {
+  select option:enabled:hover {
     background: var(--option-hover);
     color: #104eae;
   }
-  select option:enabled:checked, .session-options [aria-selected=true] {
+  select option:enabled:checked {
     background: var(--selected);
     color: #0d479e;
     font-weight: 600;
   }
   select option:enabled:checked:hover { background: #d4e7ff }
-  select option:focus-visible, .session-options [aria-selected=true] {
+  select option:focus-visible {
     outline: 2px solid var(--blue);
     outline-offset: -2px;
   }
   select option:disabled { color: var(--faint); cursor: not-allowed }
-  input[name=sessionId] { anchor-name: --session-field }
-  .session-options {
-    position: fixed;
-    position-anchor: --session-field;
-    inset: auto;
-    position-area: bottom span-right;
-    position-try-fallbacks: flip-block;
-    margin-inline: 0;
-    inline-size: anchor-size(width);
-    position-visibility: anchors-visible;
-  }
 }
 
 dialog {
@@ -178,10 +167,10 @@ dialog::backdrop { background: rgb(16 35 66 / .36) }
   overflow-wrap: anywhere;
 }
 @media (max-width: 800px) {
-  select option, .session-options [role=option] { min-height: 40px }
+  select option { min-height: 40px }
   .dates input[type=date]::-webkit-calendar-picker-indicator { padding: 2px }
 }
 @media (forced-colors: active) {
-  dialog, .session-options { border: 1px solid CanvasText }
+  dialog { border: 1px solid CanvasText }
   select::picker(select) { border: 1px solid CanvasText }
 }
