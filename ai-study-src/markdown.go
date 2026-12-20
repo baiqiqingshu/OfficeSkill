@@ -28,7 +28,14 @@ func renderMarkdown(data []byte) (map[string]string, error) {
 		return nil, errors.New("必须提供字符串 text")
 	}
 
-	source := []byte(*req.Text)
+	rendered, err := markdownHTML([]byte(*req.Text))
+	if err != nil {
+		return nil, err
+	}
+	return map[string]string{"html": rendered}, nil
+}
+
+func markdownHTML(source []byte) (string, error) {
 	doc := markdown.Parser().Parse(text.NewReader(source))
 	// Goldmark checks literal destinations, but not autolinks or encoded schemes.
 	var blocked []*ast.AutoLink
@@ -57,7 +64,7 @@ func renderMarkdown(data []byte) (map[string]string, error) {
 
 	var out bytes.Buffer
 	if err := markdown.Renderer().Render(&out, source, doc); err != nil {
-		return nil, err
+		return "", err
 	}
-	return map[string]string{"html": out.String()}, nil
+	return out.String(), nil
 }

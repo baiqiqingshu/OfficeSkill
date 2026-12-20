@@ -34,22 +34,18 @@ function el(tag, cls, ...children) {
 const div = (cls, ...children) => el('div', cls, ...children);
 const row = (...children) => div('row', ...children);
 const muted = text => el('p', 'muted', text);
-function markdown(text) {
-  const body = div('prose', text);
-  if (!text) return body;
-  api('markdown', {
-    method: 'POST', headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify({text})
-  }).then(({html}) => {
-    if (!body.isConnected || typeof html !== 'string' || !html.trim()) return;
-    const content = window.studyMarkdown(html);
-    if (!content.hasChildNodes()) return;
-    body.replaceChildren(content);
-    body.classList.add('markdown');
-  }).catch(() => {
-    // Keep the original, pre-wrapped text when rendering is unavailable.
-  });
-  return body;
+function markdown(id, text) {
+  if (!text?.trim()) return div('prose', text);
+  try {
+    const html = data.rendered?.[id];
+    if (typeof html === 'string' && html.trim()) {
+      const content = window.studyMarkdown(html);
+      if (content.hasChildNodes()) return div('prose markdown', content);
+    }
+  } catch {
+    // Use the same plain-text fallback as for missing rendered content.
+  }
+  return div('prose', muted('Markdown 渲染失败，以下显示原文：'), text);
 }
 function icon(name) {
   const ns = 'http://www.w3.org/2000/svg';
@@ -218,7 +214,7 @@ function renderSide() {
   side.append(div('spread', row(el('strong', '', '项目专题'), el('span', 'count', data.topics.length)),
     btn('新建专题', () => edit('topic'), 'plus', 'outline new-topic')),
     div('topic-picker', picks, btn('编辑专题', () => edit('topic', topic), 'edit', 'square')));
-  if (topic.description) side.append(markdown(topic.description));
+  if (topic.description) side.append(markdown(topic.id, topic.description));
   const mastered = nodes.filter(n => n.status === 'mastered').length;
   const progress = el('progress', '');
   progress.max = nodes.length || 1;
@@ -337,7 +333,7 @@ function reading() {
   }
   main.append(div('spread section', row(icon('note'), el('h2', '', '节点笔记')),
     btn('编辑笔记', () => edit('node', node, '', true), 'edit')),
-    node.notes ? markdown(node.notes) : muted('记录你的理解、疑问和下一步计划。'));
+    node.notes ? markdown(node.id, node.notes) : muted('记录你的理解、疑问和下一步计划。'));
   const items = related(node.id).sort(newest);
   main.append(div('spread section', row(icon('summary'), el('h2', '', '相关总结'), div('count', items.length)),
     btn('新增总结', () => edit('summary', {}, node.id), 'plus')));
@@ -350,7 +346,7 @@ function displayTime(value) {
 function entry(item) {
   const meta = div('meta', `更新：${displayTime(item.updatedAt)}`,
     `创建：${displayTime(item.createdAt)}`);
-  const details = el('details', '', el('summary', '', icon('right'), item.title), markdown(item.content));
+  const details = el('details', '', el('summary', '', icon('right'), item.title), markdown(item.id, item.content));
   details.open = true;
   for (const tag of item.tags || []) meta.append(el('span', 'tag', '#' + tag));
   return el('article', 'node-summary', details, div('spread', meta, row(
@@ -383,7 +379,7 @@ function readSummary(item) {
       el('span', '', `更新于 ${displayTime(item.updatedAt)}`),
       item.createdAt !== item.updatedAt && el('span', '', `创建于 ${displayTime(item.createdAt)}`),
       ...(item.tags || []).map(tag => el('span', 'tag', '#' + tag))),
-    markdown(item.content));
+    markdown(item.id, item.content));
   if (others.length) {
     article.append(el('section', 'reader-related', el('h2', '', '同一知识节点的其他总结'),
       ...others.map(target => {

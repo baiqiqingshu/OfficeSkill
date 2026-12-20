@@ -205,7 +205,8 @@ func jsonError(w http.ResponseWriter, status int, message string) {
 
 type webState struct {
 	*State
-	Paths map[string]string `json:"paths"`
+	Paths    map[string]string `json:"paths"`
+	Rendered map[string]string `json:"rendered"`
 }
 
 func (p project) webState(s *State, err error) (*webState, error) {
@@ -216,22 +217,34 @@ func (p project) webState(s *State, err error) (*webState, error) {
 	if err != nil {
 		return nil, err
 	}
+	rendered := make(map[string]string)
+	render := func(id, source string) {
+		if source == "" {
+			return
+		}
+		if result, err := markdownHTML([]byte(source)); err == nil {
+			rendered[id] = result
+		}
+	}
 	for _, t := range s.Topics {
+		render(t.ID, t.Description)
 		paths[t.ID] = filepath.Dir(paths[t.ID])
 	}
 	for _, n := range s.Nodes {
+		render(n.ID, n.Notes)
 		// Legacy nodes share a directory, so target their individual JSON files.
 		if path := paths[n.ID]; filepath.Base(path) == "node.json" {
 			paths[n.ID] = filepath.Dir(path)
 		}
 	}
 	for _, item := range s.Summaries {
+		render(item.ID, item.Content)
 		if item.NodeID == "" {
 			// 未归类 in v2; the shared summaries directory in v1.
 			paths["other:"+item.TopicID] = filepath.Dir(paths[item.ID])
 		}
 	}
-	return &webState{State: s, Paths: paths}, nil
+	return &webState{State: s, Paths: paths, Rendered: rendered}, nil
 }
 
 func (p project) api(w http.ResponseWriter, r *http.Request) {
