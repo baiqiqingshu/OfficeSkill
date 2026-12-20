@@ -523,7 +523,7 @@ function archive() {
     toggle.replaceChildren(icon('right'), el('span', 'doc-label', label),
       el('span', 'doc-count', `${items.length} 篇`));
     toggle.setAttribute('aria-label', `${title}，${items.length} 篇`);
-    body.hidden = depth > 0 && !items.length;
+    body.hidden = filtering ? !items.length : !(selected && items.includes(selected));
     toggle.setAttribute('aria-expanded', String(!body.hidden));
     const children = branch.children.filter(child => child.items.length || (!filtering && child.node));
     for (const entry of children.concat(branch.direct).sort(byFirst)) {
