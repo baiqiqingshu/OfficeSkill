@@ -36,6 +36,10 @@
     {
       "name": "docx",
       "path": ".agents/skills/docx"
+    },
+    {
+      "name": "ai-study",
+      "path": ".agents/skills/ai-study"
     }
   ]
 }

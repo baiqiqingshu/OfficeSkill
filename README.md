@@ -1,20 +1,32 @@
 # UML Studio · 结构化绘图 SKILL
 
+新增 **[AI 辅助学习（ai-study）](.agents/skills/ai-study/SKILL.md)**：在 Windows x64 上创建学习项目并体验演示内容。
+
 新增 **[Web 项目功能验证 skill](.agents/skills/webapp-testing/SKILL.md)**：面向 Spring Boot + Vue，通过真实接口、Lightpanda 和数据库验证功能，支持需求/暂存区影响分析及独立 Python 用例包。详见 [使用说明](.agents/skills/webapp-testing/SKILL.md)。
 
 本项目新增 **`.agents/skills/uml-studio`**：模型提供 JSON，组件负责自动布局、UML 图元、样式和图片导出。参考 FishboneStudio 的数据 / 渲染 / Vue / 导出分层，独立实现，不依赖 `D:\WorkProject\FishboneStudio`，不替换已有绘图 SKILL。
 
 ## 统一发布包
 
-以下 8 个 skill 和 `factory-board` 兼容入口作为单个全量包发布：
+以下 9 个 skill 和 `factory-board` 兼容入口作为单个全量包发布：
 
-`pptx-builder`、`project-board`、`ssh-configuration`、`tech-poster`、`ucd-studio`、`uml-studio`、`webapp-testing`、`docx`
+`pptx-builder`、`project-board`、`ssh-configuration`、`tech-poster`、`ucd-studio`、`uml-studio`、`webapp-testing`、`docx`、`ai-study`
 
 - 标签格式：`office-skills-vX.Y.Z`
 - 发布资产：`office-skills-vX.Y.Z.zip`、`office-skills-vX.Y.Z-manifest.json`、`office-skills-vX.Y.Z-SHA256SUMS.txt`
 - 安装：将 zip 解压到项目根目录或用户目录根路径，包内已保留 `.agents/skills/<name>/` 布局。
 - 任意发布范围内的 skill 或发布配置变更推送到 `master` 后，GitHub Actions 自动递增 patch 版本并发布全量包；也可手动执行 `workflow_dispatch` 并指定版本。
 - 发布范围配置：[release/office-skills-bundle.json](release/office-skills-bundle.json)；本地构建脚本：`node scripts/release/build-office-skills-bundle.mjs --version 1.0.0`。
+
+## AI 辅助学习快速演示（Windows x64）
+
+在 `.agents/skills/ai-study/` 目录打开 PowerShell，运行以下命令，将 `DIR` 替换为新项目的目录路径（例如 `D:\StudyDemo`）：
+
+```powershell
+bin/ai-study.exe init DIR --demo
+```
+
+初始化完成后，打开新项目目录，双击其中的 `ai-study.exe` 启动演示。
 
 ## 直接体验
 
