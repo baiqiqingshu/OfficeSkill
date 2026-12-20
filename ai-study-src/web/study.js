@@ -23,6 +23,7 @@ const labels = {topic: '专题', node: '节点', summary: '总结'};
 let data, topic, nodes, node, page = 'summary', busy = false, timer;
 let query = '', filter = '', collapsed = new Set(), treeOpen = false;
 let view = 'graph', summaries, summaryId, datePreset = '', start = '', end = '', sort = 'updated';
+let tocOpen = true, stopToc;
 
 // Record fields remain plain text; only markdown() renders sanitized fragments.
 function el(tag, cls, ...children) {
@@ -198,7 +199,7 @@ function render() {
   }));
   $('#sync').replaceChildren(btn('刷新本地记录', refresh, 'refresh'));
   renderSide();
-  main.replaceChildren();
+  replaceMain();
   if (!topic) {
     main.append(el('h1', '', '新建第一个专题'), muted('一个项目可以有多个学习专题。每个专题都有独立的知识图谱和总结文档。'),
       btn('新建专题', () => edit('topic'), 'plus', 'primary'));
@@ -357,6 +358,88 @@ function entry(item) {
 function nodeOptions(group = nodes) {
   return group.map(n => [n.id, ancestry(n, group).map(x => x.title).join(' / ')]);
 }
+function replaceMain(...children) {
+  stopToc?.();
+  stopToc = null;
+  main.replaceChildren(...children);
+}
+function showReader(article) {
+  const headings = [...article.querySelectorAll('.prose.markdown :is(h1,h2,h3,h4,h5,h6)')]
+    .filter(h => h.textContent.trim());
+  if (!headings.length) return replaceMain(article);
+
+  const list = div('toc-list');
+  list.id = 'reader-toc-list';
+  const toggle = btn('正文目录', () => {
+    tocOpen = !tocOpen;
+    updateToggle();
+    sync();
+  }, null, 'toc-toggle');
+  toggle.setAttribute('aria-controls', list.id);
+  function updateToggle() {
+    list.hidden = !tocOpen;
+    toggle.title = tocOpen ? '收起正文目录' : '展开正文目录';
+    toggle.setAttribute('aria-label', toggle.title);
+    toggle.setAttribute('aria-expanded', String(tocOpen));
+    toggle.replaceChildren(el('span', '', '正文目录'), icon(tocOpen ? 'down' : 'right'));
+  }
+  updateToggle();
+  const toc = div('reader-toc', toggle, list);
+  toc.setAttribute('role', 'navigation');
+  toc.setAttribute('aria-label', '正文目录');
+
+  const narrow = matchMedia('(max-width: 800px)');
+  const scroller = () => narrow.matches ? document.scrollingElement : main;
+  const top = () => (narrow.matches ? $('header').getBoundingClientRect().bottom : main.getBoundingClientRect().top) + 16;
+  const base = Math.min(...headings.map(h => Number(h.tagName[1])));
+  let current, clicked, clickedAt;
+  const links = headings.map((h, index) => {
+    const link = btn(h.textContent.trim(), () => {
+      const root = scroller();
+      root.scrollTop += h.getBoundingClientRect().top - top();
+      // 多个末尾标题可能只能滚到同一位置，保留用户点选的那一项。
+      clicked = index;
+      clickedAt = root.scrollTop;
+      sync();
+    }, null, 'toc-link');
+    link.style.setProperty('--depth', Number(h.tagName[1]) - base);
+    return link;
+  });
+  list.append(...links);
+  replaceMain(div('reader-layout', toc, article));
+
+  function sync() {
+    const root = scroller();
+    if (root.scrollTop !== clickedAt) clicked = undefined;
+    const bottom = root.scrollTop > 0 && root.scrollTop + root.clientHeight >= root.scrollHeight - 1;
+    const line = top() + 1;
+    const index = clicked ?? (bottom ? headings.length - 1 :
+      Math.max(0, headings.findLastIndex(h => h.getBoundingClientRect().top <= line)));
+    const link = links[index];
+    if (current !== link) {
+      current?.removeAttribute('aria-current');
+      current = link;
+      current.setAttribute('aria-current', 'location');
+    }
+    if (list.hidden) return;
+    const box = list.getBoundingClientRect(), item = current.getBoundingClientRect();
+    if (item.top < box.top) list.scrollTop += item.top - box.top;
+    else if (item.bottom > box.bottom) list.scrollTop += item.bottom - box.bottom;
+  }
+  const observer = new ResizeObserver(sync);
+  observer.observe(article);
+  observer.observe(list);
+  main.addEventListener('scroll', sync);
+  window.addEventListener('scroll', sync);
+  window.addEventListener('resize', sync);
+  stopToc = () => {
+    observer.disconnect();
+    main.removeEventListener('scroll', sync);
+    window.removeEventListener('scroll', sync);
+    window.removeEventListener('resize', sync);
+  };
+  sync();
+}
 function readSummary(item) {
   const linked = nodes.find(n => n.id === item.nodeId);
   const heading = el('h1', '', item.title);
@@ -392,8 +475,8 @@ function readSummary(item) {
       })));
   }
   article.setAttribute('aria-labelledby', heading.id);
-  main.replaceChildren(article);
   main.scrollTop = 0;
+  showReader(article);
 }
 function archive() {
   const roots = new Map();
@@ -475,7 +558,7 @@ function archive() {
     summaryId = undefined;
     count.textContent = '0 篇总结';
     results.replaceChildren(muted(title));
-    main.replaceChildren(div('reader-empty', el('h1', '', title), muted(hint)));
+    replaceMain(div('reader-empty', el('h1', '', title), muted(hint)));
   }
   function show(item) {
     choose(item.topicId, item.nodeId);
@@ -592,7 +675,7 @@ function archive() {
     for (const root of visible) results.append(directory(root, 0, selected, filtering));
     if (!selected) {
       summaryId = undefined;
-      main.replaceChildren(div('reader-empty', el('h1', '', '还没有总结'),
+      replaceMain(div('reader-empty', el('h1', '', '还没有总结'),
         muted('在文档目录中点击「新增总结」，记录第一次学习。')));
       return;
     }
