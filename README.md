@@ -6,14 +6,14 @@
 
 ## 统一发布包
 
-以下 8 个 skill 作为单个全量包发布：
+以下 8 个 skill 和 `factory-board` 兼容入口作为单个全量包发布：
 
 `pptx-builder`、`project-board`、`ssh-configuration`、`tech-poster`、`ucd-studio`、`uml-studio`、`webapp-testing`、`docx`
 
 - 标签格式：`office-skills-vX.Y.Z`
 - 发布资产：`office-skills-vX.Y.Z.zip`、`office-skills-vX.Y.Z-manifest.json`、`office-skills-vX.Y.Z-SHA256SUMS.txt`
 - 安装：将 zip 解压到项目根目录或用户目录根路径，包内已保留 `.agents/skills/<name>/` 布局。
-- 任意 skill 或发布配置变更推送到 `master` 后，GitHub Actions 自动递增 patch 版本并发布完整 8 个 skill；也可手动执行 `workflow_dispatch` 并指定版本。
+- 任意发布范围内的 skill 或发布配置变更推送到 `master` 后，GitHub Actions 自动递增 patch 版本并发布全量包；也可手动执行 `workflow_dispatch` 并指定版本。
 - 发布范围配置：[release/office-skills-bundle.json](release/office-skills-bundle.json)；本地构建脚本：`node scripts/release/build-office-skills-bundle.mjs --version 1.0.0`。
 
 ## 直接体验

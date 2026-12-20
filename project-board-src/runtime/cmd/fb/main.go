@@ -25,6 +25,7 @@ import (
 	"projectboard/internal/store"
 	"projectboard/internal/widgets"
 	"regexp"
+	"runtime"
 	"strconv"
 	"strings"
 	"time"
@@ -88,6 +89,9 @@ func execute(cmd string, args []string, machine bool) (any, error) {
 	exe := fs.String("exe", "", "可执行文件")
 	dataset := fs.String("dataset", "", "数据集")
 	dataDir := fs.String("data-dir", "", "数据目录")
+	if runtime.GOOS == "linux" && cmd == "serve" {
+		fs.StringVar(dataDir, "data", "", "容器数据目录")
+	}
 	withData := fs.String("with-data", "", "当前数据目录")
 	port := fs.Int("port", 0, "端口")
 	lan := fs.Bool("lan", false, "局域网访问")
@@ -254,6 +258,9 @@ func execute(cmd string, args []string, machine bool) (any, error) {
 		}
 		return map[string]any{"message": "打包成功，载荷 SHA256 自检通过", "out": *out, "processName": filepath.Base(*out), "customIcon": iconPath != "", "manifest": manifest}, nil
 	case "serve", "preview":
+		if runtime.GOOS == "linux" && cmd == "serve" && *dir != "" {
+			return nil, serveContainer(*dir, *dataDir, *port, machine)
+		}
 		if cmd == "preview" {
 			if *dir == "" {
 				return nil, fmt.Errorf("preview 必须指定 --dir")
@@ -666,6 +673,9 @@ func serve(p *spec.Project, dir, dd string, port int, lan bool, mode string, mac
 	defer s.Close()
 	if e = s.Init(p, seeds); e != nil {
 		return e
+	}
+	if mode == "container" {
+		return listenContainer(api.New(s, p, version, dir), dd, port, machine)
 	}
 	current, e := s.Project()
 	if e != nil {

@@ -1,0 +1,18 @@
+{
+  "port": 28379,
+  "boardId": "rd-delivery-demo",
+  "dataset": "delivery_weekly",
+  "mode": "upsert",
+  "sources": {
+    "delivery": {
+      "driver": "mysql",
+      "host": "127.0.0.1",
+      "database": "reports",
+      "user": "board_reader",
+      "password_env": "BOARD_MYSQL_PASSWORD"
+    }
+  },
+  "source": "delivery",
+  "sql": "SELECT week_start, team, planned, delivered, new_issues, closed_issues, risk_items FROM weekly_report WHERE team = %s LIMIT 50001",
+  "params": ["T1"]
+}

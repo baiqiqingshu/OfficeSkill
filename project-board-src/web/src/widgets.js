@@ -7,6 +7,7 @@ import { state } from './store.js'
 import { Icon, widgetIconName } from './icons.js'
 import { FilterField } from './filters.js'
 import { GanttWidget } from './gantt.js'
+import { MultiTable } from './multiTable.js'
 
 // ---------- 控件级 style 白名单 ----------
 export function applyWidgetStyle(el, style) {
@@ -366,7 +367,7 @@ const PanelWidget = {
   template: `
   <div style="flex:1;overflow:auto;display:flex;flex-direction:column;gap:8px;min-height:0">
     <NoData v-if="!children.length" icon="layers" text="空面板：在编辑模式或管理端添加子控件" />
-    <div v-for="w in children" :key="w.id" class="fb-card" style="padding:10px 12px;min-height:80px;display:flex;flex-direction:column">
+    <div v-for="w in children" :key="w.id" class="fb-card" style="padding:10px 12px;min-height:80px;display:flex;flex-direction:column" :style="w.type==='multi-table'?{flex:'1 0 260px'}:{}">
       <div class="fb-muted" style="margin-bottom:4px">{{ w.title }}</div>
       <component :is="compOf(w.type)" :widget="w" :data="dataOf(w)" :theme="theme" style="flex:1;min-height:0"/>
     </div>
@@ -549,6 +550,7 @@ export const builtinTypes = {
   'radar': { title: '雷达图', desc: '多维度能力对比，每个系列一条轮廓', comp: chartWidget('radar') },
   'gantt': { title: '甘特图', desc: '项目排期：计划/实际、进度、延期预警', comp: GanttWidget },
   'table': { title: '数据表', desc: '明细或汇总表，支持排序与状态胶囊', comp: TableWidget },
+  'multi-table': { title: '多维表格', desc: '自定义列、筛选、排序与树形视图', comp: MultiTable(pillStatus) },
   'rank-list': { title: '排行榜', desc: '按数值排序的榜单', comp: RankListWidget },
   'panel': { title: '面板容器', desc: '把多个小控件组合在一个卡片里', comp: PanelWidget },
   'text': { title: '文本说明', desc: '支持受限 Markdown 的说明文字', comp: TextWidget },

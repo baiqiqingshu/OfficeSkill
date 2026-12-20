@@ -1,0 +1,26 @@
+{
+  "port": 28379,
+  "boardId": "rd-delivery-demo",
+  "dataset": "delivery_weekly",
+  "mode": "upsert",
+  "matchBy": ["week_start", "team"],
+  "sources": {
+    "delivery": {
+      "driver": "mysql",
+      "host": "127.0.0.1",
+      "port": 3306,
+      "database": "reports",
+      "user": "board_reader",
+      "password_env": "BOARD_MYSQL_PASSWORD"
+    },
+    "issues": {
+      "driver": "postgresql",
+      "host": "127.0.0.1",
+      "port": 5432,
+      "database": "tracker",
+      "user": "board_reader",
+      "password_env": "BOARD_PG_PASSWORD"
+    }
+  },
+  "script": "weekly.py"
+}

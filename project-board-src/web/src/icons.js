@@ -82,6 +82,7 @@ const I = {
 
 export function hasIcon(name) { return !!I[name] }
 export function widgetIconName(type) {
+  if (type === 'multi-table') return 'w-table'
   const n = 'w-' + type
   return I[n] ? n : 'w-custom'
 }

@@ -46,6 +46,23 @@ type Query struct {
 	Limit      int              `json:"limit,omitempty"`
 	Rows       *RowMode         `json:"rows,omitempty"`
 	Post       []map[string]any `json:"post,omitempty"`
+	multiTable bool
+}
+
+// 仅已注册的多维表格可扩大本地视图的数据窗口，不改变通用明细 API 的限制。
+func (q Query) ForWidget(kind string) Query {
+	if kind == "multi-table" && q.Rows != nil {
+		rows := *q.Rows
+		if rows.PageSize <= 0 || rows.PageSize > 5000 {
+			rows.PageSize = 5000
+		}
+		if rows.Page < 1 {
+			rows.Page = 1
+		}
+		q.Rows = &rows
+		q.multiTable = true
+	}
+	return q
 }
 type Result struct {
 	Columns []map[string]any `json:"columns"`
@@ -321,7 +338,7 @@ func Compile(q Query, p *spec.Project, filters map[string]any) (string, []any, [
 		if limit <= 0 {
 			limit = 50
 		}
-		if limit > 500 {
+		if !q.multiTable && limit > 500 {
 			limit = 500
 		}
 		page := q.Rows.Page

@@ -31,6 +31,7 @@ type Confirmation struct {
 	Expires time.Time
 }
 type Server struct {
+	Container  bool
 	Store      *store.Store
 	Incoming   *spec.Project
 	Version    string
@@ -125,7 +126,9 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			Fail(w, 500, "INTERNAL_ERROR", fmt.Errorf("服务处理失败，请检查字段与请求格式"))
 		}
 	}()
-	if !validHost(r.Host) {
+	// Docker 发布端口的 Host 通常不是容器网卡地址。仅放宽展示端；
+	// 本机权限仍由 Local 同时检查实际连接来源和 Host。
+	if !s.Container && !validHost(r.Host) {
 		Fail(w, 403, "INVALID_HOST", fmt.Errorf("访问地址不属于本机，请使用看板实际 IP 地址"))
 		return
 	}
@@ -144,11 +147,15 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	lan, _ := p.Board.Settings["lan"].(bool)
-	if !local && !lan {
+	if !local && !lan && !s.Container {
 		Fail(w, 403, "LOCAL_ONLY", fmt.Errorf("尚未开启局域网访问"))
 		return
 	}
 	protected := strings.HasPrefix(r.URL.Path, "/api/admin") || strings.HasPrefix(r.URL.Path, "/api/agent") || strings.HasPrefix(r.URL.Path, "/admin")
+	if s.Container && protected && !local {
+		Fail(w, 403, "LOCAL_ONLY", fmt.Errorf("管理端和 Agent 仅限容器内回环访问"))
+		return
+	}
 	if r.URL.Path == "/api/health" && !local {
 		Fail(w, 403, "LOCAL_ONLY", fmt.Errorf("健康探测仅限本机"))
 		return
@@ -251,6 +258,23 @@ func (s *Server) widget(p *spec.Project, id string) (spec.Widget, error) {
 			}
 		}
 	}
+	// 面板里的子控件也通过 widgetId 取数，顶层 ID 优先。
+	for _, pg := range p.Pages {
+		for _, w := range pg.Widgets {
+			if w.Type != "panel" {
+				continue
+			}
+			raw, err := json.Marshal(w.Props["widgets"])
+			var children []spec.Widget
+			if err == nil && json.Unmarshal(raw, &children) == nil {
+				for _, child := range children {
+					if child.ID == id && id != "" {
+						return child, nil
+					}
+				}
+			}
+		}
+	}
 	return spec.Widget{}, fmt.Errorf("控件 %s 不存在", id)
 }
 func (s *Server) runWidget(r *http.Request, p *spec.Project, id string, filters map[string]any) (any, error) {
@@ -265,7 +289,7 @@ func (s *Server) runWidget(r *http.Request, p *spec.Project, id string, filters 
 			if e = json.Unmarshal(raw, &q); e != nil {
 				return nil, e
 			}
-			res, e := query.Run(r.Context(), s.Store, p, q, filters)
+			res, e := query.Run(r.Context(), s.Store, p, q.ForWidget(widget.Type), filters)
 			if e != nil {
 				return nil, e
 			}
@@ -277,7 +301,7 @@ func (s *Server) runWidget(r *http.Request, p *spec.Project, id string, filters 
 	if e = json.Unmarshal(widget.Query, &q); e != nil {
 		return nil, fmt.Errorf("控件没有有效查询")
 	}
-	return query.Run(r.Context(), s.Store, p, q, filters)
+	return query.Run(r.Context(), s.Store, p, q.ForWidget(widget.Type), filters)
 }
 func (s *Server) viewer(w http.ResponseWriter, r *http.Request, p *spec.Project, parts []string) {
 	if len(parts) == 0 && r.Method == "GET" {

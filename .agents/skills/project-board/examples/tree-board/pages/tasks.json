@@ -1,0 +1,45 @@
+{
+  "id": "tasks",
+  "title": "任务总览",
+  "widgets": [
+    {
+      "id": "task_tree",
+      "type": "multi-table",
+      "title": "项目任务分解",
+      "grid": { "x": 0, "y": 0, "w": 12, "h": 16 },
+      "query": {
+        "dataset": "tasks",
+        "rows": {
+          "fields": ["_rid", "id", "parent_id", "name", "kind", "owner", "status", "plan_end"],
+          "page": 1,
+          "pageSize": 500
+        },
+        "sort": [{ "by": "id", "dir": "asc" }]
+      },
+      "props": {
+        "views": [
+          { "id": "all", "name": "全部任务" },
+          {
+            "id": "blocked",
+            "name": "受阻跟进",
+            "columns": ["name", "owner", "status", "plan_end"],
+            "filters": [{ "field": "status", "op": "eq", "value": "受阻" }],
+            "sort": [{ "field": "plan_end", "dir": "asc" }]
+          }
+        ],
+        "tree": {
+          "idField": "id",
+          "parentField": "parent_id",
+          "labelField": "name"
+        },
+        "columns": [
+          { "key": "name", "title": "项目 / 任务" },
+          { "key": "kind", "title": "类型" },
+          { "key": "owner", "title": "负责人" },
+          { "key": "status", "title": "状态" },
+          { "key": "plan_end", "title": "计划完成" }
+        ]
+      }
+    }
+  ]
+}

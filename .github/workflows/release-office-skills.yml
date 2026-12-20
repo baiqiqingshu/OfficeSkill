@@ -7,6 +7,7 @@ on:
     paths:
       - .agents/skills/pptx-builder/**
       - .agents/skills/project-board/**
+      - .agents/skills/factory-board/**
       - .agents/skills/ssh-configuration/**
       - .agents/skills/tech-poster/**
       - .agents/skills/ucd-studio/**
@@ -108,7 +109,7 @@ jobs:
 
           {
             printf '## Office Skills v%s\n\n' "$VERSION"
-            printf 'Office Skills 统一全量发布包，包含全部 8 个 skill。任一 skill 变更都会发布完整快照，不拆分增量包。\n\n'
+            printf 'Office Skills 统一全量发布包，包含 factory-board 兼容入口。任一 skill 变更都会发布完整快照，不拆分增量包。\n\n'
             printf '### 安装\n\n'
             printf '将压缩包解压到项目根目录或用户目录根路径；包内已保留 `.agents/skills/<name>/` 布局。\n\n'
             printf '### 发布资产\n\n'

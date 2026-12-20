@@ -20,6 +20,7 @@
 | 图表 | `radar` | 雷达图 | 维度轴 + 多系列轮廓 |
 | 图表 | `gantt` | 甘特图 | 计划/实际条、进度、今日线、延期标红、分组折叠 |
 | 表格 | `table` | 数据表 | 排序、分页、条件格式/状态胶囊、合计行 |
+| 表格 | `multi-table` | 多维表格 | 个人视图、列显隐与顺序、多条件筛选、多级排序、树形折叠 |
 | 表格 | `rank-list` | 排行榜 | TopN + 内嵌条形 |
 | 面板 | `panel` | 面板容器 | 内嵌子控件 |
 | 面板 | `text` | 文本说明 | 受限 Markdown，禁止 HTML/外链 |
@@ -97,6 +98,35 @@ radar 示例：
 ```json
 {"id":"sc_gantt","type":"gantt","title":"项目里程碑排期","grid":{"x":0,"y":3,"w":12,"h":10},"query":{"dataset":"milestones","rows":{"fields":["phase","project_id","plan_start","plan_end","actual_start","actual_end","progress","status"],"pageSize":500}},"props":{"name":"phase","start":"plan_start","end":"plan_end","group":"project_id","progress":"progress","status":"status","actualStart":"actual_start","actualEnd":"actual_end"}}
 ```
+
+### multi-table
+
+任意页面可在「添加控件 → 表格与排期 → 多维表格」选择数据集、初始列和可选父子关系，也可以直接放入页面 `widgets` 或 `panel.props.widgets`（控件 ID 在工程中须唯一）。它是只读视图，不改数据集；需要直接改行时用 `table` 的明细模式。
+
+```json
+{
+  "id": "task_views", "type": "multi-table", "title": "任务清单",
+  "grid": {"x":0,"y":0,"w":12,"h":9},
+  "query": {"dataset":"tasks","rows":{"page":1,"pageSize":5000}},
+  "props": {
+    "columns": [{"field":"name","title":"任务","width":220},"owner",{"field":"status","pill":true},"due"],
+    "tree": {"idField":"task_id","parentField":"parent_id","labelField":"name"},
+    "defaultView": "all",
+    "views": [
+      {"id":"all","name":"全部任务"},
+      {"id":"open","name":"未完成","columns":["name","due","status"],
+       "filters":[{"field":"status","op":"ne","value":"已完成"}],
+       "sort":[{"field":"due","dir":"asc"},{"field":"name","dir":"asc"}]}
+    ]
+  }
+}
+```
+
+- `query.rows` 是对象。省略 `fields` 可取全部业务列；指定时要包含所有候选列、筛选/排序字段及父子编号。明细查询每次最多 5000 行，默认 5000；编辑器查询预览仍最多 500 行。页面筛选先作用于查询，再对**本次返回的记录**应用个人视图；若未取全会显示提示。隐藏列不等于权限控制。
+- `columns` 指定初始可见列和顺序，可写字段名或 `{field,title,width,format,decimals,pill,statusMap,thresholds,hidden}`；不写时展示除 `_rid` 外的查询列。用户在「列设置」中勾选、上移或下移，至少保留一列。
+- `views` 可省略，默认生成「全部记录」。视图用唯一 `id`、`name`、有序 `columns` 字段名列表、`filters` 和 `sort` 定义；`defaultView` 为初始视图 ID。筛选按“且”组合，`op` 支持 `contains/notContains/eq/ne/gt/gte/lt/lte/empty/notEmpty`，空值判断无需 `value`。排序按数组优先级，`dir` 为 `asc/desc`；点击表头切换单列升序、降序、取消。
+- 「新建视图」复制当前配置；下拉切换，「管理」可改名或删除。当前选择、列、条件、排序和折叠状态自动保存至当前浏览器 `localStorage`，按看板、页面、控件和数据集隔离，不写回工程、不跨设备同步。修改控件 `props` 后重新使用预设。浏览器无法保存时显示提示。
+- 不配置 `tree` 即平铺。`idField` 应唯一且非空，`parentField` 为空表示根，`labelField` 隐藏或未指定时在首个可见列折叠。缺失/重复编号、父级缺失或有歧义、自引用均保留为顶层并标注，循环链断开一条边；父子列配置无效则提示并平铺。筛选保留命中项的祖先，排序只在同级间进行，筛选与未筛选时的折叠状态独立。
 
 ### table / rank-list
 

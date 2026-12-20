@@ -56,6 +56,9 @@ export const EditorSection = {
     },
     refreshData(skipRaw) {
       for (const w of this.widgets) {
+        if (w.type === 'panel') {
+          for (const c of w.props?.widgets || []) if (c.id && hasQuery(c)) loadWidgetData(c, state.filters)
+        }
         if (!hasQuery(w) || (skipRaw && isRawRowsWidget(w))) continue
         loadWidgetData(w, state.filters)
       }

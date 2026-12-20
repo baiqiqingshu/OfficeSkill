@@ -1,12 +1,12 @@
 import { spawnSync } from 'node:child_process'
 import { existsSync, readdirSync, readFileSync, writeFileSync, mkdirSync, rmSync, cpSync, statSync } from 'node:fs'
-import { dirname, resolve, join, relative } from 'node:path'
+import { basename, dirname, resolve, join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createHash } from 'node:crypto'
 
 // 维护者构建脚本（Windows 主机）。
 // 流水线：npm 前端构建 → webdist → go build（无资源裸二进制）→ UPX 压缩
-// → Windows 资源 API 写入默认图标 → 冒烟 validate/pack。
+// → 仅 Windows 写入默认图标 → 双平台校验 → Windows 冒烟及示例打包。
 //
 // 为什么是这个顺序：skill 分发约束单文件 ≤10MB，运行时 exe 必须 UPX 压缩；
 // 而 UPX 会保留既有资源并被 winres 类重写破坏（产物段错误），因此必须
@@ -20,7 +20,7 @@ const skill = join(repository, '.agents', 'skills', 'project-board')
 const runtime = join(source, 'runtime')
 const web = join(source, 'web')
 const bin = join(skill, 'bin')
-const version = process.env.FB_VERSION || '0.1.0'
+const version = process.env.FB_VERSION || '0.4.0'
 if (!/^[0-9A-Za-z._+-]+$/.test(version)) throw new Error('版本号只能包含字母、数字和 ._+-')
 if (process.platform !== 'win32') throw new Error('构建必须在 Windows 主机执行（UPX 产物图标依赖 Windows 资源 API）')
 function run(command, args, cwd, env = {}) {
@@ -60,34 +60,46 @@ const bridgeScript = join(runtime, 'internal', 'filebridge', 'fb_file_bridge.py'
 if (!existsSync(bridgeScript)) throw new Error(`缺少文件读取桥脚本：${bridgeScript}`)
 cpSync(bridgeScript, join(bin, 'fb_file_bridge.py'))
 const cliExe = join(bin, 'project_board.exe')
-const rawExe = join(bin, 'project_board.raw.exe')
-const compressedExe = join(bin, 'project_board.upx.exe')
+const linuxCli = join(bin, 'project_board_linux_amd64')
+const temporary = join(repository, 'temp', 'project-board-build')
+mkdirSync(temporary, { recursive: true })
+const compressedExe = join(temporary, 'project_board.upx.exe')
 const defaultIcon = join(source, 'assets', 'default-icon.png')
 const upxExe = join(source, 'tools', 'upx', 'upx.exe')
 if (!existsSync(upxExe)) throw new Error(`缺少 UPX：${upxExe}（见 tools/upx/README 说明）`)
-// 1) 裸编译（不带任何 PE 资源；winres 补丁与 UPX 不兼容，资源留到压缩后写入）
-run('go', ['build', '-mod=vendor', '-trimpath', '-ldflags', `-s -w -X main.version=${version}`, '-o', rawExe, './cmd/fb'], runtime, { CGO_ENABLED: '0', GOOS: 'windows', GOARCH: 'amd64' })
-// 2) UPX 压缩（约 16MB → 5MB，满足 skill 单文件 ≤10MB 约束）
-run(upxExe, ['--lzma', '--best', '-q', '-f', '-o', compressedExe, rawExe], runtime)
-// 3) Windows 资源 API 写入默认图标（压缩后新增 .rsrc，与压缩数据正交）
+function buildCompressed(goos, output) {
+  const raw = join(temporary, goos === 'windows' ? 'project_board.raw.exe' : 'project_board_linux_amd64.raw')
+  try {
+    run('go', ['build', '-mod=vendor', '-trimpath', '-ldflags', `-s -w -X main.version=${version}`, '-o', raw, './cmd/fb'], runtime, { CGO_ENABLED: '0', GOOS: goos, GOARCH: 'amd64' })
+    run(upxExe, ['--lzma', '--best', '-q', '-f', '-o', output, raw], runtime)
+  } finally {
+    rmSync(raw, { force: true })
+  }
+}
+buildCompressed('windows', compressedExe)
+// Windows 资源 API 仅在压缩后写入默认图标。
 run('go', ['run', '-mod=vendor', './cmd/iconpatch', '--exe', compressedExe, '--icon', defaultIcon, '--out', cliExe], runtime, { CGO_ENABLED: '0', GOOS: 'windows', GOARCH: 'amd64' })
-rmSync(rawExe, { force: true })
 rmSync(compressedExe, { force: true })
+const compressedLinux = join(temporary, 'project_board_linux_amd64.upx')
+buildCompressed('linux', compressedLinux)
+cpSync(compressedLinux, linuxCli)
+rmSync(compressedLinux, { force: true })
+const sums = [cliExe, linuxCli].map(file => {
+  const sizeMB = statSync(file).size / 1048576
+  if (sizeMB <= 0 || sizeMB > 10) throw new Error(`产物 ${file} 大小异常：${sizeMB.toFixed(2)}MB，必须非空且不超过 10MB`)
+  const hash = createHash('sha256').update(readFileSync(file)).digest('hex')
+  console.log(`产物：${file}；${sizeMB.toFixed(2)}MB；SHA256 ${hash}`)
+  return `${hash}  ${basename(file)}\n`
+})
 writeFileSync(join(bin, 'VERSION'), version + '\n')
-const hash = createHash('sha256').update(readFileSync(join(bin, 'project_board.exe'))).digest('hex')
-writeFileSync(join(bin, 'SHA256SUMS'), `${hash}  project_board.exe\n`)
-const sizeMB = statSync(join(bin, 'project_board.exe')).size / 1048576
-if (sizeMB > 10) throw new Error(`产物 ${sizeMB.toFixed(2)}MB 超过 skill 单文件 10MB 约束`)
-console.log(`产物体积：${sizeMB.toFixed(2)}MB`)
-const examples = join(skill, 'examples')
-const first = existsSync(examples) ? readdirSync(examples).sort().map(x => join(examples, x)).find(x => statSync(x).isDirectory() && existsSync(join(x, 'board.json'))) : undefined
-if (first) {
-  const exe = cliExe
-  run(exe, ['validate', '--dir', first, '--json'], runtime)
-  // 验证产物只放仓库 temp，不进入 skill。
-  const temporary = join(repository, 'temp', 'project-board-build')
-  mkdirSync(temporary, { recursive: true })
-  run(exe, ['pack', '--dir', first, '--out', join(temporary, 'smoke_board.exe'), '--json'], runtime)
-  run(exe, ['pack', '--dir', first, '--out', join(temporary, 'smoke_board_icon.exe'), '--json', '--icon', join(source, 'assets', 'default-icon.png')], runtime)
-} else console.warn('警告：没有示例工程，跳过运行 exe 冒烟，请手工执行 validate + pack。')
-console.log(`构建完成：${join(bin, 'project_board.exe')}；SHA256 ${hash}`)
+writeFileSync(join(bin, 'SHA256SUMS'), sums.join(''))
+const example = join(skill, 'examples', 'rd-delivery')
+const demo = join(skill, 'demo', '研发交付看板示例.exe')
+const smokeExe = join(temporary, 'smoke_board.exe')
+run(cliExe, ['validate', '--dir', example, '--json'], runtime)
+run(cliExe, ['pack', '--dir', example, '--out', smokeExe, '--json'], runtime)
+run(cliExe, ['pack', '--dir', example, '--out', join(temporary, 'smoke_board_icon.exe'), '--json', '--icon', defaultIcon], runtime)
+// 两种打包方式都成功后，再用普通打包产物更新分发示例。
+mkdirSync(dirname(demo), { recursive: true })
+cpSync(smokeExe, demo)
+console.log(`构建完成：${version}；示例：${demo}`)

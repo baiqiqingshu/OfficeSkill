@@ -37,7 +37,7 @@ const colOptions = cols => (cols || []).map(c => ({ value: c.key, label: c.title
 
 // ============ 查询编辑器：数据集 → 维度 → 度量 → 筛选 ============
 export const QueryEditor = {
-  props: { modelValue: Object, datasets: Array },
+  props: { modelValue: Object, datasets: Array, rowLimit: { type: Number, default: 500 } },
   emits: ['update:modelValue'],
   components: { Select, MultiSelect, Switch, Icon },
   setup() { return { BUCKETS, AGGS, OPS } },
@@ -100,8 +100,8 @@ export const QueryEditor = {
       <div class="fb-form-row"><label>显示的列</label><div class="ctl">
         <MultiSelect block :options="colOpts" :modelValue="q.rows.fields||[]" placeholder="全部列" @update:modelValue="v=>setRows('fields', v)" /></div></div>
       <div class="fb-form-row"><label>每次读取行数</label><div class="ctl">
-        <input type="number" class="fb-input" style="width:140px" min="1" max="500" :value="q.rows.pageSize||50" @change="setRows('pageSize', Math.min(500, Math.max(1, Number($event.target.value)||50)))" />
-        <div class="hint">明细行模式单次最多 500 行</div></div></div>
+        <input type="number" class="fb-input" style="width:140px" min="1" :max="rowLimit" :value="q.rows.pageSize||(rowLimit===500?50:rowLimit)" @change="setRows('pageSize', Math.min(rowLimit, Math.max(1, Number($event.target.value)||50)))" />
+        <div class="hint">明细行模式单次最多 {{ rowLimit }} 行{{ rowLimit>500?'，预览最多 500 行':'' }}</div></div></div>
     </template>
     <template v-else>
       <div class="fb-form-row"><label>维度（分组）</label><div class="ctl">
@@ -209,7 +209,7 @@ export const WidgetDrawer = {
 
     <template v-else-if="tab==='query'">
       <div class="fb-banner warn" v-if="hasQueries" style="margin-bottom:12px"><Icon class="ico" name="alert" :size="16" /><span>该控件使用多查询（queries），请在「高级 JSON」中编辑。</span></div>
-      <QueryEditor v-else :modelValue="form.query" :datasets="datasets" @update:modelValue="setQuery" />
+      <QueryEditor v-else :modelValue="form.query" :datasets="datasets" :row-limit="form.type==='multi-table'?5000:500" @update:modelValue="setQuery" />
     </template>
 
     <JsonField v-else v-model="form" @valid="v=>valid=v" />
@@ -298,13 +298,14 @@ const SPECS = {
   'heatmap': { dims: [2, 2], dLabel: ['横轴', '纵轴'], measures: [1, 1], mLabel: ['数值'], size: [6, 6] },
   'rank-list': { dims: [1, 1], dLabel: ['名称'], measures: [1, 1], mLabel: ['数值'], size: [4, 6] },
   'table': { table: true, size: [12, 8] },
+  'multi-table': { multi: true, size: [12, 9] },
   'gantt': { gantt: true, size: [12, 9] }
 }
 const NO_DATA_TYPES = ['text', 'panel', 'header-info', 'filter-bar']
 const GROUPS = [
   { name: '指标', types: ['kpi', 'kpi-group', 'gauge', 'progress'] },
   { name: '图表', types: ['line', 'bar', 'combo', 'pie', 'pareto', 'radar', 'heatmap', 'spc'] },
-  { name: '表格与排期', types: ['table', 'gantt', 'rank-list'] },
+  { name: '表格与排期', types: ['table', 'multi-table', 'gantt', 'rank-list'] },
   { name: '其他', types: ['text', 'panel', 'header-info', 'filter-bar'] }
 ]
 const GANTT_FIELDS = [
@@ -320,7 +321,7 @@ export const WidgetWizard = {
   data() {
     return {
       step: 0, type: '', dataset: '', dims: [], measures: [], title: '', text: '',
-      tableMode: 'rows', fields: [], gantt: {}, gauge: { min: 0, max: 100 }, w: 4, h: 4, creating: false
+      tableMode: 'rows', fields: [], tree: {}, gantt: {}, gauge: { min: 0, max: 100 }, w: 4, h: 4, creating: false
     }
   },
   setup() { return { SPECS, GROUPS, GANTT_FIELDS, BUCKETS, AGGS, widgetTitle, widgetDesc, widgetIcon } },
@@ -347,6 +348,7 @@ export const WidgetWizard = {
       if (!this.dataset) return false
       const s = this.spec
       if (!s) return true
+      if (s.multi) return !this.tree.parentField || !!this.tree.idField && this.tree.idField !== this.tree.parentField
       if (s.table) return this.tableMode === 'rows' ? true : (this.dims.every(d => d.field) && this.measures.every(m => m.field || m.agg === 'count') && (this.dims.length + this.measures.length) > 0)
       if (s.gantt) return !!(this.gantt.name && this.gantt.start && this.gantt.end)
       return this.dims.length >= this.dimRange[0] && this.dims.every(d => d.field) &&
@@ -366,7 +368,7 @@ export const WidgetWizard = {
   methods: {
     resetData(keepType) {
       const s = this.spec
-      this.dims = []; this.measures = []; this.fields = []; this.gantt = {}
+      this.dims = []; this.measures = []; this.fields = []; this.gantt = {}; this.tree = {}
       if (s && !s.table && !s.gantt) {
         for (let i = 0; i < this.dimRange[0]; i++) this.dims.push({ field: '', bucket: '' })
         for (let i = 0; i < this.meaRange[0]; i++) this.measures.push({ field: '', agg: 'sum', title: '' })
@@ -390,6 +392,12 @@ export const WidgetWizard = {
       }
       const query = { dataset: this.dataset }
       if (!s) return { query, props: {} }
+      if (s.multi) {
+        query.rows = { page: 1, pageSize: 5000 }
+        if (this.fields.length) out.props.columns = this.fields
+        if (this.tree.parentField) out.props.tree = { ...this.tree }
+        return { query, props: out.props }
+      }
       if (s.gantt) {
         const g = this.gantt
         const keys = GANTT_FIELDS.map(f => g[f.key]).filter(Boolean)
@@ -492,6 +500,19 @@ export const WidgetWizard = {
           <Select block :options="dsOpts" v-model="dataset" placeholder="选择数据来源" /></div></div>
         <EmptyState v-if="!dataset" compact icon="database" title="先选择数据集" desc="控件的数据来自数据集中的列。" />
 
+        <template v-else-if="spec && spec.multi">
+          <div class="fb-form-row"><label>初始显示列</label><div class="ctl">
+            <MultiSelect block :options="colOpts" v-model="fields" placeholder="全部列" /></div></div>
+          <div class="fb-form-row"><label>父级编号列</label><div class="ctl">
+            <Select block :options="colOpts" v-model="tree.parentField" empty-label="平铺显示" placeholder="平铺显示" /></div></div>
+          <template v-if="tree.parentField">
+            <div class="fb-form-row"><label>唯一编号列 *</label><div class="ctl">
+              <Select block :options="colOpts.filter(c=>c.value!==tree.parentField)" v-model="tree.idField" placeholder="选择唯一编号" /></div></div>
+            <div class="fb-form-row"><label>树形显示列</label><div class="ctl">
+              <Select block :options="colOpts" v-model="tree.labelField" empty-label="首个可见列" placeholder="首个可见列" /></div></div>
+          </template>
+        </template>
+
         <template v-else-if="spec && spec.gantt">
           <div class="fb-form-row" v-for="f in GANTT_FIELDS" :key="f.key"><label>{{ f.label }}<span v-if="f.required" class="fb-danger-text"> *</span></label><div class="ctl">
             <Select block :options="colOpts" :modelValue="gantt[f.key]||''" :empty-label="f.required ? undefined : '（不使用）'" :placeholder="'选择列'" @update:modelValue="v=>gantt={...gantt,[f.key]:v||undefined}" /></div></div>
@@ -505,7 +526,7 @@ export const WidgetWizard = {
             <MultiSelect block :options="colOpts" v-model="fields" placeholder="全部列" /></div></div>
         </template>
 
-        <template v-if="spec && !spec.gantt && (!spec.table || tableMode==='agg')">
+        <template v-if="spec && !spec.multi && !spec.gantt && (!spec.table || tableMode==='agg')">
           <div class="fb-form-row" v-if="dimRange[1]>0 || spec.table"><label>维度（分组）</label><div class="ctl">
             <div v-for="(d,i) in dims" :key="'d'+i" class="fb-row" style="margin-bottom:6px">
               <span class="fb-muted" style="width:96px;flex-shrink:0">{{ dLabel(i) }}</span>

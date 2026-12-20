@@ -14,12 +14,13 @@ var titles = map[string]string{
 	"combo": "柱线组合", "pie": "饼图", "pareto": "柏拉图", "spc": "控制图", "heatmap": "热力图", "table": "数据表",
 	"rank-list": "排行榜", "panel": "容器", "text": "文本说明", "header-info": "班次信息条", "filter-bar": "筛选栏",
 	"gantt": "甘特图", "radar": "雷达图",
+	"multi-table": "多维表格",
 }
 
 // 展示顺序（All 输出稳定，便于 agent 与文档对照）
 var order = []string{
 	"kpi", "kpi-group", "gauge", "progress", "line", "bar", "combo", "pie", "pareto", "spc", "heatmap", "radar",
-	"gantt", "table", "rank-list", "panel", "text", "header-info", "filter-bar",
+	"gantt", "table", "multi-table", "rank-list", "panel", "text", "header-info", "filter-bar",
 }
 
 type m = map[string]any
@@ -159,6 +160,11 @@ func propsOf(k string) m {
 		p["actualStart"] = str("实际开始字段", "提供后在计划条下方绘制实际条")
 		p["actualEnd"] = str("实际结束字段", "晚于计划结束即判定延期（标红）")
 		p["showActual"] = boolean("显示实际条", "默认开启")
+	case "multi-table":
+		p["columns"] = adv("初始列", `[{"field":"name","title":"任务","width":220}]，其他查询列可在视图中选用`, "array")
+		p["tree"] = adv("树形关系", `{"idField":"id","parentField":"parent_id","labelField":"name"}`, "object")
+		p["views"] = adv("预设视图", `[{"id":"open","name":"待办","columns":["name"],"filters":[{"field":"status","op":"eq","value":"待办"}],"sort":[{"field":"name","dir":"asc"}]}]`, "array")
+		p["defaultView"] = str("默认视图 ID", "默认使用第一个视图")
 	case "table":
 		p["pageSize"] = integer("每页行数", "默认 20")
 		p["sortable"] = boolean("允许点击表头排序", "默认开启")
@@ -210,6 +216,8 @@ func propsExample(k string) m {
 		return m{"indicator": "dim", "series": "team", "value": "v"}
 	case "gantt":
 		return m{"name": "name", "start": "plan_start", "end": "plan_end", "group": "project", "progress": "progress", "status": "status", "actualStart": "actual_start", "actualEnd": "actual_end"}
+	case "multi-table":
+		return m{"columns": []string{"name", "project", "status", "plan_end"}}
 	case "table":
 		return m{"pageSize": 20, "showTotal": false}
 	case "rank-list":
@@ -249,6 +257,8 @@ func queryExample(k string) m {
 		return m{"dataset": "team_scores", "dimensions": []any{m{"field": "team"}, m{"field": "dim"}}, "measures": []any{m{"field": "score", "agg": "avg", "as": "v"}}}
 	case "gantt":
 		return m{"dataset": "milestones", "rows": m{"fields": []string{"name", "project", "plan_start", "plan_end", "actual_start", "actual_end", "progress", "status"}, "page": 1, "pageSize": 500}}
+	case "multi-table":
+		return m{"dataset": "milestones", "rows": m{"page": 1, "pageSize": 1000}}
 	case "table":
 		return m{"dataset": "daily_output", "rows": m{"fields": []string{"date", "line", "shift", "qty"}, "page": 1, "pageSize": 100}}
 	case "spc":
@@ -261,7 +271,7 @@ func defaultGrid(k string) m {
 	switch k {
 	case "kpi":
 		return m{"x": 0, "y": 0, "w": 3, "h": 3}
-	case "kpi-group", "table", "gantt", "filter-bar", "header-info":
+	case "kpi-group", "table", "multi-table", "gantt", "filter-bar", "header-info":
 		return m{"x": 0, "y": 0, "w": 12, "h": 6}
 	case "gauge":
 		return m{"x": 0, "y": 0, "w": 3, "h": 5}
