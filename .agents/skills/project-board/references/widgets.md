@@ -20,7 +20,7 @@
 | 图表 | `radar` | 雷达图 | 维度轴 + 多系列轮廓 |
 | 图表 | `gantt` | 甘特图 | 计划/实际条、进度、今日线、延期标红、分组折叠 |
 | 表格 | `table` | 数据表 | 排序、分页、条件格式/状态胶囊、合计行 |
-| 表格 | `multi-table` | 多维表格 | 多表切换、全量明细、双击编辑、行列拖排、个人视图与树形折叠 |
+| 表格 | `multi-table` | 多维表格 | 多表切换、全量读取、前端分页、双击编辑、行列拖排、个人视图与树形折叠 |
 | 表格 | `rank-list` | 排行榜 | TopN + 内嵌条形 |
 | 面板 | `panel` | 面板容器 | 内嵌子控件 |
 | 面板 | `text` | 文本说明 | 受限 Markdown，禁止 HTML/外链 |
@@ -116,6 +116,7 @@ radar 示例：
     "risks": {"dataset":"risks","rows":{}}
   },
   "props": {
+    "pageSize": 50,
     "tableNames": {"main":"项目任务分解","risks":"风险台账"},
     "columns": [{"field":"name","title":"任务","width":220},"owner",{"field":"status","pill":true},"plan_end"],
     "trees": {"main":{"idField":"id","parentField":"parent_id","labelField":"name"}},
@@ -131,7 +132,8 @@ radar 示例：
 ```
 
 - 单表用 `query`，例如 `{"dataset":"tasks","rows":{}}`。多表改用 `queries`，不要同时保留 `query`。`queries.main` 是主表，`props.tableNames` 将**查询名**映射到页签标题，不按数据集 ID 匹配。`props.columns`、`views`、`defaultView` 和 `tree` 仅用于主表。`props.trees` 按查询名分别配置树，`trees.main` 优先于 `tree`，其他表未配置时平铺。
-- 每张表用明细查询 `rows:{}`，展示页加载符合查询条件的全部明细，忽略旧的 `rows.pageSize` 和 `rows.page`；编辑器每张表最多预览 500 行。省略 `rows.fields` 可取全部业务列；指定时要包含所有候选列、视图筛选/排序字段及父子编号。隐藏列不等于权限控制。需要编辑时不要使用聚合、分组或后处理。
+- 每张表用明细查询 `rows:{}`，展示页默认加载符合查询条件的全部明细，仍忽略旧的 `query.rows.pageSize` 和 `query.rows.page`；编辑器每张表最多预览 500 行。省略 `rows.fields` 可取全部业务列；指定时要包含所有候选列、视图筛选/排序字段及父子编号。隐藏列不等于权限控制。需要编辑时不要使用聚合、分组或后处理。
+- `props.pageSize` 只控制前端显示，不限制读取量。默认每页 50 行，可选 `10`、`20`、`50`、`100`、`200` 或 `0`（全部）。前端先筛选、排序，再根据树的展开和折叠状态确定可见行，最后按可见行分页。用户可在表格页脚为每个个人视图单独调整每页行数。
 - `columns` 指定初始可见列和顺序，可写字段名或 `{field,title,width,format,decimals,pill,statusMap,thresholds,hidden}`；不写时展示除 `_rid` 外的查询列。用户在「列设置」中勾选、上移或下移，至少保留一列。
 - `views` 可省略，默认生成「全部记录」。视图用唯一 `id`、`name`、有序 `columns` 字段名列表、`filters` 和 `sort` 定义；`defaultView` 为初始视图 ID。筛选按“且”组合，`op` 支持 `contains/notContains/eq/ne/gt/gte/lt/lte/empty/notEmpty`，空值判断无需 `value`。排序按数组优先级，`dir` 为 `asc/desc`；点击表头切换单列升序、降序、取消。
 - 首次打开优先使用无筛选、无折叠的 `defaultView`，否则选取或创建全量视图。已有个人选择时恢复上次视图；「恢复全量」切回未筛选且展开的视图，保留原视图的筛选条件。工程查询条件与页面级筛选仍然生效。

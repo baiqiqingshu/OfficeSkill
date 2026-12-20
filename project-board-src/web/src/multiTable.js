@@ -15,6 +15,8 @@ const needsValue = op => op !== 'empty' && op !== 'notEmpty'
 const sessions = new Map() // 同页的放大窗口与原表共享当前视图
 const rowHeight = 34
 const overscan = 10
+const pageSizes = [10, 20, 50, 100, 200, 0]
+const validSize = v => text(v) && pageSizes.includes(Number(v)) ? Number(v) : undefined
 const noChildren = []
 
 function compare(a, b) {
@@ -119,6 +121,7 @@ function normalize(raw, columns, initial) {
     const visible = [...new Set(list(v.columns).map(field).filter(valid))]
     views.push({
       id, name: text(v.name) || '视图 ' + (views.length + 1),
+      pageSize: validSize(v.pageSize),
       columns: visible.length ? visible : [...initial],
       filters: list(v.filters).filter(f => valid(f?.field) && Object.hasOwn(ops, f.op))
         .map(f => ({ field: f.field, op: f.op, value: text(f.value) })),
@@ -139,6 +142,7 @@ export function MultiTable(pillStatus) {
     props: { widget: Object, data: Object, theme: String },
     data: () => ({
       session: null, pane: '', draft: '', selected: '', ops, edit: null, queued: null,
+      page: 1, pageSizes,
       rowHeight, offset: 0, capacity: 30, observer: null, body: null, drag: null, target: ''
     }),
     computed: {
@@ -217,15 +221,21 @@ export function MultiTable(pillStatus) {
         }
         return out
       },
+      pageSize() { return this.view?.pageSize ?? validSize(this.p.pageSize) ?? 50 },
+      pageCount() { return this.view && this.pageSize ? Math.max(1, Math.ceil(this.lines.length / this.pageSize)) : 1 },
+      pageStart() { return (this.page - 1) * this.pageSize },
+      pageEnd() { return this.pageSize ? Math.min(this.lines.length, this.pageStart + this.pageSize) : this.lines.length },
       start() { return Math.min(Math.max(0, this.lines.length - this.capacity), Math.max(0, this.offset - overscan)) },
       editIndex() {
         if (!this.edit || !this.view || !this.editable) return -1
         const { rid, field, type, index } = this.edit
         if (!this.visible.some(c => c.field === field && c.type === type)) return -1
-        if (this.lines[index]?.row._rid === rid) return index
-        return this.lines.findIndex(n => n.row._rid === rid)
+        const i = this.lines[index]?.row._rid === rid ? index : this.lines.findIndex(n => n.row._rid === rid)
+        return i >= this.pageStart && i < this.pageEnd ? i : -1
       },
       windowRows() {
+        // 行号、编辑与拖排均使用展开后的全局索引；全部模式沿用虚拟窗口。
+        if (this.pageSize) return this.lines.slice(this.pageStart, this.pageEnd).map((n, i) => ({ n, i: this.pageStart + i }))
         // 只额外保留正在编辑的一行；滚出窗口时不销毁输入法、草稿或进行中的请求。
         const rows = []
         let next = 0
@@ -256,7 +266,7 @@ export function MultiTable(pillStatus) {
         this.edit = this.queued = null
         this.release()
         this.endDrag()
-        this.top()
+        this.goPage(1)
         if (!this.scope) return
         const key = this.scope, signature = this.signature
         let session = sessions.get(this.schema)
@@ -278,13 +288,15 @@ export function MultiTable(pillStatus) {
           this.session.failed = false
         } catch { this.session.failed = true }
       } },
-      'model.active'() { this.edit = this.queued = null; this.pane = ''; this.top() },
+      'model.active'() { this.edit = this.queued = null; this.pane = ''; this.goPage(1) },
+      pageSize() { this.goPage(1) },
+      pageCount(count) { if (this.page > count) this.goPage(count) },
       editIndex(i) {
         if (i !== -1 || !this.edit) return
         if (!this.edit.saving) toast('记录或列已不可编辑，编辑已结束。', 'warn')
         this.edit = this.queued = null
       },
-      filters: { deep: true, handler() { if (this.view) this.top() } }
+      filters: { deep: true, handler() { if (this.view) this.goPage(1) } }
     },
     beforeUnmount() { this.observer?.disconnect(); this.release() },
     methods: {
@@ -336,10 +348,18 @@ export function MultiTable(pillStatus) {
         this.observer.observe(el)
       },
       top() { this.offset = 0; if (this.body) this.body.scrollTop = 0 },
+      goPage(page) {
+        this.page = page === 1 ? 1 : Math.max(1, Math.min(this.pageCount, page))
+        this.top()
+      },
+      jump(input) {
+        if (Number.isInteger(input.valueAsNumber)) this.goPage(input.valueAsNumber)
+        input.value = this.page
+      },
       restore() {
         this.model.active = fullView(this.model.views, this.initial).id
         this.pane = ''
-        this.top()
+        this.goPage(1)
       },
       beginDrag(e, kind, key) {
         this.drag = { kind, key, source: kind === 'row' ? this.lines[key].rid : this.visible[key].field }
@@ -534,6 +554,17 @@ export function MultiTable(pillStatus) {
           <button v-if="filters.length" class="fb-btn small" @click="view.filters=[]">清空筛选</button>
         </div>
       </div>
+      <nav class="mt-pager" aria-label="表格分页">
+        <span class="mt-range" aria-live="polite">{{ lines.length ? pageStart+1 : 0 }}–{{ pageEnd }} / 共 {{ lines.length }} 行</span>
+        <select class="fb-select small" aria-label="每页行数" :value="pageSize" @change="view.pageSize=Number($event.target.value)">
+          <option v-for="size in pageSizes" :key="size" :value="size">{{ size ? size+' 行/页' : '全部' }}</option>
+        </select>
+        <button class="fb-btn small" aria-label="上一页" :disabled="page<=1" @click="goPage(page-1)">上一页</button>
+        <input class="fb-input small" type="number" min="1" :max="pageCount" :value="page" aria-label="跳转到页码"
+          @change="jump($event.target)" @keydown.enter.prevent="jump($event.target)">
+        <span>/ {{ pageCount }} 页</span>
+        <button class="fb-btn small" aria-label="下一页" :disabled="page>=pageCount" @click="goPage(page+1)">下一页</button>
+      </nav>
       </template>
       <div v-else class="fb-widget-state">{{ res?'没有可用列，请检查查询字段':'请绑定明细查询' }}</div>
     </section>`

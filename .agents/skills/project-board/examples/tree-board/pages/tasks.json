@@ -42,7 +42,7 @@
       "id": "task_tree",
       "type": "multi-table",
       "title": "项目跟进",
-      "grid": { "x": 0, "y": 3, "w": 12, "h": 16 },
+      "grid": { "x": 0, "y": 3, "w": 12, "h": 11 },
       "queries": {
         "main": {
           "dataset": "tasks",
@@ -52,6 +52,7 @@
         "risks": { "dataset": "risks", "rows": {} }
       },
       "props": {
+        "pageSize": 10,
         "tableNames": { "main": "项目任务分解", "risks": "风险台账" },
         "views": [
           { "id": "all", "name": "全部任务" },

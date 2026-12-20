@@ -161,6 +161,9 @@ func propsOf(k string) m {
 		p["actualEnd"] = str("实际结束字段", "晚于计划结束即判定延期（标红）")
 		p["showActual"] = boolean("显示实际条", "默认开启")
 	case "multi-table":
+		pageSize := integer("每页行数", "仅控制前端显示，默认 50，0 表示全部；每个个人视图可单独调整")
+		pageSize["enum"] = []int{10, 20, 50, 100, 200, 0}
+		p["pageSize"] = pageSize
 		p["tableNames"] = adv("表名", `查询名到显示标题的映射，例如 {"main":"项目任务","risks":"风险台账"}`, "object")
 		p["trees"] = adv("分表树形关系", `按查询名配置，例如 {"main":{"idField":"id","parentField":"parent_id","labelField":"name"}}`, "object")
 		p["columns"] = adv("主表初始列", `[{"field":"name","title":"任务","width":220}]，其他查询列可在个人视图中选用`, "array")
@@ -219,7 +222,7 @@ func propsExample(k string) m {
 	case "gantt":
 		return m{"name": "name", "start": "plan_start", "end": "plan_end", "group": "project", "progress": "progress", "status": "status", "actualStart": "actual_start", "actualEnd": "actual_end"}
 	case "multi-table":
-		return m{"columns": []string{"name", "project", "status", "plan_end"}}
+		return m{"columns": []string{"name", "project", "status", "plan_end"}, "pageSize": 50}
 	case "table":
 		return m{"pageSize": 20, "showTotal": false}
 	case "rank-list":
