@@ -22,30 +22,49 @@
 
 默认打开“总结文档”。左侧用一棵树展示所有专题，按 **专题 → 多级知识目录 → 总结** 展开。知识节点通过 `parentId` 组织层级，未关联节点的总结放在各自专题的“未归类”下。点击标题在右侧阅读全文。“专题学习”保留知识图谱和目录阅读。两页的每个树节点都能在该行点击“复制提示词”续学。侧栏可收起，桌面上可拖动分隔条调宽。详见[全专题总结树](docs/AI伴学全专题总结树实施方案.md)和[文件知识库说明](docs/AI伴学文件知识库实施方案.md)。
 
-双击 **`.agents/skills/ai-study/demo/ai-study.exe`**，后台服务会在默认浏览器打开「Spring Boot 源码解析」，无需桌面客户端。若只想启动本机服务，在技能目录 `.agents/skills/ai-study/` 下打开 PowerShell，启动后手动访问 `http://127.0.0.1:47863`：
+总结正文、节点笔记、关联总结和专题说明默认按 Markdown 渲染，编辑和归档使用 Markdown 原文。建议按需使用标题、表格、列表、代码和引用。
+
+插图示例：`![说明](attachments/期权学习/options_moneyness.png)`。路径相对于 `--root` 指定的知识库根目录，支持中文。含空格时可用尖括号包住路径，如 `![说明](<attachments/期权学习/options moneyness.png>)`，或将空格写成 `%20`。也兼容反引号包裹的路径：`` `knowledge-base/attachments/期权学习/options_moneyness.png` ``。
+
+本地附件需存放在同一知识库内，支持 PNG、JPEG、GIF 和 WebP。点击图片可放大查看。HTTPS 图片仅在用户主动选择加载时请求。
+
+技能只分发一个程序 `bin/ai-study.exe`。知识库根目录只存放 `knowledge/`、可选的 `attachments/` 等数据，不查找或运行库内的 EXE。在技能目录 `.agents/skills/ai-study/` 下打开 PowerShell，选择独立新目录体验「Spring Boot 源码解析」。`init DIR [--demo]` 只创建数据，去掉 `--demo` 可建空库，已有库跳过 `init`。其他命令均先传 `--root $root`：
 
 ```powershell
 [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
 $OutputEncoding = [Console]::OutputEncoding
-$exe = ".\demo\ai-study.exe"
-Start-Process $exe -ArgumentList 'serve'
-# 用完后另行执行：& $exe stop | Out-Host
+$exe = (Resolve-Path '.\bin\ai-study.exe').Path
+$root = 'D:\学习\后端 示例'
+& $exe init $root --demo | Out-Host # 仅新建示例库时执行
+& $exe --root $root state | Out-Host
+& $exe --root $root search --topic boot32 "SpringApplication" | Out-Host # 示例库
 ```
 
-也可用 `Start-Process $exe -ArgumentList '--desktop'` 启动独立的 WebView2 桌面窗口，关窗即停。浏览器模式关网页不会停服。端口占用时在启动和停止命令中指定相同的 `--port 47864`，详见[技能说明](.agents/skills/ai-study/SKILL.md)。
-
-演示中的改动会写回示例目录。要保存个人学习记录，请在技能目录打开 PowerShell，指定一个独立的空目录：
+按需选择启动方式。服务监听 `127.0.0.1`，同一 EXE 可同时为不同知识库打开多个浏览器页面和桌面窗口。切换库时更改 `$root`，每个实例使用独立的空闲端口。`Start-Process -ArgumentList` 使用一个字符串，保留根路径两侧的双引号以兼容空格：
 
 ```powershell
-[Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
-$OutputEncoding = [Console]::OutputEncoding
-.\bin\ai-study.exe init "D:\StudyDemo" --demo | Out-Host  # 去掉 --demo 可创建空项目
-# 以下命令针对带示例的新项目
-D:\StudyDemo\ai-study.exe state | Out-Host
-D:\StudyDemo\ai-study.exe search --topic boot32 "SpringApplication" | Out-Host
+# 默认浏览器，关闭网页不会停服
+Start-Process -FilePath $exe -ArgumentList ('--root "{0}" --port 47863' -f $root)
+# 桌面窗口，需要 Microsoft Edge WebView2 Runtime，关窗即停
+Start-Process -FilePath $exe -ArgumentList ('--root "{0}" --desktop --port 47864' -f $root)
+# 无窗口，仅输出 URL，不自动打开网页
+& $exe --root $root serve --port 47865 | Out-Host
+
+# 用完后按启动时的根路径和端口选择对应命令，必要时另开终端设置相同变量
+& $exe --root $root stop --port 47863 | Out-Host # 浏览器
+& $exe --root $root stop --port 47864 | Out-Host # 桌面
+& $exe --root $root stop --port 47865 | Out-Host # 无窗口
 ```
 
-初始化后双击新项目中的 `ai-study.exe`。可在项目 `AGENTS.md` 写入 `AI 伴学知识库根目录：D:\StudyDemo`。仅在手动调用 `/skill:ai-study` 或从技能菜单选择后启用。Agent 先用 `state` 确认专题，再执行 `search --topic ID 关键词`，只在该专题内按知识逻辑复用节点或逐级补齐目录。通过 CLI `apply` 新增 `summary` 时，填写 `topicId`、`nodeId`、`title`、`content`、`tags`，用 `nodeId` 关联对应知识点。专题、节点和总结分文件保存在 `knowledge/<topicId>/` 下，不要将个人知识库提交到 Git。
+可在项目 `AGENTS.md` 中记录根路径和实际使用的端口，例如：
+
+> ai-study 知识库根路径：`D:\学习\后端 示例`
+>
+> ai-study 服务端口：`47863`
+
+仅在手动调用 `/skill:ai-study` 或从技能菜单选择后启用。Agent 先用 `state` 确认专题，再按专题检索，只在该专题内按知识逻辑复用节点或逐级补齐目录。通过 `& $exe --root $root apply "D:\学习\本次变更.json" | Out-Host` 新增 `summary` 时，填写 `topicId`、`nodeId`、`title`、`content`、`tags`，用 `nodeId` 关联对应知识点，详见[技能说明](.agents/skills/ai-study/SKILL.md)。专题、节点和总结分文件保存在 `knowledge/<topicId>/` 下，不要将个人知识库提交到 Git。
+
+**升级已有库**：直接用新版技能的 `bin/ai-study.exe` 加 `--root` 指向原根目录，不用运行 `init`、复制程序或清理旧文件。
 
 ## 直接体验
 

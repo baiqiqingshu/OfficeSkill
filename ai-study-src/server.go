@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"html"
 	"io"
 	"io/fs"
 	"mime"
@@ -85,9 +86,6 @@ func (p project) serve(mode string, port int) error {
 		return fmt.Errorf("无法监听 %s，端口可能已被占用，请用 --port N 更换端口：%w", host, err)
 	}
 	defer listener.Close()
-	if err := p.seedDemo(); err != nil {
-		return err
-	}
 	if _, err := p.state(); err != nil {
 		return err
 	}
@@ -95,6 +93,12 @@ func (p project) serve(mode string, port int) error {
 	if err != nil {
 		return err
 	}
+	index, err := fs.ReadFile(assets, "index.html")
+	if err != nil {
+		return err
+	}
+	title := fmt.Sprintf("AI 伴学 · %s · %d", filepath.Base(string(p)), port)
+	page := strings.Replace(string(index), "<title>AI 伴学</title>", "<title>"+html.EscapeString(title)+"</title>", 1)
 	token := rand.Text()
 	path := p.tokenPath(port)
 	if err := replaceJSON(path, token); err != nil {
@@ -136,6 +140,11 @@ func (p project) serve(mode string, port int) error {
 			p.api(w, r)
 			return
 		}
+		if r.URL.Path == "/" {
+			h.Set("Content-Type", "text/html; charset=utf-8")
+			http.ServeContent(w, r, "index.html", time.Time{}, strings.NewReader(page))
+			return
+		}
 		if strings.HasSuffix(r.URL.Path, ".js") {
 			h.Set("Content-Type", "text/javascript; charset=utf-8")
 		}
@@ -169,7 +178,8 @@ func (p project) serve(mode string, port int) error {
 	var launchErr error
 	switch mode {
 	case "--desktop":
-		launchErr = runDesktop(ctx, origin)
+		cacheKey := fmt.Sprintf("%x-%d", sha256.Sum256([]byte(filepath.Clean(string(p)))), port)
+		launchErr = runDesktop(ctx, origin, title, cacheKey)
 		if errors.Is(launchErr, context.Canceled) && ctx.Err() != nil {
 			launchErr = nil
 		}
@@ -206,7 +216,10 @@ func (p project) api(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		result, err = p.search(query.Get("topicId"), query.Get("q"))
-	case "POST /api/apply":
+	case "GET /api/image":
+		p.serveImage(w, r)
+		return
+	case "POST /api/apply", "POST /api/markdown":
 		if typ, _, _ := mime.ParseMediaType(r.Header.Get("Content-Type")); typ != "application/json" {
 			jsonError(w, 415, "请提交 application/json")
 			return
@@ -216,7 +229,11 @@ func (p project) api(w http.ResponseWriter, r *http.Request) {
 			jsonError(w, 400, readErr.Error())
 			return
 		}
-		result, err = p.apply(data)
+		if r.URL.Path == "/api/markdown" {
+			result, err = renderMarkdown(data)
+		} else {
+			result, err = p.apply(data)
+		}
 	default:
 		jsonError(w, 404, "接口或请求方法不正确")
 		return

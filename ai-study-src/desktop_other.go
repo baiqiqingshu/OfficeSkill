@@ -25,6 +25,6 @@ func openBrowser(url string) error {
 // main also writes the error to stderr.
 func showStartupError(error) {}
 
-func runDesktop(context.Context, string) error {
+func runDesktop(context.Context, string, string, string) error {
 	return errors.New("桌面客户端仅支持 Windows，请使用浏览器模式")
 }

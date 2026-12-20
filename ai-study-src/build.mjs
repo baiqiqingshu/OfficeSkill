@@ -21,14 +21,12 @@ try {
     'run', '-mod=vendor', './cmd/iconpatch', '--exe', raw,
     '--icon', join(src, 'web', 'icon.png'), '--out', exe,
   ])
-  for (const name of ['bin', 'demo']) {
-    const dir = join(skill, name)
-    mkdirSync(dir, { recursive: true })
-    copyFileSync(exe, join(dir, 'ai-study.exe'))
-  }
+  const binary = 'bin/ai-study.exe'
+  mkdirSync(dirname(join(skill, binary)), { recursive: true })
+  copyFileSync(exe, join(skill, binary))
   if (process.argv.slice(2).includes('--install')) {
     const target = join(homedir(), '.agents', 'skills', 'ai-study')
-    for (const file of ['bin/ai-study.exe', 'demo/ai-study.exe', 'SKILL.md', 'THIRD_PARTY_NOTICES.txt']) {
+    for (const file of [binary, 'SKILL.md', 'THIRD_PARTY_NOTICES.txt']) {
       const dest = join(target, file)
       mkdirSync(dirname(dest), { recursive: true })
       copyFileSync(join(skill, file), dest)

@@ -1,0 +1,107 @@
+.prose.markdown {
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+.prose.markdown :is(p, ul, ol, blockquote, pre, .md-table) { margin: .65em 0 }
+.prose.markdown :is(h1, h2, h3, h4, h5, h6) {
+  margin: 1.2em 0 .4em;
+  color: #142c50;
+  line-height: 1.4;
+  font-weight: 700;
+  letter-spacing: normal;
+  text-wrap: balance;
+}
+.prose.markdown h1 { font-size: 1.35em }
+.prose.markdown h2 { font-size: 1.23em; padding-bottom: .27em; border-bottom: 1px solid var(--line) }
+.prose.markdown h3 { font-size: 1.13em }
+.prose.markdown h4 { font-size: 1.05em }
+.prose.markdown h5 { font-size: 1em; color: #315580 }
+.prose.markdown h6 { font-size: .94em; color: var(--faint) }
+.prose.markdown strong { color: #162e50 }
+.prose.markdown del { color: var(--faint) }
+.prose.markdown a {
+  color: var(--blue);
+  text-decoration: underline;
+  text-decoration-color: #9dbbe8;
+  text-underline-offset: .2em;
+}
+.prose.markdown a:hover { color: #1046ae; text-decoration-color: currentColor }
+.prose.markdown hr { margin: 1.25em 0; border: 0; border-top: 1px solid var(--line) }
+.prose.markdown blockquote {
+  padding: .55em .9em;
+  border-inline-start: 1px solid #719cda;
+  background: #f2f7ff;
+  color: #355274;
+}
+
+.prose.markdown :is(ul, ol) { padding-inline-start: 1.8em; border: 0 }
+.prose.markdown ul { list-style: disc }
+.prose.markdown :is(ul, ol) ul { list-style: circle }
+.prose.markdown li :is(ul, ol, p) { margin-block: .25em }
+.prose.markdown li + li { margin-top: .2em }
+.prose.markdown li::marker { color: #42679c; font-weight: 600 }
+.prose.markdown li:has(> input[type=checkbox], > p:first-child > input[type=checkbox]) {
+  list-style: none;
+}
+.prose.markdown input[type=checkbox] {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  margin: 0 .4em 0 -1.4em;
+  padding: 0;
+  vertical-align: -.12em;
+  accent-color: var(--blue);
+}
+
+.prose.markdown code {
+  font: .91em/1.55 Consolas, "SFMono-Regular", monospace;
+  padding: .1em .32em;
+  border-radius: 4px;
+  background: #edf3fc;
+  color: #204c88;
+}
+.prose.markdown :is(pre, .md-table) {
+  max-width: 100%;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+}
+.prose.markdown pre {
+  padding: .7em .9em;
+  white-space: pre;
+  overflow-wrap: normal;
+  background: var(--canvas);
+  font: inherit;
+  line-height: 1.5;
+}
+.prose.markdown pre code { padding: 0; background: none; color: inherit }
+.prose.markdown table {
+  width: 100%;
+  border-spacing: 0;
+  font-size: .94em;
+  line-height: 1.55;
+  font-variant-numeric: tabular-nums;
+}
+.prose.markdown :is(th, td) {
+  min-width: 6em;
+  padding: .45em .75em;
+  vertical-align: top;
+}
+.prose.markdown th { background: #edf4ff; color: #193e70; font-weight: 650 }
+.prose.markdown th:not([align]) { text-align: start }
+.prose.markdown :is(th, td) + :is(th, td) { border-inline-start: 1px solid var(--line) }
+.prose.markdown td { border-top: 1px solid var(--line) }
+.prose.markdown tbody tr:nth-child(even) { background: var(--canvas) }
+.prose.markdown tbody tr:hover { background: #eff6ff }
+
+.prose.markdown > :first-child,
+.prose.markdown :is(blockquote, li) > :first-child { margin-top: 0 }
+.prose.markdown > :last-child,
+.prose.markdown :is(blockquote, li) > :last-child { margin-bottom: 0 }
+@media (max-width: 800px) {
+  .prose.markdown :is(ul, ol) { padding-inline-start: 1.5em }
+  .prose.markdown :is(pre, blockquote) { padding: .5em .65em }
+  .prose.markdown :is(th, td) { padding: .4em .55em }
+}

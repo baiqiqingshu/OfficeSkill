@@ -28,7 +28,7 @@ func openBrowser(url string) error {
 	return windows.ShellExecute(0, nil, target, nil, nil, windows.SW_SHOWNORMAL)
 }
 
-func runDesktop(ctx context.Context, origin string) (err error) {
+func runDesktop(ctx context.Context, origin, title, cacheKey string) (err error) {
 	if ctx.Err() != nil {
 		return nil
 	}
@@ -46,7 +46,7 @@ func runDesktop(ctx context.Context, origin string) (err error) {
 	if err != nil {
 		return fmt.Errorf("无法获取用户缓存目录：%w", err)
 	}
-	data := filepath.Join(cache, "ai-study", "WebView2")
+	data := filepath.Join(cache, "ai-study", "WebView2", cacheKey)
 	if err := os.MkdirAll(data, 0700); err != nil {
 		return fmt.Errorf("无法创建窗口缓存目录：%w", err)
 	}
@@ -60,7 +60,7 @@ func runDesktop(ctx context.Context, origin string) (err error) {
 		DataPath:  data,
 		AutoFocus: true,
 		WindowOptions: webview2.WindowOptions{
-			Title: "AI 伴学", Center: true,
+			Title: title, Center: true,
 			Width: min(1440, uint(width)*92/100), Height: min(900, uint(height)*92/100),
 			// cmd/iconpatch writes RT_GROUP_ICON #1. WebView2 uses it for both class icons.
 			IconId: 1,

@@ -3,7 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: https:; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
   <title>AI 伴学</title>
   <link rel="icon" type="image/svg+xml" href="icon.svg">
   <link rel="stylesheet" href="study.css">
@@ -11,8 +12,12 @@
   <link rel="stylesheet" href="reader.css">
   <link rel="stylesheet" href="sidebar.css">
   <link rel="stylesheet" href="controls.css">
+  <link rel="stylesheet" href="markdown.css">
+  <link rel="stylesheet" href="image-preview.css">
   <script defer src="graph.js"></script>
   <script defer src="sidebar.js"></script>
+  <script defer src="image-preview.js"></script>
+  <script defer src="markdown.js"></script>
   <script defer src="study.js"></script>
 </head>
 <body>
