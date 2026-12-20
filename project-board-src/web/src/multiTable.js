@@ -5,6 +5,7 @@ import { resultOf, rowsOf, colKey, colTitle } from './options.js'
 import { fmtValue, statusOf, STATUS_COLORS } from './util.js'
 import { state, toast } from './store.js'
 import './multiTable.css'
+import './multiTableChoices.css'
 
 const ops = { contains: '包含', notContains: '不包含', eq: '等于', ne: '不等于', gt: '大于', gte: '不小于', lt: '小于', lte: '不大于', empty: '为空', notEmpty: '不为空' }
 const list = a => Array.isArray(a) ? a : []
@@ -16,6 +17,43 @@ const sessions = new Map() // 同页的放大窗口与原表共享当前视图
 const rowHeight = 34
 const overscan = 10
 const pageSizes = [10, 20, 50, 100, 200, 0]
+
+const choicePalette = ['info', 'orange', 'cyan', 'violet', 'run', 'warn', 'rose']
+const choiceVariants = { alarm: 'rose', info: 'cyan', warn: 'orange', run: 'mint', stop: 'violet' }
+const tableStatuses = new Map([['受阻', 'alarm'], ['暂不推进', 'alarm'], ['已处理', 'run'], ['已上线', 'run']])
+
+function choiceColors(column, pillStatus) {
+  const options = list(column.rules?.enum)
+  if (!options.length && column.type !== 'enum' && !column.pill && !column.statusMap) return null
+
+  function semantic(value) {
+    const mapped = column.statusMap?.[value]
+    if (Object.hasOwn(STATUS_COLORS, mapped)) return mapped
+    return tableStatuses.get(value) ?? pillStatus(value, undefined, null)
+  }
+
+  // 仅按字段声明顺序分配颜色，不依赖当前视图的行顺序或页码。
+  const colors = new Map()
+  let previous
+  options.forEach((option, i) => {
+    const value = String(option)
+    const status = semantic(value)
+    let tone = status || choicePalette[i % choicePalette.length]
+    if (tone === previous && !column.statusMap?.[value] && !tableStatuses.has(value)) {
+      tone = choiceVariants[status] || choicePalette[(i + 1) % choicePalette.length]
+    }
+    colors.set(value, tone)
+    previous = tone
+  })
+  return value => {
+    const key = String(value)
+    const tone = colors.get(key) || semantic(key)
+    if (tone) return tone
+    let hash = 0
+    for (const ch of key) hash = (hash * 31 + ch.codePointAt(0)) >>> 0
+    return choicePalette[hash % choicePalette.length]
+  }
+}
 const validSize = v => text(v) && pageSizes.includes(Number(v)) ? Number(v) : undefined
 const noChildren = []
 
@@ -198,7 +236,7 @@ export function MultiTable(pillStatus) {
       view() { return this.model?.views.find(v => v.id === this.model.active) },
       visible() {
         return this.view.columns.map(k => this.columns.get(k)).filter(Boolean).map(c => ({
-          ...c, editable: this.editable && c.field !== '_rid',
+          ...c, choiceColor: choiceColors(c, pillStatus), editable: this.editable && c.field !== '_rid',
           width: Math.max(84, Number(c.width) || (this.label === c.field ? 260 : c.numeric ? 116 : 164))
         }))
       },
@@ -300,7 +338,7 @@ export function MultiTable(pillStatus) {
     },
     beforeUnmount() { this.observer?.disconnect(); this.release() },
     methods: {
-      needsValue, pillStatus, textValue: text,
+      needsValue, textValue: text,
       activate(event) {
         if (this.drag || !this.editable || event.target.closest('button,.mc-editor')) return
         const cell = event.target.closest('td.mc-editable')
@@ -541,7 +579,7 @@ export function MultiTable(pillStatus) {
                 <span v-if="n.issue" class="fb-tag warn">{{ n.issue }}</span>
               </span>
               <span class="mc-display">
-                <span v-if="(c.pill||c.statusMap)&&textValue(n.row[c.field])" class="fb-tag dot" :class="pillStatus(n.row[c.field],c.statusMap)">{{ n.row[c.field] }}</span>
+                <span v-if="c.choiceColor&&textValue(n.row[c.field])" class="mt-choice" :data-tone="c.choiceColor(n.row[c.field])">{{ n.row[c.field] }}</span>
                 <span v-else :style="{color:color(c,n.row[c.field])}">{{ display(c,n.row[c.field]) }}</span>
               </span>
               </template>

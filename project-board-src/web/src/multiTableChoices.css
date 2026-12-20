@@ -1,0 +1,30 @@
+.mt-board .mt-choice {
+  --mt-tint: #689aff;
+  display: inline-block;
+  box-sizing: border-box;
+  max-width: 100%;
+  vertical-align: middle;
+  padding: 0 9px;
+  border-radius: 999px;
+  line-height: 21px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  background: color-mix(in srgb, var(--mt-tint) 23%, white);
+  color: #202733;
+}
+
+.mt-choice[data-tone="orange"] { --mt-tint: #ffa142; }
+.mt-choice[data-tone="cyan"]   { --mt-tint: #39d3ff; }
+.mt-choice[data-tone="violet"] { --mt-tint: #ac88ff; }
+.mt-choice[data-tone="run"]    { --mt-tint: #38ce86; }
+.mt-choice[data-tone="mint"]   { --mt-tint: #38d5c1; }
+.mt-choice[data-tone="warn"]   { --mt-tint: #ffcb35; }
+.mt-choice[data-tone="alarm"]  { --mt-tint: #ff7770; }
+.mt-choice[data-tone="rose"]   { --mt-tint: #f57ab7; }
+.mt-choice[data-tone="stop"]   { --mt-tint: #93a0b4; }
+
+:root[data-theme="dark"] .mt-board .mt-choice {
+  background: color-mix(in srgb, var(--mt-tint) 28%, #151b25);
+  color: color-mix(in srgb, var(--mt-tint) 18%, white);
+}

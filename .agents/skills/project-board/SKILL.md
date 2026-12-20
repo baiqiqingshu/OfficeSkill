@@ -23,6 +23,7 @@ description: 创建企业内网项目看板、工业看板、生产看板、车�
 
 在任意页面添加 `multi-table`，可单独占一页或与关联指标并排。先看 [树形与指标联动示例](examples/tree-board/pages/tasks.json) 和 [控件说明](references/widgets.md)，用 `bin\project_board.exe widgets multi-table` 查看参数。
 
+- **表格样式**：浅色模式下使用白底和细网格。`enum` 字段自动显示为彩色标签，显式配置的 `statusMap` 优先。标签仅用于展示，不改变原值。
 - **全量查询、分页展示**：单表用 `query: {"dataset":"tasks","rows":{}}`，返回查询和页面筛选范围内的全部明细，不按旧 `rows.pageSize` 截断。指定 `rows.fields` 时，包含用户需要切换的候选列。隐藏列不是访问控制，敏感字段应从查询中排除。
 - **翻页与滚动**：用 `props.pageSize` 设置初始每页条数（默认 50，支持 10、20、50、100、200，`0` 表示全部）。底栏可以翻页、输入页码或切换每页条数。视图筛选、排序对全量匹配数据生效，树形表按展开后的可见行分页。滚轮优先滚动表格，滚到边界后继续滚动页面。
 - **切换展示表**：多表改用 `queries`，每个名称对应一条明细查询，主表命名为 `main`。在 `props.tableNames` 配置中文表名。树形表用 `props.tree`，确保节点键唯一，查询含父节点字段。

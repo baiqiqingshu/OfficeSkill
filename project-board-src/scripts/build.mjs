@@ -20,7 +20,7 @@ const skill = join(repository, '.agents', 'skills', 'project-board')
 const runtime = join(source, 'runtime')
 const web = join(source, 'web')
 const bin = join(skill, 'bin')
-const version = process.env.FB_VERSION || '0.5.2'
+const version = process.env.FB_VERSION || '0.5.3'
 if (!/^[0-9A-Za-z._+-]+$/.test(version)) throw new Error('版本号只能包含字母、数字和 ._+-')
 if (process.platform !== 'win32') throw new Error('构建必须在 Windows 主机执行（UPX 产物图标依赖 Windows 资源 API）')
 function run(command, args, cwd, env = {}) {

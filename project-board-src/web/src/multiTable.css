@@ -1,6 +1,14 @@
+:root[data-theme="light"] body:has(#app > div > .fb-header + .fb-board > .fb-grid:not(.fb-canvas) .mt-board) {
+  background-color: var(--fb-surface);
+}
+
 .mt-board {
+  --mt-grid: color-mix(in srgb, var(--fb-border-strong) 35%, var(--fb-border));
+  --mt-hover: color-mix(in srgb, var(--fb-accent) 5%, var(--fb-surface));
   container-type: inline-size;
   min-width: 0;
+  background: var(--fb-surface);
+  color: var(--fb-text);
   font-size: 12px;
   font-variant-numeric: tabular-nums;
   accent-color: var(--fb-accent);
@@ -9,8 +17,8 @@
 .mt-board.fb-scroll, .mt-board :is(.mt-tabs, .mt-tools, .mt-pane, .fb-table-wrap) {
   overflow: auto;
   overscroll-behavior: auto;
-  scrollbar-width: auto;
-  scrollbar-color: var(--fb-text-2) var(--fb-surface-2);
+  scrollbar-width: thin;
+  scrollbar-color: var(--fb-border-strong) transparent;
 }
 .mt-board ::selection { background: var(--fb-accent); color: var(--fb-accent-text); }
 .mt-board :focus-visible { outline: 2px solid var(--fb-accent); outline-offset: -2px; }
@@ -34,13 +42,13 @@
   cursor: pointer;
   transition: background-color var(--fb-anim);
 }
-.mt-tabs button:hover { background-color: var(--fb-hover); }
+.mt-tabs button:hover { background-color: var(--mt-hover); color: var(--fb-accent-hover); }
 .mt-tabs button[aria-pressed=true] {
-  font-weight: 600;
-  color: var(--fb-accent-hover);
-  background-color: var(--fb-accent-soft);
+  color: var(--fb-text);
+  background-color: var(--fb-surface);
   box-shadow: inset 0 -2px var(--fb-accent);
 }
+.mt-tabs button[aria-pressed=true] svg { color: var(--fb-accent); }
 .mt-tabs span, .mt-head span {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -52,36 +60,48 @@
   align-items: center;
   gap: 6px;
 }
-.mt-bar { flex: none; white-space: nowrap; }
+.mt-bar { flex: none; white-space: nowrap; padding-block: 1px; }
 .mt-summary { margin-left: auto; flex: none; gap: 10px; }
 .mt-tools { min-width: 0; gap: 2px; }
 .mt-tools > * { flex: none; }
 .mt-sep { width: 1px; height: 16px; background: var(--fb-border); margin: 0 5px; }
-.mt-tools .fb-btn.small { padding: 0 7px; border-color: transparent; }
-.mt-tools .fb-btn b { font-variant-numeric: tabular-nums; font-weight: 500; }
-.mt-tools .fb-btn[aria-pressed=true], .mt-tools .fb-btn.mt-active, .mt-summary .mt-restore:not(:disabled) {
-  color: var(--fb-accent-hover);
-  background: var(--fb-accent-soft);
+.mt-board :is(.mt-bar, .mt-pager) :is(.fb-btn, .fb-select).small {
+  border-color: transparent;
+  background-color: transparent;
+  border-radius: 4px;
+  font-weight: 400;
 }
-.mt-summary .mt-restore:not(:disabled):hover { border-color: currentColor; }
+.mt-bar .fb-btn.small { padding: 0 7px; font-size: 13px; height: 28px; }
+.mt-tools .fb-select.small { color: var(--fb-accent-hover); font-size: 13px; }
+.mt-board :is(.mt-bar, .mt-pager, .mt-indent) :is(.fb-btn, .fb-select, .fb-iconbtn).small:hover {
+  background-color: var(--fb-accent-soft);
+  color: var(--fb-accent-hover);
+}
+.mt-tools .fb-btn b { font-variant-numeric: tabular-nums; font-weight: 500; }
+.mt-board .mt-tools .fb-btn:is([aria-pressed=true], .mt-active), .mt-summary .mt-restore:not(:disabled) {
+  color: var(--fb-accent-hover);
+}
+.mt-board .mt-tools .fb-btn.small[aria-pressed=true] { background-color: var(--fb-accent-soft); }
 .mt-board .fb-select.small { padding-right: 26px; max-width: 180px; }
 .mt-count { color: var(--fb-text-2); }
 .mt-pane .mt-count { margin-inline-start: 6px; }
 .mt-pane {
   flex: none;
   max-height: max(92px, 42%);
-  background: var(--fb-surface-2);
+  border-block: 1px solid var(--fb-border);
   padding: 8px;
-  border-radius: var(--fb-radius-md);
 }
 .mt-line { flex-wrap: wrap; }
 .mt-line + * { margin-top: 5px; }
 .mt-line label { display: flex; align-items: center; gap: 6px; min-width: min(180px,55%); cursor: pointer; }
 .mt-line input.fb-input { width: 160px; max-width: 100%; }
 .mt-line input::placeholder { color: var(--fb-text-2); }
-.mt-board .fb-table-wrap {
+.fb-inline-edit.mt-board .fb-table-wrap {
   min-height: 82px;
+  border-color: var(--mt-grid);
+  border-radius: 5px;
   overflow-anchor: none;
+  scroll-padding-top: 34px;
 }
 .mt-pager {
   display: flex;
@@ -94,9 +114,10 @@
   white-space: nowrap;
 }
 .mt-pager .mt-range { margin-inline-end: auto; }
-.mt-pager .fb-btn.small { padding-inline: 8px; }
+.mt-pager .fb-btn.small { padding-inline: 6px; color: inherit; }
 .mt-pager .fb-input.small {
-  width: 64px;
+  width: 56px;
+  border-radius: 4px;
   padding-inline: 4px;
   text-align: center;
   font-variant-numeric: tabular-nums;
@@ -105,9 +126,21 @@
 .mt-board .fb-table.compact :is(th,td) {
   height: var(--mt-row);
   padding: 3px 9px;
+  font-size: 13px;
+  line-height: 18px;
   overflow: hidden;
   text-overflow: ellipsis;
-  border-inline-end: 1px solid var(--fb-grid);
+  border-bottom: 1px solid var(--mt-grid);
+  border-inline-end: 1px solid var(--mt-grid);
+}
+.mt-board .fb-table th { background: var(--fb-surface); color: var(--fb-text); font-weight: 500; }
+/* Override the shared table's striped rows, including the sticky index. */
+.mt-board .fb-table.compact tbody tr td { background: var(--fb-surface); }
+.mt-board .fb-table tbody tr:is(:hover, :focus-within) td { background: var(--mt-hover); }
+.mt-board .fb-table tbody td.mc-editable:hover { background: var(--fb-accent-soft); }
+.mt-board .fb-table tbody td.mc-editable:hover:not(:focus-visible, .mc-active) {
+  outline: 1px solid var(--fb-accent);
+  outline-offset: -1px;
 }
 .mt-board .fb-table.compact :is(th,td):last-child { border-inline-end: 0; }
 .mt-board .fb-table.compact .mt-spacer { padding: 0; border: 0; background: var(--fb-surface); }
@@ -120,7 +153,7 @@
   user-select: none;
 }
 .mt-board .fb-table th.mt-index { z-index: 3; }
-.mt-board .fb-table td.mt-index { background: var(--fb-surface); z-index: 1; }
+.mt-board .fb-table td.mt-index { z-index: 1; font-size: 12px; }
 .mt-board .mt-index[draggable=true], .mt-board th[draggable=true] { cursor: grab; }
 .mt-board td.mt-index[draggable=true] * { pointer-events: none; }
 .mt-index svg, .mt-board tr:hover td.mt-index[draggable=true] span { display: none; }
@@ -136,7 +169,7 @@
   align-items: center;
   gap: 4px;
   font: inherit;
-  color: var(--fb-text-2);
+  color: inherit;
   cursor: pointer;
   border: none;
   background: transparent;
@@ -152,7 +185,25 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.mt-indent { display: inline-flex; vertical-align: middle; align-items: center; padding-left: var(--mt-indent); }
+.mt-indent {
+  display: inline-flex;
+  vertical-align: middle;
+  align-items: center;
+  padding-left: var(--mt-indent);
+  position: relative;
+}
+/* One dotted guide per 16px depth step, centered under the parent chevron. */
+.mt-indent:not(:has(.fb-tag))::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 24px;
+  height: var(--mt-row);
+  pointer-events: none;
+  background: radial-gradient(circle at 12px 2px, var(--fb-border-strong) 1px, transparent 1px) 0 0 / 16px 4px;
+}
+.mt-indent .fb-iconbtn { color: var(--fb-text-2); }
+.mt-indent:has(button) + .mc-display { font-weight: 500; }
 .mt-board .mt-indent + .mc-display { max-width: calc(100% - var(--mt-indent) - 24px); }
 .mt-indent .fb-tag { margin-right: 6px; }
 .mt-context td, .mt-note, .mt-empty { color: var(--fb-text-2); }
@@ -160,17 +211,19 @@
 .mt-note { flex: none; }
 @container (max-width: 600px) {
   .mt-pager { gap: 4px; }
-  .mt-pager .fb-btn.small { padding-inline: 6px; }
+  .mt-pager .fb-btn.small { padding-inline: 4px; }
   .mt-bar { flex-wrap: wrap; gap: 4px; }
   .mt-tools { width: 100%; }
-  .mt-summary { width: 100%; justify-content: space-between; }
+  .mt-summary { width: 100%; justify-content: space-between; flex-wrap: wrap; gap: 4px; }
   .mt-board .fb-select.small { max-width: 138px; }
   .mt-tabs button { padding-inline: 9px; }
   .mt-tabs span { max-width: 150px; }
   .mt-line label { min-width: 0; overflow-wrap: anywhere; }
 }
 @container (max-width: 440px) {
-  .mt-pager .mt-range { flex: 1 0 50%; }
+  .mt-pager { display: grid; grid-template-columns: 1fr auto auto 1fr; }
+  .mt-pager .mt-range { grid-column: span 2; }
+  .mt-pager .fb-select.small { grid-column: span 2; justify-self: end; }
 }
 @media (prefers-reduced-motion: reduce) {
   .mt-tabs button { transition: none; }

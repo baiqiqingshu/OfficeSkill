@@ -218,13 +218,13 @@ const PILL_RULES = [
   ['info', /进行中|处理中|开发中|测试中|验证中|评审中|in.?progress|doing|active|open|ongoing/i],
   ['stop', /^(未开始|计划中|计划|低|停机|暂停|搁置|取消|已取消|无|todo|low|stop|hold|planned|cancel|cancelled|none)$/i]
 ]
-export function pillStatus(v, map) {
+export function pillStatus(v, map, fallback = 'stop') {
   if (v === null || v === undefined || v === '') return null
   const s = String(v)
   if (map && typeof map === 'object' && map[s]) return map[s]
   if (map === true || map === undefined) { /* 走默认规则 */ }
   for (const [st, re] of PILL_RULES) if (re.test(s)) return st
-  return 'stop'
+  return fallback
 }
 
 export function isRawRowsWidget(w) {
