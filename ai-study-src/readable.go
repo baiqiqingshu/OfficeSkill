@@ -13,7 +13,7 @@ import (
 )
 
 // The index is the ownership boundary: never discover summaries by globbing
-// arbitrary JSON files. Paths in it always use '/' even on Windows.
+// arbitrary files. Paths in it always use '/' even on Windows.
 const recordIndex = ".records.json"
 
 var deviceName = regexp.MustCompile(`^(CON|PRN|AUX|NUL|CONIN\$|CONOUT\$|CLOCK\$|(COM|LPT)[0-9¹²³])$`)
@@ -44,9 +44,19 @@ func titlePart(title string) string {
 	return name
 }
 
+func recordExtension(format string) string {
+	if format == markdownFormat {
+		return ".md"
+	}
+	return ".json"
+}
+
 // Resolve collisions deterministically, independent of enumeration order.
 // Only call on a validated state (in particular, no parent cycles).
-func readablePaths(s *State) map[string]string {
+func readablePaths(s *State, format string) map[string]string {
+	ext := recordExtension(format)
+	// Reserve only this version's filenames so existing v2 indexes stay valid.
+	reserved := map[string]bool{"未归类": true, strings.ToUpper("node" + ext): true, strings.ToUpper("topic" + ext): true}
 	index := map[string]string{}
 	used := map[string]bool{}
 	allocate := func(dir, title, ext string) string {
@@ -57,8 +67,7 @@ func readablePaths(s *State) map[string]string {
 				name += fmt.Sprintf(" (%d)", i)
 			}
 			name += ext
-			key := strings.ToUpper(name)
-			if key == "未归类" || key == "NODE.JSON" || key == "TOPIC.JSON" {
+			if reserved[strings.ToUpper(name)] {
 				continue
 			}
 			file := path.Join(dir, name)
@@ -71,7 +80,7 @@ func readablePaths(s *State) map[string]string {
 	topics := slices.Clone(s.Topics)
 	slices.SortFunc(topics, func(a, b Topic) int { return strings.Compare(a.ID, b.ID) })
 	for _, t := range topics {
-		index[t.ID] = path.Join(allocate("", t.Title, ""), "topic.json")
+		index[t.ID] = path.Join(allocate("", t.Title, ""), "topic"+ext)
 	}
 	nodes := map[string]Node{}
 	for _, n := range s.Nodes {
@@ -85,7 +94,7 @@ func readablePaths(s *State) map[string]string {
 			if n.ParentID != "" {
 				dir = nodeDir(n.ParentID)
 			}
-			index[id] = path.Join(allocate(dir, n.Title, ""), "node.json")
+			index[id] = path.Join(allocate(dir, n.Title, ""), "node"+ext)
 		}
 		return path.Dir(index[id])
 	}
@@ -99,14 +108,14 @@ func readablePaths(s *State) map[string]string {
 		if q.NodeID != "" {
 			dir = path.Dir(index[q.NodeID])
 		}
-		index[q.ID] = allocate(dir, q.Title, ".json")
+		index[q.ID] = allocate(dir, q.Title, ext)
 	}
 	return index
 }
 
-func readableFiles(s *State) map[string]any {
-	index := readablePaths(s)
-	files := map[string]any{recordIndex: index, ".format": readableFormat}
+func readableFiles(s *State, format string) map[string]any {
+	index := readablePaths(s, format)
+	files := map[string]any{recordIndex: index, ".format": format}
 	for _, t := range s.Topics {
 		files[index[t.ID]] = t
 	}
@@ -149,12 +158,12 @@ func (p project) recordPaths(s *State) (map[string]string, error) {
 		for _, q := range s.Summaries {
 			out[q.ID] = filepath.Join(root, q.TopicID, "summaries", q.ID+".json")
 		}
-	case readableFormat:
+	case readableFormat, markdownFormat:
 		var index map[string]string
 		if err := readJSON(filepath.Join(root, recordIndex), &index); err != nil {
 			return nil, err
 		}
-		if !maps.Equal(index, readablePaths(s)) {
+		if !maps.Equal(index, readablePaths(s, format)) {
 			return nil, errors.New("路径索引已变化，请刷新后重试")
 		}
 		for id, rel := range index {
@@ -169,6 +178,13 @@ func (p project) recordPaths(s *State) (map[string]string, error) {
 		}
 		if err := checkFile(file); err != nil {
 			return nil, err
+		}
+	}
+	// Only indexed layouts give nodes their own directories. A v1 node
+	// named "node" also has a node.json file, but shares its parent.
+	if format != knowledgeFormat {
+		for _, n := range s.Nodes {
+			out[n.ID] = filepath.Dir(out[n.ID])
 		}
 	}
 	return out, nil
@@ -187,7 +203,12 @@ func checkParents(root, dir string) error {
 	return checkDir(dir)
 }
 
-func (p project) loadReadable() (*State, error) {
+func (p project) loadReadable(format string) (*State, error) {
+	ext := recordExtension(format)
+	read := readJSON
+	if format == markdownFormat {
+		read = readDocument
+	}
 	var index map[string]string
 	if err := readJSON(filepath.Join(p.knowledgeDir(), recordIndex), &index); err != nil {
 		return nil, err
@@ -199,7 +220,7 @@ func (p project) loadReadable() (*State, error) {
 	for _, id := range slices.Sorted(maps.Keys(index)) {
 		rel := index[id]
 		local, err := filepath.Localize(rel)
-		if err != nil || strings.ContainsAny(rel, `\:`) || !strings.HasSuffix(rel, ".json") {
+		if err != nil || strings.ContainsAny(rel, `\:`) || !strings.HasSuffix(rel, ext) {
 			return nil, fmt.Errorf("非法记录路径: %s", rel)
 		}
 		for part := range strings.SplitSeq(rel, "/") {
@@ -213,23 +234,23 @@ func (p project) loadReadable() (*State, error) {
 		}
 		var actual string
 		switch path.Base(rel) {
-		case "topic.json":
+		case "topic" + ext:
 			var t Topic
-			if err := readJSON(file, &t); err != nil {
+			if err := read(file, &t); err != nil {
 				return nil, err
 			}
 			actual = t.ID
 			s.Topics = append(s.Topics, t)
-		case "node.json":
+		case "node" + ext:
 			var n Node
-			if err := readJSON(file, &n); err != nil {
+			if err := read(file, &n); err != nil {
 				return nil, err
 			}
 			actual = n.ID
 			s.Nodes = append(s.Nodes, n)
 		default:
 			var q Summary
-			if err := readJSON(file, &q); err != nil {
+			if err := read(file, &q); err != nil {
 				return nil, err
 			}
 			actual = q.ID
@@ -242,7 +263,7 @@ func (p project) loadReadable() (*State, error) {
 	if err := s.validate(); err != nil {
 		return nil, err
 	}
-	if !maps.Equal(index, readablePaths(s)) {
+	if !maps.Equal(index, readablePaths(s, format)) {
 		return nil, errors.New("记录与目录结构不一致")
 	}
 	return s, nil

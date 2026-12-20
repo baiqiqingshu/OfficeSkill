@@ -232,15 +232,11 @@ func (p project) webState(s *State, err error) (*webState, error) {
 	}
 	for _, n := range s.Nodes {
 		render(n.ID, n.Notes)
-		// Legacy nodes share a directory, so target their individual JSON files.
-		if path := paths[n.ID]; filepath.Base(path) == "node.json" {
-			paths[n.ID] = filepath.Dir(path)
-		}
 	}
 	for _, item := range s.Summaries {
 		render(item.ID, item.Content)
 		if item.NodeID == "" {
-			// 未归类 in v2; the shared summaries directory in v1.
+			// 未归类 in v2/v3; the shared summaries directory in v1.
 			paths["other:"+item.TopicID] = filepath.Dir(paths[item.ID])
 		}
 	}

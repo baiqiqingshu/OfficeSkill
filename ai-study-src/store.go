@@ -16,35 +16,35 @@ import (
 )
 
 type Record struct {
-	ID        string `json:"id"`
-	CreatedAt string `json:"createdAt"`
-	UpdatedAt string `json:"updatedAt"`
+	ID        string `json:"id" yaml:"id"`
+	CreatedAt string `json:"createdAt" yaml:"createdAt"`
+	UpdatedAt string `json:"updatedAt" yaml:"updatedAt"`
 }
 
 type Topic struct {
-	Record
-	Title       string `json:"title"`
-	Description string `json:"description"`
+	Record      `yaml:",inline"`
+	Title       string `json:"title" yaml:"title"`
+	Description string `json:"description" yaml:"-"`
 }
 
 type Node struct {
-	Record
-	TopicID    string   `json:"topicId"`
-	ParentID   string   `json:"parentId"`
-	RelatedIDs []string `json:"relatedIds,omitempty"`
-	Title      string   `json:"title"`
-	Notes      string   `json:"notes"`
-	Status     string   `json:"status"`
+	Record     `yaml:",inline"`
+	TopicID    string   `json:"topicId" yaml:"topicId"`
+	ParentID   string   `json:"parentId" yaml:"parentId"`
+	RelatedIDs []string `json:"relatedIds,omitempty" yaml:"relatedIds,omitempty,flow"`
+	Title      string   `json:"title" yaml:"title"`
+	Notes      string   `json:"notes" yaml:"-"`
+	Status     string   `json:"status" yaml:"status"`
 }
 
 type Summary struct {
-	Record
-	TopicID   string   `json:"topicId"`
-	NodeID    string   `json:"nodeId"`
-	SessionID string   `json:"sessionId,omitempty"`
-	Title     string   `json:"title"`
-	Content   string   `json:"content"`
-	Tags      []string `json:"tags"`
+	Record    `yaml:",inline"`
+	TopicID   string   `json:"topicId" yaml:"topicId"`
+	NodeID    string   `json:"nodeId" yaml:"nodeId"`
+	SessionID string   `json:"sessionId,omitempty" yaml:"sessionId,omitempty"`
+	Title     string   `json:"title" yaml:"title"`
+	Content   string   `json:"content" yaml:"-"`
+	Tags      []string `json:"tags" yaml:"tags,flow"`
 }
 
 type State struct {

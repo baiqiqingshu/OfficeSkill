@@ -21,6 +21,7 @@ func (p project) marker() string            { return filepath.Join(p.knowledgeDi
 
 const knowledgeFormat = "ai-study-knowledge-v1"
 const readableFormat = "ai-study-knowledge-v2"
+const markdownFormat = "ai-study-knowledge-v3"
 
 func checkDir(path string) error {
 	info, err := os.Lstat(path)
@@ -334,7 +335,18 @@ func (p project) initKnowledge(s *State) error {
 	if _, err := os.Lstat(filepath.Join(string(p), "data", "study.json")); !os.IsNotExist(err) {
 		return errors.New("发现旧库，请直接打开项目进行迁移")
 	}
-	return p.saveReadable(nil, s)
+	return p.saveReadable(nil, s, markdownFormat)
+}
+
+func (p project) loadKnowledge(format string) (*State, error) {
+	switch format {
+	case knowledgeFormat:
+		return p.loadV1()
+	case readableFormat, markdownFormat:
+		return p.loadReadable(format)
+	default:
+		return nil, errors.New("未知知识库版本")
+	}
 }
 
 func (p project) transact(ch *change) (*State, error) {
@@ -364,28 +376,21 @@ func (p project) transact(ch *change) (*State, error) {
 	} else if err != nil {
 		return nil, err
 	}
-	if format == readableFormat {
-		s, err := p.loadReadable()
-		if err != nil || ch == nil {
-			return s, err
-		}
-		before := readableFiles(s)
-		if err := s.apply(*ch); err != nil {
-			return nil, err
-		}
-		if err := p.saveReadable(before, s); err != nil {
-			return nil, err
-		}
-		return s, nil
-	}
-	if format != knowledgeFormat {
-		return nil, errors.New("未知知识库版本")
-	}
-	s, err := p.loadV1()
+	s, err := p.loadKnowledge(format)
 	if err != nil {
 		return nil, err
 	}
 	if ch == nil {
+		return s, nil
+	}
+	if format != knowledgeFormat {
+		before := readableFiles(s, format)
+		if err := s.apply(*ch); err != nil {
+			return nil, err
+		}
+		if err := p.saveReadable(before, s, format); err != nil {
+			return nil, err
+		}
 		return s, nil
 	}
 	before := p.files(s)

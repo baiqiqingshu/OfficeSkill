@@ -62,11 +62,11 @@ func discardGenerated(root string, paths []string) {
 	os.Remove(root)
 }
 
-func (p project) saveReadable(before map[string]any, s *State) error {
+func (p project) saveReadable(before map[string]any, s *State, format string) error {
 	if err := s.validate(); err != nil {
 		return err
 	}
-	after := readableFiles(s)
+	after := readableFiles(s, format)
 	for name, old := range before {
 		if reflect.DeepEqual(old, after[name]) {
 			delete(before, name)
@@ -78,7 +78,7 @@ func (p project) saveReadable(before map[string]any, s *State) error {
 
 // Move only managed originals out of the way. This supports path swaps and
 // case-only edits without ever replacing an unknown destination. Migration
-// keeps the undo directory as a byte-for-byte v1 backup.
+// keeps the undo directory as a byte-for-byte backup of the source format.
 func (p project) publish(before, after map[string]any, backup string, verify func() error) (err error) {
 	root := p.knowledgeDir()
 	undo := backup
@@ -159,7 +159,12 @@ func (p project) publish(before, after map[string]any, backup string, verify fun
 		}
 	}
 	for _, rel := range names {
-		data, err := json.MarshalIndent(after[rel], "", "  ")
+		var data []byte
+		if strings.HasSuffix(rel, ".md") {
+			data, err = marshalDocument(after[rel])
+		} else {
+			data, err = json.MarshalIndent(after[rel], "", "  ")
+		}
 		if err != nil {
 			return err
 		}
@@ -182,10 +187,10 @@ func (p project) verifyReadable(want map[string]any) error {
 	if err := readJSON(p.marker(), &format); err != nil {
 		return err
 	}
-	if format != readableFormat {
+	if format != markdownFormat {
 		return errors.New("迁移格式校验失败")
 	}
-	s, err := p.loadReadable()
+	s, err := p.loadReadable(format)
 	if err != nil {
 		return err
 	}
@@ -195,7 +200,7 @@ func (p project) verifyReadable(want map[string]any) error {
 	if err != nil {
 		return err
 	}
-	b, err := json.Marshal(readableFiles(s))
+	b, err := json.Marshal(readableFiles(s, format))
 	if err != nil {
 		return err
 	}
@@ -215,28 +220,27 @@ func (p project) migrate() (map[string]any, error) {
 	if err := readJSON(p.marker(), &format); err != nil {
 		return nil, err
 	}
-	if format == readableFormat {
-		if _, err := p.loadReadable(); err != nil {
-			return nil, err
-		}
-		return map[string]any{"format": format, "migrated": false}, nil
-	}
-	if format != knowledgeFormat {
-		return nil, errors.New("未知知识库版本")
-	}
-	s, err := p.loadV1()
+	s, err := p.loadKnowledge(format)
 	if err != nil {
 		return nil, err
 	}
-	before := map[string]any{".format": knowledgeFormat}
-	for file, item := range p.files(s) {
-		rel, err := filepath.Rel(p.knowledgeDir(), file)
-		if err != nil {
-			return nil, err
-		}
-		before[filepath.ToSlash(rel)] = item
+	if format == markdownFormat {
+		return map[string]any{"format": format, "migrated": false}, nil
 	}
-	after := readableFiles(s)
+	var before map[string]any
+	if format == knowledgeFormat {
+		before = map[string]any{".format": format}
+		for file, item := range p.files(s) {
+			rel, err := filepath.Rel(p.knowledgeDir(), file)
+			if err != nil {
+				return nil, err
+			}
+			before[filepath.ToSlash(rel)] = item
+		}
+	} else {
+		before = readableFiles(s, format)
+	}
+	after := readableFiles(s, markdownFormat)
 	tmp, err := os.MkdirTemp(string(p), ".study-migrate-")
 	if err != nil {
 		return nil, err
@@ -247,7 +251,7 @@ func (p project) migrate() (map[string]any, error) {
 		return nil, err
 	}
 	defer os.Remove(stage.knowledgeDir())
-	if err := stage.saveReadable(nil, s); err != nil {
+	if err := stage.publish(nil, after, "", nil); err != nil {
 		return nil, err
 	}
 	defer discardGenerated(stage.knowledgeDir(), slices.Collect(maps.Keys(after)))
@@ -255,7 +259,8 @@ func (p project) migrate() (map[string]any, error) {
 		return nil, err
 	}
 
-	dir, err := os.MkdirTemp(string(p), "knowledge-v1-backup-")
+	version := strings.TrimPrefix(format, "ai-study-knowledge-")
+	dir, err := os.MkdirTemp(string(p), "knowledge-"+version+"-backup-")
 	if err != nil {
 		return nil, err
 	}
@@ -268,5 +273,5 @@ func (p project) migrate() (map[string]any, error) {
 		os.Remove(dir)
 		return nil, err
 	}
-	return map[string]any{"format": readableFormat, "migrated": true, "backup": dir}, nil
+	return map[string]any{"format": markdownFormat, "migrated": true, "backup": dir}, nil
 }

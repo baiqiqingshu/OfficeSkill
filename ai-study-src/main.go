@@ -20,7 +20,7 @@ const usage = `用法:
   ai-study.exe init DIR [--demo]                      在新目录或空目录创建知识库
   ai-study.exe --root DIR [--desktop | serve | stop] [--port N]
   ai-study.exe --root DIR state
-  ai-study.exe --root DIR migrate                     备份 v1 并迁移到可读目录
+  ai-study.exe --root DIR migrate                     备份 v1/v2 并迁移到 v3 Markdown
   ai-study.exe --root DIR apply [UTF8文件]
   ai-study.exe --root DIR search [--topic ID] 关键词
 
