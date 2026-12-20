@@ -20,17 +20,21 @@
 
 ## AI 辅助学习快速演示（Windows x64）
 
-“专题学习”默认展示交互式知识图谱。点击节点查看笔记、问答和资料，在“编辑节点”中添加跨分支关联。需要专注阅读时切换到“目录阅读”，当前节点保持不变。详见[图谱操作说明](docs/AI伴学知识图谱实施方案.md)。
+“专题学习”支持知识图谱和目录阅读。点击节点查看笔记和总结文档，在“编辑节点”中添加跨分支关联。一次 Agent 会话可以沉淀多篇总结，支持按更新日期筛选和排序。详见[文件知识库说明](docs/AI伴学文件知识库实施方案.md)。
 
-双击 **`.agents/skills/ai-study/demo/ai-study.exe`**，即可在独立的 WebView2 桌面窗口中体验「Spring Boot 源码解析」，无需初始化或打开浏览器。桌面模式需要 Microsoft Edge WebView2 Runtime。若只想启动本机服务，在技能目录 `.agents/skills/ai-study/` 下打开 PowerShell，执行以下命令，再用浏览器访问输出的地址：
+双击 **`.agents/skills/ai-study/demo/ai-study.exe`**，后台服务会在默认浏览器打开「Spring Boot 源码解析」，无需桌面客户端。若只想启动本机服务，在技能目录 `.agents/skills/ai-study/` 下打开 PowerShell，启动后手动访问 `http://127.0.0.1:47863`：
 
 ```powershell
 [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
 $OutputEncoding = [Console]::OutputEncoding
-.\demo\ai-study.exe serve | Out-Host
+$exe = ".\demo\ai-study.exe"
+Start-Process $exe -ArgumentList 'serve'
+# 用完后另行执行：& $exe stop | Out-Host
 ```
 
-演示中的改动会写回示例目录。要保存个人学习记录，请在技能目录打开 PowerShell，在 Git 仓库外新建独立项目：
+也可用 `Start-Process $exe -ArgumentList '--desktop'` 启动独立的 WebView2 桌面窗口，关窗即停。浏览器模式关网页不会停服。端口占用时在启动和停止命令中指定相同的 `--port 47864`，详见[技能说明](.agents/skills/ai-study/SKILL.md)。
+
+演示中的改动会写回示例目录。要保存个人学习记录，请在技能目录打开 PowerShell，指定一个独立的空目录：
 
 ```powershell
 [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
@@ -41,7 +45,7 @@ D:\StudyDemo\ai-study.exe state | Out-Host
 D:\StudyDemo\ai-study.exe search --topic boot32 "SpringApplication" | Out-Host
 ```
 
-初始化后双击新项目中的 `ai-study.exe`。手动调用 `/skill:ai-study` 时，Agent 先用 `state` 确认专题，再执行 `search --topic ID 关键词`。多个专题都可能匹配时先请用户选择，检索和归档只针对选定专题。资料保存在 `knowledge/<topicId>/<docId>.txt`，兼容旧版平铺的 `knowledge/<docId>.txt`。
+初始化后双击新项目中的 `ai-study.exe`。可在项目 `AGENTS.md` 写入 `AI 伴学知识库根目录：D:\StudyDemo`。手动调用 `/skill:ai-study` 时，Agent 先用 `state` 确认专题，再执行 `search --topic ID 关键词`。专题、节点和总结分文件保存在 `knowledge/<topicId>/` 下，不要将个人知识库提交到 Git。
 
 ## 直接体验
 

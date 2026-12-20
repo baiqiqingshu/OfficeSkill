@@ -3,7 +3,7 @@
     {
       "id": "boot32",
       "title": "Spring Boot 源码解析",
-      "description": "以 Spring Boot 3.2 为例，从 main 追到应用就绪，再解释默认 Bean 为什么会让位。复习时先口述调用顺序，再用资料里的断点核对。",
+      "description": "以 Spring Boot 3.2 为例，从 main 追到应用就绪，再解释默认 Bean 为什么会让位。复习时先口述调用顺序，再用总结里的断点核对。",
       "createdAt": "2025-03-01T09:00:00+08:00",
       "updatedAt": "2025-03-01T09:00:00+08:00"
     }
@@ -61,66 +61,61 @@
       "updatedAt": "2025-03-03T10:32:00+08:00"
     }
   ],
-  "qas": [
+  "summaries": [
     {
-      "id": "qaenv",
+      "id": "env",
       "topicId": "boot32",
       "nodeId": "startup",
-      "question": "为什么 prepareEnvironment 要走在 refreshContext 前面？",
-      "answer": "刷新期间会解析配置类，按 Profile、属性等决定注册哪些定义。Boot 先准备 Environment，再把它交给上下文，解析配置时才有相应的属性来源可查。",
+      "sessionId": "boot-run-0301",
+      "title": "先准备环境，再决定注册哪些 Bean",
+      "content": "SpringApplication.run 先用 prepareEnvironment 整理属性来源和激活的 Profile，再把 Environment 交给应用上下文。进入 refreshContext 后，配置类解析器才能根据环境筛选要注册的定义。\n\n例如，给一个配置类标上 @Profile(\"dev\")。以 --spring.profiles.active=dev 启动，在 prepareEnvironment 返回处查看 activeProfiles，再在配置类的 @Bean 方法上停一次。去掉 dev 后，若没有其他来源激活它，整个配置类会被跳过。此时排查应从环境和条件入手，而不是从构造器入手。",
       "tags": ["Environment", "启动顺序"],
       "createdAt": "2025-03-01T09:30:00+08:00",
       "updatedAt": "2025-03-01T09:30:00+08:00"
     },
     {
-      "id": "qabean",
+      "id": "bean",
       "topicId": "boot32",
       "nodeId": "refresh",
-      "question": "查到了 BeanDefinition，能否断定构造器已经执行？",
-      "answer": "不能。定义描述如何创建对象，注册定义不等于调用构造器。没有被其他 Bean 提前依赖的懒加载单例，可以到首次 getBean 时才创建。",
+      "sessionId": "boot-refresh-0302",
+      "title": "区分 Bean 定义和已经创建的单例",
+      "content": "BeanDefinition 描述如何创建对象。refresh 中先处理配置和定义，再由 finishBeanFactoryInitialization 触发剩余非懒加载单例的实例化。注册定义本身不会调用目标对象的构造器。\n\n把一个没有其他依赖方的 @Bean 标成 @Lazy。刷新后，工厂的 containsBeanDefinition(name) 为 true，而 containsSingleton(name) 仍为 false。第一次调用 getBean(name) 后，后者才变为 true。若有非懒加载单例在构造时直接注入这个 Bean，它仍会被提前创建。",
       "tags": ["BeanDefinition", "懒加载"],
       "createdAt": "2025-03-02T09:05:00+08:00",
       "updatedAt": "2025-03-02T09:05:00+08:00"
     },
     {
-      "id": "qaready",
+      "id": "ready-cache",
       "topicId": "boot32",
       "nodeId": "ready",
-      "question": "监听到 ApplicationStartedEvent，能马上读取 Runner 预热的缓存吗？",
-      "answer": "不能据此保证。正常启动时先发布 Started，再调用 Runner，最后发布 Ready。同步预热可以等 Ready；若 Runner 只提交异步任务，还需要任务自身的完成信号。",
+      "sessionId": "boot-refresh-0302",
+      "title": "缓存预热的完成信号：Started、Ready 与异步任务",
+      "content": "容器刷新完成后，Boot 先发布 ApplicationStartedEvent，再调用 ApplicationRunner 和 CommandLineRunner，最后发布 ApplicationReadyEvent。因此在 Started 监听器里读取 Runner 预热的缓存，可能读到空值。\n\n如果 Runner 同步预热并抛出未处理异常，启动会失败，不会发布 Ready。若它只向线程池提交任务便返回，Ready 也只能证明提交已完成。业务必须依赖缓存时，应让 Runner 等待任务完成并传播失败，或让消费方等待独立的完成信号。",
       "tags": ["ApplicationRunner", "生命周期"],
       "createdAt": "2025-03-02T09:18:00+08:00",
       "updatedAt": "2025-03-02T09:18:00+08:00"
     },
     {
-      "id": "qaimports",
+      "id": "imports",
       "topicId": "boot32",
       "nodeId": "autoconfig",
-      "question": "自动配置类不在启动类的扫描包下，为什么仍可能生效？",
-      "answer": "组件扫描和自动配置导入是两条路径。@EnableAutoConfiguration 引入 AutoConfigurationImportSelector，后者通过 ImportCandidates 从类路径的 AutoConfiguration.imports 清单发现候选。未被排除且满足条件的配置才有机会注册对应定义。",
+      "sessionId": "boot-auto-0303",
+      "title": "自动配置的入口不依赖应用包扫描",
+      "content": "组件扫描和自动配置导入是两条路径。@EnableAutoConfiguration 引入 AutoConfigurationImportSelector，后者通过 ImportCandidates 读取类路径下的 META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports 清单。因此依赖包中的配置类不必位于启动类的子包中。\n\n列入清单只代表候选。排查某个默认 Bean 缺失时，先确认依赖包和清单存在，再用 --debug 查看条件评估报告，区分显式排除、缺少类和已有同类型 Bean 等原因。",
       "tags": ["自动配置", "ImportCandidates"],
       "createdAt": "2025-03-03T10:30:00+08:00",
       "updatedAt": "2025-03-03T10:30:00+08:00"
-    }
-  ],
-  "docs": [
-    {
-      "id": "bootrun",
-      "topicId": "boot32",
-      "nodeId": "startup",
-      "title": "启动断点手册：缓存何时可读？",
-      "source": "自编导读 · Spring Boot 3.2 / Spring Framework 6.1",
-      "createdAt": "2025-03-01T09:10:00+08:00",
-      "updatedAt": "2025-03-01T09:10:00+08:00"
     },
     {
-      "id": "bootauto",
+      "id": "clock",
       "topicId": "boot32",
-      "nodeId": "autoconfig",
-      "title": "自动配置推演：谁提供了 Clock？",
-      "source": "自编案例 · Spring Boot 3.2",
-      "createdAt": "2025-03-03T10:00:00+08:00",
-      "updatedAt": "2025-03-03T10:00:00+08:00"
+      "nodeId": "backoff",
+      "sessionId": "boot-auto-0303",
+      "title": "用自定义 Clock 解释默认 Bean 的退让",
+      "content": "假设某个 starter 的自动配置在默认时钟方法上标注 @ConditionalOnMissingBean(Clock.class)。没有用户时钟时，容器注册默认定义；应用声明 @Bean Clock testClock() 后，条件发现同类型定义，默认方法便被跳过。\n\n把 testClock 改名为 businessClock 不会改变判断，因为这里指定的是类型，而不是 name。条件只能看到评估时已处理的定义，这也是此类条件适合放在用户配置之后处理的自动配置中的原因。",
+      "tags": ["ConditionalOnMissingBean", "Clock", "自动配置"],
+      "createdAt": "2025-03-03T10:38:00+08:00",
+      "updatedAt": "2025-03-03T10:38:00+08:00"
     }
   ]
 }

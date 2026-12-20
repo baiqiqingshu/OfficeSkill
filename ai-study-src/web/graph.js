@@ -60,15 +60,14 @@
   });
   let lastView;
 
-  window.studyGraph = function ({topic, nodes = [], selectedId, qas = [], docs = [], onSelect}) {
+  window.studyGraph = function ({topic, nodes = [], selectedId, summaries = [], onSelect}) {
     const {root, map, order, width: cardWidth, height} = layout(topic, nodes);
     let width = cardWidth;
     const selected = map.get(selectedId);
     const ancestors = new Set();
     for (let p = selected; p; p = p.parent) ancestors.add(p);
-    for (const item of order) item.qa = item.doc = 0;
-    for (const q of qas) if (map.has(q.nodeId)) map.get(q.nodeId).qa++;
-    for (const d of docs) if (map.has(d.nodeId)) map.get(d.nodeId).doc++;
+    for (const item of order) item.summaryCount = 0;
+    for (const s of summaries) if (map.has(s.nodeId)) map.get(s.nodeId).summaryCount++;
 
     const host = document.createElement('study-knowledge-graph');
     const bar = document.createElement('div');
@@ -140,7 +139,7 @@
       const status = ['learning', 'mastered'].includes(item.data.status) ? item.data.status : 'new';
       const title = String(item.data.title || (isRoot ? '未命名专题' : '未命名节点'));
       const meta = isRoot ? `专题  ·  已掌握 ${mastered}/${nodes.length}` :
-        [states[status], item.qa && `${item.qa} 问答`, item.doc && `${item.doc} 资料`].filter(Boolean).join(' · ');
+        [states[status], item.summaryCount && `${item.summaryCount} 篇总结`].filter(Boolean).join(' · ');
       const group = svg('g', {
         class: `sg-card sg-${isRoot ? 'root' : status}${active ? ' sg-selected' : ''}`,
         transform: `translate(${item.x} ${item.y})`

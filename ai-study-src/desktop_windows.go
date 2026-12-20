@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"os"
@@ -19,7 +20,18 @@ func showStartupError(err error) {
 	windows.MessageBox(0, message, title, windows.MB_ICONERROR|windows.MB_SETFOREGROUND)
 }
 
-func runDesktop(origin string) (err error) {
+func openBrowser(url string) error {
+	target, err := windows.UTF16PtrFromString(url)
+	if err != nil {
+		return err
+	}
+	return windows.ShellExecute(0, nil, target, nil, nil, windows.SW_SHOWNORMAL)
+}
+
+func runDesktop(ctx context.Context, origin string) (err error) {
+	if ctx.Err() != nil {
+		return nil
+	}
 	runtime.LockOSThread()
 	defer runtime.UnlockOSThread()
 	defer func() {
@@ -57,7 +69,12 @@ func runDesktop(origin string) (err error) {
 	if view == nil || view.Window() == nil {
 		return errors.New("无法创建 AI 伴学窗口。请检查用户缓存目录的写入权限，或修复 Microsoft Edge WebView2 运行时后重试。")
 	}
-	view.Navigate(origin)
+	// Queue WM_CLOSE on the UI thread without waiting for the message loop.
+	stop := context.AfterFunc(ctx, func() { view.Dispatch(view.Destroy) })
+	defer stop()
+	if ctx.Err() == nil {
+		view.Navigate(origin)
+	}
 	view.Run()
 	return nil
 }

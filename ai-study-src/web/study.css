@@ -142,20 +142,30 @@ main > .spread:first-child > strong { flex: 1 1 120px; font-size: 16px }
 article { padding: 5px 0 8px }
 article + article { border-top: 1px solid #edf0f5; padding-top: 10px }
 article .spread { margin-top: 6px }
-article .muted { margin: 2px 0 6px }
-summary, .doc-title {
+summary {
   display: flex; align-items: baseline; gap: 7px; margin-left: -5px; padding: 4px 5px;
   color: var(--ink); font-size: 15px; line-height: 1.6; font-weight: 600;
   text-align: left; border-radius: 6px; cursor: pointer; list-style: none;
 }
 summary::-webkit-details-marker { display: none }
-summary svg, .doc-title svg { align-self: start; margin-top: 4px; color: var(--faint) }
+summary svg { align-self: start; margin-top: 4px; color: var(--faint) }
 details[open] summary svg { transform: rotate(90deg) }
 details .prose { margin: 4px 0 0 23px }
 .meta { font-size: 12px; color: var(--faint); gap: 5px 10px }
 .meta button { padding: 3px 6px; min-height: 28px; text-align: left; color: var(--blue) }
 .tag { color: #355679; background: #f2f5fa; padding: 1px 7px; border-radius: 12px }
-.search { display: grid; grid-template-columns: 1fr minmax(120px, 26%) auto; gap: 8px; margin: 14px 0 }
+.session { margin-top: 16px; overflow-wrap: anywhere }
+.session-bar { background: var(--canvas); padding: 4px 10px; border-radius: 8px }
+.session-bar h3 { flex: 1 1 240px; margin: 0; font-size: 13px; color: #355679 }
+.session-bar button { color: var(--blue) }
+.session .prose { max-width: 74ch }
+.search { display: grid; gap: 12px; margin: 14px 0 }
+.criteria, .dates { display: grid; align-items: end; gap: 8px }
+.criteria { grid-template-columns: minmax(0, 1fr) 26% 120px }
+.dates { grid-template-columns: repeat(2, minmax(0, 180px)) auto; justify-content: start }
+.dates label { font-size: 13px; color: var(--faint) }
+.dates input { color: var(--ink); min-height: 36px }
+.dates input, .meta { font-variant-numeric: tabular-nums }
 .results > p { padding-bottom: 8px; border-bottom: 1px solid var(--line); margin-bottom: 4px }
 
 /* Forms */
@@ -175,7 +185,7 @@ dialog {
 dialog.wide { width: min(900px, 94vw) }
 dialog::backdrop { background: rgb(14 26 45 / .38) }
 .dialog-head { background: inherit; position: sticky; top: 0; z-index: 1; padding: 12px 20px; border-bottom: 1px solid var(--line); flex-wrap: nowrap }
-.editor, .reader { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 20px }
+.editor { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 20px }
 label { display: grid; gap: 5px; font-weight: 600; min-width: 0 }
 .relations { min-width: 0; margin: 0; max-height: 200px; overflow: auto; border: 1px solid var(--line); border-radius: 8px; padding: 6px }
 .relations legend { padding-inline: 5px; font-weight: 600 }
@@ -185,8 +195,6 @@ label { display: grid; gap: 5px; font-weight: 600; min-width: 0 }
 .relations input[type=checkbox] { flex: none; width: 16px; height: 16px; margin: 0; cursor: pointer }
 .error:empty { display: none }
 .editor > .row { justify-content: end }
-.reader { justify-items: center }
-.reader > * { width: 100%; min-width: 0 }
 #notice {
   position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); background: #182439;
   width: max-content; max-width: 90vw; border-radius: 8px; padding: 10px 16px; color: white;
@@ -219,9 +227,10 @@ label { display: grid; gap: 5px; font-weight: 600; min-width: 0 }
   .heading h1 { flex-basis: 170px }
   .metrics { gap: 5px; margin: 10px 0 }
   .metric strong { font-size: 18px }
-  .search { grid-template-columns: 1fr auto }
-  .search input { grid-column: 1 / -1 }
-  .editor, .reader, .dialog-head { padding: 14px }
+  .criteria, .dates { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+  .criteria input, .dates button { grid-column: 1 / -1 }
+  .dates input { min-height: 40px; padding-inline: 4px }
+  .editor, .dialog-head { padding: 14px }
   dialog:has(> .editor) {
     --footer-bottom: max(10px, env(safe-area-inset-bottom));
     overflow-y: auto;
@@ -242,4 +251,7 @@ label { display: grid; gap: 5px; font-weight: 600; min-width: 0 }
 }
 @media (max-width: 510px) {
   .metrics { grid-template-columns: repeat(3, minmax(0, 1fr)) }
+}
+@media (max-width: 370px) {
+  .dates { grid-template-columns: minmax(0, 1fr) }
 }

@@ -2,273 +2,373 @@ package main
 
 import (
 	"bytes"
+	"crypto/rand"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
-	"mime"
-	"net"
-	"net/http"
-	"net/netip"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
-	"syscall"
-	"time"
-	"unicode/utf8"
-
-	"github.com/ledongthuc/pdf"
-	"golang.org/x/net/html"
-	"golang.org/x/net/html/charset"
 )
 
-type SearchHit struct {
-	ID      string `json:"id"`
-	Title   string `json:"title"`
-	Snippet string `json:"snippet"`
-}
+type project string
 
-func (p project) searchDocuments(docs []Doc, topicID, query string) []SearchHit {
-	hits := []SearchHit{}
-	q := strings.ToLower(strings.TrimSpace(query))
-	if q == "" {
-		return hits
-	}
-	for _, doc := range docs {
-		if topicID != "" && doc.TopicID != topicID {
-			continue
-		}
-		path, err := p.existingDocPath(doc)
-		if err != nil {
-			continue
-		}
-		data, err := os.ReadFile(path)
-		if err != nil {
-			continue
-		}
-		text := string(data)
-		lower := strings.ToLower(text)
-		pos := strings.Index(lower, q)
-		if pos < 0 {
-			if !strings.Contains(strings.ToLower(doc.Title), q) {
-				continue
-			}
-			pos = 0
-		}
-		// 大小写转换可能改变字节长度，按字符截取原文。
-		start := max(0, utf8.RuneCountInString(lower[:pos])-45)
-		runes := []rune(text)
-		end := min(len(runes), start+160)
-		snippet := strings.Join(strings.Fields(string(runes[start:end])), " ")
-		if start > 0 {
-			snippet = "…" + snippet
-		}
-		if end < len(runes) {
-			snippet += "…"
-		}
-		hits = append(hits, SearchHit{doc.ID, doc.Title, snippet})
-	}
-	return hits
-}
+func (p project) knowledgeDir() string      { return filepath.Join(string(p), "knowledge") }
+func (p project) topicDir(id string) string { return filepath.Join(p.knowledgeDir(), id) }
+func (p project) marker() string            { return filepath.Join(p.knowledgeDir(), ".format") }
 
-func extractDocument(filename string, data []byte) (string, error) {
-	switch strings.ToLower(filepath.Ext(filename)) {
-	case ".pdf":
-		return pdfText(data)
-	case ".htm", ".html":
-		_, text, err := htmlText(data, "")
-		return text, err
-	case ".txt", ".md", ".markdown":
-		return documentText(string(data))
-	default:
-		return "", errors.New("仅支持 PDF、HTML、TXT 和 Markdown 文件")
-	}
-}
+const knowledgeFormat = "ai-study-knowledge-v1"
 
-func documentText(text string) (string, error) {
-	text = strings.TrimSpace(strings.TrimPrefix(text, "\uFEFF"))
-	if text == "" {
-		return "", errors.New("未提取到正文")
-	}
-	if !utf8.ValidString(text) || strings.ContainsRune(text, 0) {
-		return "", errors.New("正文不是有效的 UTF-8 文本")
-	}
-	return text, nil
-}
-
-func pdfText(data []byte) (text string, err error) {
-	// 第三方解析器在读取损坏的页树时可能 panic。
-	defer func() {
-		if recover() != nil {
-			text, err = "", errors.New("PDF 结构无效")
-		}
-	}()
-	r, err := pdf.NewReader(bytes.NewReader(data), int64(len(data)))
-	if err != nil {
-		return "", fmt.Errorf("无法打开 PDF：%w", err)
-	}
-	pages := r.NumPage()
-	if pages > 3000 {
-		return "", errors.New("PDF 超过 3000 页")
-	}
-	var out strings.Builder
-	for i := 1; i <= pages; i++ {
-		page, err := r.Page(i).GetPlainText(nil)
-		if err != nil {
-			return "", fmt.Errorf("PDF 第 %d 页解析失败：%w", i, err)
-		}
-		if out.Len()+len(page) > 16<<20 {
-			return "", errors.New("PDF 正文超过 16 MiB")
-		}
-		out.WriteString(page)
-		out.WriteByte('\n')
-	}
-	if strings.TrimSpace(out.String()) == "" {
-		return "", errors.New("PDF 没有可提取的文本层，扫描件请先进行 OCR")
-	}
-	return documentText(out.String())
-}
-
-func htmlText(data []byte, contentType string) (string, string, error) {
-	var reader io.Reader = bytes.NewReader(data)
-	if !utf8.Valid(data) {
-		decoded, err := charset.NewReader(reader, contentType)
-		if err != nil {
-			return "", "", err
-		}
-		reader = decoded
-	}
-	root, err := html.Parse(reader)
-	if err != nil {
-		return "", "", err
-	}
-	var title, body strings.Builder
-	var walk func(*html.Node, *strings.Builder)
-	walk = func(n *html.Node, out *strings.Builder) {
-		switch n.Type {
-		case html.TextNode:
-			if out != nil {
-				out.WriteString(n.Data)
-			}
-		case html.ElementNode:
-			switch n.Data {
-			case "script", "style", "noscript", "template", "svg", "iframe":
-				return
-			case "title":
-				out = &title
-			case "body":
-				out = &body
-			case "br", "p", "div", "li", "section", "article", "tr", "td", "th", "pre", "h1", "h2", "h3", "h4", "h5", "h6":
-				if out != nil {
-					out.WriteByte('\n')
-					defer out.WriteByte('\n')
-				}
-			}
-		}
-		for child := n.FirstChild; child != nil; child = child.NextSibling {
-			walk(child, out)
-		}
-	}
-	walk(root, nil)
-	var lines strings.Builder
-	for line := range strings.SplitSeq(body.String(), "\n") {
-		if s := strings.Join(strings.Fields(line), " "); s != "" {
-			lines.WriteString(s)
-			lines.WriteByte('\n')
-		}
-	}
-	text, err := documentText(lines.String())
-	return strings.Join(strings.Fields(title.String()), " "), text, err
-}
-
-// 在 DNS 解析后、实际连接前检查每个地址，包括重定向后的连接。
-func checkPublicAddress(_, address string, _ syscall.RawConn) error {
-	target, err := netip.ParseAddrPort(address)
+func checkDir(path string) error {
+	info, err := os.Lstat(path)
 	if err != nil {
 		return err
 	}
-	ip := target.Addr().Unmap()
-	denied := errors.New("仅允许访问公网地址")
-	if !ip.IsGlobalUnicast() || ip.IsPrivate() || ip.Zone() != "" {
-		return denied
-	}
-	if ip.Is6() && !netip.MustParsePrefix("2000::/3").Contains(ip) {
-		return denied
-	}
-	// 排除共享、协议保留、文档、基准测试、隧道及云平台特殊地址。
-	for _, cidr := range []string{
-		"0.0.0.0/8", "100.64.0.0/10", "168.63.129.16/32", "192.0.0.0/24",
-		"192.0.2.0/24", "192.88.99.0/24", "198.18.0.0/15", "198.51.100.0/24",
-		"203.0.113.0/24", "240.0.0.0/4", "2001::/23", "2001:db8::/32",
-		"2002::/16", "3fff::/20",
-	} {
-		if netip.MustParsePrefix(cidr).Contains(ip) {
-			return denied
-		}
+	if !info.IsDir() {
+		return fmt.Errorf("知识库目录无效: %s", path)
 	}
 	return nil
 }
 
-func fetchDocument(rawURL string) (title, text string, err error) {
-	req, err := http.NewRequest(http.MethodGet, strings.TrimSpace(rawURL), nil)
-	if err != nil {
-		return "", "", err
+func ensureDir(path string) error {
+	if err := os.Mkdir(path, 0700); err != nil && !os.IsExist(err) {
+		return err
 	}
-	check := func(r *http.Request, via []*http.Request) error {
-		u := r.URL
-		if (u.Scheme != "http" && u.Scheme != "https") || u.Hostname() == "" || u.User != nil {
-			return errors.New("请输入不含账号密码的 HTTP(S) 公网网址")
+	return checkDir(path)
+}
+
+func checkFile(path string) error {
+	info, err := os.Lstat(path)
+	if err != nil {
+		return err
+	}
+	if !info.Mode().IsRegular() {
+		return fmt.Errorf("不是普通文件: %s", path)
+	}
+	return nil
+}
+
+func readJSON(path string, dst any) error {
+	if err := checkFile(path); err != nil {
+		return err
+	}
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return err
+	}
+	if err := decodeJSON(data, dst); err != nil {
+		return fmt.Errorf("%s: %w", path, err)
+	}
+	return nil
+}
+
+func createFile(path string, src io.Reader, mode os.FileMode) error {
+	f, err := os.OpenFile(path, os.O_CREATE|os.O_WRONLY|os.O_EXCL, mode)
+	if err != nil {
+		return err
+	}
+	_, err = io.Copy(f, src)
+	if err == nil {
+		err = f.Sync()
+	}
+	if closeErr := f.Close(); err == nil {
+		err = closeErr
+	}
+	if err != nil {
+		os.Remove(path)
+	}
+	return err
+}
+
+func replaceJSON(path string, item any) error {
+	data, err := json.MarshalIndent(item, "", "  ")
+	if err != nil {
+		return err
+	}
+	tmp := filepath.Join(filepath.Dir(path), "."+rand.Text()+".tmp")
+	if err := createFile(tmp, bytes.NewReader(data), 0600); err != nil {
+		return err
+	}
+	defer os.Remove(tmp)
+	return os.Rename(tmp, path)
+}
+
+// Only validated IDs enter paths. Keep value copies so edits to the state
+// (including the implicit node status change) can be compared independently.
+func (p project) files(s *State) map[string]any {
+	files := map[string]any{}
+	for _, t := range s.Topics {
+		files[filepath.Join(p.topicDir(t.ID), "topic.json")] = t
+	}
+	for _, n := range s.Nodes {
+		files[filepath.Join(p.topicDir(n.TopicID), "nodes", n.ID+".json")] = n
+	}
+	for _, q := range s.Summaries {
+		files[filepath.Join(p.topicDir(q.TopicID), "summaries", q.ID+".json")] = q
+	}
+	return files
+}
+
+func (p project) save(before map[string]any, s *State, initialize bool) (err error) {
+	if err = s.validate(); err != nil {
+		return err
+	}
+	for _, t := range s.Topics {
+		dir := p.topicDir(t.ID)
+		if _, exists := before[filepath.Join(dir, "topic.json")]; exists {
+			continue
 		}
-		if len(via) > 5 {
-			return errors.New("网页重定向过多")
+		for _, path := range []string{dir, filepath.Join(dir, "nodes"), filepath.Join(dir, "summaries")} {
+			if err = ensureDir(path); err != nil {
+				return err
+			}
 		}
-		return nil
 	}
-	if err := check(req, nil); err != nil {
-		return "", "", err
+	after := p.files(s)
+	// Publish additions before removals (a move across topics). Restore earlier
+	// writes if a later file fails. Never remove entire legacy topic directories.
+	var written []string
+	defer func() {
+		if err == nil {
+			return
+		}
+		for i := len(written) - 1; i >= 0; i-- {
+			path := written[i]
+			if old, ok := before[path]; ok {
+				err = errors.Join(err, replaceJSON(path, old))
+			} else {
+				err = errors.Join(err, os.Remove(path))
+			}
+		}
+	}()
+	for path, item := range after {
+		old, exists := before[path]
+		if reflect.DeepEqual(old, item) {
+			continue
+		}
+		if !exists {
+			if err = ensureDir(filepath.Dir(path)); err != nil {
+				return err
+			}
+			// A previous migration may have stopped before publishing .format.
+			if e := checkFile(path); !os.IsNotExist(e) {
+				if e != nil {
+					return e
+				}
+				if initialize {
+					prev, e := os.ReadFile(path)
+					if e != nil {
+						return e
+					}
+					expected, e := json.MarshalIndent(item, "", "  ")
+					if e == nil && bytes.Equal(prev, expected) {
+						continue
+					}
+				}
+				return fmt.Errorf("拒绝覆盖已有文件: %s", path)
+			}
+		}
+		if err = replaceJSON(path, item); err != nil {
+			return err
+		}
+		written = append(written, path)
 	}
-	dialer := net.Dialer{Timeout: 5 * time.Second, Control: checkPublicAddress}
-	client := http.Client{
-		Timeout:       15 * time.Second,
-		CheckRedirect: check,
-		Transport: &http.Transport{
-			DialContext:            dialer.DialContext, // 不经过环境代理
-			DisableKeepAlives:      true,
-			MaxResponseHeaderBytes: 128 << 10,
-		},
+	for path := range before {
+		if _, ok := after[path]; ok {
+			continue
+		}
+		if err = os.Remove(path); err != nil {
+			return err
+		}
+		written = append(written, path)
 	}
-	resp, err := client.Do(req)
+	if initialize {
+		return replaceJSON(p.marker(), knowledgeFormat)
+	}
+	return nil
+}
+
+func readRows[T any](dir, topic string, rows *[]T, ids func(T) (string, string)) error {
+	if err := checkDir(dir); err != nil {
+		if os.IsNotExist(err) {
+			return nil
+		}
+		return err
+	}
+	entries, err := os.ReadDir(dir)
 	if err != nil {
-		return "", "", err
+		return err
 	}
-	defer resp.Body.Close()
-	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		return "", "", fmt.Errorf("网页返回 %s", resp.Status)
+	for _, entry := range entries {
+		name := entry.Name()
+		if !strings.HasSuffix(name, ".json") {
+			continue
+		}
+		var item T
+		path := filepath.Join(dir, name)
+		if err := readJSON(path, &item); err != nil {
+			return err
+		}
+		id, owner := ids(item)
+		if name != id+".json" || owner != topic {
+			return fmt.Errorf("记录与路径不一致: %s", path)
+		}
+		*rows = append(*rows, item)
 	}
-	const limit = 8 << 20
-	data, err := io.ReadAll(io.LimitReader(resp.Body, limit+1))
+	return nil
+}
+
+func (p project) load() (*State, error) {
+	entries, err := os.ReadDir(p.knowledgeDir())
 	if err != nil {
-		return "", "", err
+		return nil, err
 	}
-	if len(data) > limit {
-		return "", "", errors.New("网页超过 8 MiB")
+	s := &State{[]Topic{}, []Node{}, []Summary{}}
+	for _, entry := range entries {
+		id := entry.Name()
+		if !safeID.MatchString(id) || !filepath.IsLocal(id) || entry.Type().IsRegular() {
+			continue
+		}
+		dir := p.topicDir(id)
+		if err := checkDir(dir); err != nil {
+			return nil, err
+		}
+		var t Topic
+		err := readJSON(filepath.Join(dir, "topic.json"), &t)
+		if err != nil && !os.IsNotExist(err) {
+			return nil, err
+		}
+		if err == nil {
+			if t.ID != id {
+				return nil, fmt.Errorf("专题与目录不一致: %s", dir)
+			}
+			s.Topics = append(s.Topics, t)
+		}
+		if err := readRows(filepath.Join(dir, "nodes"), id, &s.Nodes, func(n Node) (string, string) { return n.ID, n.TopicID }); err != nil {
+			return nil, err
+		}
+		if err := readRows(filepath.Join(dir, "summaries"), id, &s.Summaries, func(q Summary) (string, string) { return q.ID, q.TopicID }); err != nil {
+			return nil, err
+		}
 	}
-	contentType := resp.Header.Get("Content-Type")
-	if contentType == "" {
-		contentType = http.DetectContentType(data)
+	return s, s.validate()
+}
+
+func (p project) legacy() (*State, error) {
+	dir := filepath.Join(string(p), "data")
+	if err := checkDir(dir); err != nil {
+		return nil, err
 	}
-	kind, _, _ := mime.ParseMediaType(contentType)
-	switch kind {
-	case "text/html", "application/xhtml+xml":
-		title, text, err = htmlText(data, contentType)
-	case "text/plain", "text/markdown":
-		text, err = documentText(string(data))
-	case "application/pdf":
-		text, err = pdfText(data)
-	default:
-		err = errors.New("网址未返回 HTML、纯文本或 PDF")
+	var old struct {
+		Topics []Topic `json:"topics"`
+		Nodes  []Node  `json:"nodes"`
+		QAs    []struct {
+			Record
+			TopicID  string   `json:"topicId"`
+			NodeID   string   `json:"nodeId"`
+			Question string   `json:"question"`
+			Answer   string   `json:"answer"`
+			Tags     []string `json:"tags"`
+		} `json:"qas"`
+		Docs json.RawMessage `json:"docs"`
 	}
-	if title == "" {
-		title = resp.Request.URL.String()
+	if err := readJSON(filepath.Join(dir, "study.json"), &old); err != nil {
+		return nil, err
 	}
-	return title, text, err
+	if old.QAs == nil {
+		return nil, errors.New("旧库缺少 qas 数组")
+	}
+	s := &State{old.Topics, old.Nodes, []Summary{}}
+	for _, q := range old.QAs {
+		// 旧问答没有会话信息，按原创建日期迁移归组，不代表真实会话。
+		date, _, _ := strings.Cut(q.CreatedAt, "T")
+		s.Summaries = append(s.Summaries, Summary{
+			Record: q.Record, TopicID: q.TopicID, NodeID: q.NodeID,
+			SessionID: "legacy-" + date, Title: q.Question, Content: q.Answer, Tags: q.Tags,
+		})
+	}
+	return s, s.validate()
+}
+
+func (p project) lockKnowledge() (*os.File, error) {
+	if err := checkDir(p.knowledgeDir()); err != nil {
+		return nil, err
+	}
+	path := filepath.Join(p.knowledgeDir(), ".study.lock")
+	if err := checkFile(path); err != nil && !os.IsNotExist(err) {
+		return nil, err
+	}
+	return lockProject(path)
+}
+
+func (p project) initKnowledge(s *State) error {
+	lock, err := p.lockKnowledge()
+	if err != nil {
+		return err
+	}
+	defer lock.Close()
+	if _, err := os.Lstat(p.marker()); !os.IsNotExist(err) {
+		return errors.New("知识库已初始化或标识不可访问")
+	}
+	if _, err := os.Lstat(filepath.Join(string(p), "data", "study.json")); !os.IsNotExist(err) {
+		return errors.New("发现旧库，请直接打开项目进行迁移")
+	}
+	return p.save(nil, s, true)
+}
+
+func (p project) transact(ch *change) (*State, error) {
+	if err := checkDir(p.knowledgeDir()); os.IsNotExist(err) {
+		if _, err := p.legacy(); err != nil {
+			return nil, err
+		}
+		if err := ensureDir(p.knowledgeDir()); err != nil {
+			return nil, err
+		}
+	}
+	lock, err := p.lockKnowledge()
+	if err != nil {
+		return nil, fmt.Errorf("无法锁定知识库，请确认已执行 init: %w", err)
+	}
+	defer lock.Close()
+	var format string
+	if err := readJSON(p.marker(), &format); os.IsNotExist(err) {
+		old, err := p.legacy()
+		if err != nil {
+			return nil, fmt.Errorf("无法读取旧库，请确认已执行 init: %w", err)
+		}
+		if err := p.save(nil, old, true); err != nil {
+			return nil, err
+		}
+	} else if err != nil {
+		return nil, err
+	} else if format != knowledgeFormat {
+		return nil, errors.New("未知知识库版本")
+	}
+	s, err := p.load()
+	if err != nil {
+		return nil, err
+	}
+	if ch == nil {
+		return s, nil
+	}
+	before := p.files(s)
+	if err := s.apply(*ch); err != nil {
+		return nil, err
+	}
+	if err := p.save(before, s, false); err != nil {
+		return nil, err
+	}
+	return s, nil
+}
+
+func (p project) state() (*State, error) { return p.transact(nil) }
+
+func (p project) apply(data []byte) (*State, error) {
+	var ch change
+	if err := decodeJSON(data, &ch); err != nil {
+		return nil, err
+	}
+	return p.transact(&ch)
 }

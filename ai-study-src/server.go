@@ -2,6 +2,9 @@ package main
 
 import (
 	"context"
+	"crypto/rand"
+	"crypto/sha256"
+	"crypto/subtle"
 	"embed"
 	"encoding/json"
 	"errors"
@@ -12,6 +15,8 @@ import (
 	"net"
 	"net/http"
 	"os"
+	"os/signal"
+	"path/filepath"
 	"strings"
 	"time"
 )
@@ -19,7 +24,70 @@ import (
 //go:embed web
 var web embed.FS
 
-func (p project) serve(desktop bool) error {
+func address(port int) string { return fmt.Sprintf("127.0.0.1:%d", port) }
+
+func (p project) tokenPath(port int) string {
+	return filepath.Join(p.knowledgeDir(), fmt.Sprintf(".server-%d", port))
+}
+
+// A copied library or stale token must not authorize stopping another instance.
+func (p project) instanceID(port int, token string) string {
+	return fmt.Sprintf("%x", sha256.Sum256([]byte(p.tokenPath(port)+"\x00"+token)))
+}
+
+func (p project) stopServer(port int) error {
+	host := address(port)
+	var token string
+	if err := checkDir(p.knowledgeDir()); err != nil {
+		return err
+	}
+	if err := readJSON(p.tokenPath(port), &token); err != nil || token == "" {
+		return fmt.Errorf("本库在 %s 没有可用的停服令牌，请核对 --port", host)
+	}
+	id := p.instanceID(port, token)
+	client := http.Client{
+		Transport:     &http.Transport{Proxy: nil},
+		Timeout:       4 * time.Second,
+		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
+	}
+	defer client.CloseIdleConnections()
+	// Verify the listener before sending any credential or destructive request.
+	base := "http://" + host + "/api/instance"
+	resp, err := client.Get(base)
+	if err != nil {
+		return fmt.Errorf("无法连接本库服务：%w", err)
+	}
+	resp.Body.Close()
+	if resp.StatusCode != http.StatusNoContent || resp.Header.Get("X-AI-Study-Instance") != id {
+		return fmt.Errorf("%s 不是本库服务，拒绝停止", host)
+	}
+	req, err := http.NewRequest(http.MethodPost, base+"/"+id+"/stop", nil)
+	if err != nil {
+		return err
+	}
+	req.Header.Set("Authorization", "Bearer "+token)
+	resp, err = client.Do(req)
+	if err != nil {
+		return err
+	}
+	resp.Body.Close()
+	if resp.StatusCode != http.StatusNoContent || resp.Header.Get("X-AI-Study-Instance") != id {
+		return fmt.Errorf("%s 未确认停止请求", host)
+	}
+	fmt.Printf("本库服务正在停止：%s\n", host)
+	return nil
+}
+
+func (p project) serve(mode string, port int) error {
+	host := address(port)
+	listener, err := net.Listen("tcp4", host)
+	if err != nil {
+		return fmt.Errorf("无法监听 %s，端口可能已被占用，请用 --port N 更换端口：%w", host, err)
+	}
+	defer listener.Close()
+	if err := p.seedDemo(); err != nil {
+		return err
+	}
 	if _, err := p.state(); err != nil {
 		return err
 	}
@@ -27,14 +95,16 @@ func (p project) serve(desktop bool) error {
 	if err != nil {
 		return err
 	}
-	listener, err := net.Listen("tcp4", "127.0.0.1:0")
-	if err != nil {
+	token := rand.Text()
+	path := p.tokenPath(port)
+	if err := replaceJSON(path, token); err != nil {
 		return err
 	}
-	defer listener.Close()
-	host := listener.Addr().String()
+	id := p.instanceID(port, token)
 	origin := "http://" + host
 	static := http.FileServerFS(assets)
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
+	defer stop()
 	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		h := w.Header()
 		h.Set("Cache-Control", "no-store")
@@ -45,6 +115,21 @@ func (p project) serve(desktop bool) error {
 		site, from := r.Header.Get("Sec-Fetch-Site"), r.Header.Get("Origin")
 		if r.Host != host || (from != "" && from != origin) || (site != "" && site != "same-origin" && site != "none") {
 			jsonError(w, 403, "拒绝跨站访问")
+			return
+		}
+		if r.Method == http.MethodGet && r.URL.Path == "/api/instance" {
+			h.Set("X-AI-Study-Instance", id)
+			w.WriteHeader(http.StatusNoContent)
+			return
+		}
+		if r.Method == http.MethodPost && r.URL.Path == "/api/instance/"+id+"/stop" {
+			if subtle.ConstantTimeCompare([]byte(r.Header.Get("Authorization")), []byte("Bearer "+token)) != 1 {
+				jsonError(w, http.StatusForbidden, "停服令牌无效")
+				return
+			}
+			h.Set("X-AI-Study-Instance", id)
+			w.WriteHeader(http.StatusNoContent)
+			stop()
 			return
 		}
 		if strings.HasPrefix(r.URL.Path, "/api/") {
@@ -60,23 +145,46 @@ func (p project) serve(desktop bool) error {
 		static.ServeHTTP(w, r)
 	})
 	server := http.Server{Handler: handler, ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 60 * time.Second, IdleTimeout: 60 * time.Second}
-	if !desktop {
-		fmt.Println(origin)
-		return server.Serve(listener)
-	}
 	done := make(chan error, 1)
-	go func() { done <- server.Serve(listener) }()
-	windowErr := runDesktop(origin)
-	// Allow an in-flight save to finish when the user closes the window.
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-	defer cancel()
-	if err := server.Shutdown(ctx); err != nil {
-		server.Close()
+	go func() {
+		err := server.Serve(listener)
+		if errors.Is(err, http.ErrServerClosed) {
+			err = nil
+		}
+		stop()
+		done <- err
+	}()
+	drained := make(chan error, 1)
+	go func() {
+		<-ctx.Done()
+		// Remove our token before releasing the port to the next instance.
+		var current string
+		if readJSON(path, &current) == nil && current == token {
+			os.Remove(path)
+		}
+		timeout, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+		defer cancel()
+		drained <- server.Shutdown(timeout)
+	}()
+	var launchErr error
+	switch mode {
+	case "--desktop":
+		launchErr = runDesktop(ctx, origin)
+		if errors.Is(launchErr, context.Canceled) && ctx.Err() != nil {
+			launchErr = nil
+		}
+	case "serve":
+		fmt.Println(origin)
+		<-ctx.Done()
+	default:
+		if err := openBrowser(origin); err != nil {
+			launchErr = fmt.Errorf("无法打开默认浏览器，请使用 ai-study.exe serve 手动启动：%w", err)
+		} else {
+			<-ctx.Done()
+		}
 	}
-	if err := <-done; !errors.Is(err, http.ErrServerClosed) {
-		return err
-	}
-	return windowErr
+	stop()
+	return errors.Join(launchErr, <-drained, <-done)
 }
 
 func jsonError(w http.ResponseWriter, status int, message string) {
@@ -98,8 +206,6 @@ func (p project) api(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		result, err = p.search(query.Get("topicId"), query.Get("q"))
-	case "GET /api/doc":
-		result, err = p.document(query.Get("topicId"), query.Get("id"))
 	case "POST /api/apply":
 		if typ, _, _ := mime.ParseMediaType(r.Header.Get("Content-Type")); typ != "application/json" {
 			jsonError(w, 415, "请提交 application/json")
@@ -111,9 +217,6 @@ func (p project) api(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		result, err = p.apply(data)
-	case "POST /api/import":
-		r.Body = http.MaxBytesReader(w, r.Body, 33<<20)
-		result, err = p.importDocument(r)
 	default:
 		jsonError(w, 404, "接口或请求方法不正确")
 		return
@@ -124,76 +227,4 @@ func (p project) api(w http.ResponseWriter, r *http.Request) {
 	}
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	json.NewEncoder(w).Encode(result)
-}
-
-func (p project) document(topicID, id string) (map[string]string, error) {
-	if topicID == "" || id == "" {
-		return nil, errors.New("必须提供 topicId 和 id")
-	}
-	s, err := p.state()
-	if err != nil {
-		return nil, err
-	}
-	for _, d := range s.Docs {
-		if d.TopicID == topicID && d.ID == id {
-			path, err := p.existingDocPath(d)
-			if err != nil {
-				return nil, err
-			}
-			b, err := os.ReadFile(path)
-			if err != nil {
-				return nil, err
-			}
-			return map[string]string{"text": string(b)}, nil
-		}
-	}
-	return nil, errors.New("资料不存在")
-}
-
-func (p project) importDocument(r *http.Request) (*State, error) {
-	if err := r.ParseMultipartForm(8 << 20); err != nil {
-		return nil, err
-	}
-	defer r.MultipartForm.RemoveAll()
-	value := func(key string) string { return strings.TrimSpace(r.PostForm.Get(key)) }
-	d := Doc{TopicID: value("topicId"), NodeID: value("nodeId"), Title: value("title"), Source: value("url")}
-	files := r.MultipartForm.File["file"]
-	if len(files) > 1 || (len(files) == 1) == (d.Source != "") {
-		return nil, errors.New("请提供一个文件或一个网址，二选一")
-	}
-	var text string
-	var err error
-	if len(files) == 1 {
-		file := files[0]
-		if file.Size > 32<<20 {
-			return nil, errors.New("文件超过 32 MiB")
-		}
-		f, err := file.Open()
-		if err != nil {
-			return nil, err
-		}
-		defer f.Close()
-		b, err := io.ReadAll(f)
-		if err != nil {
-			return nil, err
-		}
-		d.Source = file.Filename
-		text, err = extractDocument(d.Source, b)
-		if err != nil {
-			return nil, err
-		}
-	} else {
-		var title string
-		title, text, err = fetchDocument(d.Source)
-		if err != nil {
-			return nil, err
-		}
-		if d.Title == "" {
-			d.Title = strings.TrimSpace(title)
-		}
-	}
-	if d.Title == "" {
-		d.Title = d.Source
-	}
-	return p.transact(nil, &d, text)
 }
