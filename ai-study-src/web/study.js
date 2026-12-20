@@ -22,7 +22,12 @@ const states = {new: '未学习', learning: '学习中', mastered: '已掌握'};
 const labels = {topic: '专题', node: '节点', summary: '总结'};
 let data, topic, nodes, node, page = 'summary', busy = false, timer;
 let query = '', filter = '', collapsed = new Set(), treeOpen = false;
-let view = 'graph', summaries, summaryId, start = '', end = '', sort = 'updated';
+let view = 'graph', summaries, summaryId, datePreset = '', start = '', end = '', sort = 'updated';
+const sideCopy = btn('复制提示词', () => {
+  if (page === 'tree') return copyPrompt();
+  const item = summaries.find(s => s.id === summaryId);
+  if (item) return copyPrompt(item);
+}, 'copy', 'side-copy');
 
 // All record content goes through text nodes or form values, never HTML.
 function el(tag, cls, ...children) {
@@ -90,7 +95,7 @@ function choose(topicId, nodeId) {
   topic = data.topics.find(t => t.id === topicId) || data.topics[0];
   if (previousId !== topic?.id) {
     summaryId = undefined;
-    query = filter = start = end = '';
+    query = filter = datePreset = start = end = '';
     collapsed.clear();
     treeOpen = false;
     nodeId = '';
@@ -116,7 +121,7 @@ function selectNode(id) {
 function openPage(next, topicId = topic?.id, nodeId = node?.id, reveal = false, documentId) {
   if (page !== next) side.scrollTop = 0;
   page = next;
-  query = filter = start = end = '';
+  query = filter = datePreset = start = end = '';
   choose(topicId, nodeId);
   if (page === 'summary') summaryId = documentId;
   treeOpen = reveal;
@@ -197,8 +202,9 @@ function renderSide() {
   if (!topic) return;
   const picks = select('切换专题', data.topics.map(t => [t.id, t.title]), topic.id, id => openPage(page, id, ''));
   picks.title = '切换专题：' + topic.title;
+  sideCopy.disabled = page === 'summary' || !node;
   side.append(div('spread', row(el('strong', '', '项目专题'), el('span', 'count', data.topics.length)),
-    btn('新建专题', () => edit('topic'), 'plus', 'outline new-topic')),
+    row(sideCopy, btn('新建专题', () => edit('topic'), 'plus', 'outline new-topic'))),
     div('topic-picker', picks, btn('编辑专题', () => edit('topic', topic), 'edit', 'square')));
   if (page === 'summary') return;
   if (topic.description) side.append(muted(topic.description));
@@ -363,21 +369,36 @@ function readSummary(item) {
   const linked = nodes.find(n => n.id === item.nodeId);
   const heading = el('h1', '', item.title);
   heading.id = 'reader-title';
+  const related = item.sessionId ? summaries.filter(s =>
+    s.id !== item.id && s.sessionId === item.sessionId) : [];
   const article = el('article', 'reader',
+    div('reader-top',
+      div('reader-links', el('span', '', topic.title), icon('right'), linked
+        ? btn(linked.title, () => selectNode(linked.id))
+        : '未关联节点'),
+      div('reader-actions',
+        btn('复制续学提示', () => copyPrompt(item), 'copy', 'outline'),
+        btn('同会话新增', () => edit('summary', {sessionId: item.sessionId}, item.nodeId), 'plus', 'outline'),
+        btn('编辑总结', () => edit('summary', item), 'edit', 'square'),
+        btn('删除总结', () => remove('summary', item), 'delete', 'square danger'))),
     heading,
     div('meta reader-meta',
       el('span', '', `更新于 ${displayTime(item.updatedAt)}`),
-      el('span', '', `创建于 ${displayTime(item.createdAt)}`)),
-    div('meta reader-links', linked
-      ? btn(linked.title, () => selectNode(linked.id), 'tree')
-      : '未关联节点', ...(item.tags || []).map(tag => el('span', 'tag', '#' + tag))),
-    div('reader-actions',
-      btn('复制续学提示', () => copyPrompt(item), 'copy', 'primary'),
-      btn('同会话新增', () => edit('summary', {sessionId: item.sessionId}, item.nodeId), 'plus', 'outline'),
-      btn('编辑总结', () => edit('summary', item), 'edit', 'square'),
-      btn('删除总结', () => remove('summary', item), 'delete', 'square danger')),
-    text(item.content),
-    div('reader-source', 'Agent 会话 · ' + item.sessionId));
+      item.createdAt !== item.updatedAt && el('span', '', `创建于 ${displayTime(item.createdAt)}`),
+      item.sessionId && el('span', '', '会话 · ' + item.sessionId),
+      ...(item.tags || []).map(tag => el('span', 'tag', '#' + tag))),
+    text(item.content));
+  if (related.length) {
+    article.append(el('section', 'reader-related', el('h2', '', '同会话其他总结'),
+      ...related.map(target => {
+        const pick = btn(target.title, () => {
+          openPage('summary', topic.id, node?.id, false, target.id);
+          window.studySidebar?.showContent();
+        }, 'summary');
+        pick.append(el('time', '', localTime(target.updatedAt).slice(0, 10)));
+        return pick;
+      })));
+  }
   article.setAttribute('aria-labelledby', heading.id);
   main.replaceChildren(article);
   main.scrollTop = 0;
@@ -408,25 +429,50 @@ function archive() {
   from.type = to.type = 'date';
   from.value = start;
   to.value = end;
+  const dates = div('doc-dates', el('label', '', '更新起始日期', from), el('label', '', '更新结束日期', to));
+  const presets = div('doc-presets');
+  presets.setAttribute('role', 'group');
+  presets.setAttribute('aria-label', '更新日期');
+  for (const [value, label] of [['', '全部'], ['1', '今天'], ['3', '近3天'], ['7', '近7天'], ['custom', '自定义']]) {
+    const option = btn(label, () => {
+      datePreset = value;
+      load();
+    });
+    option.value = value;
+    presets.append(option);
+  }
   input.oninput = from.onchange = to.onchange = () => load();
   const reset = btn('清空筛选', () => {
-    input.value = from.value = to.value = picks.value = filter = '';
+    input.value = from.value = to.value = picks.value = filter = datePreset = '';
+    order.value = sort = 'updated';
     picks.dispatchEvent(new Event('change', {bubbles: true}));
     input.focus();
   });
   side.append(div('spread doc-heading', el('strong', '', pages.summary),
     btn('新增总结', () => edit('summary', {}, filter === '-' ? '' : filter), 'plus', 'primary')),
-    div('doc-filters', input, div('doc-options', picks, order),
-      div('doc-dates', el('label', '', '更新起始日期', from), el('label', '', '更新结束日期', to))),
+    div('doc-filters', input, div('doc-period', '更新日期', presets), dates, div('doc-options', picks, order)),
     div('spread doc-status', count, reset), results);
   function empty(title, hint) {
     summaryId = undefined;
+    sideCopy.disabled = true;
     count.textContent = '0 篇总结';
     results.replaceChildren(muted(title));
     main.replaceChildren(div('reader-empty', el('h1', '', title), muted(hint)));
   }
   function load(initial = false) {
     query = input.value.trim();
+    dates.hidden = datePreset !== 'custom';
+    for (const option of presets.children) {
+      option.setAttribute('aria-pressed', String(option.value === datePreset));
+    }
+    if (!datePreset) {
+      from.value = to.value = '';
+    } else if (datePreset !== 'custom') {
+      const day = new Date();
+      to.value = localTime(day).slice(0, 10);
+      day.setDate(day.getDate() - Number(datePreset) + 1);
+      from.value = localTime(day).slice(0, 10);
+    }
     start = from.value;
     end = to.value;
     if (start && end && start > end) {
@@ -449,6 +495,7 @@ function archive() {
     count.textContent = `${groups.size} 个会话 · ${items.length} 篇总结`;
     const selected = (initial && items.find(item => item.id === summaryId)) || items[0];
     summaryId = selected.id;
+    sideCopy.disabled = false;
     results.replaceChildren();
     for (const [sessionId, group] of groups) {
       const name = el('h3', '', '会话 · ' + sessionId);
@@ -462,10 +509,14 @@ function archive() {
           readSummary(item);
           window.studySidebar?.showContent();
         }, null, 'doc-pick');
-        const created = sort === 'created' || sort === 'first';
-        const date = localTime(created ? item.createdAt : item.updatedAt).slice(0, 10);
+        const updated = localTime(item.updatedAt).slice(0, 16).replace('T', ' ');
+        const tags = item.tags || [];
+        const meta = el('small', '', `更新 ${updated}`,
+          ...tags.slice(0, 2).map(tag => el('span', 'doc-tag', `#${tag}`)),
+          tags.length > 2 && `+${tags.length - 2}`);
+        meta.title = [`更新 ${updated}`, ...tags].join(' · ');
         pick.replaceChildren(icon('summary'), div('doc-caption', el('span', '', item.title),
-          el('small', '', `${created ? '创建' : '更新'}于 ${date}`)));
+          meta));
         if (selected === item) pick.setAttribute('aria-current', 'true');
         section.append(pick);
       }

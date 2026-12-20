@@ -1,34 +1,64 @@
 /* 文档目录与专题管理共用侧栏滚动区。 */
 .doc-heading {
-  margin: 14px 0 10px;
-  padding-top: 14px;
+  margin: 8px 0 6px;
+  padding-top: 8px;
   border-top: 1px solid var(--line);
 }
 .doc-heading strong { font-size: 15px }
-.doc-heading button { padding-inline: 9px }
+.doc-heading button { min-height: 28px; padding: 3px 8px }
 .doc-filters, .doc-options, .doc-dates {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 8px;
+  gap: 6px;
 }
-.doc-options { grid-template-columns: minmax(0, 1fr) 108px }
+.doc-options { grid-template-columns: minmax(0, 1fr) 104px }
 .doc-options > * { min-width: 0 }
-.doc-filters :is(input, select) { font-size: 13px; min-height: 36px }
+.doc-filters :is(input, select) { font-size: 13px; min-height: 31px; padding-block: 4px }
 .doc-filters input::placeholder { color: var(--faint) }
+.doc-period {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  color: var(--faint);
+  font-size: 12px;
+}
+.doc-presets {
+  display: flex;
+  flex: 1 0 auto;
+  padding: 2px;
+  background: #eff3f8;
+  border-radius: 7px;
+}
+.doc-presets button {
+  flex: 1 0 auto;
+  min-height: 24px;
+  padding: 2px 4px;
+  font-size: 12px;
+  white-space: nowrap;
+  border-radius: 5px;
+}
+.doc-presets button:hover { background: var(--selected) }
+.doc-presets button[aria-pressed=true] {
+  color: var(--blue);
+  background: var(--paper);
+  font-weight: 600;
+  box-shadow: 0 1px 3px rgb(18 48 94 / .14);
+}
 .doc-dates { grid-template-columns: repeat(auto-fit, minmax(min(100%, 125px), 1fr)) }
 .doc-dates label { gap: 4px; color: var(--faint); font-size: 12px; font-weight: 500 }
 .doc-dates input { color: var(--ink); padding-inline: 4px; font-size: 12px }
-.doc-status { margin-top: 6px; padding-bottom: 6px; border-bottom: 1px solid var(--line) }
+.doc-status { margin-top: 3px; padding-bottom: 3px; border-bottom: 1px solid var(--line) }
 .doc-count, .doc-status button { font-size: 12px }
 .doc-count, .doc-session { color: var(--faint) }
-.doc-status button { color: var(--blue); padding-inline: 5px }
+.doc-status button { color: var(--blue); min-height: 25px; padding: 2px 4px }
 .doc-list > .muted { margin-block: 16px }
-.doc-group { margin: 16px 0 6px }
+.doc-group { margin: 8px 0 0 }
 .doc-session {
   display: flex;
   align-items: center;
   gap: 12px;
-  margin: 0 4px 6px;
+  margin: 0 4px 2px;
   font-size: 12px;
 }
 .doc-session h3 {
@@ -43,75 +73,86 @@
 .doc-pick {
   justify-content: start;
   align-items: start;
-  gap: 8px;
+  gap: 5px;
   width: 100%;
-  padding: 10px;
+  padding: 5px 6px;
   text-align: left;
   color: #243953;
-  font-size: 14px;
-  line-height: 1.5;
+  font-size: 13px;
+  line-height: 1.45;
   border-radius: 8px;
 }
-.doc-pick svg { margin-top: 3px; color: #52719b }
+.doc-pick svg { width: 14px; height: 14px; margin-top: 2px; color: #52719b }
 .doc-caption { min-width: 0 }
 .doc-caption span {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+  display: block;
+  white-space: nowrap;
+  text-overflow: ellipsis;
   overflow: hidden;
 }
 .doc-caption small {
-  display: block;
-  margin-top: 3px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+  margin-top: 1px;
   color: var(--faint);
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 400;
+}
+.doc-tag {
+  min-width: 0;
+  max-width: 8em;
+  padding-inline: 4px;
+  background: #eff3f8;
+  border-radius: 4px;
 }
 .doc-pick[aria-current] { color: #10499f; background: var(--selected); font-weight: 650 }
 .doc-pick[aria-current] :is(svg, small) { color: #315c98 }
 
-/* 阅读栏以正文行长为基准，不随大屏无限拉宽。 */
-.reader, .reader-empty {
-  margin-inline: auto;
-  max-width: 74ch;
-  padding-block: clamp(10px, 2vw, 36px) 48px;
-  font-size: 16px;
-}
-.reader h1, .reader-empty h1 {
+.reader h1 {
+  margin-top: 6px;
   color: #142c50;
-  font-size: clamp(24px, 2.15vw, 34px);
+  font-size: 21px;
   line-height: 1.4;
-  letter-spacing: -.02em;
-  text-wrap: balance;
 }
-.reader-meta { margin-top: 12px; column-gap: 18px }
-.reader-links { margin-top: 8px }
-.reader-links button { background: #eff5ff }
-.reader-links button:hover { background: var(--selected) }
-.reader-actions {
+.reader-top, .reader-actions, .reader-links {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
-  margin: 16px 0 24px;
-  padding-bottom: 18px;
+  gap: 5px;
+}
+.reader-top, .reader-actions { flex-wrap: wrap }
+.reader-links { flex: 1 1 220px; min-width: 0; color: var(--faint); font-size: 12px }
+.reader-links svg {
+  width: 14px; height: 14px; flex: none;
+  fill: none; stroke: currentColor; stroke-width: 1.75;
+}
+.reader-links button { color: var(--blue); text-align: left; padding: 2px; min-height: 26px; font-size: inherit }
+.reader-actions button { min-height: 30px; font-size: 12px }
+.reader-meta {
+  margin: 6px 0 14px;
+  padding-bottom: 11px;
   border-bottom: 1px solid var(--line);
 }
-.reader-actions .outline + .square { margin-left: auto }
 .reader .prose {
+  max-width: none;
   color: #23344c;
-  font-size: inherit;
-  line-height: 1.95;
+  font-size: 15px;
+  line-height: 1.65;
   text-wrap: pretty;
   line-break: strict;
 }
-.reader-source {
-  margin-top: 36px;
-  padding-top: 14px;
+.reader-related {
+  margin-top: 20px;
+  padding-top: 12px;
   border-top: 1px solid var(--line);
-  font-size: 13px;
-  color: var(--faint);
 }
+.reader-related h2 { font-size: 14px; margin-bottom: 5px }
+.reader-related button {
+  width: 100%; justify-content: flex-start; text-align: left;
+  padding: 4px 0; gap: 8px; color: var(--blue);
+}
+.reader-related time { margin-left: auto; flex: none; font-size: 12px; color: var(--faint) }
 .reader-empty { text-align: center; padding-top: 16vh }
 .reader-empty h1 { font-size: 22px; margin-bottom: 10px }
 @media (max-width: 800px) {
@@ -120,8 +161,8 @@
   .doc-options { grid-template-columns: minmax(0, 1fr) 116px }
   .doc-dates { grid-template-columns: repeat(auto-fit, minmax(min(100%, 148px), 1fr)) }
   .doc-dates input { font-size: 16px }
-  .reader { padding-block: 6px 20px }
-  .reader-actions { gap: 4px; padding-bottom: 14px; margin-bottom: 18px }
+  .reader-actions { gap: 4px }
+  .reader-actions button, .reader-links button, .reader-related button { min-height: 36px }
   .reader-actions :is(.primary, .outline) { padding-inline: 6px }
-  .reader .prose { line-height: 1.85 }
+  .reader .prose { font-size: 14px }
 }

@@ -74,7 +74,8 @@ aside, main {
 }
 aside { flex: 0 0 var(--rail); padding: 10px 8px 12px 14px }
 aside strong { font-size: 14px }
-.new-topic { min-height: 28px; padding: 3px 8px; gap: 3px }
+.new-topic, .side-copy { min-height: 28px; padding: 3px 4px; gap: 3px; font-size: 12px }
+.side-copy:disabled { cursor: not-allowed; background: transparent; color: var(--faint) }
 .topic-picker { display: flex; align-items: center; gap: 4px; margin: 8px 0 6px }
 .topic-picker select { flex: 1; font-weight: 600 }
 .scope { color: var(--faint); font-size: 13px }
@@ -92,8 +93,25 @@ ul ul { margin-left: 12px; padding-left: 3px; border-left: 1px solid #e9edf3 }
 .node-results { margin-inline: -6px; padding: 4px; scroll-padding: 4px }
 .node-results > .muted { padding: 4px }
 @media (min-width: 801px) {
-  aside { scroll-padding-top: 52px }
-  .node-search { position: sticky; top: 6px; z-index: 1; box-shadow: 0 0 0 6px white }
+  :root { --gutter: max(12px, 1.25vw, (100vw - 1840px) / 2) }
+  header { min-height: 40px; padding-block: 4px; gap: 12px }
+  header button { min-height: 30px; padding-block: 4px }
+  .brand { font-size: 16px; gap: 6px; padding-right: 12px }
+  .brand img { width: 23px; height: 23px }
+  nav button { font-size: 13px; padding-inline: 10px; gap: 5px }
+  body #workspace { --splitter-width: 12px; padding-block: 10px }
+  aside { padding: 6px 6px 8px 10px; scroll-padding-top: 42px }
+  aside > .spread:first-child, aside > .spread:first-child .row { gap: 4px }
+  aside > .spread:first-child strong, .tree-title strong { font-size: 13px }
+  .topic-picker { margin: 4px 0 }
+  .topic-picker select, .node-search { padding-block: 4px; height: 30px; font-size: 13px }
+  .topic-picker .square { width: 30px; min-height: 30px }
+  .stats { margin-top: 5px }
+  .tree-title { margin: 8px 0 3px; padding-top: 4px }
+  .tree-title button, .branch button { min-height: 26px; padding-block: 3px }
+  .node-search { position: sticky; top: 4px; z-index: 1; margin: 0 0 3px; box-shadow: 0 0 0 5px white }
+  .node-results ul ul { margin-left: 9px }
+  .branch .pick { gap: 5px }
 }
 .branch { gap: 0; border-radius: 7px; margin-bottom: 1px }
 .branch:hover { background: #f2f5fa }
@@ -158,7 +176,30 @@ details .prose { margin: 4px 0 0 23px }
 .session-bar { background: var(--canvas); padding: 4px 10px; border-radius: 8px }
 .session-bar h3 { flex: 1 1 240px; margin: 0; font-size: 13px; color: #355679 }
 .session-bar button { color: var(--blue) }
-.session .prose { max-width: 74ch }
+@media (min-width: 801px) {
+  main:has(> .metrics) { padding: 10px clamp(12px, 1.2vw, 22px) 20px }
+  .metrics { gap: 5px; margin: 7px 0 10px }
+  .metrics .metric {
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
+    gap: 0 5px; padding: 5px clamp(5px, .7vw, 11px); border-radius: 7px;
+  }
+  .metric strong { font-size: 17px; margin: 0 }
+  .heading h1 { font-size: clamp(19px, 1.45vw, 23px) }
+  .heading + .muted { margin: 3px 0; font-size: 12px }
+  .tools { margin: 6px 0 4px }
+  .segments { padding: 2px }
+  .segments button, .tools .row button, .tools + .row button,
+  .section button, .session-bar button { min-height: 26px; padding-block: 3px }
+  .section { margin: 10px 0 4px; padding-top: 6px }
+  .section h2 { font-size: 15px }
+  .section + .prose, .session .prose { max-width: none; font-size: 14px; line-height: 1.65 }
+  .session { margin-top: 8px }
+  .section + .session { margin-top: 4px }
+  .session-bar { padding: 2px 8px }
+  .session article { padding-block: 4px }
+  .session summary { padding-block: 2px; font-size: 14px }
+  .session details .prose, .session article .spread { margin-top: 2px }
+}
 
 /* Forms */
 input, textarea, select {
@@ -234,7 +275,7 @@ label { display: grid; gap: 5px; font-weight: 600; min-width: 0 }
   details .prose { margin-left: 0 }
   button { padding-inline: 7px; min-height: 40px }
   .square { width: 40px }
-  .segments button, .view-switch button, .new-topic, .meta button, .relations label { min-height: 36px }
+  .segments button, .view-switch button, .new-topic, .side-copy, .meta button, .relations label { min-height: 36px }
   input, textarea, select, .node-search { font-size: 16px }
   select { height: 40px }
 }
