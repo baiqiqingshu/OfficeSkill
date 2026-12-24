@@ -1,0 +1,1686 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src blob: data:; base-uri 'none'; form-action 'none'">
+<title>UCD Studio</title>
+<style>
+:root{--blue:#1f4fd8;--ink:#101c2c;--muted:#55637a;--line:#e3e8f0;--soft:#e7eefc;--paper:#fff;--bg:#edf1f7;--red:#b32439;
+  font:14px/1.5 "Microsoft YaHei UI","PingFang SC",sans-serif;color:var(--ink);caret-color:var(--blue);scrollbar-color:#a0aec1 transparent}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+::selection{background:#c2d7ff}
+::placeholder{color:var(--muted);opacity:1}
+body{margin:0;display:grid;height:100dvh;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);background:var(--paper)}
+header,nav,footer,button,strong,.actions,#align,#boards{display:flex;align-items:center;gap:6px}
+header{padding:10px 18px;border-bottom:1px solid var(--line);gap:16px}
+strong{font-size:16px;color:var(--blue);white-space:nowrap}
+#name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-left:1px solid var(--line);padding-left:16px}
+.icon{flex:none;width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+button,input,select{font:inherit;color:inherit;background:var(--paper);border:1px solid #c6d1e1;border-radius:8px;padding:6px 9px;min-width:0}
+button{justify-content:center;cursor:pointer;min-height:34px;font-size:13px;white-space:nowrap;border-color:transparent}
+button:hover:not(:disabled),button[aria-pressed=true]{color:var(--blue);background:var(--soft)}
+button:disabled{opacity:.44;cursor:default}
+button[aria-busy=true]{cursor:progress}
+#json{margin-left:6px}
+#save{background:var(--blue);color:white;border-color:transparent}
+#save:hover{background:#163ba8}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+main{display:grid;grid-template-columns:210px minmax(0,1fr) 250px;grid-template-rows:minmax(0,1fr)}
+main>*,#catalog,#stage{min-width:0;min-height:0}
+aside,#catalog,#stage,#boards{overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+h2{display:flex;align-items:center;justify-content:space-between;font-size:15px;margin:0 0 14px}
+p,h3,.count{font-size:12px;color:var(--muted);margin:0}
+h3{margin-bottom:5px}
+label{display:grid;gap:4px;min-width:0;color:var(--muted);font-size:13px}
+input,select{width:100%;color:var(--ink);height:35px;font-variant-numeric:tabular-nums}
+input[type=color]{padding:4px;cursor:pointer}
+#library{display:flex;flex-direction:column;padding:16px 0 0;border-right:1px solid var(--line)}
+#library h2,.search{margin-inline:14px}
+.search{position:relative}
+.search .icon{position:absolute;left:9px;top:50%;transform:translateY(-50%);pointer-events:none}
+#search{padding-left:32px}
+#catalog{padding:14px 8px;flex:1}
+#catalog section+section{margin-top:16px}
+#catalog h3,#no-results{padding-inline:5px}
+#catalog section div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px}
+#catalog button{justify-content:flex-start;padding:6px 3px;gap:4px;white-space:normal;text-align:left;font-size:12px;cursor:grab;user-select:none}
+#catalog .icon{color:var(--blue);pointer-events:none}
+#workspace{display:grid;grid-template-rows:auto minmax(0,1fr) auto;grid-template-columns:minmax(0,1fr)}
+.board-bar{border-bottom:1px solid var(--line);padding:0 8px}
+#boards{flex:1;gap:2px}
+#boards button{display:block;flex:none;max-width:200px;overflow:hidden;text-overflow:ellipsis;border-radius:0;height:42px;color:var(--muted)}
+#boards [aria-current=page]{color:var(--blue);border-bottom:2px solid var(--blue);font-weight:600}
+#boards button:focus-visible,#stage:focus-visible{outline-offset:-3px}
+#add-board{color:var(--blue)}
+#stage{display:flex;position:relative;padding:24px;background:radial-gradient(#ccd6e6 .8px,transparent 1px) 0 0/16px 16px var(--bg)}
+#board{flex:none;margin:auto;background:white;box-shadow:0 16px 40px -16px #101c2c38;touch-action:pan-x pan-y;user-select:none}
+#board g[data-id]{cursor:move;touch-action:none}
+#board g[data-id]:hover:not(.active,.drop-target,:has(g[data-id]:hover)){outline:1px solid var(--blue);outline-offset:1px}
+#board.drop-target,#board g.drop-target{outline:2px dashed var(--blue);outline-offset:2px}
+#board .overlay{fill:none;stroke:var(--blue);stroke-width:1.75;vector-effect:non-scaling-stroke;pointer-events:none}
+#board .backing{stroke:var(--paper);stroke-width:3.75}
+#board .guides{stroke:#cb2366;stroke-width:1.5;stroke-dasharray:5 3}
+#empty{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none;background:var(--paper);padding:6px 12px;border-radius:8px;white-space:nowrap}
+footer{gap:4px;padding:6px 10px;border-top:1px solid var(--line);color:var(--muted);font-size:12px}
+#scale{min-width:42px;text-align:center;font-variant-numeric:tabular-nums}
+#status{flex:1;text-align:center;overflow-wrap:anywhere}
+#status.error,#delete{color:var(--red)}
+#delete:hover:not(:disabled){background:#fff0f2}
+#inspector{border-left:1px solid var(--line);padding:16px}
+.actions{margin-top:10px;gap:8px}
+.actions button{border-color:#c6d1e1;flex:1}
+#align{margin:8px 0 14px;gap:2px}
+#align button{flex:1;padding:5px}
+#fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 10px;padding-top:14px;border-top:1px solid var(--line)}
+.wide{grid-column:1/-1}
+#panel-tabs{display:none}
+@media(max-width:1080px){
+  footer{flex-wrap:wrap;row-gap:2px}
+  #multi{margin-left:auto}
+  #status{order:1;flex:0 0 100%}
+}
+@media(max-width:960px){
+  header{padding-inline:12px;gap:10px}
+  #undo span,#redo span{display:none}
+  main{grid-template-columns:192px minmax(0,1fr) 230px}
+  #stage{padding:16px}
+}
+@media(min-width:861px) and (max-width:960px){
+  #catalog{padding-inline:4px}
+  #catalog button{padding-inline:2px;gap:3px}
+  #catalog .icon{width:15px;height:15px}
+}
+@media(max-width:860px){
+  main{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto min(32dvh,280px)}
+  #workspace{grid-row:1}
+  #panel-tabs{display:flex;grid-row:2;border-block:1px solid var(--line);padding:3px 12px}
+  #panel-tabs button{flex:1}
+  aside{grid-row:3;grid-column:1}
+  h2,main[data-panel=library] #inspector,main[data-panel=inspector] #library{display:none}
+  #library,#inspector{padding:10px 0 0;border:0}
+  #catalog{padding-top:10px}
+  #catalog section div{grid-template-columns:repeat(auto-fill,minmax(94px,1fr))}
+  #catalog button{font-size:13px}
+  #inspector{padding:10px 14px 16px}
+  #layer-tools,#layer-tools label{display:flex;align-items:center;gap:8px}
+  #layer-tools label{flex:1;white-space:nowrap}
+  .actions{margin:0}
+  #align{margin:6px 0}
+  #fields{padding-top:8px}
+  button,input,select{min-height:40px}
+  input,select{font-size:16px}
+}
+@media(max-width:760px){
+  header{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:3px 10px;padding:6px 12px}
+  header nav{grid-column:1/-1;grid-row:2;display:grid;grid-template-columns:40px 40px repeat(3,minmax(0,1fr));gap:2px}
+  #save{grid-column:3;grid-row:1}
+  #name{padding-left:10px}
+  #json{margin:0}
+  #stage{padding:12px}
+  footer{padding:3px 8px;column-gap:2px}
+  footer button{padding-inline:7px}
+  #fit{min-width:40px}
+  #fit span{display:none}
+}
+</style>
+</head>
+<body>
+<header>
+  <strong><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><rect width="26" height="26" rx="7" fill="currentColor"/><path d="M7 7v7a6 6 0 0 0 12 0v-3M16 7h3" stroke="white" stroke-width="2.6" fill="none" stroke-linecap="round"/></svg>UCD Studio</strong>
+  <span id="name"></span>
+  <nav aria-label="历史与导出">
+    <button id="undo" aria-label="撤销" title="撤销 (Ctrl+Z)" disabled><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l-6 6 6 6M3 11h11a6 6 0 0 1 6 6v2"/></svg><span>撤销</span></button>
+    <button id="redo" aria-label="重做" title="重做 (Ctrl+Y)" disabled><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l6 6-6 6M21 11H10a6 6 0 0 0-6 6v2"/></svg><span>重做</span></button>
+    <button id="json" title="导出所有画板的配置">导出 JSON</button>
+    <button id="vector" title="导出当前画板">导出 SVG</button>
+    <button id="png" title="导出当前画板">导出 PNG</button>
+  </nav>
+  <button id="save" title="保存所有画板，可继续编辑"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h12l5 5v13H3V3zM8 3v6h8V3M8 21v-7h8v7"/></svg>保存 HTML</button>
+</header>
+<main id="editor" data-panel="library">
+  <aside id="library" aria-label="组件库">
+    <h2>组件库</h2>
+    <label class="search"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg>
+      <input type="search" id="search" aria-label="搜索组件" placeholder="搜索组件" autocomplete="off"></label>
+    <div id="catalog"><p id="no-results" role="status" hidden>未找到组件，请更换关键词。</p></div>
+  </aside>
+  <section id="workspace" aria-label="设计工作区">
+    <nav class="board-bar" aria-label="画板">
+      <div id="boards"></div>
+      <button id="add-board" aria-label="添加画板" title="添加空白画板"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg>画板</button>
+    </nav>
+    <div id="stage" tabindex="0" role="group" aria-label="画布">
+      <svg id="board" role="img" aria-label="设计画板"></svg>
+      <p id="empty" hidden>点击或拖入组件，开始设计</p>
+    </div>
+    <footer>
+      <button id="fit" aria-label="适应窗口" title="适应窗口" aria-pressed="true"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3H3v6M15 3h6v6M3 15v6h6M15 21h6v-6M8 8h8v8H8z"/></svg><span>适应窗口</span></button>
+      <button id="actual" aria-pressed="false" title="实际大小">100%</button>
+      <output id="scale" aria-label="当前缩放"></output>
+      <output id="status" role="status"></output>
+      <button id="multi" aria-pressed="false" title="多选图层，也可按住 Shift、Ctrl 或 Command"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14H2V2h12v2M8 8h14v14H8zM11 15l3 3 5-6"/></svg>多选</button>
+      <button id="snap" aria-pressed="true" title="拖动时吸附到边缘或中心"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h5v9a4 4 0 0 0 8 0V4h5v9a9 9 0 0 1-18 0zM3 9h5M16 9h5"/></svg>吸附</button>
+    </footer>
+  </section>
+  <nav id="panel-tabs" aria-label="工具面板">
+    <button aria-controls="library" aria-pressed="true">组件库</button>
+    <button aria-controls="inspector" aria-pressed="false">属性 <span class="count"></span></button>
+  </nav>
+  <aside id="inspector" aria-label="设计属性">
+    <h2>设计属性 <span class="count"></span></h2>
+    <div id="layer-tools">
+      <label>图层<select id="layers" disabled></select></label>
+      <div class="actions">
+        <button id="duplicate" title="复制所选图层 (Ctrl+D)" disabled><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 8h13v13H8zM4 16H3V3h13v1"/></svg>复制</button>
+        <button id="delete" title="删除所选图层 (Delete)" disabled><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></svg>删除</button>
+      </div>
+    </div>
+    <div id="align" role="group" aria-label="多选对齐">
+      <button data-align="left" aria-label="左对齐" title="左对齐" disabled><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3v18M8 8h13M8 16h8"/></svg></button>
+      <button data-align="center" aria-label="水平居中" title="水平居中" disabled><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 8h18M6 16h12"/></svg></button>
+      <button data-align="right" aria-label="右对齐" title="右对齐" disabled><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 3v18M3 8h13M8 16h8"/></svg></button>
+      <button data-align="top" aria-label="顶部对齐" title="顶部对齐" disabled><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18M8 8v13M16 8v8"/></svg></button>
+      <button data-align="middle" aria-label="垂直居中" title="垂直居中" disabled><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18M8 3v18M16 6v12"/></svg></button>
+      <button data-align="bottom" aria-label="底部对齐" title="底部对齐" disabled><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20h18M8 3v13M16 8v8"/></svg></button>
+    </div>
+    <p id="hint"></p>
+    <div id="fields" hidden>
+      <label class="wide">文字位置<select id="part"></select></label>
+      <label class="wide">文字<input id="content"></label>
+      <label class="wide" hidden>数值<input id="number" type="number" min="0" step="any"></label>
+      <label class="wide" hidden>选中状态<select id="active"></select></label>
+      <label>X<input type="number" data-key="x"></label><label>Y<input type="number" data-key="y"></label>
+      <label>宽度<input type="number" data-key="width"></label><label>高度<input type="number" data-key="height"></label>
+      <label>字号<input type="number" data-key="size"></label><label>圆角<input type="number" data-key="radius"></label>
+      <label>文字颜色<input type="color" data-key="color"></label><label>填充颜色<input type="color" data-key="fill"></label>
+    </div>
+  </aside>
+</main>
+<script type="application/json" id="ucd-canvas">{"template": "admin-list", "title": "采购申请", "action": "新建申请", "product": "采购中心", "nav": ["工作台", "采购申请", "物资目录", "采购分析"], "active": 1, "stats": {"待我审批": 12, "本月已通过": 86, "本月核准金额": "¥ 126,800"}, "search": "搜索单号或采购内容", "filters": ["全部部门", "全部审批环节"], "columns": ["申请单号", "采购内容", "申请人", "申请金额", "当前环节", "操作"], "rows": [["PO-128", "实验室工作站", "周舟", "¥ 18,600", "加急审批", "查看申请"], ["PO-127", "会议室显示器", "李欣", "¥ 4,200", "财务复核", "查看申请"], ["PO-126", "工位扩展坞", "许文", "¥ 1,280", "部门审批", "查看申请"], ["PO-125", "样品运输箱", "陈晓", "¥ 980", "部门审批", "查看申请"]], "total": 12, "linkColumn": 5, "badges": {"部门审批": "warning", "财务复核": "success", "加急审批": "danger"}}</script>
+<script>'use strict';
+
+function dialogLayer(n) {
+  return n.type === 'modal' || n.type === 'drawer';
+}
+
+function panelLayer(n) {
+  return n.type === 'panel' || n.type === 'form-group';
+}
+
+// The editor, not just the painter, needs the same stable stacking order.
+function sceneOrder(nodes) {
+  return nodes.filter(n => !dialogLayer(n)).concat(nodes.filter(dialogLayer));
+}
+
+function flatLayers(nodes, root=true) {
+  return (root ? sceneOrder(nodes) : nodes).flatMap(n =>
+    n.children ? [n, ...flatLayers(n.children, false)] : [n]);
+}
+
+function framePadding(n) {
+  const inset = n.padding ?? (panelLayer(n) ? 20 : dialogLayer(n) ? Math.min(24, Math.floor(n.width/8)) : 0);
+  return Math.min(inset, Math.floor((n.width-1)/2));
+}
+
+function dialogMetrics(n) {
+  const hint = n.value ? n.size + (n.children?.length ? n.gap ?? 16 : 0) : 0;
+  return {header:Math.max(56,n.size+36), hint, footer:Math.max(68,n.size+54)};
+}
+
+function listHeader(n) {
+  return n.text ? n.size+30 : 12;
+}
+
+// Estimate identically in a browser and in the standalone Node renderer.
+function labelWidth(value, size) {
+  return Array.from(String(value)).reduce((sum,c) => sum + (c.charCodeAt(0)<128 ? .6 : 1), 0)*size;
+}
+
+function pickerMetrics(n) {
+  const top = n.text ? n.size+14 : 0;
+  const pad = Math.min(8,n.width/10), trigger = Math.min(40,n.width/4);
+  const room = n.width-2*pad-trigger;
+  let row = 0, x = 0;
+  const chips = n.items.map(item => {
+    const width = Math.min(room, Math.ceil(labelWidth(item,n.size))+34);
+    if (x && x+width > room) {
+      row++;
+      x = 0;
+    }
+    const chip = {x:x+pad, row, width};
+    x += width+6;
+    return chip;
+  });
+  return {top, trigger, chips, rows:row+1, height:top+10+(row+1)*(n.size+20)};
+}
+
+// All computed properties belong to the editor's detached render copy.
+function layout(spec, theme, parent=null) {
+  const W = spec.width ?? 960;
+  const {padding=Math.min(32,Math.floor((W-1)/2)), gap=16} = spec.layout ?? {};
+  const dialog = parent && dialogLayer(parent) ? dialogMetrics(parent) : null;
+  const head = dialog ? dialog.header+dialog.hint : parent && panelLayer(parent) && parent.text ? parent.size+gap : 0;
+  const side = parent ? null : spec.nodes.find(n => n.type === 'sidebar' && !n.floating);
+  const extendSide = side && side.height == null;
+  const left = padding + (side ? (side.width ?? 196) : 0);
+  const space = Math.max(1, W-left-padding);
+  const overlays = [];
+  let nextY = padding+head, bottom = nextY, overlayBottom = 0, previous;
+  let line = [], used = 0;
+  const grouped = parent?.type === 'form-group';
+  const requested = parent?.columns ?? (parent?.type === 'grid' || grouped ? 2 : 0);
+  const minCell = parent?.minCell ?? (grouped ? 200 : 160);
+  const columns = Math.min(requested, Math.max(1, Math.floor((space+gap)/(minCell+gap))));
+
+  // A container's intrinsic height is known only after allocating its width.
+  function measure(n) {
+    if (n.type === 'person-picker' && !n.height) n.height = pickerMetrics(n).height;
+    if (!n.children?.length && !dialogLayer(n)) return;
+    const frame = {nodes:n.children, width:n.width, layout:{padding:framePadding(n), gap:n.gap ?? 16}};
+    layout(frame, theme, n);
+    if (!n.floating || !n.height) n.height = Math.max(n.height,frame.height);
+  }
+
+  // Reserve fixed widths first, then divide remaining pixels without rounding drift.
+  function flush() {
+    if (!line.length) return;
+    let x = left, free = space-used;
+    let weight = line.reduce((sum, item) => sum+item.weight, 0);
+    for (const {n, min, weight:share} of line) {
+      const extra = share ? Math.floor(free*share/weight) : 0;
+      free -= extra;
+      weight -= share;
+      n.width = min+extra;
+      measure(n);
+      n.x ??= x;
+      x += n.width+gap;
+    }
+    const height = Math.max(...line.map(({n}) => n.height));
+    for (const {n} of line) {
+      n.y ??= nextY+(columns || parent?.type === 'split' ? 0 : Math.floor((height-n.height)/2));
+      bottom = Math.max(bottom, n.y+n.height);
+    }
+    // Dragging changes the painted position, not the row's original slot.
+    nextY += height+gap;
+    previous = null;
+    line = [];
+    used = 0;
+  }
+  for (const n of spec.nodes) {
+    n.size ??= n.type === 'text' ? 20 : 14;
+    const size = n.size;
+    const count = n.items?.length ?? 0;
+    const listTop = listHeader(n);
+    const defaults = {
+      text: [Math.min(space, Math.max(160, (n.text?.length ?? 0)*size+12)), size + 14, theme.bg, theme.ink],
+      button: [116, 40, theme.primary, theme['primary-ink']],
+      input: [240, 40, theme.surface, theme.muted],
+      rect: [space, 100, theme.surface, theme.ink],
+      stat: [240, 104, theme.surface, theme.ink],
+      field: [space, n.readonly ? 56 : 72, theme.surface, theme.ink],
+      panel: [space, 0, theme.surface, theme.ink],
+      'form-group': [space, 0, theme.surface, theme.ink],
+      grid: [space, 0, parent?.fill ?? theme.bg, theme.ink],
+      split: [space, 0, parent?.fill ?? theme.bg, theme.ink],
+      modal: [520, 0, theme.surface, theme.ink],
+      drawer: [420, 0, theme.surface, theme.ink],
+      tree: [space, listTop+count*(size+22)+12, theme.surface, theme.ink],
+      steps: [space, listTop+size+54, theme.surface, theme.ink],
+      timeline: [space, listTop+count*(size+26)+12, theme.surface, theme.ink],
+      'person-picker': [space, 0, theme.surface, theme.ink],
+      upload: [space, 78+size+(n.value ? size+6 : 0), theme.surface, theme.ink],
+      table: [space, 46 * (1 + (n.rows?.length ?? 0)), theme.surface, theme.ink],
+      sidebar: [196, 110+count*48, theme.surface, theme.muted],
+      tabs: [Math.min(space, count*112), 40, theme['surface-2'], theme.muted],
+      search: [280, 40, theme.surface, theme.muted],
+      select: [168, 40, theme.surface, theme.ink],
+      date: [168, 40, theme.surface, theme.ink],
+      badge: [100, 28, theme.soft, theme.primary],
+      switch: [148, 40, theme.surface, theme.ink],
+      progress: [space, 66, theme.surface, theme.ink],
+      pagination: [space, 44, parent?.fill ?? theme.bg, theme.muted],
+      'line-chart': [space, 224, theme.surface, theme.ink],
+      'bar-chart': [space, Math.max(224, 64+count*32), theme.surface, theme.ink]
+    };
+    const [width, height, fill, color] = defaults[n.type];
+    const autoHeight = n.height == null;
+    if (dialogLayer(n) || panelLayer(n) || n.type === 'grid' || n.type === 'split') n.children ??= [];
+    if (dialogLayer(n)) {
+      n.text ??= n.type === 'modal' ? '对话框' : '抽屉';
+      n.action ??= '确定';
+      n.cancel ??= '取消';
+      n.radius ??= n.type === 'modal' ? 14 : 0;
+    }
+    if (n.type === 'form-group') n.text ??= '表单分组';
+    if (n.type === 'upload') n.text ??= '上传文件';
+    n.height ??= height;
+    n.radius ??= n.type === 'sidebar' ? 0 : n.type === 'badge' ? 99 : height <= 44 ? 10 : 14;
+    n.fill ??= fill;
+    n.color ??= color;
+    if (!parent && dialogLayer(n)) {
+      const modal = n.type === 'modal';
+      const margin = modal ? Math.min(padding,Math.floor(W/16)) : 0;
+      n.width ??= Math.max(1,Math.min(width,W-2*margin,n.floating ? W-(n.x ?? 0) : W));
+      if (!n.floating) n.width = Math.min(n.width,W);
+      n.x ??= Math.max(0, modal ? Math.floor((W-n.width)/2) : W-n.width);
+      if (!n.floating) n.x = Math.min(n.x,W-n.width);
+      measure(n);
+      overlayBottom = Math.max(overlayBottom, (n.y ?? 2*margin)+n.height);
+      overlays.push({n, autoHeight});
+      continue;
+    }
+    if (n.floating) {
+      n.x ??= n.type === 'sidebar' ? 0 : left;
+      n.y ??= n.type === 'sidebar' ? 0 : padding+head;
+      n.width ??= Math.max(1,Math.min(width,W-n.x));
+      measure(n);
+      bottom = Math.max(bottom,n.y+n.height);
+      continue;
+    }
+    if (n === side) {
+      n.x ??= 0;
+      n.y ??= 0;
+      n.width ??= width;
+      continue;
+    }
+    if (columns) {
+      if (line.length === columns) flush();
+      const available = space-(columns-1)*gap;
+      const min = Math.floor(available*(line.length+1)/columns)-Math.floor(available*line.length/columns);
+      used += (line.length ? gap : 0)+min;
+      line.push({n,min,weight:0});
+      continue;
+    }
+    const split = parent?.type === 'split';
+    if (!split && line.length && line[0].n.row !== n.row) flush();
+    if (split || n.row) {
+      const min = Math.min(space, n.width ?? n.minWidth ?? 120);
+      if (line.length && used+gap+min > space) flush();
+      used += (line.length ? gap : 0)+min;
+      line.push({n, min, weight:n.width ? 0 : n.grow ?? 1});
+    } else {
+      const positioned = n.x != null && n.y != null;
+      n.x ??= left;
+      n.y ??= nextY;
+      n.width ??= Math.min(space, Math.max(1,width));
+      if (parent) n.width = Math.min(space,n.width);
+      measure(n);
+      bottom = Math.max(bottom, n.y+n.height);
+      // Legacy hand-positioned companions can sit beside the preceding flow item.
+      const beside = positioned && previous && n.x >= previous.x+previous.width &&
+        n.y < previous.y+previous.height && n.y+n.height > previous.y;
+      nextY = beside ? Math.max(nextY,n.y+n.height+gap) : nextY+n.height+gap;
+      previous = n;
+    }
+  }
+  flush();
+  const content = Math.max(bottom,nextY-gap)+padding+(dialog?.footer ?? 0);
+  const H = spec.height ?? Math.max(parent ? 1 : 576, content, side?.height ?? 0, overlayBottom);
+  for (const {n, autoHeight} of overlays) {
+    if (!n.floating) n.height = Math.min(n.height,H);
+    else if (autoHeight) n.height = Math.min(n.height,Math.max(1,H-(n.y ?? 0)));
+    const room = Math.max(0,H-n.height);
+    n.y ??= n.type === 'drawer' ? 0 : Math.floor(room/2);
+    if (!n.floating) n.y = Math.min(n.y,room);
+    if (autoHeight && n.type === 'drawer') n.height = Math.max(1,H-n.y);
+  }
+  if (extendSide) side.height = H;
+  Object.assign(spec, {width:W, height:H});
+}
+
+// Each visible label points directly at its source, including individual table cells.
+function labels(n) {
+  if (['rect','grid','split'].includes(n.type)) return [];
+  if (n.type === 'table') return [n.columns, ...n.rows].flatMap((row, r) =>
+    row.map((_, c) => ({obj:row, key:c, title:`${r ? `第 ${r} 行` : '表头'} · 第 ${c+1} 列`})));
+  const parts = [{obj:n, key:'text', title:'标题'}];
+  if (dialogLayer(n)) return [...parts, {obj:n, key:'value', title:'说明'},
+    {obj:n, key:'action', title:'主要按钮'}, {obj:n, key:'cancel', title:'取消按钮'}];
+  if (n.type === 'upload') parts.push({obj:n, key:'value', title:'提示语'});
+  if (['stat','field'].includes(n.type)) parts.push({obj:n, key:'value', title:'数值或内容'});
+  if (n.type === 'tabs') parts.length = 0;
+  if (Array.isArray(n.items)) n.items.forEach((_, i) =>
+    parts.push({obj:n.items, key:i, title:`第 ${i+1} 项`}));
+  return parts;
+}
+
+function xml(value) {
+  return String(value).replaceAll('&','&amp;').replaceAll('<','&lt;')
+    .replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&apos;');
+}
+
+function svg(group, tag, attrs, content='') {
+  const fields = Object.entries(attrs).map(([key, value]) => `${key}="${xml(value)}"`);
+  group.push(`<${tag} ${fields.join(' ')}>${xml(content)}</${tag}>`);
+}
+
+function draw(n, cursor, theme, clipId) {
+  const index = cursor.index++;
+  const {width:w, height:h, size, type} = n;
+  const g = [];
+  const parts = labels(n);
+  function text(i, x, y, width, font=size, weight=400, color=n.color, anchor='start', bind) {
+    const part = typeof i === 'number' ? parts[i] : null;
+    const value = String(part ? part.obj[part.key] ?? '' : i);
+    const fit = labelWidth(value,font) > width ? {textLength:Math.max(1,width), lengthAdjust:'spacingAndGlyphs'} : {};
+    svg(g, 'text', {x, y, fill:color, 'font-size':font, 'font-weight':weight, ...fit,
+      'data-part':bind ?? (part ? i : 0), 'dominant-baseline':'central', 'text-anchor':anchor}, value);
+  }
+  function box(x, y, width, height, fill, rx=6) {
+    svg(g, 'rect', {x,y,width:Math.max(0,width),height:Math.max(0,height),fill,rx});
+  }
+  function path(d, stroke=theme.muted, width=1.6, attrs={}) {
+    svg(g, 'path', {d, stroke, fill:'none', 'stroke-width':width, 'stroke-linecap':'round', 'stroke-linejoin':'round', ...attrs});
+  }
+  function icon(d, x, y, stroke, scale=1, part=0) {
+    path(d,stroke,1.6,{transform:`translate(${x} ${y}) scale(${scale})`, 'data-part':part});
+  }
+  const active = n.active ?? 0;
+  const count = n.items?.length;
+  const field = ['input','search','date','select'].includes(type);
+  const dialog = dialogLayer(n);
+  svg(g, 'rect', {width:w, height:h, rx:Math.min(n.radius,h/2), fill:type === 'text' ? 'transparent' : n.fill,
+    stroke:field || type === 'upload' ? theme['line-strong'] : dialog ? theme.border : 'none',
+    ...(type === 'upload' ? {'stroke-dasharray':'6 5'} : {})});
+  if (n.children) {
+    const pad = framePadding(n);
+    let bodyTop = 0, bodyEnd = h;
+    if (dialog) {
+      const {header, footer, hint} = dialogMetrics(n);
+      const scale = Math.min(1,h/(header+footer+hint+2*pad));
+      const font = size*scale;
+      const inset = Math.min(Math.max(16,pad),w/8);
+      const room = w-2*inset, close = Math.min(scale,room/36);
+      const titleY = header*scale/2;
+      bodyTop = (header+(n.value ? pad+size : 0))*scale;
+      bodyEnd = h-footer*scale;
+      text(0,inset,titleY,room-32*close,(size+2)*scale,650);
+      icon('M-6 -6L6 6 M-6 6L6 -6',w-inset-7*close,titleY,theme.muted,close);
+      path(`M0 ${header*scale}H${w} M0 ${bodyEnd}H${w}`,theme.border,1);
+      if (n.value) text(1,pad,bodyTop-font/2,w-2*pad,font,400,theme.muted);
+
+      const gap = Math.min(12,room/8);
+      const width = Math.min((room-gap)/2,Math.max(84,labelWidth(n.action,font)+32,labelWidth(n.cancel,font)+32));
+      for (const part of [3,2]) {
+        const primary = part === 2;
+        const x = w-inset-width-(primary ? 0 : width+gap);
+        svg(g,'rect',{x,y:bodyEnd+16*scale,width,height:(footer-32)*scale,rx:9,'data-part':part,
+          fill:primary ? theme.primary : n.fill,stroke:primary ? 'none' : theme['line-strong']});
+        text(part,x+width/2,(h+bodyEnd)/2,width-16,font,600,primary ? theme['primary-ink'] : n.color,'middle');
+      }
+    } else if (panelLayer(n) && n.text) {
+      text(0,pad,pad+size/2,w-2*pad,size,650);
+    }
+    for (const child of n.children) {
+      // Keep fixed-height dialogs' chrome visible without adding selection groups.
+      let cut;
+      if (dialog && (child.y < bodyTop || child.y+child.height > bodyEnd || child.x+child.width > w)) {
+        const y = Math.max(0,bodyTop-child.y), rect = [];
+        cut = `ucd-body-${cursor.index}`;
+        svg(rect,'rect',{y,width:Math.max(0,w-child.x),height:Math.max(0,bodyEnd-child.y-y)});
+        g.push(`<clipPath id="${cut}">${rect.join('')}</clipPath>`);
+      }
+      g.push(draw(child,cursor,theme,cut));
+    }
+  } else if (type === 'tree' || type === 'steps' || type === 'timeline') {
+    const pad = Math.min(20,w/10);
+    const top = Math.min(listHeader(n),h/2);
+    const body = Math.max(1,h-top-Math.min(12,h/4));
+    if (n.text) text(0,pad,top/2+2,w-2*pad,Math.min(size+2,top*.7),600);
+    if (type === 'steps') {
+      const cell = (w-2*pad)/count;
+      const r = Math.min(13,cell/3,body*.24), cy = top+body*.27;
+      const edge = r+Math.min(6,cell/12);
+      n.items.forEach((_,i) => {
+        const cx = pad+(i+.5)*cell;
+        const done = i < active, current = i === active;
+        const stroke = i <= active ? theme.primary : theme['line-strong'];
+        if (i) path(`M${cx-cell+edge} ${cy}H${cx-edge}`,stroke);
+        svg(g,'circle',{cx,cy,r,stroke,'stroke-width':1.5,'data-part':i+1,
+          fill:current ? theme.primary : done ? theme.soft : n.fill});
+        if (done) icon('M-5 0l3 3 7 -7',cx,cy,theme.primary,r/12,i+1);
+        else text(String(i+1),cx,cy,2*r-4,Math.min(size,r+1),600,
+          current ? theme['primary-ink'] : theme.muted,'middle',i+1);
+        text(i+1,cx,top+body*.8,cell-8,Math.min(size,body*.32),current ? 650 : 400,
+          current ? theme.primary : done ? n.color : theme.muted,'middle');
+      });
+    } else {
+      const step = body/count, cx = pad+Math.min(7,w*.07);
+      const font = Math.min(size,step*.65);
+      if (type === 'timeline') {
+        const start = top+step/2, labelX = cx+Math.min(18,w*.18);
+        if (count > 1) path(`M${cx} ${start}v${step*(count-1)}`,theme['line-strong']);
+        if (active) path(`M${cx} ${start}v${step*active}`,theme.primary);
+        n.items.forEach((_,i) => {
+          const cy = start+i*step, current = i === active;
+          const r = Math.min(current ? 6 : 4,step*.22,w*.06);
+          svg(g,'circle',{cx,cy,r,fill:i < active ? theme.primary : n.fill,'data-part':i+1,
+            stroke:i <= active ? theme.primary : theme['line-strong'],'stroke-width':2});
+          if (current) svg(g,'circle',{cx,cy,r:r*.42,fill:theme.primary,'data-part':i+1});
+          text(i+1,labelX,cy,w-labelX-pad,font,current ? 650 : 400,
+            current ? theme.primary : i < active ? n.color : theme.muted);
+        });
+      } else {
+        const levels = n.levels ?? n.items.map((_,i) => i ? 1 : 0);
+        const indent = Math.min(22,w*.45/levels.reduce((max,v) => Math.max(max,v),1));
+        const ancestors = [];
+        box(pad/2,top+active*step+1,w-pad,step-2,theme.soft,8);
+        levels.forEach((level,i) => {
+          const x = cx+level*indent, y = top+(i+.5)*step;
+          const ink = i === active ? theme.primary : n.color;
+          while (ancestors.length && ancestors[ancestors.length-1].level >= level) ancestors.pop();
+          const parent = ancestors[ancestors.length-1];
+          if (parent) {
+            path(`M${parent.x} ${parent.last}V${y}H${Math.max(parent.x,x-8)}`,theme['line-strong'],1);
+            parent.last = y;
+          }
+          const open = levels[i+1] > level;
+          if (open) ancestors.push({level,x,last:y+Math.min(8,step/3)});
+          if (open || level === 0) {
+            icon(open ? 'M-4 -2l4 4 4 -4' : 'M-2 -4l4 4 -4 4',x,y,ink,Math.min(1,step/14),i+1);
+          } else svg(g,'circle',{cx:x,cy:y,r:2.5,fill:i === active ? theme.primary : theme.muted,'data-part':i+1});
+          const labelX = x+Math.min(14,w*.14);
+          text(i+1,labelX,y,w-labelX-pad,font,i === active ? 650 : 400,ink);
+        });
+      }
+    }
+  } else if (type === 'person-picker') {
+    const {top, trigger, chips, rows} = pickerMetrics(n);
+    if (n.text) text(0,0,top/2-4,w,size,500,theme.muted);
+    svg(g,'rect',{x:1,y:top+1,width:Math.max(1,w-2),height:Math.max(1,h-top-2),rx:9,
+      fill:n.fill,stroke:theme['line-strong']});
+    const pitch = Math.max(1,(h-top-10)/rows), chipH = Math.min(size+14,Math.max(1,pitch-6));
+    chips.forEach(({x,row,width},i) => {
+      const y = top+5+(row+.5)*pitch, selected = i === active;
+      const ink = selected ? theme.primary : n.color;
+      box(x,y-chipH/2,width,chipH,selected ? theme.soft : theme['surface-2'],7);
+      const compact = width < 40;
+      text(i+1,x+(compact ? width/2 : 10),y,width-(compact ? 6 : 32),Math.min(size,chipH*.7),
+        selected ? 600 : 400,ink,compact ? 'middle' : 'start');
+      if (!compact) icon('M-3 -3L3 3 M-3 3L3 -3',x+width-12,y,selected ? theme.primary : theme.muted,Math.min(1,chipH/12),i+1);
+    });
+    icon('M-6 -4a3.5 3.5 0 1 0 7 0a3.5 3.5 0 1 0 -7 0 M-9 7v-1a5 5 0 0 1 5 -5h3a5 5 0 0 1 5 5v1 M5 -3h6 M8 -6v6',
+      w-trigger/2,(top+h)/2,theme.muted,Math.min(1,trigger/28));
+  } else if (type === 'upload') {
+    const hint = n.value ? size+6 : 0;
+    const scale = Math.min(1,h/(78+size+hint));
+    const y = (h+(32-hint)*scale)/2;
+    icon('M0 4V-10 M-6 -4L0 -10L6 -4 M-10 3v5a2 2 0 0 0 2 2h16a2 2 0 0 0 2 -2V3',
+      w/2,y-(size/2+22)*scale,theme.primary,Math.min(scale,w/28));
+    text(0,w/2,y,w-24,size*scale,600,n.color,'middle');
+    if (n.value) text(1,w/2,y+hint*scale,w-24,size*scale,400,theme.muted,'middle');
+  } else if (type === 'field') {
+    text(0,0,10,w,size,500,theme.muted);
+    if (!n.readonly) {
+      svg(g,'rect',{x:1,y:28,width:Math.max(1,w-2),height:Math.max(1,h-30),rx:9,fill:n.fill,stroke:theme['line-strong']});
+    }
+    text(1,n.readonly ? 0 : 12,n.readonly ? 39 : (h+26)/2,w-(n.readonly ? 0 : 24),size,500);
+  } else if (type === 'sidebar') {
+    box(18,32,32,32,theme.primary,9);
+    path('M26 48l5 5 11-12 M26 41h6 M37 55h5',theme['primary-ink'],2.4);
+    text(0,60,48,w-70,size+2,650,theme.ink);
+    const icons = [
+      'M1 1h6v6H1z M11 1h6v6h-6z M1 11h6v6H1z M11 11h6v6h-6z',
+      'M3 1h12v16H3z M6 6h6 M6 10h6 M6 14h3',
+      'M1 5l8-4 8 4v9l-8 4-8-4z M1 5l8 4 8-4 M9 9v9',
+      'M1 17h16 M3 13V8 M9 13V2 M15 13V5',
+      'M1 5h16v12H1z M5 5V2h8v3 M1 10h16 M9 9v3'
+    ];
+    n.items.forEach((_, i) => {
+      const y = 110+i*Math.min(48,(h-110)/count);
+      const ink = i === active ? theme.primary : n.color;
+      if (i === active) box(12,y-20,w-24,40,theme.soft,20);
+      svg(g,'path',{d:icons[i%icons.length],transform:`translate(26 ${y-9})`,stroke:ink,
+        'stroke-width':1.6,'stroke-linejoin':'round',fill:'none'});
+      text(i+1,56,y,w-72,size,i === active ? 650 : 400,ink);
+    });
+  } else if (type === 'tabs' || type === 'pagination') {
+    const pages = type === 'pagination';
+    const cell = pages ? Math.min(40,w/(count+2)) : w/count;
+    const start = pages ? w-count*cell : 0;
+    if (pages) text(0,0,h/2,start-12);
+    n.items.forEach((_, i) => {
+      const x = start+i*cell;
+      if (i === active) box(x+3,3,cell-6,h-6,pages ? theme.primary : theme.surface,9);
+      const ink = i !== active ? n.color : pages ? theme['primary-ink'] : theme.primary;
+      text(i+(pages ? 1 : 0),x+cell/2,h/2,cell-14,size,i === active ? 600 : 400,ink,'middle');
+    });
+  } else if (field) {
+    const x = w-24, y = h/2;
+    if (type === 'select') path(`M${x-4} ${y-2}l5 5 5-5`);
+    if (type === 'date') path(`M${x-7} ${y-6}h15v14h-15z m0 4h15 M${x-4} ${y-8}v4m8-4v4`);
+    if (type === 'search') path(`M26 ${y+4}l5 5 M28 ${y}a6.5 6.5 0 1 0-13 0a6.5 6.5 0 1 0 13 0`);
+    text(0,type === 'search' ? 42 : 14,y,w-(type === 'input' ? 28 : 56));
+  } else if (type === 'switch') {
+    text(0,12,h/2,w-70);
+    box(w-50,h/2-11,38,22,n.checked ? theme.primary : theme['line-strong'],11);
+    svg(g,'circle',{cx:w-(n.checked ? 23 : 39),cy:h/2,r:8,fill:theme.surface});
+  } else if (type === 'progress') {
+    text(0,20,h*.29,w-88);
+    text(`${n.value}%`,w-20,h*.29,54,size,600,theme.primary,'end');
+    box(20,h*.66-4,w-40,8,theme['surface-2']);
+    box(20,h*.66-4,(w-40)*n.value/100,8,theme.primary);
+  } else if (type === 'bar-chart' || type === 'line-chart') {
+    text(0,20,26,w-40,size+2,600);
+    const max = Math.max(1,...n.values);
+    if (type === 'bar-chart') {
+      const step = (h-56)/count;
+      n.values.forEach((v,i) => {
+        const y = 48+(i+.5)*step, left = Math.min(w*.34,120);
+        text(i+1,20,y,left-28,size,400,theme.muted);
+        box(left,y-5,w-left-74,10,theme['surface-2']);
+        svg(g,'rect',{x:left,y:y-5,width:Math.max(0,(w-left-74)*v/max),height:10,rx:5,fill:theme.primary,'data-part':i+1});
+        text(v.toLocaleString('en-US'),w-20,y,52,size,600,n.color,'end',i+1);
+      });
+    } else {
+      const dx = (w-92)/(count-1);
+      const top = Math.ceil(max/4)*4;
+      for (let i=0;i<=4;i++) {
+        const y = h-40-(h-98)*i/4;
+        path(`M56 ${y}H${w-36}`,theme.border,1);
+        text(String(top*i/4),44,y,36,12,400,theme.muted,'end');
+      }
+      const points = n.values.map((v,i) => [56+i*dx,h-40-(h-98)*v/top]);
+      path('M'+points.join('L'),theme.primary,2.6);
+      points.forEach(([x,y],i) => {
+        svg(g,'circle',{cx:x,cy:y,r:4,stroke:theme.primary,'stroke-width':2,fill:n.fill,'data-part':i+1});
+        text(i+1,x,h-18,dx-4,12,400,theme.muted,'middle');
+      });
+    }
+  } else if (type === 'table') {
+    const cw = w/n.columns.length, rh = h/(n.rows.length+1);
+    svg(g, 'rect', {width:w, height:rh, rx:n.radius, fill:theme['surface-2']});
+    parts.forEach((_, i) => {
+      const r = Math.floor(i/n.columns.length), c = i%n.columns.length;
+      if (!c && r > 1) svg(g, 'line', {x1:0, x2:w, y1:r*rh, y2:r*rh, stroke:theme.border});
+      const x = c*cw+16, y = (r+.5)*rh;
+      const tone = r && n.badges?.[n.rows[r-1][c]];
+      if (['success','warning','danger'].includes(tone)) {
+        const width = Math.min(cw-26,String(n.rows[r-1][c]).length*size+22);
+        box(x,y-13,width,26,theme[tone+'-soft'],13);
+        text(i,x+width/2,y,width-14,size,500,theme[tone],'middle');
+      } else text(i,x,y,cw-32,size,r ? 400 : 600,r && c === n.linkColumn ? theme.primary : n.color);
+    });
+  } else if (type === 'stat') {
+    text(0, 20, h*.29, w-40, size, 400, n.color);
+    text(1, 20, h*.66, w-40, size*2, 650);
+  } else if (type !== 'rect') {
+    const center = type !== 'text';
+    text(0,center ? w/2 : 0,h/2,center ? w-20 : w,size,600,n.color,center ? 'middle' : 'start');
+  }
+  const clip = clipId ? ` clip-path="url(#${xml(clipId)})"` : '';
+  return `<g data-index="${index}" data-id="${xml(n.id)}" transform="translate(${xml(n.x)} ${xml(n.y)})"${clip}>${g.join('')}</g>`;
+}
+
+const fontFamily = 'Microsoft YaHei UI, PingFang SC, sans-serif';
+function scene(spec, theme) {
+  const layers = [];
+  svg(layers, 'rect', {width:spec.width, height:spec.height, fill:spec.fill ?? theme.bg});
+  const cursor = {index:0};
+  for (const n of sceneOrder(spec.nodes)) {
+    // The scrim is not a layer, nor part of the dialog's selection bounds.
+    if (dialogLayer(n) && n.mask !== false) {
+      const dark = theme.scheme === 'dark';
+      svg(layers,'rect',{width:spec.width,height:spec.height,fill:dark ? theme.bg : theme.ink,
+        'fill-opacity':dark ? .62 : .28,'pointer-events':'none'});
+    }
+    layers.push(draw(n,cursor,theme));
+  }
+  return layers.join('\n');
+}
+
+function vectorSource(spec, theme) {
+  const w = xml(spec.width), h = xml(spec.height);
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" font-family="${fontFamily}">\n${scene(spec, theme)}\n</svg>`;
+}
+
+if (typeof document === 'undefined') {
+  let data = '';
+  process.stdin.setEncoding('utf8');
+  process.stdin.on('data', chunk => { data += chunk; });
+  process.stdin.on('end', () => {
+    const [input, palette] = JSON.parse(data);
+    const spec = structuredClone(input);
+    layout(spec, palette);
+    process.stdout.write(vectorSource(spec, palette));
+  });
+}
+
+'use strict';
+
+// History replaces page.data, but never the page or its reserved template IDs.
+const ucdPageContexts = new WeakMap();
+
+function createWorkspace(source, models) {
+  const context = {reserved:new Set()}, templates = new Map();
+  const settings = ['title', 'style', 'width', 'height', 'layout', 'fill'];
+  const own = (obj, key) => obj && Object.hasOwn(obj, key) ? obj[key] : undefined;
+  const differs = (a, b) => JSON.stringify(a) !== JSON.stringify(b);
+
+  function open(input, model, index) {
+    const page = {
+      id:input.id || `artboard-${index+1}`,
+      get title() {
+        const edited = model?.bindings?.heading?.text === 'title'
+          ? this.data?.nodes.find(n => n.id === 'heading')?.text : undefined;
+        return (edited ?? input.title ?? model?.title) || `画板 ${index+1}`;
+      },
+      style:input.style ?? source.style ?? 'ocean'
+    };
+    let data = input;
+    if (model) {
+      const {bindings, ...base} = model;
+      const originals = new Map(), removed = new Set(input.removed);
+      // A saved HTML copy reuses the original models, not the old business values.
+      for (const key of settings) if (Object.hasOwn(input, key)) base[key] = input[key];
+      for (const n of flatLayers(base.nodes)) {
+        const fields = Object.entries(own(bindings, n.id) ?? {});
+        const values = Object.fromEntries(fields.map(([key, path]) => [key, own(input, path)]));
+        originals.set(n.id, {...n, ...values});
+        context.reserved.add(n.id);
+      }
+      function expand(nodes) {
+        return nodes.filter(n => !removed.has(n.id)).map(n => {
+          const patch = own(input.overrides, n.id);
+          if (patch && ['id', 'type', 'children'].some(k => Object.hasOwn(patch, k)))
+            throw new Error(`${n.id}：不能覆盖结构字段`);
+          const node = {...(originals.get(n.id) ?? n), ...patch};
+          const extra = own(input.insertions, n.id);
+          if (n.children || extra) node.children = expand([...(n.children ?? []), ...(extra ?? [])]);
+          return node;
+        });
+      }
+      data = {...base, nodes:expand([...base.nodes, ...(input.nodes ?? [])])};
+      templates.set(page, {input, base, bindings, originals});
+    }
+    page.data = structuredClone(data);
+    page.data.nodes ??= [];
+    for (const n of flatLayers(page.data.nodes)) context.reserved.add(n.id);
+    ucdPageContexts.set(page, context);
+    return page;
+  }
+
+  function serialize(page) {
+    const {data} = page;
+    if (!templates.has(page)) return data;
+    const {input, base, bindings, originals} = templates.get(page);
+    const result = {...input};
+    for (const key of ['nodes', 'removed', 'insertions', 'overrides']) delete result[key];
+    for (const key of settings) {
+      if (Object.hasOwn(data, key) && differs(data[key], base[key])) result[key] = data[key];
+    }
+    const current = new Map(flatLayers(data.nodes).map(n => [n.id, n]));
+    const custom = nodes => nodes.filter(n => !originals.has(n.id));
+    // Traverse the original tree: a missing parent removes its entire branch.
+    function visit(nodes) {
+      for (const {id, children} of nodes) {
+        const n = current.get(id);
+        if (!n) {
+          (result.removed ??= []).push(id);
+          continue;
+        }
+        const original = originals.get(id), fields = own(bindings, id);
+        for (const [key, value] of Object.entries(n)) {
+          if (['id', 'type', 'children'].includes(key) || !differs(value, own(original, key))) continue;
+          const path = own(fields, key);
+          if (path != null) result[path] = value;
+          else {
+            const overrides = result.overrides ??= Object.create(null);
+            (overrides[id] ??= Object.create(null))[key] = value;
+          }
+        }
+        const extra = custom(n.children ?? []);
+        if (extra.length) (result.insertions ??= Object.create(null))[id] = extra;
+        if (children) visit(children);
+      }
+    }
+    visit(base.nodes);
+    const extra = custom(data.nodes);
+    if (extra.length) result.nodes = extra;
+    return result;
+  }
+
+  const boards = (source.artboards ?? [source]).map((input, i) => open(input, models?.[i], i));
+  const initialIndex = Math.max(0, boards.findIndex(p => p.id === source.activeArtboard));
+  context.current = boards[initialIndex];
+  function addBoard() {
+    let n = boards.length + 1;
+    while (boards.some(p => p.id === `artboard-${n}` || p.title === `画板 ${n}`)) n++;
+    const input = {id:`artboard-${n}`, title:`画板 ${n}`, nodes:[]};
+    if (context.current.style !== (source.style ?? 'ocean')) input.style = context.current.style;
+    context.current = open(input, null, boards.length);
+    return boards.push(context.current)-1;
+  }
+  function compact(index=boards.indexOf(context.current)) {
+    if (!source.artboards && boards.length === 1) return structuredClone(serialize(boards[0]));
+    const artboards = boards.map(page => ({...serialize(page), id:page.id}));
+    const root = source.artboards ? source : {title:artboards[0].title || boards[0].title};
+    if (!source.artboards && source.style) root.style = source.style;
+    context.current = boards[index] ?? boards[0];
+    return structuredClone({...root, activeArtboard:context.current.id, artboards});
+  }
+  return {boards, initialIndex, addBoard, compact};
+}
+
+function layerEntries(page, spec) {
+  const boxes = new Map(flatLayers(spec.nodes).map(n => [n.id, n]));
+  // The painter stacks dialogs last; their editable lists remain in source order.
+  const entries = new Map(flatLayers(page.data.nodes).map(n => [n.id, null]));
+  function visit(list, parentId, depth, x, y) {
+    for (const node of list) {
+      const box = boxes.get(node.id);
+      if (!box) throw new Error(`找不到图层布局：${node.id}`);
+      const entry = {node, box, list, parentId, depth, x:x+box.x, y:y+box.y};
+      entries.set(node.id, entry);
+      if (node.children) visit(node.children, node.id, depth+1, entry.x, entry.y);
+    }
+  }
+  visit(page.data.nodes, null, 0, 0, 0);
+  // The UI builds this index on every board switch. Inherit its theme on addBoard().
+  const context = ucdPageContexts.get(page);
+  if (context) context.current = page;
+  return entries;
+}
+
+function selectionRoots(entries, ids) {
+  const selected = new Set(ids), covered = new Set(), roots = [];
+  for (const [id, {parentId}] of entries) {
+    if (covered.has(parentId)) covered.add(id);
+    else if (selected.has(id)) {
+      covered.add(id);
+      roots.push(id);
+    }
+  }
+  return roots;
+}
+
+function ucdVisibleFrame(spec, entries, parentId, fixedBottom=Infinity) {
+  const parent = entries.get(parentId);
+  const x = parent?.x ?? 0, y = parent?.y ?? 0;
+  let right = spec.width, bottom = spec.height;
+  for (let p = parent; p; p = entries.get(p.parentId)) {
+    right = Math.min(right, p.x+p.box.width);
+    bottom = Math.min(bottom, p.y+p.box.height);
+    if (p.node.floating && p.node.height) fixedBottom = Math.min(fixedBottom, p.y+p.box.height);
+  }
+  if (right <= x || bottom <= y) throw new Error('请先将目标容器移入画板');
+  return {x, y, width:right-x, height:bottom-y, grow:fixedBottom-bottom};
+}
+
+function ucdPixel(value, max) {
+  return Math.max(0, Math.min(16384, max, Math.round(value)));
+}
+
+function ucdPositionNew(page, node, parentId, point, frame) {
+  if (point) {
+    if (!Number.isFinite(point.x) || !Number.isFinite(point.y)) throw new Error('拖放坐标无效');
+    node.floating = true;
+    if (node.width > frame.width) node.width = frame.width;
+  } else if (['modal', 'drawer'].includes(node.type)) return;
+  if (node.type === 'sidebar' && !node.floating) {
+    if (page.data.nodes.some(n => n.type === 'sidebar' && !n.floating))
+      throw new Error('画板已有流式侧栏，可拖入浮动侧栏');
+    if ((node.width ?? 196) + 2*(page.data.layout?.padding ?? 32) >= frame.width)
+      throw new Error('画板过窄，无法添加侧栏');
+    return;
+  }
+
+  // Measure in the actual parent (including split/grid and header spacing).
+  const probe = structuredClone(page.data), box = structuredClone(node);
+  const parent = parentId == null ? null : flatLayers(probe.nodes).find(n => n.id === parentId);
+  if (point) box.x = box.y = 0;
+  (parent ? (parent.children ??= []) : probe.nodes).push(box);
+  layout(probe, {});
+  if (!point) {
+    const room = ucdVisibleFrame(probe, layerEntries(page, probe), parentId);
+    if (box.x+box.width <= room.width && box.y+box.height <= room.height) return;
+  }
+  // A fixed-height frame may have no more flow slots. Pin only that new item.
+  const w = Math.min(16384, frame.width, box.width), h = Math.min(16384, frame.height, box.height);
+  node.floating = true;
+  if (!point || w < box.width) node.width = w;
+  if (!point || h < box.height) node.height = h;
+  node.x = ucdPixel(point ? point.x-frame.x-w/2 : box.x, frame.width-w);
+  node.y = ucdPixel(point ? point.y-frame.y-h/2 : box.y, frame.height-h);
+}
+
+function ucdPositionCopy(node, item, parent, frame) {
+  const x = parent ? node.x : item.x, y = parent ? node.y : item.y;
+  function shift(pos, limit) {
+    const moved = ucdPixel(pos+16, limit);
+    return moved === pos ? ucdPixel(pos-16, limit) : moved;
+  }
+  node.floating = true;
+  node.width = Math.min(frame.width, node.width, 16384);
+  node.height = Math.min(frame.height, node.height, 16384);
+  node.x = shift(x, frame.width-node.width);
+  node.y = shift(y, frame.height-node.height);
+  // Let auto-height frames grow before reducing a full-bleed copy in a fixed frame.
+  if (node.x === x && node.y === y) {
+    if (frame.grow > 0) node.y = Math.min(16, frame.grow);
+    else {
+      const [axis, size] = node.height > 1 ? ['y', 'height'] : ['x', 'width'];
+      node[axis] = Math.min(16, node[size]-1);
+      node[size] -= node[axis];
+    }
+  }
+}
+
+function ucdAppendLayers(page, spec, items, pasting) {
+  const entries = layerEntries(page, spec);
+  const containers = new Set(['panel', 'grid', 'split', 'form-group', 'modal', 'drawer']);
+  const reserved = ucdPageContexts.get(page)?.reserved ?? new Set();
+  const used = new Set(entries.keys());
+  if (pasting) for (const n of flatLayers(items.map(item => item.node))) used.add(n.id);
+  let serial = reserved.size;
+  function identify(node, depth) {
+    if (depth > 12) throw new Error('容器最多嵌套 12 层');
+    if (depth && node.type === 'sidebar') throw new Error('侧栏只能添加到画板顶层');
+    if ('children' in node && (!containers.has(node.type) || !Array.isArray(node.children)))
+      throw new Error('只有容器可设置子图层数组');
+    if (['panel', 'grid', 'split', 'form-group'].includes(node.type) && !node.children?.length && !node.height)
+      throw new Error('空容器需要固定高度');
+    do node.id = `${node.type}-${++serial}`; while (used.has(node.id) || reserved.has(node.id));
+    used.add(node.id);
+    for (const child of node.children ?? []) identify(child, depth+1);
+  }
+  // Validate and place the entire batch before touching any destination array.
+  const plans = items.map(item => {
+    let parent = entries.get(item.parentId);
+    if (pasting && (item.boardId !== page.id || !containers.has(parent?.node.type))) parent = null;
+    if (!pasting && item.parentId != null && !containers.has(parent?.node.type)) throw new Error('请选择有效容器');
+    const parentId = parent?.node.id ?? null;
+    const node = structuredClone(item.node);
+    identify(node, parent ? parent.depth+1 : 0);
+    const frame = ucdVisibleFrame(spec, entries, parentId, page.data.height);
+    if (pasting) ucdPositionCopy(node, item, parent, frame);
+    else ucdPositionNew(page, node, parentId, item.point, frame);
+    return {parent, node};
+  });
+  for (const {parent, node} of plans) (parent ? (parent.node.children ??= []) : page.data.nodes).push(node);
+  for (const id of used) reserved.add(id);
+  return plans.map(({node}) => node.id);
+}
+
+function insertLayer(page, spec, prototype, parentId=null, point=null) {
+  return ucdAppendLayers(page, spec, [{node:prototype, parentId, point}], false)[0];
+}
+
+function copyLayers(page, spec, ids) {
+  const entries = layerEntries(page, spec);
+  return selectionRoots(entries, ids).map(id => {
+    const {node, box, parentId, x, y} = entries.get(id);
+    return {boardId:page.id, parentId, x, y, node:structuredClone({
+      ...node, x:box.x, y:box.y, width:box.width, height:box.height
+    })};
+  });
+}
+
+function pasteLayers(page, spec, clipboard) {
+  return ucdAppendLayers(page, spec, clipboard, true);
+}
+
+function deleteLayers(page, spec, ids) {
+  const entries = layerEntries(page, spec);
+  for (const id of selectionRoots(entries, ids).reverse()) {
+    const {list, node, parentId} = entries.get(id);
+    list.splice(list.indexOf(node), 1);
+    const parent = entries.get(parentId);
+    if (!list.length && parent && !['modal', 'drawer'].includes(parent.node.type))
+      parent.node.height = Math.min(16384, parent.box.height);
+  }
+}
+
+const componentCatalog = [
+  {group:'业务', name:'弹窗',
+    icon:'M5 4H19Q21 4 21 6V18Q21 20 19 20H5Q3 20 3 18V6Q3 4 5 4Z M7 9H11 M15 7L18 10 M18 7L15 10 M13 16H17',
+    node:{type:'modal', width:448, text:'审批采购申请', value:'周舟申请采购实验室工作站，金额 ¥ 18,600。',
+      action:'通过审批', cancel:'取消', children:[
+        {type:'field', text:'审批意见', value:'同意采购'}
+      ]}},
+  {group:'业务', name:'抽屉',
+    icon:'M5 4H19Q21 4 21 6V18Q21 20 19 20H5Q3 20 3 18V6Q3 4 5 4Z M14 4V20 M11 12H6 M9 9L6 12L9 15',
+    node:{type:'drawer', width:400, text:'指派审批人', value:'为 PO-128 选择财务复核人。',
+      action:'确认指派', cancel:'取消', children:[
+        {type:'tree', text:'所属部门', items:['全部部门','研发中心','财务部','预算组','核算组'], levels:[0,1,1,2,2], active:3},
+        {type:'person-picker', text:'审批人', items:['程悦','方晨','许然'], active:0}
+      ]}},
+  {group:'业务', name:'树形列表',
+    icon:'M9 3H15V9H9Z M3 15H9V21H3Z M15 15H21V21H15Z M12 9V12 M6 15V12H18V15',
+    node:{type:'tree', width:272, text:'所属部门', items:['全部部门','研发中心','研发一组','研发二组','财务部'],
+      levels:[0,1,2,2,1], active:2}},
+  {group:'业务', name:'人员选择器',
+    icon:'M13 7A4 4 0 1 1 5 7A4 4 0 1 1 13 7Z M3 20V18Q3 14 9 14H11 M13 17L16 20L21 14',
+    node:{type:'person-picker', width:360, text:'审批人', items:['林青','程悦','方晨'], active:0}},
+  {group:'业务', name:'步骤条',
+    icon:'M2 10a2 2 0 1 0 4 0a2 2 0 1 0-4 0Z M6 10H10 M10 10a2 2 0 1 0 4 0a2 2 0 1 0-4 0Z M14 10H18 M18 10a2 2 0 1 0 4 0a2 2 0 1 0-4 0Z M2 17H6 M10 17H14 M18 17H22',
+    node:{type:'steps', width:520, text:'审批流程', items:['提交申请','部门审批','财务复核','采购执行'], active:2}},
+  {group:'业务', name:'时间线',
+    icon:'M3 6a3 3 0 1 0 6 0a3 3 0 1 0-6 0Z M6 9V15 M3 18a3 3 0 1 0 6 0a3 3 0 1 0-6 0Z M13 6H21 M13 18H19',
+    node:{type:'timeline', width:320, text:'审批记录', items:['周舟提交申请','林青同意采购','等待财务复核'], active:2}},
+  {group:'业务', name:'上传区',
+    icon:'M12 15V3 M7 8L12 3L17 8 M3 14V18Q3 20 5 20H19Q21 20 21 18V14',
+    node:{type:'upload', width:360, text:'上传采购附件', value:'将报价单拖到此处，或点击选择文件'}},
+  {group:'业务', name:'表单分组',
+    icon:'M3 3H11 M3 7H21V12H3Z M3 16H10V21H3Z M14 16H21V21H14Z',
+    node:{type:'form-group', width:520, text:'申请信息', columns:2, children:[
+      {type:'field', text:'申请人', value:'周舟'},
+      {type:'field', text:'申请部门', value:'研发中心'}
+    ]}},
+
+  {group:'基础', name:'文字',
+    icon:'M4 8V4H20V8 M12 4V20 M8 20H16',
+    node:{type:'text', text:'采购申请', size:20}},
+  {group:'基础', name:'矩形',
+    icon:'M5 5H19Q21 5 21 7V17Q21 19 19 19H5Q3 19 3 17V7Q3 5 5 5Z',
+    node:{type:'rect', width:240, height:104}},
+  {group:'基础', name:'按钮',
+    icon:'M11 18H5Q3 18 3 16V8Q3 6 5 6H19Q21 6 21 8V12 M7 12H10 M14 12L21 15L18 17L17 21Z',
+    node:{type:'button', text:'新建申请'}},
+  {group:'基础', name:'状态标签',
+    icon:'M9 6H15A6 6 0 0 1 15 18H9A6 6 0 0 1 9 6Z M9 12L11 14L15 10',
+    node:{type:'badge', text:'财务复核'}},
+  {group:'基础', name:'选项卡',
+    icon:'M2 18H22 M4 18V8Q4 6 6 6H9Q11 6 11 8V18 M14 8H18Q20 8 20 10V18',
+    node:{type:'tabs', width:360, items:['待我审批 (12)','已处理','抄送我的'], active:0}},
+  {group:'基础', name:'分页',
+    icon:'M6 9L3 12L6 15 M18 9L21 12L18 15 M10 7H14Q15 7 15 8V16Q15 17 14 17H10Q9 17 9 16V8Q9 7 10 7Z',
+    node:{type:'pagination', width:336, text:'共 12 条，每页 4 条', items:['1','2','3'], active:0}},
+
+  {group:'表单', name:'输入框',
+    icon:'M5 5H19Q21 5 21 7V17Q21 19 19 19H5Q3 19 3 17V7Q3 5 5 5Z M8 9V15 M12 12H17',
+    node:{type:'input', text:'请输入采购内容'}},
+  {group:'表单', name:'搜索框',
+    icon:'M17 10A7 7 0 1 1 3 10A7 7 0 1 1 17 10Z M15 15L21 21',
+    node:{type:'search', text:'搜索单号或采购内容'}},
+  {group:'表单', name:'下拉框',
+    icon:'M5 5H19Q21 5 21 7V17Q21 19 19 19H5Q3 19 3 17V7Q3 5 5 5Z M8 10L12 14L16 10',
+    node:{type:'select', text:'全部部门'}},
+  {group:'表单', name:'日期选择器',
+    icon:'M5 5H19Q21 5 21 7V19Q21 21 19 21H5Q3 21 3 19V7Q3 5 5 5Z M8 3V7 M16 3V7 M3 10H21 M7 15H9 M14 15H16',
+    node:{type:'date', text:'2027-01-08'}},
+  {group:'表单', name:'表单字段',
+    icon:'M3 5H11 M5 10H19Q21 10 21 12V18Q21 20 19 20H5Q3 20 3 18V12Q3 10 5 10Z M7 15H12',
+    node:{type:'field', width:264, text:'采购内容', value:'实验室工作站'}},
+  {group:'表单', name:'开关',
+    icon:'M9 6H15A6 6 0 0 1 15 18H9A6 6 0 0 1 9 6Z M12 12A3 3 0 1 0 18 12A3 3 0 1 0 12 12Z',
+    node:{type:'switch', text:'加急审批', checked:true}},
+
+  {group:'布局', name:'面板',
+    icon:'M5 3H19Q21 3 21 5V19Q21 21 19 21H5Q3 21 3 19V5Q3 3 5 3Z M3 9H21 M7 6H11',
+    node:{type:'panel', width:360, text:'预算执行', children:[
+      {type:'progress', text:'季度预算已用', value:72}
+    ]}},
+  {group:'布局', name:'网格',
+    icon:'M3 3H10V10H3Z M14 3H21V10H14Z M3 14H10V21H3Z M14 14H21V21H14Z',
+    node:{type:'grid', width:480, columns:2, children:[
+      {type:'stat', text:'待我审批', value:12},
+      {type:'stat', text:'本月已通过', value:86}
+    ]}},
+  {group:'布局', name:'分栏',
+    icon:'M3 4H13V20H3Z M17 4H21V20H17Z',
+    node:{type:'split', width:480, children:[
+      {type:'search', text:'搜索单号或采购内容', grow:2, minWidth:220},
+      {type:'select', text:'全部部门', minWidth:136}
+    ]}},
+  {group:'布局', name:'侧边栏',
+    icon:'M5 4H19Q21 4 21 6V18Q21 20 19 20H5Q3 20 3 18V6Q3 4 5 4Z M10 4V20 M6 8H7 M6 12H7 M6 16H7',
+    node:{type:'sidebar', text:'采购中心', items:['工作台','采购申请','物资目录','采购分析'], active:1}},
+
+  {group:'数据', name:'表格',
+    icon:'M5 3H19Q21 3 21 5V19Q21 21 19 21H5Q3 21 3 19V5Q3 3 5 3Z M3 9H21 M3 15H21 M10 3V21',
+    node:{type:'table', width:520, columns:['申请单号','采购内容','申请金额','当前环节'], linkColumn:0,
+      badges:{'部门审批':'warning','财务复核':'success','加急审批':'danger'}, rows:[
+        ['PO-128','实验室工作站','¥ 18,600','加急审批'],
+        ['PO-127','会议室显示器','¥ 4,200','财务复核'],
+        ['PO-126','工位扩展坞','¥ 1,280','部门审批'],
+        ['PO-125','样品运输箱','¥ 980','部门审批']
+      ]}},
+  {group:'数据', name:'统计卡',
+    icon:'M5 4H19Q21 4 21 6V18Q21 20 19 20H5Q3 20 3 18V6Q3 4 5 4Z M7 8H11 M7 16L10 13L13 16L17 11',
+    node:{type:'stat', text:'本月核准金额', value:'¥ 126,800'}},
+  {group:'数据', name:'进度条',
+    icon:'M3 6H9 M17 6H21 M6 11H18A3 3 0 0 1 18 17H6A3 3 0 0 1 6 11Z M13 11V17',
+    node:{type:'progress', width:320, text:'季度预算已用', value:72}},
+  {group:'数据', name:'折线图',
+    icon:'M3 3V21H21 M6 15L10 10L14 13L20 6',
+    node:{type:'line-chart', width:440, text:'近七日申请量（单）',
+      items:['周一','周二','周三','周四','周五','周六','周日'], values:[8,6,17,12,15,22,14]}},
+  {group:'数据', name:'条形图',
+    icon:'M3 3V21H21 M7 6H19 M7 11H14 M7 16H17',
+    node:{type:'bar-chart', width:400, text:'部门核准金额（元）',
+      items:['研发中心','运营部','行政部','质量部','财务部'], values:[48600,32500,21800,14600,9300]}}
+];
+
+const $ = id => document.getElementById(id);
+const themes = {"ocean": {"primary": "#1f4fd8", "primary-ink": "#ffffff", "soft": "#e7eefc", "bg": "#f4f6f9", "surface": "#ffffff", "ink": "#101c2c", "muted": "#55637a", "border": "#e3e8f0", "radius": "14px", "surface-2": "#edf1f7", "line-strong": "#c2cddf", "shadow": "0 1px 2px rgb(16 28 44/.04),0 16px 40px -16px rgb(16 28 44/.12)", "shadow-pop": "0 4px 14px -4px rgb(16 28 44/.10),0 28px 56px -18px rgb(16 28 44/.20)", "ring": "rgb(31 79 216/.26)", "scheme": "light", "success": "#17724f", "success-soft": "#e7f3ec", "warning": "#8a5a10", "warning-soft": "#f7eeda", "danger": "#b03846", "danger-soft": "#fae9eb"}, "slate": {"primary": "#475569", "primary-ink": "#ffffff", "soft": "#e9edf3", "bg": "#f4f5f7", "surface": "#ffffff", "ink": "#1a212c", "muted": "#5b6472", "border": "#e3e6eb", "radius": "14px", "surface-2": "#eceff3", "line-strong": "#c1c8d2", "shadow": "0 1px 2px rgb(26 33 44/.04),0 16px 40px -16px rgb(26 33 44/.12)", "shadow-pop": "0 4px 14px -4px rgb(26 33 44/.10),0 28px 56px -18px rgb(26 33 44/.20)", "ring": "rgb(71 85 105/.26)", "scheme": "light", "success": "#17724f", "success-soft": "#e7f3ec", "warning": "#8a5a10", "warning-soft": "#f7eeda", "danger": "#b03846", "danger-soft": "#fae9eb"}, "jade": {"primary": "#0e7358", "primary-ink": "#ffffff", "soft": "#e4f1ea", "bg": "#f3f7f5", "surface": "#ffffff", "ink": "#14241e", "muted": "#52665d", "border": "#dfe8e2", "radius": "14px", "surface-2": "#e9f1ec", "line-strong": "#b6c9bf", "shadow": "0 1px 2px rgb(20 36 30/.04),0 16px 40px -16px rgb(20 36 30/.12)", "shadow-pop": "0 4px 14px -4px rgb(20 36 30/.10),0 28px 56px -18px rgb(20 36 30/.20)", "ring": "rgb(14 115 88/.26)", "scheme": "light", "success": "#146c46", "success-soft": "#e4f1e9", "warning": "#85560f", "warning-soft": "#f7eeda", "danger": "#ad3442", "danger-soft": "#f9e8ea"}, "plum": {"primary": "#6a48a8", "primary-ink": "#ffffff", "soft": "#f0eaf7", "bg": "#f6f5fa", "surface": "#ffffff", "ink": "#1f1a2b", "muted": "#615b72", "border": "#e4deed", "radius": "14px", "surface-2": "#efeaf5", "line-strong": "#c4bad4", "shadow": "0 1px 2px rgb(31 26 43/.04),0 16px 40px -16px rgb(31 26 43/.12)", "shadow-pop": "0 4px 14px -4px rgb(31 26 43/.10),0 28px 56px -18px rgb(31 26 43/.20)", "ring": "rgb(106 72 168/.26)", "scheme": "light", "success": "#16724e", "success-soft": "#e7f3ec", "warning": "#8a5a10", "warning-soft": "#f7eeda", "danger": "#b03846", "danger-soft": "#fae9eb"}, "warm": {"primary": "#96481e", "primary-ink": "#ffffff", "soft": "#f7ecdf", "bg": "#f7f5f0", "surface": "#fffdf9", "ink": "#2a2118", "muted": "#6e6252", "border": "#e7dfd2", "radius": "14px", "surface-2": "#f0ebe1", "line-strong": "#ccbda5", "shadow": "0 1px 2px rgb(42 33 24/.04),0 16px 40px -16px rgb(42 33 24/.12)", "shadow-pop": "0 4px 14px -4px rgb(42 33 24/.10),0 28px 56px -18px rgb(42 33 24/.20)", "ring": "rgb(150 72 30/.26)", "scheme": "light", "success": "#1c6e47", "success-soft": "#e9f2ea", "warning": "#8a5a10", "warning-soft": "#f7edda", "danger": "#ae3440", "danger-soft": "#f9e8e9"}, "rose": {"primary": "#a23c5b", "primary-ink": "#ffffff", "soft": "#f8eaf0", "bg": "#f7f4f6", "surface": "#ffffff", "ink": "#291b22", "muted": "#6e5c67", "border": "#e8dce2", "radius": "14px", "surface-2": "#f1e9ee", "line-strong": "#ccb5c1", "shadow": "0 1px 2px rgb(41 27 34/.04),0 16px 40px -16px rgb(41 27 34/.12)", "shadow-pop": "0 4px 14px -4px rgb(41 27 34/.10),0 28px 56px -18px rgb(41 27 34/.20)", "ring": "rgb(162 60 91/.26)", "scheme": "light", "success": "#17724f", "success-soft": "#e8f3ec", "warning": "#8a5a10", "warning-soft": "#f8efdc", "danger": "#b03245", "danger-soft": "#f9e8ea"}, "midnight": {"primary": "#8fb2fa", "primary-ink": "#0d1830", "soft": "#223450", "bg": "#0e1420", "surface": "#171f2e", "ink": "#e8eef7", "muted": "#9ba9bf", "border": "#2b3752", "radius": "14px", "surface-2": "#111928", "line-strong": "#485a7e", "shadow": "0 1px 2px rgb(0 0 0/.45),0 16px 40px -16px rgb(0 0 0/.55)", "shadow-pop": "0 4px 14px -4px rgb(0 0 0/.55),0 28px 56px -18px rgb(0 0 0/.65)", "ring": "rgb(143 178 250/.35)", "scheme": "dark", "success": "#7fd3a6", "success-soft": "#16352b", "warning": "#e6bd77", "warning-soft": "#3b3019", "danger": "#f0a0ac", "danger-soft": "#422630"}, "contrast": {"primary": "#0f3ba8", "primary-ink": "#ffffff", "soft": "#dfe7f8", "bg": "#f0f2f5", "surface": "#ffffff", "ink": "#0d1420", "muted": "#424c5e", "border": "#8892a2", "radius": "14px", "surface-2": "#e7ebf1", "line-strong": "#6e7889", "shadow": "0 1px 2px rgb(13 20 32/.05),0 16px 40px -16px rgb(13 20 32/.14)", "shadow-pop": "0 4px 14px -4px rgb(13 20 32/.12),0 28px 56px -18px rgb(13 20 32/.22)", "ring": "rgb(15 59 168/.32)", "scheme": "light", "success": "#0d5c3a", "success-soft": "#dff0e6", "warning": "#6e4708", "warning-soft": "#f6ecd2", "danger": "#8f2434", "danger-soft": "#f7e3e6"}, "indigo": {"primary": "#4338ca", "primary-ink": "#ffffff", "soft": "#e8e9fc", "bg": "#f5f6fb", "surface": "#ffffff", "ink": "#11162b", "muted": "#525b78", "border": "#e1e4f0", "radius": "14px", "surface-2": "#ecedf6", "line-strong": "#bfc6dd", "shadow": "0 1px 2px rgb(17 22 43/.04),0 16px 40px -16px rgb(17 22 43/.12)", "shadow-pop": "0 4px 14px -4px rgb(17 22 43/.10),0 28px 56px -18px rgb(17 22 43/.20)", "ring": "rgb(67 56 202/.26)", "scheme": "light", "success": "#17724f", "success-soft": "#e7f3ec", "warning": "#8a5a10", "warning-soft": "#f7eeda", "danger": "#b03846", "danger-soft": "#fae9eb"}, "nordic": {"primary": "#0f62fe", "primary-ink": "#ffffff", "soft": "#e8f0fe", "bg": "#f8fafc", "surface": "#ffffff", "ink": "#0f172a", "muted": "#475569", "border": "#e2e8f0", "radius": "12px", "surface-2": "#f1f5f9", "line-strong": "#cbd5e1", "shadow": "0 1px 3px rgb(15 23 42/.05),0 12px 32px -16px rgb(15 23 42/.10)", "shadow-pop": "0 4px 14px -4px rgb(15 23 42/.10),0 24px 48px -16px rgb(15 23 42/.18)", "ring": "rgb(15 98 254/.26)", "scheme": "light", "success": "#157347", "success-soft": "#e6f4ed", "warning": "#8a5a10", "warning-soft": "#f7eeda", "danger": "#b03846", "danger-soft": "#fae9eb"}};
+const models = JSON.parse("[{\"title\": \"采购申请\", \"width\": 1200, \"nodes\": [{\"id\": \"nav\", \"type\": \"sidebar\"}, {\"id\": \"heading\", \"type\": \"text\", \"row\": \"header\", \"size\": 26}, {\"id\": \"action\", \"type\": \"button\", \"row\": \"header\", \"width\": 116}, {\"id\": \"metrics\", \"type\": \"grid\", \"columns\": 3, \"minCell\": 180, \"children\": [{\"id\": \"stat-1\", \"type\": \"stat\", \"text\": \"待我审批\", \"value\": 12}, {\"id\": \"stat-2\", \"type\": \"stat\", \"text\": \"本月已通过\", \"value\": 86}, {\"id\": \"stat-3\", \"type\": \"stat\", \"text\": \"本月核准金额\", \"value\": \"¥ 126,800\"}]}, {\"id\": \"list\", \"type\": \"panel\", \"children\": [{\"id\": \"search\", \"type\": \"search\", \"row\": \"filters\", \"minWidth\": 200, \"grow\": 2}, {\"id\": \"filter-1\", \"type\": \"select\", \"text\": \"全部部门\", \"row\": \"filters\", \"minWidth\": 144}, {\"id\": \"filter-2\", \"type\": \"select\", \"text\": \"全部审批环节\", \"row\": \"filters\", \"minWidth\": 144}, {\"id\": \"table\", \"type\": \"table\"}, {\"id\": \"pages\", \"type\": \"pagination\", \"text\": \"共 12 条，每页 4 条\", \"items\": [1, 2, 3]}]}], \"bindings\": {\"heading\": {\"text\": \"title\"}, \"action\": {\"text\": \"action\"}, \"nav\": {\"items\": \"nav\", \"active\": \"active\", \"text\": \"product\"}, \"table\": {\"columns\": \"columns\", \"rows\": \"rows\", \"badges\": \"badges\", \"linkColumn\": \"linkColumn\"}, \"search\": {\"text\": \"search\"}}}]");
+const source = JSON.parse($('ucd-canvas').textContent);
+const workspace = createWorkspace(source, models);
+let boardIndex = workspace.initialIndex;
+// Capture the untouched shell once: saved copies must not accumulate rendered SVG or editor state.
+const shell = '<!doctype html>\n' + document.documentElement.outerHTML;
+const board = $('board'), stage = $('stage');
+const fields = document.querySelectorAll('#fields [data-key]');
+const alignButtons = document.querySelectorAll('#align button');
+const panelTabs = document.querySelectorAll('#panel-tabs button');
+const names = new Map(componentCatalog.map(c => [c.node.type, c.name]));
+const containers = new Set(['panel','grid','split','form-group','modal','drawer']);
+const states = new WeakMap();
+let page, state, spec, entries, groups, drag, clipboard = [], fitWindow = true;
+board.setAttribute('font-family', fontFamily);
+
+function report(message='点击或拖入组件，双击文字编辑', error=false) {
+  $('status').textContent = message;
+  $('status').classList.toggle('error', error);
+}
+function commit() {
+  if (document.activeElement?.matches('input,select')) document.activeElement.blur();
+}
+function perform(action) {
+  if (drag) endDrag(true);
+  commit();
+  try { action(); }
+  catch (error) { report(error.message, true); }
+}
+function bind(id, action) {
+  $(id).onclick = () => perform(action);
+}
+function showPanel(id) {
+  $('editor').dataset.panel = id;
+  for (const tab of panelTabs) tab.setAttribute('aria-pressed', tab.getAttribute('aria-controls') === id);
+}
+for (const tab of panelTabs) tab.onclick = () => perform(() => showPanel(tab.getAttribute('aria-controls')));
+const pressed = id => $(id).getAttribute('aria-pressed') === 'true';
+for (const id of ['multi','snap']) bind(id, () => $(id).setAttribute('aria-pressed', !pressed(id)));
+
+// Keep selection outlines in each layer's stacking context, below any dialog above it.
+function overlay(name) {
+  const path = document.createElementNS(board.namespaceURI, 'path');
+  path.setAttribute('class', `overlay ${name}`);
+  return path;
+}
+const guides = overlay('guides');
+function nextSelection(id, additive) {
+  if (!id) return [];
+  if (!additive) return [id];
+  return state.ids.includes(id) ? state.ids.filter(other => other !== id) : [...state.ids, id];
+}
+function select(ids, part=0) {
+  if (state.ids[0] !== ids[0]) $('inspector').scrollTop = 0;
+  state.ids = ids.filter(id => entries.has(id));
+  const count = state.ids.length;
+  for (const g of board.querySelectorAll('g.active')) {
+    g.classList.remove('active');
+    g.querySelectorAll(':scope > .overlay').forEach(path => path.remove());
+  }
+  for (const id of state.ids) {
+    const g = groups.get(id), {box} = entries.get(id);
+    g.classList.add('active');
+    for (const kind of ['backing', 'selection']) {
+      const path = overlay(kind);
+      path.setAttribute('d', `M0 0h${box.width}v${box.height}H0Z`);
+      g.append(path);
+    }
+  }
+  for (const el of document.querySelectorAll('.count')) el.textContent = `已选 ${count} 项`;
+  $('layers').value = count === 1 ? state.ids[0] : '';
+  $('duplicate').disabled = $('delete').disabled = !count;
+  const canAlign = count > 1 && selectionRoots(entries, state.ids).length > 1;
+  for (const button of alignButtons) button.disabled = !canAlign;
+  $('fields').hidden = count !== 1;
+  $('hint').hidden = count === 1;
+  if (count !== 1) {
+    state.part = 0;
+    $('hint').textContent = canAlign ? '拖动选区一起移动，或使用上方工具对齐。'
+      : count ? '子图层会跟随所选容器一起移动。'
+      : entries.size ? '选择图层编辑属性，开启多选可一起移动和对齐。' : '从组件库添加第一个组件。';
+    return;
+  }
+
+  const n = entries.get(state.ids[0]).box, parts = labels(n);
+  state.part = part = parts[part] ? part : 0;
+  $('part').replaceChildren(...parts.map(({title}) => new Option(title)));
+  $('part').selectedIndex = part;
+  $('part').parentElement.hidden = parts.length < 2;
+  $('content').parentElement.hidden = !parts.length;
+  if (parts.length) $('content').value = parts[part].obj[parts[part].key] ?? '';
+  const chart = n.type.endsWith('-chart') && part > 0;
+  $('number').parentElement.hidden = !chart && n.type !== 'progress';
+  $('number').value = chart ? n.values[part-1] : n.type === 'progress' ? n.value : '';
+  $('number').max = chart ? 1e15 : 100;
+  const toggle = n.type === 'switch';
+  const list = ['tabs','sidebar','pagination','tree','steps','timeline','person-picker'].includes(n.type);
+  const options = toggle ? ['关闭','开启'] : list ? n.items ?? [] : [];
+  $('active').parentElement.hidden = !options.length;
+  $('active').replaceChildren(...options.map(item => new Option(item)));
+  $('active').selectedIndex = toggle ? Number(!!n.checked) : n.active ?? 0;
+  for (const el of fields) {
+    const k = el.dataset.key;
+    el.value = n[k];
+    el.parentElement.hidden = n.type === 'text' && ['fill','radius'].includes(k)
+      || ['rect','split','grid'].includes(n.type) && ['color','size'].includes(k);
+  }
+}
+function render() {
+  const tab = $('boards').children[boardIndex];
+  if (tab.textContent !== page.title) tab.textContent = tab.title = page.title;
+  const title = source.artboards ? source.title || page.title : workspace.boards[0].title;
+  if ($('name').textContent !== title) document.title = $('name').textContent = title;
+  // Layout is derived: only hand edits enter history and the saved JSON.
+  const theme = themes[page.style];
+  spec = structuredClone(page.data);
+  layout(spec, theme);
+  entries = layerEntries(page, spec);
+  board.setAttribute('viewBox', `0 0 ${spec.width} ${spec.height}`);
+  board.innerHTML = scene(spec, theme);
+  groups = new Map(Array.from(board.querySelectorAll('g[data-id]'), g => [g.dataset.id, g]));
+  $('empty').hidden = !!entries.size;
+  $('layers').disabled = !entries.size;
+  $('layers').replaceChildren(new Option(entries.size ? '选择图层' : '暂无图层', ''),
+    ...Array.from(entries, ([id, {node, depth}]) =>
+      new Option(`${'　'.repeat(depth)}${names.get(node.type) ?? node.type} · ${id}`, id)));
+  select(state.ids, state.part);
+  zoom();
+}
+function zoom(fit=fitWindow) {
+  fitWindow = fit;
+  const {width, height} = spec;
+  const pad = parseFloat(getComputedStyle(stage).paddingLeft)*2;
+  const scale = fit ? Math.max(.01, Math.min(2, (stage.clientWidth-pad)/width, (stage.clientHeight-pad)/height)) : 1;
+  board.setAttribute('width', width*scale);
+  board.setAttribute('height', height*scale);
+  $('scale').textContent = `${Math.round(scale*100)}%`;
+  $('fit').setAttribute('aria-pressed', fit);
+  $('actual').setAttribute('aria-pressed', !fit);
+}
+bind('fit', () => zoom(true));
+bind('actual', () => zoom(false));
+
+function snapshot() {
+  return {data:JSON.stringify(page.data), ids:[...state.ids], part:state.part};
+}
+function load(saved) {
+  page.data = JSON.parse(saved.data);
+  state.ids = saved.ids;
+  state.part = saved.part;
+  render();
+}
+function historyButtons() {
+  $('undo').disabled = !state.past.length;
+  $('redo').disabled = !state.future.length;
+}
+function edit(change) {
+  const before = snapshot();
+  try {
+    // Structural changes return the selection to use after rebuilding the ID map.
+    const ids = change();
+    if (ids) {
+      state.ids = ids;
+      state.part = 0;
+      $('inspector').scrollTop = 0;
+    }
+    render();
+  } catch (error) {
+    load(before);
+    report(error.message, true);
+    return;
+  }
+  if (before.data === JSON.stringify(page.data)) return;
+  state.past.push(before);
+  if (state.past.length > 60) state.past.shift();
+  state.future.length = 0;
+  historyButtons();
+  report('有修改，请保存 HTML 副本。');
+}
+function restore(from, to) {
+  if (!from.length) return;
+  to.push(snapshot());
+  load(from.pop());
+  historyButtons();
+  report('请保存当前版本。');
+}
+bind('undo', () => restore(state.past, state.future));
+bind('redo', () => restore(state.future, state.past));
+
+function openBoard(index) {
+  boardIndex = index;
+  page = workspace.boards[boardIndex];
+  if (!states.has(page)) {
+    const first = page.data.nodes.filter(dialogLayer).at(-1)
+      ?? page.data.nodes.find(n => n.type !== 'sidebar') ?? page.data.nodes[0];
+    states.set(page, {ids:first ? [first.id] : [], part:0, past:[], future:[]});
+  }
+  state = states.get(page);
+  const tabs = $('boards');
+  workspace.boards.forEach((item, i) => {
+    let tab = tabs.children[i];
+    if (!tab) {
+      tab = document.createElement('button');
+      tab.textContent = tab.title = item.title;
+      tab.onclick = () => perform(() => openBoard(i));
+      tabs.append(tab);
+    }
+    if (index === i) tab.setAttribute('aria-current', 'page');
+    else tab.removeAttribute('aria-current');
+  });
+  tabs.children[index].scrollIntoView({block:'nearest', inline:'nearest'});
+  stage.scrollTo(0, 0);
+  $('inspector').scrollTop = 0;
+  report();
+  historyButtons();
+  render();
+}
+bind('add-board', () => {
+  openBoard(workspace.addBoard());
+  showPanel('library');
+  report('已添加画板，请保存 HTML 副本。');
+});
+$('layers').onchange = e => select(nextSelection(e.target.value, pressed('multi')));
+$('fields').addEventListener('change', ({target:el}) => {
+  if (state.ids.length !== 1) return;
+  if (el === $('part')) return select(state.ids, el.selectedIndex);
+  edit(() => {
+    const n = entries.get(state.ids[0]).node, key = el.dataset.key;
+    if (el === $('content')) {
+      const cell = labels(n)[state.part];
+      cell.obj[cell.key] = el.value;
+    } else if (el === $('number')) {
+      if (!el.value || !el.validity.valid) return;
+      if (n.type === 'progress') n.value = +el.value;
+      else n.values[state.part-1] = +el.value;
+    } else if (el === $('active')) {
+      if (n.type === 'switch') n.checked = !!el.selectedIndex;
+      else n.active = el.selectedIndex;
+    } else if (el.type === 'color') n[key] = el.value;
+    else if (el.value) {
+      const low = ['x','y','radius'].includes(key) ? 0 : 1;
+      const high = key === 'width' && n.type === 'sidebar' && !n.floating
+        ? spec.width - 2*(spec.layout?.padding ?? 32) - 1 : 16384;
+      n[key] = Math.min(high, Math.max(low, Math.round(+el.value)));
+    }
+  });
+});
+
+function point(e) {
+  return new DOMPoint(e.clientX, e.clientY).matrixTransform(board.getScreenCTM().inverse());
+}
+const topOnly = node => dialogLayer(node) || node.type === 'sidebar';
+function insert(node, parentId, position) {
+  edit(() => [insertLayer(page, spec, node, parentId, position)]);
+}
+const sections = new Map();
+let incoming, dropTarget;
+function markDrop(target) {
+  if (dropTarget === target) return;
+  dropTarget?.classList.remove('drop-target');
+  dropTarget = target;
+  target?.classList.add('drop-target');
+}
+function dropParent(target) {
+  if (topOnly(incoming)) return null;
+  let id = target.closest('g[data-id]')?.dataset.id;
+  while (id) {
+    const entry = entries.get(id);
+    if (containers.has(entry.node.type)) return id;
+    id = entry.parentId;
+  }
+  return null;
+}
+for (const {group, name, icon, node} of componentCatalog) {
+  if (!sections.has(group)) {
+    const section = document.createElement('section'), list = document.createElement('div');
+    const heading = document.createElement('h3');
+    heading.textContent = group;
+    section.append(heading, list);
+    $('catalog').append(section);
+    sections.set(group, list);
+  }
+  const button = document.createElement('button');
+  button.dataset.type = node.type;
+  button.title = `点击添加${name}，或拖到画板`;
+  button.innerHTML = `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="${xml(icon)}"/></svg>`;
+  button.append(name);
+  button.onclick = () => perform(() => {
+    const [id] = state.ids;
+    const nested = !topOnly(node) && state.ids.length === 1 && containers.has(entries.get(id).node.type);
+    insert(node, nested ? id : null, null);
+  });
+  button.draggable = true;
+  button.ondragstart = e => {
+    commit();
+    incoming = node;
+    e.dataTransfer.setData('application/x-ucd-component', node.type);
+    e.dataTransfer.effectAllowed = 'copy';
+  };
+  button.ondragend = () => { incoming = null; markDrop(null); };
+  sections.get(group).append(button);
+}
+$('search').oninput = e => {
+  const query = e.target.value.trim().toLowerCase();
+  let found = false;
+  for (const [group, list] of sections) {
+    for (const button of list.children) {
+      button.hidden = !`${group} ${button.textContent} ${button.dataset.type}`.toLowerCase().includes(query);
+    }
+    list.parentElement.hidden = !list.querySelector('button:not([hidden])');
+    if (!list.parentElement.hidden) found = true;
+  }
+  $('no-results').hidden = found;
+  $('catalog').scrollTop = 0;
+};
+board.ondragover = e => {
+  if (!incoming) return;
+  e.preventDefault();
+  e.dataTransfer.dropEffect = 'copy';
+  markDrop(groups.get(dropParent(e.target)) ?? board);
+};
+board.ondragleave = e => { if (!board.contains(e.relatedTarget)) markDrop(null); };
+board.ondrop = e => {
+  if (!incoming) return;
+  e.preventDefault();
+  markDrop(null);
+  perform(() => insert(incoming, dropParent(e.target), point(e)));
+  incoming = null;
+};
+
+const roots = () => selectionRoots(entries, state.ids).map(id => entries.get(id));
+const dimension = {x:'width', y:'height'};
+function limit(item, axis) {
+  const parent = entries.get(item.parentId)?.box ?? spec;
+  return Math.max(0, parent[dimension[axis]] - item.box[dimension[axis]]);
+}
+function anchors(items, axis) {
+  const min = Math.min(...items.map(item => item[axis]));
+  const max = Math.max(...items.map(item => item[axis]+item.box[dimension[axis]]));
+  return [min, (min+max)/2, max];
+}
+function align(direction) {
+  const index = ['left','center','right','top','middle','bottom'].indexOf(direction);
+  const axis = index < 3 ? 'x' : 'y', edge = index % 3;
+  const items = roots(), target = anchors(items, axis)[edge];
+  for (const item of items) {
+    const position = item.box[axis] + target - anchors([item], axis)[edge];
+    const value = Math.max(0, Math.min(limit(item, axis), Math.round(position)));
+    if (value !== item.box[axis]) item.node[axis] = value;
+  }
+}
+for (const button of alignButtons) button.onclick = () => perform(() => edit(() => align(button.dataset.align)));
+
+// Move only roots. Intersect their local ranges so a constrained child never splits the group.
+function dragAxis(items, axis, scale) {
+  const min = Math.max(...items.map(item => -item.box[axis]));
+  const max = Math.min(...items.map(item => limit(item, axis)-item.box[axis]));
+  const size = dimension[axis], targets = new Set([0, spec[size]/2, spec[size]]);
+  const moving = new Set(items.map(item => item.node.id));
+  for (const [id, item] of entries) {
+    if (moving.has(item.parentId)) moving.add(id);
+    if (!moving.has(id)) targets.add(item[axis]).add(item[axis]+item.box[size]/2).add(item[axis]+item.box[size]);
+  }
+  const edges = anchors(items, axis);
+  return delta => {
+    if (min > max) return {shift:0};
+    const raw = Math.max(min, Math.min(max, delta));
+    let shift = raw, guide, nearest = 6/scale;
+    if (pressed('snap')) for (const edge of edges) for (const target of targets) {
+      const distance = target-edge, gap = Math.abs(distance-raw);
+      if (distance < min || distance > max || gap > nearest) continue;
+      nearest = gap;
+      shift = distance;
+      guide = target;
+    }
+    return {shift:Math.round(shift), guide};
+  };
+}
+stage.onpointerdown = e => {
+  if (e.button !== 0 || drag) return;
+  // Blurring a field may redraw the SVG. Keep only the hit ID and label index.
+  const id = e.target.closest('g[data-id]')?.dataset.id;
+  const part = +(e.target.dataset.part ?? 0);
+  commit();
+  if (!entries.has(id)) return select([]);
+  const after = nextSelection(id, pressed('multi') || e.shiftKey || e.ctrlKey || e.metaKey);
+  // Defer removing a selected item until pointer-up: dragging it moves the whole selection.
+  if (!state.ids.includes(id)) select(after, part);
+  else if (state.ids.length === 1) select(state.ids, part);
+  drag = {pointer:e.pointerId, cx:e.clientX, cy:e.clientY, start:point(e), after, part:after[0] === id ? part : 0};
+  board.setPointerCapture(e.pointerId);
+};
+function previewDrag(e) {
+  if (drag?.pointer !== e.pointerId) return;
+  if (!drag.items) {
+    if (Math.hypot(e.clientX-drag.cx, e.clientY-drag.cy) < 3) return;
+    const m = board.getScreenCTM();
+    drag.items = roots();
+    drag.x = dragAxis(drag.items, 'x', Math.hypot(m.a, m.b));
+    drag.y = dragAxis(drag.items, 'y', Math.hypot(m.c, m.d));
+    board.append(guides);
+  }
+  const p = point(e), x = drag.x(p.x-drag.start.x), y = drag.y(p.y-drag.start.y);
+  drag.dx = x.shift;
+  drag.dy = y.shift;
+  for (const {node, box} of drag.items) {
+    groups.get(node.id).setAttribute('transform', `translate(${box.x+x.shift} ${box.y+y.shift})`);
+  }
+  guides.setAttribute('d', (x.guide == null ? '' : `M${x.guide} 0V${spec.height}`) +
+    (y.guide == null ? '' : `M0 ${y.guide}H${spec.width}`));
+}
+function endDrag(cancel) {
+  const d = drag;
+  drag = null;
+  if (board.hasPointerCapture(d.pointer)) board.releasePointerCapture(d.pointer);
+  guides.remove();
+  if (!d.items) {
+    if (!cancel) {
+      select(d.after, d.part);
+      if (state.ids.length) showPanel('inspector');
+    }
+  } else if (cancel) render();
+  else edit(() => {
+    for (const {node, box} of d.items) {
+      if (d.dx) node.x = box.x+d.dx;
+      if (d.dy) node.y = box.y+d.dy;
+    }
+  });
+}
+board.onpointermove = previewDrag;
+board.onpointerup = e => {
+  if (drag?.pointer !== e.pointerId) return;
+  previewDrag(e);
+  endDrag(false);
+};
+board.onpointercancel = e => { if (drag?.pointer === e.pointerId) endDrag(true); };
+board.onlostpointercapture = e => {
+  if (drag?.pointer === e.pointerId && e.target === board) endDrag(true);
+};
+board.ondblclick = e => {
+  const target = e.target === board ? document.elementFromPoint(e.clientX, e.clientY) : e.target;
+  const id = target?.closest('g[data-id]')?.dataset.id;
+  if (!entries.has(id) || !labels(entries.get(id).box).length) return;
+  select([id], +(target.dataset.part ?? state.part));
+  showPanel('inspector');
+  $('content').focus();
+  $('content').select();
+};
+
+bind('duplicate', () => edit(() => pasteLayers(page, spec, copyLayers(page, spec, state.ids))));
+bind('delete', () => edit(() => {
+  deleteLayers(page, spec, state.ids);
+  return [];
+}));
+document.addEventListener('keydown', e => {
+  if (e.isComposing || e.keyCode === 229 || e.altKey) return;
+  if (e.target.closest?.('input,select,textarea,[contenteditable]')) {
+    if (e.key === 'Enter' && e.target.matches('#fields input:not([type=color])')) e.target.blur();
+    return;
+  }
+  const key = e.key.toLowerCase();
+  if (key === 'escape') {
+    if (drag) endDrag(true);
+    else select([]);
+  } else if (e.ctrlKey || e.metaKey) {
+    if (key === 'z') $(e.shiftKey ? 'redo' : 'undo').click();
+    else if (key === 'y') $('redo').click();
+    else if (key === 'd') $('duplicate').click();
+    else if (key === 'c' && state.ids.length) perform(() => {
+      clipboard = copyLayers(page, spec, state.ids);
+      report('已复制，可在其他画板粘贴。');
+    });
+    else if (key === 'v' && clipboard.length) perform(() => edit(() => pasteLayers(page, spec, clipboard)));
+    else return;
+  } else if (key === 'delete' || key === 'backspace') $('delete').click();
+  else return;
+  e.preventDefault();
+});
+
+function download(blob, ext, title=document.title) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `${title}.${ext}`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+  report(`已请求下载 ${ext.toUpperCase()} 副本。`);
+}
+bind('json', () => download(new Blob([JSON.stringify(workspace.compact(boardIndex),null,2)], {type:'application/json'}), 'json'));
+bind('save', () => {
+  const json = JSON.stringify(workspace.compact(boardIndex)).replaceAll('<', '\\u003c');
+  const html = shell.replace(/(<script type="application\/json" id="ucd-canvas">)[\s\S]*?(?=<\/script>)/,
+    (_, tag) => tag + json);
+  download(new Blob([html], {type:'text/html;charset=utf-8'}), 'html');
+});
+function vector() {
+  return new Blob([vectorSource(spec, themes[page.style])], {type:'image/svg+xml'});
+}
+bind('vector', () => download(vector(), 'svg', page.title));
+bind('png', async () => {
+  // The user may switch boards while the image is decoding.
+  const {width, height} = spec, title = page.title, image = new Image();
+  $('png').disabled = true;
+  $('png').setAttribute('aria-busy', 'true');
+  report('正在导出 PNG…');
+  try {
+    image.src = URL.createObjectURL(vector());
+    await image.decode();
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    canvas.getContext('2d').drawImage(image, 0, 0);
+    const blob = await new Promise(resolve => canvas.toBlob(resolve));
+    if (blob) download(blob, 'png', title);
+    else report('图片过大，请导出 SVG。', true);
+  } catch {
+    report('PNG 渲染失败，请导出 SVG。', true);
+  } finally {
+    URL.revokeObjectURL(image.src);
+    $('png').disabled = false;
+    $('png').removeAttribute('aria-busy');
+  }
+});
+
+openBoard(boardIndex);
+new ResizeObserver(() => zoom()).observe(stage);
+</script>
+</body>
+</html>

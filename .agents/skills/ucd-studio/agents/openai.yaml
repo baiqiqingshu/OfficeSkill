@@ -1,4 +1,4 @@
 interface:
   display_name: "UCD Studio · 离线界面设计"
-  short_description: "用配置和自定义组件快速生成内网后台原型，单 HTML 交付并可恢复源码继续修改"
-  default_prompt: "使用 $ucd-studio，基于我的需求创建配置工程，生成可恢复源码的离线单 HTML 后台原型。"
+  short_description: "用模板和业务组件生成离线多画板原型，可拖放、复制和导出 SVG/PNG"
+  default_prompt: "使用 $ucd-studio，优先选择整页模板和嵌套容器，将相关页面放进可编辑的离线单 HTML 多画板工作区。"

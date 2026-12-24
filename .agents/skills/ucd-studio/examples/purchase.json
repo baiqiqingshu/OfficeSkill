@@ -1,0 +1,36 @@
+{
+  "title":"采购审批工作台",
+  "width":1360,
+  "layout":{"padding":28,"gap":16},
+  "nodes":[
+    {"id":"nav","type":"sidebar","text":"采购中心","items":["工作台","采购申请","物资目录","采购分析","合同归档"]},
+    {"id":"heading","type":"text","row":"title","text":"采购审批","size":26},
+    {"id":"month","type":"date","row":"title","width":164,"text":"2026 年 12 月"},
+    {"id":"new","type":"button","row":"title","width":116,"text":"新建申请"},
+
+    {"id":"pending","type":"stat","row":"metrics","text":"待我审批","value":"12"},
+    {"id":"approved","type":"stat","row":"metrics","text":"本月已通过","value":"86"},
+    {"id":"amount","type":"stat","row":"metrics","text":"本月核准金额","value":"¥ 126,800"},
+    {"id":"budget","type":"progress","row":"metrics","height":104,"text":"季度预算已用","value":72},
+
+    {"id":"trend","type":"line-chart","row":"charts","grow":2,"minWidth":360,"text":"近七日申请量（单）",
+     "items":["12/19","12/20","12/21","12/22","12/23","12/24","12/25"],"values":[8,6,17,12,15,22,14]},
+    {"id":"departments","type":"bar-chart","row":"charts","minWidth":300,"text":"本月核准金额（元）",
+     "items":["研发中心","运营部","行政部","质量部","财务部"],"values":[48600,32500,21800,14600,9300]},
+
+    {"id":"queue","type":"tabs","row":"filters","minWidth":320,"items":["待我审批 (12)","已处理","抄送我的"]},
+    {"id":"search","type":"search","row":"filters","width":266,"text":"搜索单号、物品或申请人"},
+    {"id":"department","type":"select","row":"filters","width":158,"text":"全部部门"},
+    {"id":"stage","type":"select","row":"filters","width":158,"text":"全部审批环节"},
+    {"id":"requests","type":"table","columns":["申请单号","采购内容","申请人","申请部门","申请金额","当前环节","操作"],
+     "badges":{"部门审批":"warning","财务复核":"success","加急审批":"danger"},"linkColumn":6,
+     "rows":[
+       ["PO-2026-128","实验室工作站","周舟","研发中心","¥ 18,600","加急审批","查看申请"],
+       ["PO-2026-127","会议室显示器","李欣","行政部","¥ 4,200","财务复核","查看申请"],
+       ["PO-2026-126","工位扩展坞","许文","研发中心","¥ 1,280","部门审批","查看申请"],
+       ["PO-2026-125","样品运输箱","陈晓","质量部","¥ 980","部门审批","查看申请"],
+       ["PO-2026-124","标签打印机","郑宁","运营部","¥ 2,350","财务复核","查看申请"]
+     ]},
+    {"id":"pages","type":"pagination","text":"共 12 条，每页 5 条","items":["1","2","3"]}
+  ]
+}

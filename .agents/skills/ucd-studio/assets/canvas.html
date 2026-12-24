@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src blob: data:; base-uri 'none'; form-action 'none'">
+<title>UCD Studio</title>
+<style>
+:root{--blue:#1f4fd8;--ink:#101c2c;--muted:#55637a;--line:#e3e8f0;--soft:#e7eefc;--paper:#fff;--bg:#edf1f7;--red:#b32439;
+  font:14px/1.5 "Microsoft YaHei UI","PingFang SC",sans-serif;color:var(--ink);caret-color:var(--blue);scrollbar-color:#a0aec1 transparent}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+::selection{background:#c2d7ff}
+::placeholder{color:var(--muted);opacity:1}
+body{margin:0;display:grid;height:100dvh;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);background:var(--paper)}
+header,nav,footer,button,strong,.actions,#align,#boards{display:flex;align-items:center;gap:6px}
+header{padding:10px 18px;border-bottom:1px solid var(--line);gap:16px}
+strong{font-size:16px;color:var(--blue);white-space:nowrap}
+#name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-left:1px solid var(--line);padding-left:16px}
+.icon{flex:none;width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+button,input,select{font:inherit;color:inherit;background:var(--paper);border:1px solid #c6d1e1;border-radius:8px;padding:6px 9px;min-width:0}
+button{justify-content:center;cursor:pointer;min-height:34px;font-size:13px;white-space:nowrap;border-color:transparent}
+button:hover:not(:disabled),button[aria-pressed=true]{color:var(--blue);background:var(--soft)}
+button:disabled{opacity:.44;cursor:default}
+button[aria-busy=true]{cursor:progress}
+#json{margin-left:6px}
+#save{background:var(--blue);color:white;border-color:transparent}
+#save:hover{background:#163ba8}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+main{display:grid;grid-template-columns:210px minmax(0,1fr) 250px;grid-template-rows:minmax(0,1fr)}
+main>*,#catalog,#stage{min-width:0;min-height:0}
+aside,#catalog,#stage,#boards{overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+h2{display:flex;align-items:center;justify-content:space-between;font-size:15px;margin:0 0 14px}
+p,h3,.count{font-size:12px;color:var(--muted);margin:0}
+h3{margin-bottom:5px}
+label{display:grid;gap:4px;min-width:0;color:var(--muted);font-size:13px}
+input,select{width:100%;color:var(--ink);height:35px;font-variant-numeric:tabular-nums}
+input[type=color]{padding:4px;cursor:pointer}
+#library{display:flex;flex-direction:column;padding:16px 0 0;border-right:1px solid var(--line)}
+#library h2,.search{margin-inline:14px}
+.search{position:relative}
+.search .icon{position:absolute;left:9px;top:50%;transform:translateY(-50%);pointer-events:none}
+#search{padding-left:32px}
+#catalog{padding:14px 8px;flex:1}
+#catalog section+section{margin-top:16px}
+#catalog h3,#no-results{padding-inline:5px}
+#catalog section div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px}
+#catalog button{justify-content:flex-start;padding:6px 3px;gap:4px;white-space:normal;text-align:left;font-size:12px;cursor:grab;user-select:none}
+#catalog .icon{color:var(--blue);pointer-events:none}
+#workspace{display:grid;grid-template-rows:auto minmax(0,1fr) auto;grid-template-columns:minmax(0,1fr)}
+.board-bar{border-bottom:1px solid var(--line);padding:0 8px}
+#boards{flex:1;gap:2px}
+#boards button{display:block;flex:none;max-width:200px;overflow:hidden;text-overflow:ellipsis;border-radius:0;height:42px;color:var(--muted)}
+#boards [aria-current=page]{color:var(--blue);border-bottom:2px solid var(--blue);font-weight:600}
+#boards button:focus-visible,#stage:focus-visible{outline-offset:-3px}
+#add-board{color:var(--blue)}
+#stage{display:flex;position:relative;padding:24px;background:radial-gradient(#ccd6e6 .8px,transparent 1px) 0 0/16px 16px var(--bg)}
+#board{flex:none;margin:auto;background:white;box-shadow:0 16px 40px -16px #101c2c38;touch-action:pan-x pan-y;user-select:none}
+#board g[data-id]{cursor:move;touch-action:none}
+#board g[data-id]:hover:not(.active,.drop-target,:has(g[data-id]:hover)){outline:1px solid var(--blue);outline-offset:1px}
+#board.drop-target,#board g.drop-target{outline:2px dashed var(--blue);outline-offset:2px}
+#board .overlay{fill:none;stroke:var(--blue);stroke-width:1.75;vector-effect:non-scaling-stroke;pointer-events:none}
+#board .backing{stroke:var(--paper);stroke-width:3.75}
+#board .guides{stroke:#cb2366;stroke-width:1.5;stroke-dasharray:5 3}
+#empty{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none;background:var(--paper);padding:6px 12px;border-radius:8px;white-space:nowrap}
+footer{gap:4px;padding:6px 10px;border-top:1px solid var(--line);color:var(--muted);font-size:12px}
+#scale{min-width:42px;text-align:center;font-variant-numeric:tabular-nums}
+#status{flex:1;text-align:center;overflow-wrap:anywhere}
+#status.error,#delete{color:var(--red)}
+#delete:hover:not(:disabled){background:#fff0f2}
+#inspector{border-left:1px solid var(--line);padding:16px}
+.actions{margin-top:10px;gap:8px}
+.actions button{border-color:#c6d1e1;flex:1}
+#align{margin:8px 0 14px;gap:2px}
+#align button{flex:1;padding:5px}
+#fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 10px;padding-top:14px;border-top:1px solid var(--line)}
+.wide{grid-column:1/-1}
+#panel-tabs{display:none}
+@media(max-width:1080px){
+  footer{flex-wrap:wrap;row-gap:2px}
+  #multi{margin-left:auto}
+  #status{order:1;flex:0 0 100%}
+}
+@media(max-width:960px){
+  header{padding-inline:12px;gap:10px}
+  #undo span,#redo span{display:none}
+  main{grid-template-columns:192px minmax(0,1fr) 230px}
+  #stage{padding:16px}
+}
+@media(min-width:861px) and (max-width:960px){
+  #catalog{padding-inline:4px}
+  #catalog button{padding-inline:2px;gap:3px}
+  #catalog .icon{width:15px;height:15px}
+}
+@media(max-width:860px){
+  main{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto min(32dvh,280px)}
+  #workspace{grid-row:1}
+  #panel-tabs{display:flex;grid-row:2;border-block:1px solid var(--line);padding:3px 12px}
+  #panel-tabs button{flex:1}
+  aside{grid-row:3;grid-column:1}
+  h2,main[data-panel=library] #inspector,main[data-panel=inspector] #library{display:none}
+  #library,#inspector{padding:10px 0 0;border:0}
+  #catalog{padding-top:10px}
+  #catalog section div{grid-template-columns:repeat(auto-fill,minmax(94px,1fr))}
+  #catalog button{font-size:13px}
+  #inspector{padding:10px 14px 16px}
+  #layer-tools,#layer-tools label{display:flex;align-items:center;gap:8px}
+  #layer-tools label{flex:1;white-space:nowrap}
+  .actions{margin:0}
+  #align{margin:6px 0}
+  #fields{padding-top:8px}
+  button,input,select{min-height:40px}
+  input,select{font-size:16px}
+}
+@media(max-width:760px){
+  header{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:3px 10px;padding:6px 12px}
+  header nav{grid-column:1/-1;grid-row:2;display:grid;grid-template-columns:40px 40px repeat(3,minmax(0,1fr));gap:2px}
+  #save{grid-column:3;grid-row:1}
+  #name{padding-left:10px}
+  #json{margin:0}
+  #stage{padding:12px}
+  footer{padding:3px 8px;column-gap:2px}
+  footer button{padding-inline:7px}
+  #fit{min-width:40px}
+  #fit span{display:none}
+}
+</style>
+</head>
+<body>
+<header>
+  <strong><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><rect width="26" height="26" rx="7" fill="currentColor"/><path d="M7 7v7a6 6 0 0 0 12 0v-3M16 7h3" stroke="white" stroke-width="2.6" fill="none" stroke-linecap="round"/></svg>UCD Studio</strong>
+  <span id="name"></span>
+  <nav aria-label="历史与导出">
+    <button id="undo" aria-label="撤销" title="撤销 (Ctrl+Z)" disabled><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l-6 6 6 6M3 11h11a6 6 0 0 1 6 6v2"/></svg><span>撤销</span></button>
+    <button id="redo" aria-label="重做" title="重做 (Ctrl+Y)" disabled><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l6 6-6 6M21 11H10a6 6 0 0 0-6 6v2"/></svg><span>重做</span></button>
+    <button id="json" title="导出所有画板的配置">导出 JSON</button>
+    <button id="vector" title="导出当前画板">导出 SVG</button>
+    <button id="png" title="导出当前画板">导出 PNG</button>
+  </nav>
+  <button id="save" title="保存所有画板，可继续编辑"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h12l5 5v13H3V3zM8 3v6h8V3M8 21v-7h8v7"/></svg>保存 HTML</button>
+</header>
+<main id="editor" data-panel="library">
+  <aside id="library" aria-label="组件库">
+    <h2>组件库</h2>
+    <label class="search"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg>
+      <input type="search" id="search" aria-label="搜索组件" placeholder="搜索组件" autocomplete="off"></label>
+    <div id="catalog"><p id="no-results" role="status" hidden>未找到组件，请更换关键词。</p></div>
+  </aside>
+  <section id="workspace" aria-label="设计工作区">
+    <nav class="board-bar" aria-label="画板">
+      <div id="boards"></div>
+      <button id="add-board" aria-label="添加画板" title="添加空白画板"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg>画板</button>
+    </nav>
+    <div id="stage" tabindex="0" role="group" aria-label="画布">
+      <svg id="board" role="img" aria-label="设计画板"></svg>
+      <p id="empty" hidden>点击或拖入组件，开始设计</p>
+    </div>
+    <footer>
+      <button id="fit" aria-label="适应窗口" title="适应窗口" aria-pressed="true"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3H3v6M15 3h6v6M3 15v6h6M15 21h6v-6M8 8h8v8H8z"/></svg><span>适应窗口</span></button>
+      <button id="actual" aria-pressed="false" title="实际大小">100%</button>
+      <output id="scale" aria-label="当前缩放"></output>
+      <output id="status" role="status"></output>
+      <button id="multi" aria-pressed="false" title="多选图层，也可按住 Shift、Ctrl 或 Command"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14H2V2h12v2M8 8h14v14H8zM11 15l3 3 5-6"/></svg>多选</button>
+      <button id="snap" aria-pressed="true" title="拖动时吸附到边缘或中心"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h5v9a4 4 0 0 0 8 0V4h5v9a9 9 0 0 1-18 0zM3 9h5M16 9h5"/></svg>吸附</button>
+    </footer>
+  </section>
+  <nav id="panel-tabs" aria-label="工具面板">
+    <button aria-controls="library" aria-pressed="true">组件库</button>
+    <button aria-controls="inspector" aria-pressed="false">属性 <span class="count"></span></button>
+  </nav>
+  <aside id="inspector" aria-label="设计属性">
+    <h2>设计属性 <span class="count"></span></h2>
+    <div id="layer-tools">
+      <label>图层<select id="layers" disabled></select></label>
+      <div class="actions">
+        <button id="duplicate" title="复制所选图层 (Ctrl+D)" disabled><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 8h13v13H8zM4 16H3V3h13v1"/></svg>复制</button>
+        <button id="delete" title="删除所选图层 (Delete)" disabled><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></svg>删除</button>
+      </div>
+    </div>
+    <div id="align" role="group" aria-label="多选对齐">
+      <button data-align="left" aria-label="左对齐" title="左对齐" disabled><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3v18M8 8h13M8 16h8"/></svg></button>
+      <button data-align="center" aria-label="水平居中" title="水平居中" disabled><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 8h18M6 16h12"/></svg></button>
+      <button data-align="right" aria-label="右对齐" title="右对齐" disabled><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 3v18M3 8h13M8 16h8"/></svg></button>
+      <button data-align="top" aria-label="顶部对齐" title="顶部对齐" disabled><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18M8 8v13M16 8v8"/></svg></button>
+      <button data-align="middle" aria-label="垂直居中" title="垂直居中" disabled><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18M8 3v18M16 6v12"/></svg></button>
+      <button data-align="bottom" aria-label="底部对齐" title="底部对齐" disabled><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20h18M8 3v13M16 8v8"/></svg></button>
+    </div>
+    <p id="hint"></p>
+    <div id="fields" hidden>
+      <label class="wide">文字位置<select id="part"></select></label>
+      <label class="wide">文字<input id="content"></label>
+      <label class="wide" hidden>数值<input id="number" type="number" min="0" step="any"></label>
+      <label class="wide" hidden>选中状态<select id="active"></select></label>
+      <label>X<input type="number" data-key="x"></label><label>Y<input type="number" data-key="y"></label>
+      <label>宽度<input type="number" data-key="width"></label><label>高度<input type="number" data-key="height"></label>
+      <label>字号<input type="number" data-key="size"></label><label>圆角<input type="number" data-key="radius"></label>
+      <label>文字颜色<input type="color" data-key="color"></label><label>填充颜色<input type="color" data-key="fill"></label>
+    </div>
+  </aside>
+</main>
+<script type="application/json" id="ucd-canvas"><!--spec--></script>
+<script>/*runtime*/</script>
+</body>
+</html>

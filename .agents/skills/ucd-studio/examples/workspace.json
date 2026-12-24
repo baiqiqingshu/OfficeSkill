@@ -1,0 +1,95 @@
+{
+  "title":"采购审批工作区",
+  "activeArtboard":"list",
+  "artboards":[
+    {
+      "id":"list","template":"admin-list","title":"采购申请","action":"新建申请",
+      "product":"采购中心","nav":["工作台","采购申请","物资目录","采购分析"],"active":1,
+      "stats":{"待我审批":12,"本月已通过":86,"本月核准金额":"¥ 126,800"},
+      "search":"搜索单号或采购内容","filters":["全部部门","全部审批环节"],
+      "columns":["申请单号","采购内容","申请人","申请金额","当前环节","操作"],
+      "rows":[
+        ["PO-128","实验室工作站","周舟","¥ 18,600","加急审批","查看申请"],
+        ["PO-127","会议室显示器","李欣","¥ 4,200","财务复核","查看申请"],
+        ["PO-126","工位扩展坞","许文","¥ 1,280","部门审批","查看申请"],
+        ["PO-125","样品运输箱","陈晓","¥ 980","部门审批","查看申请"]
+      ],
+      "total":12,"linkColumn":5,"badges":{"部门审批":"warning","财务复核":"success","加急审批":"danger"}
+    },
+    {
+      "id":"detail","template":"detail","title":"申请详情","action":"审批","style":"jade",
+      "product":"采购中心","nav":["工作台","采购申请","物资目录","采购分析"],"active":1,
+      "fields":{"申请单号":"PO-128","申请人":"周舟","采购内容":"实验室工作站","申请金额":"¥ 18,600"},
+      "nodes":[
+        {"id":"flow","type":"steps","text":"审批流程","items":["提交申请","部门审批","财务复核","采购执行"],"active":2},
+        {"id":"review","type":"split","children":[
+          {"id":"history","type":"panel","text":"审批记录","grow":2,"minWidth":360,"children":[
+            {"id":"records","type":"table","columns":["处理人","审批环节","意见"],"rows":[
+              ["周舟","提交申请","请加急处理"],
+              ["林青","部门审批","同意采购"]
+            ]}
+          ]},
+          {"id":"info","type":"panel","text":"执行情况","minWidth":260,"children":[
+            {"id":"status","type":"grid","columns":2,"minCell":100,"children":[
+              {"id":"stage","type":"badge","text":"财务复核"},
+              {"id":"urgent","type":"badge","text":"加急","fill":"#fae9ea","color":"#ad3442"}
+            ]},
+            {"id":"budget","type":"progress","text":"季度预算已用","value":72}
+          ]}
+        ]}
+      ]
+    },
+    {
+      "id":"create","template":"form","title":"新建采购申请","action":"提交审批",
+      "product":"采购中心","nav":["工作台","采购申请","物资目录","采购分析"],"active":1,
+      "sections":{
+        "申请信息":{"申请人":"周舟","部门":"研发中心","成本中心":"研发一组","期望到货日期":"2027-01-08"},
+        "采购明细":{"采购内容":"实验室工作站","数量":1,"预估金额":"¥ 18,600","用途":"实验数据处理"}
+      },
+      "nodes":[
+        {"id":"submission","type":"form-group","text":"附件与审批人","columns":2,"children":[
+          {"id":"quote","type":"upload","text":"上传采购附件","value":"将报价单拖到此处，或点击选择文件"},
+          {"id":"manager","type":"person-picker","text":"部门审批人","items":["林青","吴桐","陆遥"],"active":0}
+        ]}
+      ]
+    },
+    {
+      "id":"approve","template":"admin-list","title":"待我审批","action":false,
+      "product":"采购中心","nav":["工作台","采购申请","物资目录","采购分析"],"active":1,
+      "search":"搜索单号或采购内容","columns":["申请单号","采购内容","申请人","申请金额","操作"],
+      "rows":[
+        ["PO-128","实验室工作站","周舟","¥ 18,600","审批"],
+        ["PO-127","会议室显示器","李欣","¥ 4,200","审批"],
+        ["PO-126","工位扩展坞","许文","¥ 1,280","审批"],
+        ["PO-125","样品运输箱","陈晓","¥ 980","审批"]
+      ],
+      "total":12,"linkColumn":4,
+      "nodes":[
+        {"id":"approval","type":"modal","text":"审批采购申请","value":"PO-128：实验室工作站（加急）",
+          "action":"通过审批","cancel":"取消","children":[
+            {"id":"summary","type":"grid","columns":2,"children":[
+              {"id":"applicant","type":"field","text":"申请人","value":"周舟","readonly":true},
+              {"id":"amount","type":"field","text":"申请金额","value":"¥ 18,600","readonly":true}
+            ]},
+            {"id":"opinion","type":"field","text":"审批意见","value":"已核对报价，同意采购。"}
+          ]}
+      ]
+    },
+    {
+      "id":"assign","template":"detail","title":"审批指派","action":false,
+      "product":"采购中心","nav":["工作台","采购申请","物资目录","采购分析"],"active":1,
+      "formColumns":1,
+      "fields":{"申请单号":"PO-128","申请人":"周舟","采购内容":"实验室工作站","申请金额":"¥ 18,600"},
+      "nodes":[
+        {"id":"timeline","type":"timeline","text":"审批记录","active":2,
+          "items":["周舟提交申请：请加急处理","林青完成部门审批：同意采购","等待指派财务复核人"]},
+        {"id":"assignment","type":"drawer","text":"指派审批人","value":"为 PO-128 选择财务复核人。",
+          "action":"确认指派","cancel":"取消","children":[
+            {"id":"departments","type":"tree","text":"所属部门","active":4,
+              "items":["全部部门","研发中心","研发一组","财务部","预算组","核算组"],"levels":[0,1,2,1,2,2]},
+            {"id":"reviewer","type":"person-picker","text":"审批人","items":["程悦","方晨","许然"],"active":0}
+          ]}
+      ]
+    }
+  ]
+}

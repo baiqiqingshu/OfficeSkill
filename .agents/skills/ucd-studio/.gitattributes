@@ -1,2 +1,2 @@
-# Recoverable HTML contains hashes of exact bytes; preserve its line endings.
-demo/project/*.html -text
+demo/*.html text eol=lf
+demo/*.svg text eol=lf

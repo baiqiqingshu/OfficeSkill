@@ -1,0 +1,18 @@
+{
+  "template":"detail","title":"采购申请详情","action":"审批",
+  "fields":{"申请单号":"PO-128","申请人":"周舟","采购内容":"实验室工作站","申请金额":"¥ 18,600"},
+  "nodes":[
+    {"id":"review","type":"split","children":[
+      {"id":"timeline","type":"panel","text":"审批记录","grow":2,"minWidth":360,"children":[
+        {"id":"records","type":"table","columns":["处理人","审批环节","意见"],"rows":[["周舟","提交申请","请加急处理"],["林青","部门审批","同意采购"]]}
+      ]},
+      {"id":"info","type":"panel","text":"执行情况","minWidth":260,"children":[
+        {"id":"status","type":"grid","columns":2,"minCell":100,"children":[
+          {"id":"stage","type":"badge","text":"财务复核"},
+          {"id":"urgent","type":"badge","text":"加急","fill":"#ffedef","color":"#ad233a"}
+        ]},
+        {"id":"budget","type":"progress","text":"季度预算已用","value":72}
+      ]}
+    ]}
+  ]
+}

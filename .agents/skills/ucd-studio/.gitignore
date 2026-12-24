@@ -1,4 +1,3 @@
-# Local build snapshots and Python caches
-.history/
+# Python caches
 __pycache__/
 *.pyc
