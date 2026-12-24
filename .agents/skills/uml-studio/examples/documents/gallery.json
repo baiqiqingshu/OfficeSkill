@@ -3537,6 +3537,116 @@
     },
     {
       "version": 1,
+      "id": "yunlong-flowchart",
+      "type": "flowchart",
+      "title": "采购审批 · 云龙流程图",
+      "description": "申请部门补充资料后重新提交，审批通过后由采购部门下单。",
+      "theme": "yunlong",
+      "direction": "TB",
+      "groups": [
+        {
+          "id": "request",
+          "label": "申请部门"
+        },
+        {
+          "id": "review",
+          "label": "审批中心"
+        },
+        {
+          "id": "purchase",
+          "label": "采购执行"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "start",
+          "label": "开始",
+          "kind": "start"
+        },
+        {
+          "id": "draft",
+          "label": "填写采购申请",
+          "kind": "action",
+          "group": "request"
+        },
+        {
+          "id": "supplement",
+          "label": "补充申请资料",
+          "kind": "action",
+          "group": "request"
+        },
+        {
+          "id": "check",
+          "label": "核对预算",
+          "kind": "action",
+          "group": "review"
+        },
+        {
+          "id": "budget",
+          "label": "预算通过？",
+          "kind": "decision",
+          "group": "review"
+        },
+        {
+          "id": "order",
+          "label": "创建采购订单",
+          "kind": "action",
+          "group": "purchase"
+        },
+        {
+          "id": "accept",
+          "label": "到货验收",
+          "kind": "action",
+          "group": "purchase"
+        },
+        {
+          "id": "end",
+          "label": "结束",
+          "kind": "end"
+        }
+      ],
+      "edges": [
+        {
+          "from": "start",
+          "to": "draft"
+        },
+        {
+          "from": "draft",
+          "to": "check",
+          "label": "提交审核"
+        },
+        {
+          "from": "check",
+          "to": "budget"
+        },
+        {
+          "from": "budget",
+          "to": "order",
+          "label": "通过"
+        },
+        {
+          "from": "budget",
+          "to": "supplement",
+          "label": "退回补充",
+          "dashed": true
+        },
+        {
+          "from": "supplement",
+          "to": "check",
+          "label": "重新提交"
+        },
+        {
+          "from": "order",
+          "to": "accept"
+        },
+        {
+          "from": "accept",
+          "to": "end"
+        }
+      ]
+    },
+    {
+      "version": 1,
       "id": "yunlong-morning-activity",
       "type": "activity",
       "title": "起床出门 · 云龙活动图",

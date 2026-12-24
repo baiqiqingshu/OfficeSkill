@@ -110,7 +110,7 @@ node scripts/diagram.mjs saved.html --all --out-dir images --format webp --scale
 npm install
 # 修改组件源码后才需要重新构建
 npm run build
-# 开发 31 图场景册，覆盖全部 19 类与复杂布局对照
+# 开发 32 图场景册，覆盖全部 19 类与复杂布局对照
 npm run dev
 # 导出逐图 SVG / PNG、检查报告和视觉拼图至工作区 temp/
 npm run demo:verify
@@ -129,7 +129,7 @@ npm run demo:verify
 - 主结构见 schema。除通用元数据外，节点、时序、鱼骨和里程碑数据不可混用；未知字段会报错，不静默丢弃。
 - 默认云龙 `theme:"yunlong"`（样式见下条）；主题列表前五位为 `yunlong,mono,industrial,business,slate`。`mono`（黑白）复刻 diagram-design 默认样式：纯白底、白色扁平图元、墨色 `#2d3142` 描边与文字、灰蓝 `#4f5d75` 连线、1.2px 细线与 6px 圆角、灰阶配色无任何渐变，适合打印与文档插图；`modern`（现代多彩）保留纯白底、浅色卡片与彩色描边。还支持 `ocean,white,paper,forest,blueprint,midnight,lavender,rose,amber,slate,mint,industrial`，以及多色主题 `vivid`（缤纷彩色，实色）、`pastel`（马卡龙，浅色）、`business`（商务多彩，浅色）、`steel`（工业渐变）、`aurora`（极光渐变）、`neon`（暗夜霓虹，深色底）。`white` 为“纯白”预设，图表背景和节点表面均为 `#ffffff`，使用深色文字与蓝色线条，适合文档插图。`industrial` 为“工业汇报”预设，参考华为云 UML 示例采用白底、浅杏色图元（`#fff4e8`）、灰色关系线与边框、深灰正文、2px 小圆角和 1.3px 线宽；通过纯色参数表达，适合工业技术汇报和方案评审。示例见 `examples/templates.json` 中的 `industrial-equipment-model`，网页“调整样式”中可直接选择，也可为任意图指定 `theme:"industrial"` 或 CLI `--theme industrial`。`style` 覆盖主题，节点可覆盖各自样式；网页切换主题会清除全局自定义覆盖，CLI `--theme` 与 `--set theme=` 同样清除该图 `style` 覆盖（避免残留其它主题的渐变或多色设置）。
 - `yunlong`（云龙）参照华为云 CodeArts Modeling UML 样式：白底，图元采用水平渐变、灰色边框和浅灰投影；包有独立页签，系统/子系统使用浅绿容器，用例系统边界保持空心，泳道使用浅杏色表头。判断为绿色菱形，开始为深灰实心圆，结束为灰环加青绿色圆点；流程用开放箭头，依赖用细虚线，构造型写作 `<<X>>`。可用 `style.grid:true` 显式开启出图网格；节点 `style.surface` 或多色模式可覆盖自动配色。
-- 云龙顺序图：普通参与者使用约 141×57 的直角灰边框，浅蓝到近白的横向渐变，名称留出顶部内边距；角色和构造型保留专属图标，数据库名称避开圆柱顶缘。生命线为灰色短虚线，激活块为浅蓝底深色边；同步消息用深色实心箭头，返回用虚线，创建消息指向较低的目标头框，销毁以 `X` 终止生命线。参与者列按相邻头框和消息所需空间分别排布，长标题、消息及条件可换行。组合片段保留浅橙页签、细边框和分支分隔线。可用 `--example yunlong|yunlong-sequence|yunlong-component` 查看云龙示例。
+- 云龙顺序图：普通参与者使用约 141×57 的直角灰边框，浅蓝到近白的横向渐变，名称留出顶部内边距；角色和构造型保留专属图标，数据库名称避开圆柱顶缘。生命线为灰色短虚线，激活块为浅蓝底深色边；同步消息用深色实心箭头，返回用虚线，创建消息指向较低的目标头框，销毁以 `X` 终止生命线。参与者列按相邻头框和消息所需空间分别排布，长标题、消息及条件可换行。组合片段保留浅橙页签、细边框和分支分隔线。可用 `--example yunlong-flowchart|yunlong|yunlong-sequence|yunlong-component` 查看云龙示例。
 - 云龙复刻范围不包含华为的 Send/Receive 五边形、Port、Lollipop 接口、Gate 和时间图等图元。
 - 网页“主题”页的“应用至所有图”按钮把当前图的主题统一应用到文档内全部图（与单图切换一致，会清除各图 `style` 自定义覆盖）；CLI 对应 `--theme <name>`。
 - 多色渲染：`style.palette`（颜色数组）、`style.paletteMode: mono|tint|solid|gradient`、`style.paletteBy: auto|group|kind|node`。`auto` 有分组/泳道时按区域着色，否则逐元素轮换；起止、分叉、汇合保持主色；分组/泳道/时序 box 按区域浅染；时序参与者、鱼骨分类同样轮换。任意单色主题可通过“调整样式 → 多色模式”叠加默认调色板。渐变使用 SVG 线性渐变，原生导出一致。
@@ -221,7 +221,7 @@ node scripts/diagram.mjs --json '{"type":"milestone","title":"发布里程碑","
   "version": 1,
   "type": "flowchart",
   "title": "需求评审流程",
-  "theme": "ocean",
+  "theme": "yunlong",
   "nodes": [
     { "id": "review", "label": "评审需求", "kind": "action" },
     { "id": "accept", "label": "评审通过？", "kind": "decision" },
@@ -233,6 +233,14 @@ node scripts/diagram.mjs --json '{"type":"milestone","title":"发布里程碑","
     { "from": "accept", "to": "review", "label": "修改后重审" }
   ]
 }
+```
+
+网页「新建图表 → 流程图」和 CLI `--example flowchart` 默认使用「采购审批 · 云龙流程图」。在画册左侧「图表」中选中这张图，点击节点或连线，即可在右侧检查器修改文字。原「文档审核 · 黑白流程图」仍可用 `--example mono-review-flow` 取用。
+
+按模板 id 导出采购审批流程的可编辑 HTML 和 SVG：
+
+```bash
+node scripts/diagram.mjs --example yunlong-flowchart | node scripts/diagram.mjs - --out flow.html --image flow.svg
 ```
 
 ## 单个 HTML 契约
