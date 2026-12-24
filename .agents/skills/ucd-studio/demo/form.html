@@ -26,6 +26,11 @@ button[aria-busy=true]{cursor:progress}
 #json{margin-left:6px}
 #save{background:var(--blue);color:white;border-color:transparent}
 #save:hover{background:#163ba8}
+#png-preview{max-width:calc(100% - 24px);padding:20px;background:var(--paper);color:var(--ink);border:1px solid #c6d1e1;border-radius:12px}
+#png-preview::backdrop{background:#101c2c80}
+#png-preview img{display:block;margin:16px auto;max-width:100%;max-height:60dvh;object-fit:contain}
+#png-preview button{margin-left:auto;padding-inline:18px;background:var(--blue);color:white}
+#png-preview button:hover{background:#163ba8}
 :focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 main{display:grid;grid-template-columns:210px minmax(0,1fr) 250px;grid-template-rows:minmax(0,1fr)}
 main>*,#catalog,#stage{min-width:0;min-height:0}
@@ -57,11 +62,16 @@ input[type=color]{padding:4px;cursor:pointer}
 #stage{display:flex;position:relative;padding:24px;background:radial-gradient(#ccd6e6 .8px,transparent 1px) 0 0/16px 16px var(--bg)}
 #board{flex:none;margin:auto;background:white;box-shadow:0 16px 40px -16px #101c2c38;touch-action:pan-x pan-y;user-select:none}
 #board g[data-id]{cursor:move;touch-action:none}
+#board text[data-edit]{cursor:text}
+#board text.editing{visibility:hidden}
 #board g[data-id]:hover:not(.active,.drop-target,:has(g[data-id]:hover)){outline:1px solid var(--blue);outline-offset:1px}
 #board.drop-target,#board g.drop-target{outline:2px dashed var(--blue);outline-offset:2px}
 #board .overlay{fill:none;stroke:var(--blue);stroke-width:1.75;vector-effect:non-scaling-stroke;pointer-events:none}
 #board .backing{stroke:var(--paper);stroke-width:3.75}
 #board .guides{stroke:#cb2366;stroke-width:1.5;stroke-dasharray:5 3}
+#inline-editor{position:absolute;z-index:1;max-width:100%;height:auto;min-height:28px;line-height:1.4;padding:2px 6px;
+  background:var(--paper);color:var(--ink);border:1px solid var(--blue);border-radius:4px;white-space:nowrap;user-select:text;-webkit-user-drag:none}
+#inline-editor:focus{outline:2px solid var(--blue);outline-offset:2px}
 #empty{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none;background:var(--paper);padding:6px 12px;border-radius:8px;white-space:nowrap}
 footer{gap:4px;padding:6px 10px;border-top:1px solid var(--line);color:var(--muted);font-size:12px}
 #scale{min-width:42px;text-align:center;font-variant-numeric:tabular-nums}
@@ -114,7 +124,9 @@ footer{gap:4px;padding:6px 10px;border-top:1px solid var(--line);color:var(--mut
 }
 @media(max-width:760px){
   header{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:3px 10px;padding:6px 12px}
-  header nav{grid-column:1/-1;grid-row:2;display:grid;grid-template-columns:40px 40px repeat(3,minmax(0,1fr));gap:2px}
+  header nav{grid-column:1/-1;grid-row:2;display:grid;grid-template-columns:36px 36px repeat(4,minmax(0,1fr));gap:2px}
+  header nav button{padding-inline:1px}
+  #json span,#vector span{display:none}
   #save{grid-column:3;grid-row:1}
   #name{padding-left:10px}
   #json{margin:0}
@@ -123,6 +135,10 @@ footer{gap:4px;padding:6px 10px;border-top:1px solid var(--line);color:var(--mut
   footer button{padding-inline:7px}
   #fit{min-width:40px}
   #fit span{display:none}
+}
+@media(max-width:369px){
+  header{padding-inline:4px}
+  header nav button{padding-inline:0;font-size:12px}
 }
 </style>
 </head>
@@ -133,9 +149,10 @@ footer{gap:4px;padding:6px 10px;border-top:1px solid var(--line);color:var(--mut
   <nav aria-label="历史与导出">
     <button id="undo" aria-label="撤销" title="撤销 (Ctrl+Z)" disabled><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l-6 6 6 6M3 11h11a6 6 0 0 1 6 6v2"/></svg><span>撤销</span></button>
     <button id="redo" aria-label="重做" title="重做 (Ctrl+Y)" disabled><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l6 6-6 6M21 11H10a6 6 0 0 0-6 6v2"/></svg><span>重做</span></button>
-    <button id="json" title="导出所有画板的配置">导出 JSON</button>
-    <button id="vector" title="导出当前画板">导出 SVG</button>
+    <button id="json" aria-label="导出 JSON" title="导出所有画板的配置"><span>导出 </span>JSON</button>
+    <button id="vector" aria-label="导出 SVG" title="导出当前画板"><span>导出 </span>SVG</button>
     <button id="png" title="导出当前画板">导出 PNG</button>
+    <button id="copy-png" title="复制当前画板为 PNG">复制 PNG</button>
   </nav>
   <button id="save" title="保存所有画板，可继续编辑"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h12l5 5v13H3V3zM8 3v6h8V3M8 21v-7h8v7"/></svg>保存 HTML</button>
 </header>
@@ -153,6 +170,7 @@ footer{gap:4px;padding:6px 10px;border-top:1px solid var(--line);color:var(--mut
     </nav>
     <div id="stage" tabindex="0" role="group" aria-label="画布">
       <svg id="board" role="img" aria-label="设计画板"></svg>
+      <input id="inline-editor" type="text" aria-label="画板文字" autocomplete="off" spellcheck="false" enterkeyhint="done" hidden>
       <p id="empty" hidden>点击或拖入组件，开始设计</p>
     </div>
     <footer>
@@ -198,6 +216,11 @@ footer{gap:4px;padding:6px 10px;border-top:1px solid var(--line);color:var(--mut
     </div>
   </aside>
 </main>
+<dialog id="png-preview" aria-labelledby="preview-title">
+  <h2 id="preview-title">请手动复制图片</h2>
+  <p>浏览器未允许写入剪贴板。请右键点击或长按下图，选择复制图片。</p>
+  <form method="dialog"><button>关闭</button></form>
+</dialog>
 <script type="application/json" id="ucd-canvas">{"template": "form", "title": "新建采购申请", "action": "提交审批", "sections": {"申请信息": {"申请人": "周舟", "部门": "研发中心", "成本中心": "研发一组", "期望到货日期": "2027-01-08"}, "采购明细": {"采购内容": "实验室工作站", "数量": 1, "预估金额": "¥ 18,600", "用途": "实验数据处理"}}}</script>
 <script>'use strict';
 
@@ -461,12 +484,13 @@ function draw(n, cursor, theme, clipId) {
   const {width:w, height:h, size, type} = n;
   const g = [];
   const parts = labels(n);
-  function text(i, x, y, width, font=size, weight=400, color=n.color, anchor='start', bind) {
+  function text(i, x, y, width, font=size, weight=400, color=n.color, anchor='start', bind, numeric=false) {
     const part = typeof i === 'number' ? parts[i] : null;
     const value = String(part ? part.obj[part.key] ?? '' : i);
     const fit = labelWidth(value,font) > width ? {textLength:Math.max(1,width), lengthAdjust:'spacingAndGlyphs'} : {};
     svg(g, 'text', {x, y, fill:color, 'font-size':font, 'font-weight':weight, ...fit,
-      'data-part':bind ?? (part ? i : 0), 'dominant-baseline':'central', 'text-anchor':anchor}, value);
+      'data-part':bind ?? (part ? i : 0), 'dominant-baseline':'central', 'text-anchor':anchor,
+      ...(cursor.editable && (part || numeric) ? {'data-edit':numeric ? 'number' : 'text'} : {})}, value);
   }
   function box(x, y, width, height, fill, rx=6) {
     svg(g, 'rect', {x,y,width:Math.max(0,width),height:Math.max(0,height),fill,rx});
@@ -659,7 +683,7 @@ function draw(n, cursor, theme, clipId) {
     svg(g,'circle',{cx:w-(n.checked ? 23 : 39),cy:h/2,r:8,fill:theme.surface});
   } else if (type === 'progress') {
     text(0,20,h*.29,w-88);
-    text(`${n.value}%`,w-20,h*.29,54,size,600,theme.primary,'end');
+    text(`${n.value}%`,w-20,h*.29,54,size,600,theme.primary,'end',0,true);
     box(20,h*.66-4,w-40,8,theme['surface-2']);
     box(20,h*.66-4,(w-40)*n.value/100,8,theme.primary);
   } else if (type === 'bar-chart' || type === 'line-chart') {
@@ -672,7 +696,7 @@ function draw(n, cursor, theme, clipId) {
         text(i+1,20,y,left-28,size,400,theme.muted);
         box(left,y-5,w-left-74,10,theme['surface-2']);
         svg(g,'rect',{x:left,y:y-5,width:Math.max(0,(w-left-74)*v/max),height:10,rx:5,fill:theme.primary,'data-part':i+1});
-        text(v.toLocaleString('en-US'),w-20,y,52,size,600,n.color,'end',i+1);
+        text(v.toLocaleString('en-US'),w-20,y,52,size,600,n.color,'end',i+1,true);
       });
     } else {
       const dx = (w-92)/(count-1);
@@ -715,10 +739,10 @@ function draw(n, cursor, theme, clipId) {
 }
 
 const fontFamily = 'Microsoft YaHei UI, PingFang SC, sans-serif';
-function scene(spec, theme) {
+function scene(spec, theme, editable=false) {
   const layers = [];
   svg(layers, 'rect', {width:spec.width, height:spec.height, fill:spec.fill ?? theme.bg});
-  const cursor = {index:0};
+  const cursor = {index:0, editable};
   for (const n of sceneOrder(spec.nodes)) {
     // The scrim is not a layer, nor part of the dialog's selection bounds.
     if (dialogLayer(n) && n.mask !== false) {
@@ -729,6 +753,16 @@ function scene(spec, theme) {
     layers.push(draw(n,cursor,theme));
   }
   return layers.join('\n');
+}
+
+// Work in design pixels, not viewport pixels. Children keep their local transforms.
+function selectionFrame(items) {
+  const left = Math.min(...items.map(item => item.x));
+  const top = Math.min(...items.map(item => item.y));
+  const right = Math.max(...items.map(item => item.x + item.box.width));
+  const bottom = Math.max(...items.map(item => item.y + item.box.height));
+  const nodes = items.map(({box, x, y}) => ({...box, x:x-left, y:y-top, mask:false}));
+  return {width:right-left, height:bottom-top, fill:'transparent', nodes};
 }
 
 function vectorSource(spec, theme) {
@@ -1163,6 +1197,7 @@ let boardIndex = workspace.initialIndex;
 // Capture the untouched shell once: saved copies must not accumulate rendered SVG or editor state.
 const shell = '<!doctype html>\n' + document.documentElement.outerHTML;
 const board = $('board'), stage = $('stage');
+const inlineEditor = $('inline-editor');
 const fields = document.querySelectorAll('#fields [data-key]');
 const alignButtons = document.querySelectorAll('#align button');
 const panelTabs = document.querySelectorAll('#panel-tabs button');
@@ -1170,9 +1205,10 @@ const names = new Map(componentCatalog.map(c => [c.node.type, c.name]));
 const containers = new Set(['panel','grid','split','form-group','modal','drawer']);
 const states = new WeakMap();
 let page, state, spec, entries, groups, drag, clipboard = [], fitWindow = true;
+let inlineEdit;
 board.setAttribute('font-family', fontFamily);
 
-function report(message='点击或拖入组件，双击文字编辑', error=false) {
+function report(message='点击或拖入组件，双击文字原位编辑', error=false) {
   $('status').textContent = message;
   $('status').classList.toggle('error', error);
 }
@@ -1212,6 +1248,7 @@ function select(ids, part=0) {
   if (state.ids[0] !== ids[0]) $('inspector').scrollTop = 0;
   state.ids = ids.filter(id => entries.has(id));
   const count = state.ids.length;
+  $('copy-png').title = count ? '复制所选图层为 PNG，按 Esc 取消选择后可复制整板' : '复制当前画板为 PNG';
   for (const g of board.querySelectorAll('g.active')) {
     g.classList.remove('active');
     g.querySelectorAll(':scope > .overlay').forEach(path => path.remove());
@@ -1275,7 +1312,7 @@ function render() {
   layout(spec, theme);
   entries = layerEntries(page, spec);
   board.setAttribute('viewBox', `0 0 ${spec.width} ${spec.height}`);
-  board.innerHTML = scene(spec, theme);
+  board.innerHTML = scene(spec, theme, true);
   groups = new Map(Array.from(board.querySelectorAll('g[data-id]'), g => [g.dataset.id, g]));
   $('empty').hidden = !!entries.size;
   $('layers').disabled = !entries.size;
@@ -1295,6 +1332,7 @@ function zoom(fit=fitWindow) {
   $('scale').textContent = `${Math.round(scale*100)}%`;
   $('fit').setAttribute('aria-pressed', fit);
   $('actual').setAttribute('aria-pressed', !fit);
+  if (inlineEdit) positionEditor();
 }
 bind('fit', () => zoom(true));
 bind('actual', () => zoom(false));
@@ -1349,9 +1387,7 @@ function openBoard(index) {
   boardIndex = index;
   page = workspace.boards[boardIndex];
   if (!states.has(page)) {
-    const first = page.data.nodes.filter(dialogLayer).at(-1)
-      ?? page.data.nodes.find(n => n.type !== 'sidebar') ?? page.data.nodes[0];
-    states.set(page, {ids:first ? [first.id] : [], part:0, past:[], future:[]});
+    states.set(page, {ids:[], part:0, past:[], future:[]});
   }
   state = states.get(page);
   const tabs = $('boards');
@@ -1379,18 +1415,21 @@ bind('add-board', () => {
   report('已添加画板，请保存 HTML 副本。');
 });
 $('layers').onchange = e => select(nextSelection(e.target.value, pressed('multi')));
+function textBinding(n, part, numeric) {
+  if (!numeric) return labels(n)[part];
+  return n.type === 'progress' ? {obj:n, key:'value', title:'进度百分比'}
+    : {obj:n.values, key:part-1, title:'图表数值'};
+}
 $('fields').addEventListener('change', ({target:el}) => {
   if (state.ids.length !== 1) return;
   if (el === $('part')) return select(state.ids, el.selectedIndex);
   edit(() => {
     const n = entries.get(state.ids[0]).node, key = el.dataset.key;
-    if (el === $('content')) {
-      const cell = labels(n)[state.part];
-      cell.obj[cell.key] = el.value;
-    } else if (el === $('number')) {
-      if (!el.value || !el.validity.valid) return;
-      if (n.type === 'progress') n.value = +el.value;
-      else n.values[state.part-1] = +el.value;
+    if (el === $('content') || el === $('number')) {
+      const numeric = el === $('number');
+      if (numeric && (!el.value || !el.validity.valid)) return;
+      const cell = textBinding(n, state.part, numeric);
+      cell.obj[cell.key] = numeric ? +el.value : el.value;
     } else if (el === $('active')) {
       if (n.type === 'switch') n.checked = !!el.selectedIndex;
       else n.active = el.selectedIndex;
@@ -1535,7 +1574,7 @@ function dragAxis(items, axis, scale) {
   };
 }
 stage.onpointerdown = e => {
-  if (e.button !== 0 || drag) return;
+  if (e.target === inlineEditor || e.button !== 0 || drag) return;
   // Blurring a field may redraw the SVG. Keep only the hit ID and label index.
   const id = e.target.closest('g[data-id]')?.dataset.id;
   const part = +(e.target.dataset.part ?? 0);
@@ -1595,14 +1634,85 @@ board.onpointercancel = e => { if (drag?.pointer === e.pointerId) endDrag(true);
 board.onlostpointercapture = e => {
   if (drag?.pointer === e.pointerId && e.target === board) endDrag(true);
 };
+// SVG text uses a central baseline. Follow its anchor through nested transforms and zoom.
+function positionEditor() {
+  if (!inlineEdit) return;
+  const {text} = inlineEdit;
+  const matrix = text.getScreenCTM();
+  if (!matrix) return;
+  const p = new DOMPoint(+text.getAttribute('x'), +text.getAttribute('y')).matrixTransform(matrix);
+  const frame = stage.getBoundingClientRect();
+  const anchor = text.getAttribute('text-anchor');
+  const font = +text.getAttribute('font-size') * Math.hypot(matrix.c, matrix.d);
+  const css = inlineEditor.style;
+  css.fontSize = `${Math.max(16, Math.min(64, font))}px`;
+  css.fontWeight = text.getAttribute('font-weight');
+  css.textAlign = anchor === 'middle' ? 'center' : anchor === 'end' ? 'right' : 'left';
+  css.width = '1px';
+  const width = Math.min(stage.clientWidth-12, Math.max(80, inlineEditor.scrollWidth+8,
+    Math.ceil(text.getBoundingClientRect().width)+18));
+  css.width = `${width}px`;
+  const height = inlineEditor.offsetHeight;
+  const inset = anchor === 'middle' ? width/2 : anchor === 'end' ? width-7 : 7;
+  const clamp = (pos, room) => Math.max(6, Math.min(pos, room-6));
+  css.left = `${stage.scrollLeft+clamp(p.x-frame.left-inset, stage.clientWidth-width)}px`;
+  css.top = `${stage.scrollTop+clamp(p.y-frame.top-height/2, stage.clientHeight-height)}px`;
+}
+function finishInline(accept) {
+  if (!inlineEdit) return;
+  const {text, cell, initial, numeric, owner} = inlineEdit;
+  inlineEdit = null;
+  text.classList.remove('editing');
+  inlineEditor.hidden = true;
+  let value = inlineEditor.value;
+  if (!accept || value === initial || owner !== page) return report();
+  if (numeric) {
+    const max = cell.key === 'value' ? 100 : 1e15;
+    if (!value.trim() || !Number.isFinite(+value) || +value < 0 || +value > max) {
+      report(max === 100 ? '请输入 0 到 100 的进度值。' : '图表数值无效，已保留原值。', true);
+      return;
+    }
+    value = +value;
+  }
+  edit(() => { cell.obj[cell.key] = value; });
+}
+inlineEditor.oninput = positionEditor;
+inlineEditor.onblur = () => finishInline(true);
+inlineEditor.onkeydown = e => {
+  if (e.isComposing || e.keyCode === 229 || !['Enter','Escape'].includes(e.key)) return;
+  e.preventDefault();
+  e.stopPropagation();
+  finishInline(e.key === 'Enter');
+  stage.focus({preventScroll:true});
+};
 board.ondblclick = e => {
   const target = e.target === board ? document.elementFromPoint(e.clientX, e.clientY) : e.target;
-  const id = target?.closest('g[data-id]')?.dataset.id;
-  if (!entries.has(id) || !labels(entries.get(id).box).length) return;
-  select([id], +(target.dataset.part ?? state.part));
+  const group = target?.closest('g[data-id]');
+  const id = group?.dataset.id;
+  if (!entries.has(id)) return;
+  let text = target;
+  if (target.localName !== 'text') {
+    const choices = group.querySelectorAll(':scope > text[data-edit]');
+    text = choices.length === 1 ? choices[0]
+      : Array.from(choices).find(t => t.dataset.part === target.dataset.part && t.dataset.edit === 'text');
+  }
+  if (!text?.dataset.edit) return;
+  e.preventDefault();
+  const part = +text.dataset.part, numeric = text.dataset.edit === 'number';
+  const cell = textBinding(entries.get(id).node, part, numeric);
+  select([id], part);
   showPanel('inspector');
-  $('content').focus();
-  $('content').select();
+  const initial = numeric ? String(cell.obj[cell.key]) : text.textContent;
+  inlineEdit = {text, cell, initial, numeric, owner:page};
+  inlineEditor.value = initial;
+  inlineEditor.inputMode = numeric ? 'decimal' : 'text';
+  inlineEditor.setAttribute('aria-label', `原位编辑：${cell.title}`);
+  inlineEditor.hidden = false;
+  text.classList.add('editing');
+  report('Enter 确认，Esc 取消');
+  positionEditor();
+  inlineEditor.focus({preventScroll:true});
+  inlineEditor.select();
 };
 
 bind('duplicate', () => edit(() => pasteLayers(page, spec, copyLayers(page, spec, state.ids))));
@@ -1611,6 +1721,7 @@ bind('delete', () => edit(() => {
   return [];
 }));
 document.addEventListener('keydown', e => {
+  if ($('png-preview').open) return;
   if (e.isComposing || e.keyCode === 229 || e.altKey) return;
   if (e.target.closest?.('input,select,textarea,[contenteditable]')) {
     if (e.key === 'Enter' && e.target.matches('#fields input:not([type=color])')) e.target.blur();
@@ -1650,34 +1761,65 @@ bind('save', () => {
     (_, tag) => tag + json);
   download(new Blob([html], {type:'text/html;charset=utf-8'}), 'html');
 });
-function vector() {
-  return new Blob([vectorSource(spec, themes[page.style])], {type:'image/svg+xml'});
+function vector(frame=spec) {
+  return new Blob([vectorSource(frame, themes[page.style])], {type:'image/svg+xml'});
 }
 bind('vector', () => download(vector(), 'svg', page.title));
-bind('png', async () => {
-  // The user may switch boards while the image is decoding.
-  const {width, height} = spec, title = page.title, image = new Image();
-  $('png').disabled = true;
-  $('png').setAttribute('aria-busy', 'true');
-  report('正在导出 PNG…');
+async function pngBlob(frame) {
+  const image = new Image();
+  const url = URL.createObjectURL(vector(frame));
   try {
-    image.src = URL.createObjectURL(vector());
+    image.src = url;
     await image.decode();
     const canvas = document.createElement('canvas');
-    canvas.width = width;
-    canvas.height = height;
+    canvas.width = frame.width;
+    canvas.height = frame.height;
     canvas.getContext('2d').drawImage(image, 0, 0);
-    const blob = await new Promise(resolve => canvas.toBlob(resolve));
-    if (blob) download(blob, 'png', title);
-    else report('图片过大，请导出 SVG。', true);
-  } catch {
-    report('PNG 渲染失败，请导出 SVG。', true);
+    const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+    if (!blob) throw new Error('PNG');
+    return blob;
   } finally {
-    URL.revokeObjectURL(image.src);
-    $('png').disabled = false;
-    $('png').removeAttribute('aria-busy');
+    URL.revokeObjectURL(url);
   }
-});
+}
+function previewPng(blob) {
+  const dialog = $('png-preview'), img = new Image();
+  img.alt = '待复制的 PNG';
+  img.src = URL.createObjectURL(blob);
+  dialog.querySelector('form').before(img);
+  dialog.onclose = () => {
+    URL.revokeObjectURL(img.src);
+    img.remove();
+    report();
+  };
+  dialog.showModal();
+  report('未写入剪贴板，请从预览手动复制。', true);
+}
+async function outputPng(copy) {
+  const button = $(copy ? 'copy-png' : 'png'), title = page.title;
+  const selected = copy && state.ids.length > 0;
+  button.disabled = true;
+  button.setAttribute('aria-busy', 'true');
+  report(copy ? '正在复制 PNG…' : '正在导出 PNG…');
+  try {
+    const pending = pngBlob(selected ? selectionFrame(roots()) : spec);
+    if (!copy) return download(await pending, 'png', title);
+    try {
+      // Start writing in the click handler, before decoding loses user activation.
+      await navigator.clipboard.write([new ClipboardItem({'image/png':pending})]);
+    } catch {
+      return previewPng(await pending);
+    }
+    report(selected ? '已复制选区 PNG。' : '已复制当前画板 PNG。');
+  } catch {
+    report('PNG 渲染失败，请缩小范围或导出 SVG。', true);
+  } finally {
+    button.disabled = false;
+    button.removeAttribute('aria-busy');
+  }
+}
+bind('png', () => outputPng(false));
+bind('copy-png', () => outputPng(true));
 
 openBoard(boardIndex);
 new ResizeObserver(() => zoom()).observe(stage);

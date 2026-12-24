@@ -260,12 +260,13 @@ function draw(n, cursor, theme, clipId) {
   const {width:w, height:h, size, type} = n;
   const g = [];
   const parts = labels(n);
-  function text(i, x, y, width, font=size, weight=400, color=n.color, anchor='start', bind) {
+  function text(i, x, y, width, font=size, weight=400, color=n.color, anchor='start', bind, numeric=false) {
     const part = typeof i === 'number' ? parts[i] : null;
     const value = String(part ? part.obj[part.key] ?? '' : i);
     const fit = labelWidth(value,font) > width ? {textLength:Math.max(1,width), lengthAdjust:'spacingAndGlyphs'} : {};
     svg(g, 'text', {x, y, fill:color, 'font-size':font, 'font-weight':weight, ...fit,
-      'data-part':bind ?? (part ? i : 0), 'dominant-baseline':'central', 'text-anchor':anchor}, value);
+      'data-part':bind ?? (part ? i : 0), 'dominant-baseline':'central', 'text-anchor':anchor,
+      ...(cursor.editable && (part || numeric) ? {'data-edit':numeric ? 'number' : 'text'} : {})}, value);
   }
   function box(x, y, width, height, fill, rx=6) {
     svg(g, 'rect', {x,y,width:Math.max(0,width),height:Math.max(0,height),fill,rx});
@@ -458,7 +459,7 @@ function draw(n, cursor, theme, clipId) {
     svg(g,'circle',{cx:w-(n.checked ? 23 : 39),cy:h/2,r:8,fill:theme.surface});
   } else if (type === 'progress') {
     text(0,20,h*.29,w-88);
-    text(`${n.value}%`,w-20,h*.29,54,size,600,theme.primary,'end');
+    text(`${n.value}%`,w-20,h*.29,54,size,600,theme.primary,'end',0,true);
     box(20,h*.66-4,w-40,8,theme['surface-2']);
     box(20,h*.66-4,(w-40)*n.value/100,8,theme.primary);
   } else if (type === 'bar-chart' || type === 'line-chart') {
@@ -471,7 +472,7 @@ function draw(n, cursor, theme, clipId) {
         text(i+1,20,y,left-28,size,400,theme.muted);
         box(left,y-5,w-left-74,10,theme['surface-2']);
         svg(g,'rect',{x:left,y:y-5,width:Math.max(0,(w-left-74)*v/max),height:10,rx:5,fill:theme.primary,'data-part':i+1});
-        text(v.toLocaleString('en-US'),w-20,y,52,size,600,n.color,'end',i+1);
+        text(v.toLocaleString('en-US'),w-20,y,52,size,600,n.color,'end',i+1,true);
       });
     } else {
       const dx = (w-92)/(count-1);
@@ -514,10 +515,10 @@ function draw(n, cursor, theme, clipId) {
 }
 
 const fontFamily = 'Microsoft YaHei UI, PingFang SC, sans-serif';
-function scene(spec, theme) {
+function scene(spec, theme, editable=false) {
   const layers = [];
   svg(layers, 'rect', {width:spec.width, height:spec.height, fill:spec.fill ?? theme.bg});
-  const cursor = {index:0};
+  const cursor = {index:0, editable};
   for (const n of sceneOrder(spec.nodes)) {
     // The scrim is not a layer, nor part of the dialog's selection bounds.
     if (dialogLayer(n) && n.mask !== false) {
@@ -528,6 +529,16 @@ function scene(spec, theme) {
     layers.push(draw(n,cursor,theme));
   }
   return layers.join('\n');
+}
+
+// Work in design pixels, not viewport pixels. Children keep their local transforms.
+function selectionFrame(items) {
+  const left = Math.min(...items.map(item => item.x));
+  const top = Math.min(...items.map(item => item.y));
+  const right = Math.max(...items.map(item => item.x + item.box.width));
+  const bottom = Math.max(...items.map(item => item.y + item.box.height));
+  const nodes = items.map(({box, x, y}) => ({...box, x:x-left, y:y-top, mask:false}));
+  return {width:right-left, height:bottom-top, fill:'transparent', nodes};
 }
 
 function vectorSource(spec, theme) {

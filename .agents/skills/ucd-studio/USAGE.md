@@ -34,6 +34,10 @@ python ucd-studio/scripts/ucd.py canvas --html revised.html --out revised.svg
 
 双击打开 HTML，可拖动、修改文字与样式、撤销、保存副本或导出 PNG/SVG。将最新副本交还 Agent 即可继续修改。仅最后一步命令行出 SVG 需要 Node.js 18+，浏览器导出不需要。详见 [画布配置与局部修改](SKILL.md)。
 
+双击画板上的标题、按钮文字、表格单元格、字段值或其他绑定文字，即可在原位的单行输入框中修改。按 Enter 或点击别处提交，按 Esc 取消。也可继续在属性栏编辑这些文字。步骤序号、坐标刻度等自动计算的文字不能直接修改。
+
+导出 PNG 始终下载整板；复制 PNG 在没有选区时复制当前画板，选中时只复制所选图层（多选保留相对位置）。按 Esc 或点击画板空白处取消选择。若浏览器阻止写入剪贴板，可在预览中手动复制图片。
+
 ## 重建示例
 
 `python ucd-studio/scripts/make_demo.py --out output/demo` 从示例 JSON 生成五份离线 HTML。`index.html` 是采购申请五画板工作区。静态图片可在工作区导出，不是 HTML 的运行依赖。

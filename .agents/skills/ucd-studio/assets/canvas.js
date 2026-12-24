@@ -7,6 +7,7 @@ let boardIndex = workspace.initialIndex;
 // Capture the untouched shell once: saved copies must not accumulate rendered SVG or editor state.
 const shell = '<!doctype html>\n' + document.documentElement.outerHTML;
 const board = $('board'), stage = $('stage');
+const inlineEditor = $('inline-editor');
 const fields = document.querySelectorAll('#fields [data-key]');
 const alignButtons = document.querySelectorAll('#align button');
 const panelTabs = document.querySelectorAll('#panel-tabs button');
@@ -14,9 +15,10 @@ const names = new Map(componentCatalog.map(c => [c.node.type, c.name]));
 const containers = new Set(['panel','grid','split','form-group','modal','drawer']);
 const states = new WeakMap();
 let page, state, spec, entries, groups, drag, clipboard = [], fitWindow = true;
+let inlineEdit;
 board.setAttribute('font-family', fontFamily);
 
-function report(message='点击或拖入组件，双击文字编辑', error=false) {
+function report(message='点击或拖入组件，双击文字原位编辑', error=false) {
   $('status').textContent = message;
   $('status').classList.toggle('error', error);
 }
@@ -56,6 +58,7 @@ function select(ids, part=0) {
   if (state.ids[0] !== ids[0]) $('inspector').scrollTop = 0;
   state.ids = ids.filter(id => entries.has(id));
   const count = state.ids.length;
+  $('copy-png').title = count ? '复制所选图层为 PNG，按 Esc 取消选择后可复制整板' : '复制当前画板为 PNG';
   for (const g of board.querySelectorAll('g.active')) {
     g.classList.remove('active');
     g.querySelectorAll(':scope > .overlay').forEach(path => path.remove());
@@ -119,7 +122,7 @@ function render() {
   layout(spec, theme);
   entries = layerEntries(page, spec);
   board.setAttribute('viewBox', `0 0 ${spec.width} ${spec.height}`);
-  board.innerHTML = scene(spec, theme);
+  board.innerHTML = scene(spec, theme, true);
   groups = new Map(Array.from(board.querySelectorAll('g[data-id]'), g => [g.dataset.id, g]));
   $('empty').hidden = !!entries.size;
   $('layers').disabled = !entries.size;
@@ -139,6 +142,7 @@ function zoom(fit=fitWindow) {
   $('scale').textContent = `${Math.round(scale*100)}%`;
   $('fit').setAttribute('aria-pressed', fit);
   $('actual').setAttribute('aria-pressed', !fit);
+  if (inlineEdit) positionEditor();
 }
 bind('fit', () => zoom(true));
 bind('actual', () => zoom(false));
@@ -193,9 +197,7 @@ function openBoard(index) {
   boardIndex = index;
   page = workspace.boards[boardIndex];
   if (!states.has(page)) {
-    const first = page.data.nodes.filter(dialogLayer).at(-1)
-      ?? page.data.nodes.find(n => n.type !== 'sidebar') ?? page.data.nodes[0];
-    states.set(page, {ids:first ? [first.id] : [], part:0, past:[], future:[]});
+    states.set(page, {ids:[], part:0, past:[], future:[]});
   }
   state = states.get(page);
   const tabs = $('boards');
@@ -223,18 +225,21 @@ bind('add-board', () => {
   report('已添加画板，请保存 HTML 副本。');
 });
 $('layers').onchange = e => select(nextSelection(e.target.value, pressed('multi')));
+function textBinding(n, part, numeric) {
+  if (!numeric) return labels(n)[part];
+  return n.type === 'progress' ? {obj:n, key:'value', title:'进度百分比'}
+    : {obj:n.values, key:part-1, title:'图表数值'};
+}
 $('fields').addEventListener('change', ({target:el}) => {
   if (state.ids.length !== 1) return;
   if (el === $('part')) return select(state.ids, el.selectedIndex);
   edit(() => {
     const n = entries.get(state.ids[0]).node, key = el.dataset.key;
-    if (el === $('content')) {
-      const cell = labels(n)[state.part];
-      cell.obj[cell.key] = el.value;
-    } else if (el === $('number')) {
-      if (!el.value || !el.validity.valid) return;
-      if (n.type === 'progress') n.value = +el.value;
-      else n.values[state.part-1] = +el.value;
+    if (el === $('content') || el === $('number')) {
+      const numeric = el === $('number');
+      if (numeric && (!el.value || !el.validity.valid)) return;
+      const cell = textBinding(n, state.part, numeric);
+      cell.obj[cell.key] = numeric ? +el.value : el.value;
     } else if (el === $('active')) {
       if (n.type === 'switch') n.checked = !!el.selectedIndex;
       else n.active = el.selectedIndex;
@@ -379,7 +384,7 @@ function dragAxis(items, axis, scale) {
   };
 }
 stage.onpointerdown = e => {
-  if (e.button !== 0 || drag) return;
+  if (e.target === inlineEditor || e.button !== 0 || drag) return;
   // Blurring a field may redraw the SVG. Keep only the hit ID and label index.
   const id = e.target.closest('g[data-id]')?.dataset.id;
   const part = +(e.target.dataset.part ?? 0);
@@ -439,14 +444,85 @@ board.onpointercancel = e => { if (drag?.pointer === e.pointerId) endDrag(true);
 board.onlostpointercapture = e => {
   if (drag?.pointer === e.pointerId && e.target === board) endDrag(true);
 };
+// SVG text uses a central baseline. Follow its anchor through nested transforms and zoom.
+function positionEditor() {
+  if (!inlineEdit) return;
+  const {text} = inlineEdit;
+  const matrix = text.getScreenCTM();
+  if (!matrix) return;
+  const p = new DOMPoint(+text.getAttribute('x'), +text.getAttribute('y')).matrixTransform(matrix);
+  const frame = stage.getBoundingClientRect();
+  const anchor = text.getAttribute('text-anchor');
+  const font = +text.getAttribute('font-size') * Math.hypot(matrix.c, matrix.d);
+  const css = inlineEditor.style;
+  css.fontSize = `${Math.max(16, Math.min(64, font))}px`;
+  css.fontWeight = text.getAttribute('font-weight');
+  css.textAlign = anchor === 'middle' ? 'center' : anchor === 'end' ? 'right' : 'left';
+  css.width = '1px';
+  const width = Math.min(stage.clientWidth-12, Math.max(80, inlineEditor.scrollWidth+8,
+    Math.ceil(text.getBoundingClientRect().width)+18));
+  css.width = `${width}px`;
+  const height = inlineEditor.offsetHeight;
+  const inset = anchor === 'middle' ? width/2 : anchor === 'end' ? width-7 : 7;
+  const clamp = (pos, room) => Math.max(6, Math.min(pos, room-6));
+  css.left = `${stage.scrollLeft+clamp(p.x-frame.left-inset, stage.clientWidth-width)}px`;
+  css.top = `${stage.scrollTop+clamp(p.y-frame.top-height/2, stage.clientHeight-height)}px`;
+}
+function finishInline(accept) {
+  if (!inlineEdit) return;
+  const {text, cell, initial, numeric, owner} = inlineEdit;
+  inlineEdit = null;
+  text.classList.remove('editing');
+  inlineEditor.hidden = true;
+  let value = inlineEditor.value;
+  if (!accept || value === initial || owner !== page) return report();
+  if (numeric) {
+    const max = cell.key === 'value' ? 100 : 1e15;
+    if (!value.trim() || !Number.isFinite(+value) || +value < 0 || +value > max) {
+      report(max === 100 ? '请输入 0 到 100 的进度值。' : '图表数值无效，已保留原值。', true);
+      return;
+    }
+    value = +value;
+  }
+  edit(() => { cell.obj[cell.key] = value; });
+}
+inlineEditor.oninput = positionEditor;
+inlineEditor.onblur = () => finishInline(true);
+inlineEditor.onkeydown = e => {
+  if (e.isComposing || e.keyCode === 229 || !['Enter','Escape'].includes(e.key)) return;
+  e.preventDefault();
+  e.stopPropagation();
+  finishInline(e.key === 'Enter');
+  stage.focus({preventScroll:true});
+};
 board.ondblclick = e => {
   const target = e.target === board ? document.elementFromPoint(e.clientX, e.clientY) : e.target;
-  const id = target?.closest('g[data-id]')?.dataset.id;
-  if (!entries.has(id) || !labels(entries.get(id).box).length) return;
-  select([id], +(target.dataset.part ?? state.part));
+  const group = target?.closest('g[data-id]');
+  const id = group?.dataset.id;
+  if (!entries.has(id)) return;
+  let text = target;
+  if (target.localName !== 'text') {
+    const choices = group.querySelectorAll(':scope > text[data-edit]');
+    text = choices.length === 1 ? choices[0]
+      : Array.from(choices).find(t => t.dataset.part === target.dataset.part && t.dataset.edit === 'text');
+  }
+  if (!text?.dataset.edit) return;
+  e.preventDefault();
+  const part = +text.dataset.part, numeric = text.dataset.edit === 'number';
+  const cell = textBinding(entries.get(id).node, part, numeric);
+  select([id], part);
   showPanel('inspector');
-  $('content').focus();
-  $('content').select();
+  const initial = numeric ? String(cell.obj[cell.key]) : text.textContent;
+  inlineEdit = {text, cell, initial, numeric, owner:page};
+  inlineEditor.value = initial;
+  inlineEditor.inputMode = numeric ? 'decimal' : 'text';
+  inlineEditor.setAttribute('aria-label', `原位编辑：${cell.title}`);
+  inlineEditor.hidden = false;
+  text.classList.add('editing');
+  report('Enter 确认，Esc 取消');
+  positionEditor();
+  inlineEditor.focus({preventScroll:true});
+  inlineEditor.select();
 };
 
 bind('duplicate', () => edit(() => pasteLayers(page, spec, copyLayers(page, spec, state.ids))));
@@ -455,6 +531,7 @@ bind('delete', () => edit(() => {
   return [];
 }));
 document.addEventListener('keydown', e => {
+  if ($('png-preview').open) return;
   if (e.isComposing || e.keyCode === 229 || e.altKey) return;
   if (e.target.closest?.('input,select,textarea,[contenteditable]')) {
     if (e.key === 'Enter' && e.target.matches('#fields input:not([type=color])')) e.target.blur();
@@ -494,34 +571,65 @@ bind('save', () => {
     (_, tag) => tag + json);
   download(new Blob([html], {type:'text/html;charset=utf-8'}), 'html');
 });
-function vector() {
-  return new Blob([vectorSource(spec, themes[page.style])], {type:'image/svg+xml'});
+function vector(frame=spec) {
+  return new Blob([vectorSource(frame, themes[page.style])], {type:'image/svg+xml'});
 }
 bind('vector', () => download(vector(), 'svg', page.title));
-bind('png', async () => {
-  // The user may switch boards while the image is decoding.
-  const {width, height} = spec, title = page.title, image = new Image();
-  $('png').disabled = true;
-  $('png').setAttribute('aria-busy', 'true');
-  report('正在导出 PNG…');
+async function pngBlob(frame) {
+  const image = new Image();
+  const url = URL.createObjectURL(vector(frame));
   try {
-    image.src = URL.createObjectURL(vector());
+    image.src = url;
     await image.decode();
     const canvas = document.createElement('canvas');
-    canvas.width = width;
-    canvas.height = height;
+    canvas.width = frame.width;
+    canvas.height = frame.height;
     canvas.getContext('2d').drawImage(image, 0, 0);
-    const blob = await new Promise(resolve => canvas.toBlob(resolve));
-    if (blob) download(blob, 'png', title);
-    else report('图片过大，请导出 SVG。', true);
-  } catch {
-    report('PNG 渲染失败，请导出 SVG。', true);
+    const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+    if (!blob) throw new Error('PNG');
+    return blob;
   } finally {
-    URL.revokeObjectURL(image.src);
-    $('png').disabled = false;
-    $('png').removeAttribute('aria-busy');
+    URL.revokeObjectURL(url);
   }
-});
+}
+function previewPng(blob) {
+  const dialog = $('png-preview'), img = new Image();
+  img.alt = '待复制的 PNG';
+  img.src = URL.createObjectURL(blob);
+  dialog.querySelector('form').before(img);
+  dialog.onclose = () => {
+    URL.revokeObjectURL(img.src);
+    img.remove();
+    report();
+  };
+  dialog.showModal();
+  report('未写入剪贴板，请从预览手动复制。', true);
+}
+async function outputPng(copy) {
+  const button = $(copy ? 'copy-png' : 'png'), title = page.title;
+  const selected = copy && state.ids.length > 0;
+  button.disabled = true;
+  button.setAttribute('aria-busy', 'true');
+  report(copy ? '正在复制 PNG…' : '正在导出 PNG…');
+  try {
+    const pending = pngBlob(selected ? selectionFrame(roots()) : spec);
+    if (!copy) return download(await pending, 'png', title);
+    try {
+      // Start writing in the click handler, before decoding loses user activation.
+      await navigator.clipboard.write([new ClipboardItem({'image/png':pending})]);
+    } catch {
+      return previewPng(await pending);
+    }
+    report(selected ? '已复制选区 PNG。' : '已复制当前画板 PNG。');
+  } catch {
+    report('PNG 渲染失败，请缩小范围或导出 SVG。', true);
+  } finally {
+    button.disabled = false;
+    button.removeAttribute('aria-busy');
+  }
+}
+bind('png', () => outputPng(false));
+bind('copy-png', () => outputPng(true));
 
 openBoard(boardIndex);
 new ResizeObserver(() => zoom()).observe(stage);
