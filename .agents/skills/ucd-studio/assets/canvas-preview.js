@@ -4,6 +4,16 @@ function installPrototype() {
   const dialog = $('prototype'), viewport = $('preview-stage'), canvas = $('preview-svg');
   const picker = $('preview-board'), history = [];
   let current, visibleDialogs = [];
+  const notice = document.createElement('div');
+  notice.setAttribute('role', 'status');
+  notice.style.cssText = 'position:fixed;bottom:32px;left:50%;transform:translateX(-50%);z-index:10;pointer-events:none;padding:8px 16px;border-radius:8px;background:#166534;color:white';
+  let noticeTimer;
+  function showSuccess() {
+    clearTimeout(noticeTimer);
+    notice.textContent = '校验通过';
+    dialog.append(notice);
+    noticeTimer = setTimeout(() => notice.remove(), 1800);
+  }
   canvas.setAttribute('font-family', fontFamily);
 
   function visit(boardPage) {
@@ -36,38 +46,159 @@ function installPrototype() {
   function resize() {
     if (!dialog.open) return;
     const {width, height} = canvas.viewBox.baseVal;
-    const scale = Math.min(2, viewport.clientWidth/width, viewport.clientHeight/height);
+    const scale = Math.max(.8, Math.min(2, viewport.clientWidth/width, viewport.clientHeight/height));
     canvas.setAttribute('width', width*scale);
     canvas.setAttribute('height', height*scale);
   }
+  function mountField(group, box, node, theme) {
+    const field = box.type === 'field', toggle = box.type === 'switch';
+    const select = !toggle && (box.type === 'select' || Array.isArray(box.options));
+    const host = document.createElementNS(canvas.namespaceURI, 'foreignObject');
+    host.dataset.control = box.id;
+    host.dataset.formField = '';
+    // Match draw()'s inset field rectangle; retain the SVG label above it.
+    const inset = field && !box.readonly;
+    host.setAttribute('x', inset ? 1 : 0);
+    host.setAttribute('y', field ? 28 : 0);
+    host.setAttribute('width', Math.max(1, box.width - (inset ? 2 : 0)));
+    host.setAttribute('height', Math.max(1, box.height - (inset ? 30 : field ? 28 : 0)));
+    if (field) group.querySelectorAll('[data-part="1"]').forEach(el => el.remove());
+    else if (toggle) {
+      group.querySelectorAll('rect:not(:first-child),circle,path').forEach(el => el.remove());
+    } else group.replaceChildren();
+    const control = document.createElement(select ? 'select' : 'input');
+    control.setAttribute('aria-label', box.text || box.id);
+    control.required = !!box.required;
+    control.readOnly = !!box.readonly;
+    control.disabled = !!box.readonly && (select || toggle);
+    const style = control.style;
+    style.cssText = 'display:block;box-sizing:border-box;width:100%;height:100%;min-height:0;margin:0;padding:0 12px;user-select:text;outline-offset:-2px';
+    style.fontFamily = fontFamily;
+    style.fontSize = `${box.size}px`;
+    style.color = box.type === 'input' ? theme.ink : box.color;
+    style.backgroundColor = box.fill;
+    style.border = field && box.readonly ? 'none' : `1px solid ${theme['line-strong']}`;
+    style.borderRadius = `${field ? 8 : box.radius}px`;
+    if (field && box.readonly) style.padding = '0';
+    function syncSwitch() {
+      style.background = `radial-gradient(circle at ${control.checked ? 27 : 11}px 50%, white 8px, transparent 9px)`;
+      style.backgroundColor = control.checked ? theme.primary : theme['line-strong'];
+    }
+    if (toggle) {
+      control.type = 'checkbox';
+      control.setAttribute('role', 'switch');
+      control.checked = !!box.checked;
+      Object.assign(style, {appearance:'none', marginLeft:`${box.width - 50}px`, marginTop:`${box.height / 2 - 11}px`,
+        width:'38px', height:'22px', padding:'0', border:'none', borderRadius:'11px', cursor:'pointer'});
+      syncSwitch();
+    } else if (select) {
+      const options = box.options ?? [];
+      const value = String(box.value ?? (options.includes(box.text) ? box.text : ''));
+      control.add(new Option(field ? '请选择' : box.text || '请选择', ''));
+      if (value && !options.includes(value)) control.add(new Option(value, value));
+      for (const option of options) if (option) control.add(new Option(option, option));
+      control.value = value;
+    } else {
+      control.type = box.type === 'date' ? 'date' :
+        ['number', 'email', 'date'].includes(box.inputType) ? box.inputType : 'text';
+      if (control.type === 'number') control.step = 'any';
+      if (box.min != null) control.min = box.min;
+      if (box.max != null) control.max = box.max;
+      control.placeholder = box.placeholder ?? (field ? '' : box.text ?? '');
+      control.value = box.value ?? (box.type === 'date' ? box.text ?? '' : '');
+    }
+    if (control.required && !box.readonly) {
+      control.title = `${box.text || box.id}（必填）`;
+      const mark = document.createElementNS(canvas.namespaceURI, 'text');
+      mark.setAttribute('x', field ? box.width - 12 : 3);
+      mark.setAttribute('y', field ? 16 : box.height / 2 + 5);
+      mark.setAttribute('fill', '#dc2626');
+      mark.setAttribute('font-size', 16);
+      mark.setAttribute('pointer-events', 'none');
+      mark.textContent = '*';
+      group.append(host, mark);
+    } else group.append(host);
+    control.oninput = control.onchange = () => {
+      notice.remove();
+      control.setCustomValidity('');
+      if (toggle) {
+        node.checked = control.checked;
+        syncSwitch();
+      } else node.value = control.value;
+      style.boxShadow = '';
+    };
+    host.append(control);
+  }
+  function validFields() {
+    notice.remove();
+    let first;
+    for (const control of canvas.querySelectorAll('[data-form-field] > :is(input, select)')) {
+      if (control.closest('[data-covered]')) continue;
+      control.setCustomValidity(control.validity.valueMissing ? '此项为必填项' : '');
+      const invalid = control.willValidate && !control.validity.valid;
+      control.style.boxShadow = invalid ? 'inset 0 0 0 2px #dc2626' : '';
+      if (invalid) first ??= control;
+    }
+    if (!first) return true;
+    first.scrollIntoView({block:'nearest', inline:'nearest'});
+    first.reportValidity();
+    return false;
+  }
   function paint(scroll=false) {
+    notice.remove();
     const {data, nodes, stack, boardPage} = current;
-    const theme = themes[boardPage.style], frame = structuredClone(data);
+    const theme = themes[boardPage.style], frame = {...data};
     // Filter before layout so mutually exclusive tab panes share a flow slot.
+    // Layout mutates layers, but table rows and levels are read-only.
     function visible(list) {
       return list.filter(n => {
         if (dialogLayer(n) && !stack.includes(n.id)) return false;
         const when = n.visibleWhen;
         if (when && (nodes.get(when.target)?.active ?? 0) !== when.index) return false;
-        if (n.children) n.children = visible(n.children);
         return true;
-      });
+      }).map(n => n.children ? {...n, children:visible(n.children)} : {...n});
     }
     const dialogs = new Map(frame.nodes.filter(dialogLayer).map(n => [n.id,n]));
     frame.nodes = visible(frame.nodes.filter(n => !dialogLayer(n))
       .concat(stack.map(id => dialogs.get(id)).filter(Boolean)));
     visibleDialogs = flatLayers(frame.nodes).filter(dialogLayer).map(n => n.id);
+    prepareTables(frame, current);
     layout(frame, theme);
+    const boxes = new Map(flatLayers(frame.nodes).map(n => [n.id, n]));
     canvas.setAttribute('viewBox', `0 0 ${frame.width} ${frame.height}`);
     canvas.innerHTML = scene(frame, theme);
+    mountTables(canvas, current, paint);
     // Keep generated clip references local to this SVG, not the design SVG.
     for (const clip of canvas.querySelectorAll('clipPath[id]')) clip.id = `preview-${clip.id}`;
     for (const g of canvas.querySelectorAll('[clip-path]')) {
       g.setAttribute('clip-path', g.getAttribute('clip-path').replace('url(#', 'url(#preview-'));
     }
+    // Only layers above the last modal scrim belong to the active form.
+    const layers = [...canvas.querySelectorAll(':scope > g[data-id]')];
+    const modal = layers.findLastIndex(group => {
+      const n = nodes.get(group.dataset.id);
+      return dialogLayer(n) && n.mask !== false;
+    });
+    for (let i = 0; i < modal; i++) layers[i].dataset.covered = '';
     for (const group of canvas.querySelectorAll('g[data-id]')) {
       const n = nodes.get(group.dataset.id);
-      if (n.events?.length || n.type === 'tabs') group.classList.add('clickable');
+      if (!n.tableId && ['field', 'input', 'select', 'date', 'switch'].includes(n.type)) {
+        mountField(group, boxes.get(n.id), n, theme);
+      }
+      const validate = n.type === 'button' && n.validate === true;
+      if (n.events?.length || n.type === 'tabs' || validate) group.classList.add('clickable');
+      if (validate && !group.closest('[data-covered]')) {
+        group.setAttribute('role', 'button');
+        group.setAttribute('tabindex', '0');
+        group.setAttribute('aria-label', n.text || '校验');
+        group.onkeydown = event => {
+          if (event.key !== 'Enter' && event.key !== ' ') return;
+          event.preventDefault();
+          if (event.repeat) return;
+          const target = group.querySelector('[data-part="0"]') ?? group;
+          target.dispatchEvent(new MouseEvent('click', {bubbles:true}));
+        };
+      }
       if (!dialogLayer(n)) continue;
       if (n.mask !== false && group.parentElement === canvas) {
         const mask = group.previousElementSibling;
@@ -80,6 +211,9 @@ function installPrototype() {
         if (button.dataset.action === 'close') button.dataset.dismiss = n.id;
       }
     }
+    for (const control of canvas.querySelectorAll('[data-covered] :is(input, select, button, [tabindex])')) {
+      control.setAttribute('tabindex', '-1');
+    }
     $('preview-back').disabled = !history.length;
     picker.value = boardPage.id;
     resize();
@@ -89,6 +223,8 @@ function installPrototype() {
     current.stack = current.stack.filter(other => other !== id);
   }
   canvas.onclick = ({target}) => {
+    if (target.closest('[data-control]')) return;
+    if (target.closest('[data-covered]')) return;
     if (target.dataset.dismiss != null) {
       dismiss(target.dataset.dismiss);
       return paint();
@@ -97,6 +233,10 @@ function installPrototype() {
     while (group) {
       const n = current.nodes.get(group.dataset.id);
       const events = (n.events ?? []).filter(e => e.on === 'click' && (e.part == null || e.part === part));
+      if (n.type === 'button' && n.validate === true) {
+        if (!validFields()) return;
+        if (!events.length) return showSuccess();
+      }
       if (dialogLayer(n) && (part === 3 || (part === 2 && !events.length))) {
         dismiss(n.id);
         return paint();

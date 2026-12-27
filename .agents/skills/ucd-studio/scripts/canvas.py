@@ -1,5 +1,6 @@
 """Package a data-only artboard with its offline SVG editor."""
 import json
+import math
 import re
 import subprocess
 from pathlib import Path
@@ -34,6 +35,13 @@ def validate_interactions(nodes, board_ids):
                 f'{path}.index 缺失或超出标签范围')
 
     for name, node in nodes.items():
+        if node['type'] in ('search', 'select', 'pagination') and 'tableId' in node:
+            target = node['tableId']
+            require(isinstance(target, str) and target in nodes and nodes[target]['type'] == 'table',
+                    f'{name}.tableId 应指向本板 table 图层：{target}')
+            if node['type'] == 'select' and 'filterColumn' in node:
+                require(node['filterColumn'] < len(nodes[target]['columns']),
+                        f'{name}.filterColumn 超出表格 {target} 的列范围')
         if 'visibleWhen' in node:
             condition = node['visibleWhen']
             require(isinstance(condition, dict) and condition.keys() == {'target', 'index'},
@@ -105,6 +113,22 @@ def validate(spec, themes, board_ids=()):
         if kind == 'field':
             check(isinstance(node.get('value'), (str, float, int)), f'{name}: 需要字段值')
             check(isinstance(node.get('readonly', False), bool), f'{name}: readonly 应为布尔值')
+        if kind in ('field', 'input', 'select', 'date'):
+            options = node.get('options', [])
+            check(isinstance(options, list) and all(isinstance(v, str) for v in options),
+                  f'{name}: options 应为字符串数组')
+            check(isinstance(node.get('required', False), bool), f'{name}: required 应为布尔值')
+            check(node.get('inputType', 'text') in ('text', 'number', 'email', 'date'),
+                  f'{name}: inputType 仅支持 text/number/email/date')
+            for key in ('min', 'max'):
+                value = node.get(key, 0)
+                check(type(value) is int or (type(value) is float and math.isfinite(value)),
+                      f'{name}: {key} 应为数字')
+        if kind == 'button':
+            check(isinstance(node.get('validate', False), bool), f'{name}: validate 应为布尔值')
+        if kind == 'select' and 'filterColumn' in node:
+            check(type(node['filterColumn']) is int and node['filterColumn'] >= 0,
+                  f'{name}: filterColumn 应为非负整数')
         if 'row' in node:
             check(isinstance(node['row'], str) and node['row'].strip(), f'{name}: row 应为非空字符串')
         if kind == 'sidebar' and not node.get('floating'):
@@ -116,12 +140,6 @@ def validate(spec, themes, board_ids=()):
                   f'{name}: items 应为非空标签数组')
             active = node.get('active', 0)
             check(type(active) is int and 0 <= active < len(items), f'{name}: active 超出范围')
-            if kind == 'tree' and 'levels' in node:
-                levels = node['levels']
-                check(isinstance(levels, list) and len(levels) == len(items)
-                      and all(type(v) is int and 0 <= v <= 12 for v in levels) and levels[0] == 0
-                      and all(b <= a+1 for a, b in zip(levels, levels[1:])),
-                      f'{name}: levels 需与 items 等长，从 0 开始且每项最多加深一级')
             if kind.endswith('-chart'):
                 values = node.get('values')
                 check(isinstance(values, list) and len(items) == len(values)
@@ -142,10 +160,20 @@ def validate(spec, themes, board_ids=()):
                   f'{name}: badges 应为状态到 success/warning/danger 的映射')
             if 'linkColumn' in node:
                 check(type(node['linkColumn']) is int and 0 <= node['linkColumn'] < len(columns), f'{name}: linkColumn 越界')
-            check('height' in node or (1 + len(rows)) * 46 <= 16384, f'{name}: 表格过高，请拆分画板')
+            for key, low, high in (('pageSize', 1, 200), ('rowHeight', 26, 60)):
+                if key in node:
+                    check(type(node[key]) is int and low <= node[key] <= high,
+                          f'{name}: {key} 应为 {low} 到 {high} 的整数')
             for row in [columns, *rows]:
                 check(isinstance(row, list) and len(row) == len(columns)
                       and all(isinstance(cell, (str, int, float)) for cell in row), f'{name}: 请检查表格列数和内容')
+        if kind in ('tree', 'table') and 'levels' in node:
+            key = 'items' if kind == 'tree' else 'rows'
+            levels = node['levels']
+            check(isinstance(levels, list) and len(levels) == len(node[key])
+                  and all(type(v) is int and 0 <= v <= 12 for v in levels) and (not levels or levels[0] == 0)
+                  and all(b <= a+1 for a, b in zip(levels, levels[1:])),
+                  f'{name}: levels 需与 {key} 等长，从 0 开始且每项最多加深一级')
     if sidebar or layout:
         check(sidebar + 2*layout.get('padding', 32) < spec.get('width', 960), '侧栏或边距过宽')
     validate_interactions(nodes, board_ids)
@@ -162,19 +190,58 @@ def model(page):
     return base
 
 
-def document(source, themes):
+def raw(value):
+    return json.dumps(value, ensure_ascii=False, allow_nan=False).replace('<', r'\u003c')
+
+
+def asset(name):
+    return (ASSETS / name).read_text(encoding='utf-8')
+
+
+def demo_template(shell, renderer, preview, palette):
+    """Share the preview DOM and runtime, but never include inspector or workspace code."""
+    prototype, install, _ = preview.partition('\ninstallPrototype();')
+    require(install, '缺少交互预览入口')
+    header = shell[:shell.index('<title>')]
+    controls = shell[shell.index('/*controls*/'):shell.index('/*end-controls*/')]
+    styles = shell[shell.index('#prototype{'):shell.index('#interactions{')]
+    dialog = shell[shell.index('<dialog id="prototype"'):shell.index('<dialog id="png-preview"')]
+    dialog = dialog.replace('id="preview-exit" autofocus>返回设计', 'id="preview-exit" hidden>')
+    setup = asset('canvas-demo.js').replace('/*theme*/', raw(palette))
+    return f'''{header}<title>交互演示</title>
+<style>
+{controls}
+nav{{display:flex;align-items:center;gap:6px}}
+{styles}
+</style></head><body>
+<button hidden id="preview"></button>
+{dialog}
+<script type="application/json" id="ucd-demo"><!--demo-data--></script>
+<script>
+{renderer}
+{setup}
+{prototype}{install}
+$('preview').click();
+</script></body></html>'''
+
+
+def document(source, themes, demo_pages=None, index=0):
     pages = source.get('artboards', [source])
     palette = {name: entry['tokens'] for name, entry in themes.items()}
-
-    def raw(value):
-        return json.dumps(value, ensure_ascii=False, allow_nan=False).replace('<', r'\u003c')
-
-    code = '\n'.join((ASSETS / item).read_text(encoding='utf-8')
-                     for item in ('canvas-render.js', 'canvas-model.js', 'canvas-components.js', 'canvas.js',
-                                  'canvas-preview.js'))
-    inserts = {'/*theme*/': raw(palette), '/*model*/': 'JSON.parse(' + raw(raw([model(p) for p in pages])) + ')'}
-    code = re.sub(r'/\*(?:theme|model)\*/', lambda m: inserts[m[0]], code)
-    shell = (ASSETS / 'canvas.html').read_text(encoding='utf-8')
+    shell = asset('canvas.html')
+    renderer = asset('canvas-table.js') + '\n' + asset('canvas-render.js')
+    preview = asset('canvas-preview.js')
+    demo = demo_template(shell, renderer, preview, palette)
+    if demo_pages is not None:
+        data = [{'id': page.get('id') or f'artboard-{i}',
+                 'title': spec.get('title') or f'画板 {i}',
+                 'style': page.get('style', source.get('style', 'ocean')), 'data': spec}
+                for i, (page, spec) in enumerate(demo_pages, 1)]
+        return demo.replace('<!--demo-data-->', raw({'boards': data, 'initialIndex': index}), 1)
+    inserts = {'/*theme*/': raw(palette), "'/*demo*/'": raw(demo),
+               '/*model*/': 'JSON.parse(' + raw(raw([model(p) for p in pages])) + ')'}
+    editor = re.sub('|'.join(map(re.escape, inserts)), lambda m: inserts[m[0]], asset('canvas.js'))
+    code = '\n'.join((renderer, asset('canvas-model.js'), asset('canvas-components.js'), editor, preview))
     parts = {'/*runtime*/': code, '<!--spec-->': raw(source)}
     return re.sub(r'/\*runtime\*/|<!--spec-->', lambda m: parts[m[0]], shell)
 
@@ -243,6 +310,8 @@ def edit_node(page, target, args):
 
 
 def run(source, args):
+    demo = getattr(args, 'demo', False)
+    require(not demo or (args.out and Path(args.out).suffix.lower() == '.html'), '--demo 需指定 --out 新文件.html')
     themes = json.loads((ROOT / 'data/styles.json').read_text(encoding='utf-8'))
     pages = boards(source, themes)
     index = select(source, pages, args.board)
@@ -278,8 +347,11 @@ def run(source, args):
                 result['activeArtboard'] = page['id']
             return result
         if target['type'] == 'table':
-            return {**target, 'totalRows': len(target['rows']), 'offset': start,
-                    'rows': target['rows'][start:start+10]}
+            result = {**target, 'totalRows': len(target['rows']), 'offset': start,
+                      'rows': target['rows'][start:start+10]}
+            if 'levels' in target:
+                result['levels'] = target['levels'][start:start+10]
+            return result
         if target['type'] in CONTAINERS:
             children = target.get('children', [])
             return {**target, 'children': [child['id'] for child in children[start:start+30]],
@@ -293,7 +365,7 @@ def run(source, args):
     if multiple and args.board is not None:
         source['activeArtboard'] = page['id']
     if suffix == '.html':
-        data = document(source, themes)
+        data = document(source, themes, pages if demo else None, index)
     elif suffix == '.svg':
         tokens = themes[spec.get('style', source.get('style', 'ocean'))]['tokens']
         if multiple:

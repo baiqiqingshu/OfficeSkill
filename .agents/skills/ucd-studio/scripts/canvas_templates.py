@@ -13,7 +13,7 @@ def bindings(source):
     if 'nav' in source:
         fields['nav'] = {'items': 'nav', 'active': 'active', 'text': 'product'}
     if source['template'] == 'admin-list':
-        fields['table'] = {key: key for key in ('columns', 'rows', 'badges', 'linkColumn')}
+        fields['table'] = {key: key for key in ('columns', 'rows', 'badges', 'linkColumn', 'levels', 'pageSize', 'rowHeight')}
         if not isinstance(source.get('search'), bool):
             fields['search'] = {'text': 'search'}
     return {name: {key: path for key, path in props.items()
@@ -48,27 +48,41 @@ def listing(source):
     rows = source.get('rows', [])
     check(isinstance(columns, list) and columns and isinstance(rows, list), 'admin-list 需要 columns，rows 应为数组')
     filters = source.get('filters', [])
-    check(isinstance(filters, list) and all(isinstance(v, str) for v in filters), 'filters 应为字符串数组')
+    check(isinstance(filters, list), 'filters 应为数组')
+    page_size = source.get('pageSize', 20)
+    check(type(page_size) is int and page_size > 0, 'pageSize 应为正整数')
     children = []
     search = source.get('search', True)
     if search is not False and search is not None:
         children.append(node('search', 'search', text=f'搜索{columns[0]}' if search is True else search,
-                             row='filters', minWidth=200, grow=2))
-    for i, name in enumerate(filters):
-        children.append(node(f'filter-{i+1}', 'select', text=name, row='filters', minWidth=144))
-    table = node('table', 'table', columns=columns, rows=rows, badges=source.get('badges', {}), radius=9)
-    if 'linkColumn' in source:
-        table['linkColumn'] = source['linkColumn']
+                             tableId='table', row='filters', minWidth=200, grow=2))
+    for i, item in enumerate(filters):
+        if isinstance(item, str):
+            name = item
+            label = name.removeprefix('全部')
+            column = next((j for j, title in enumerate(columns) if label and label in title),
+                          min(i, len(columns)-1))
+        else:
+            check(isinstance(item, dict) and isinstance(item.get('text'), str), 'filters 需要字符串或 {text,column}')
+            name, column = item['text'], item.get('column')
+        check(type(column) is int and 0 <= column < len(columns), f'{name}: column 应为从 0 开始的列索引')
+        children.append(node(f'filter-{i+1}', 'select', text=name, row='filters', minWidth=144,
+                             tableId='table', filterColumn=column))
+    table = node('table', 'table', columns=columns, rows=rows, badges=source.get('badges', {}),
+                 pageSize=page_size, rowHeight=source.get('rowHeight', 32), radius=6)
+    for key in ('linkColumn', 'levels'):
+        if key in source:
+            table[key] = source[key]
     children.append(table)
-    total = source.get('total', len(rows))
-    check(type(total) is int and total >= len(rows), 'total 不能小于已展示行数')
+    total = len(rows)
     if rows:
-        count = (total+len(rows)-1)//len(rows)
+        count = (total+page_size-1)//page_size
         pages = list(range(1, min(5, count)+1))
         if count > 5:
             pages.extend(['...', count])
-        children.append(node('pages', 'pagination', text=f'共 {total} 条，每页 {len(rows)} 条', items=pages, size=13))
-    return node('list', 'panel', children=children)
+        children.append(node('pages', 'pagination', tableId='table',
+                             text=f'共 {total} 条，每页 {page_size} 条', items=pages, size=13))
+    return node('list', 'panel', padding=12, gap=8, children=children)
 
 
 def sections(source, readonly):
@@ -78,11 +92,19 @@ def sections(source, readonly):
         check(isinstance(fields, dict) and fields, f'{title}: 需要字段名到值的映射')
         children = []
         for j, (name, value) in enumerate(fields.items(), 1):
-            check(isinstance(value, (str, int, float)), f'{name}: 请输入文字或数字')
-            children.append(node(f'field-{i}-{j}', 'field', text=name, value=value, readonly=readonly))
-        # Trade two pixels of header gap for a stronger section title.
-        yield node(f'section-{i}', 'form-group', text=title, columns=source.get('formColumns', 2),
-                   size=16, gap=14, minCell=220, children=children)
+            props = value if isinstance(value, dict) else {'value': value}
+            value = props.get('value', '')
+            check(type(value) in (str, int, float), f'{name}: 请输入文字或数字')
+            options = props.get('options', [])
+            check(isinstance(options, list) and all(isinstance(v, str) for v in options), f'{name}: options 应为字符串数组')
+            check(props.get('inputType', 'text') in ('text', 'number', 'email', 'date'), f'{name}: inputType 无效')
+            for key in ('required', 'readonly'):
+                check(isinstance(props.get(key, False), bool), f'{name}: {key} 应为布尔值')
+            children.append(node(f'field-{i}-{j}', 'field', text=name, value=value,
+                                 readonly=readonly or props.get('readonly', False),
+                                 **{k: props[k] for k in ('options', 'required', 'inputType', 'min', 'max') if k in props}))
+        yield node(f'section-{i}', 'form-group', text=title, columns=source.get('formColumns', 4),
+                   size=16, padding=14, gap=10, minCell=220, children=children)
 
 
 def expand(source):
@@ -98,12 +120,13 @@ def expand(source):
     nodes.append(node('heading', 'text', text=title, row='header', size=26))
     action = source.get('action', {'admin-list': '新增', 'form': '提交', 'detail': '编辑'}.get(kind))
     if action is not False and action is not None:
-        nodes.append(node('action', 'button', text=action, row='header', width=116, radius=9))
+        nodes.append(node('action', 'button', text=action, row='header', width=116, radius=6,
+                          **({'validate': True} if kind == 'form' else {})))
     stats = source.get('stats', {})
     check(isinstance(stats, dict), 'stats 应为指标名到值的映射')
     if stats:
         cards = [node(f'stat-{i}', 'stat', text=k, value=v, radius=12) for i, (k, v) in enumerate(stats.items(), 1)]
-        nodes.append(node('metrics', 'grid', columns=min(len(cards), 4), minCell=180, children=cards))
+        nodes.append(node('metrics', 'grid', columns=min(len(cards), 6), gap=10, minCell=180, children=cards))
     if kind == 'admin-list':
         nodes.append(listing(source))
     elif kind == 'dashboard':
@@ -119,13 +142,14 @@ def expand(source):
                                  grow=chart.get('grow', 1), minWidth=300,
                                  **{k: deepcopy(chart[k]) for k in ('events', 'visibleWhen') if k in chart}))
         if children:
-            nodes.append(node('charts', 'split', children=children))
+            nodes.append(node('charts', 'split', gap=10, children=children))
     else:
         nodes.extend(sections(source, kind == 'detail'))
     extra = source.get('nodes', [])
     check(isinstance(extra, list), 'nodes 应为数组')
-    return {'title': title, 'width': source.get('width', 1200), 'nodes': nodes+deepcopy(extra),
-            **{k: source[k] for k in ('style', 'height', 'layout', 'fill') if k in source}}
+    return {'title': title, 'width': source.get('width', 1920), 'nodes': nodes+deepcopy(extra),
+            'layout': source.get('layout', {'padding': 18, 'gap': 12}),
+            **{k: source[k] for k in ('style', 'height', 'fill') if k in source}}
 
 
 def compose(source):

@@ -16,7 +16,7 @@ def load_spec(source):
     if source.lstrip().startswith('{'):
         return json.loads(source)
     path = local_root(source)
-    require(path.stat().st_size <= 1024 * 1024, 'JSON 超过 1 MB')
+    require(path.stat().st_size <= 32 * 1024 * 1024, 'JSON 超过 32 MB')
     return json.loads(path.read_text(encoding='utf-8-sig'))
 
 
@@ -36,6 +36,7 @@ def main():
     source.add_argument('--from-spec',help='画布 JSON 文件、内联 JSON 或 -')
     source.add_argument('--html',help='从画布 HTML 提取配置')
     p.add_argument('--out',help='新文件 .html / .json / .svg；省略时查看摘要或指定图层')
+    p.add_argument('--demo', action='store_true', help='导出离线交互演示，不含编辑器（需 --out 新文件.html）')
     p.add_argument('--node',help='按 id 查看或修改图层')
     p.add_argument('--board', help='按画板 id 查询、编辑或导出当前页')
     p.add_argument('--set',action='append',default=[],help='字段路径=值；可重复')

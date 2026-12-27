@@ -107,10 +107,10 @@ const componentCatalog = [
     "node":{"type":"panel","width":680,"text":"设备台账","children":[
       {"type":"split","children":[
         {"type":"search","text":"搜索编号或设备名称","grow":2},
-        {"type":"select","text":"全部状态"},
+        {"type":"select","text":"全部状态","filterColumn":3},
         {"type":"button","text":"新增设备"}
       ]},
-      {"type":"table","columns":["编号","设备名称","所属站点","状态"],"linkColumn":0,"badges":{"在线":"success","检修":"warning"},"rows":[["EQ-021","测距仪","东站","在线"],["EQ-022","雨量计","北站","检修"]]},
+      {"type":"table","columns":["编号","设备名称","所属站点","状态"],"linkColumn":0,"pageSize":2,"badges":{"在线":"success","检修":"warning"},"rows":[["EQ-021","测距仪","东站","在线"],["EQ-022","雨量计","北站","检修"],["EQ-023","风速仪","南站","在线"],["EQ-024","水位计","西站","在线"],["EQ-025","温度计","东站","检修"],["EQ-026","气压计","北站","在线"]]},
       {"type":"pagination","text":"共 6 条，每页 2 条","items":["1","2","3"],"active":0}
     ]}},
   {"key":"batch-import","group":"企业","groupEn":"enterprise","name":"批量导入","scene":"数据管理","sceneEn":"data management","keywords":["上传","校验","文件","data","excel","csv","upload"],
@@ -179,5 +179,154 @@ const componentCatalog = [
     "node":{"type":"drawer","width":420,"text":"告警 AL-206","value":"北站雨量计连续 10 分钟无数据。","action":"确认处置","cancel":"稍后处理","children":[
       {"type":"timeline","text":"事件进展","items":["09:20 设备离线","09:30 触发告警","09:32 已派单"],"active":2},
       {"type":"field","text":"处理意见","value":"安排现场检查供电线路"}
+    ]}},
+  {"key":"contract-ledger","group":"内网台账","groupEn":"intranet","name":"合同到期","scene":"合同台账","sceneEn":"contract ledger","keywords":["企业","续签","分页","expiry","renewal"],
+    "icon":"M5 3H19V21H5Z M8 8H16 M8 12H13 M12 17L14 19L18 15",
+    "node":{"type":"panel","width":580,"text":"本季到期合同","children":[
+      {"type":"search","text":"搜索合同编号或供应商"},
+      {"type":"table","columns":["合同号","供应商","截止日期","续签进度"],"pageSize":3,"badges":{"待评估":"warning","已续签":"success","不续签":"danger"},"rows":[["HT-312","澄海物流","2027-03-04","待评估"],["HT-315","南岭包装","2027-03-11","已续签"],["HT-327","新源材料","2027-03-16","不续签"],["HT-331","北陆仪表","2027-03-27","待评估"]]},
+      {"type":"pagination","text":"共 4 条，每页 3 条","items":[1,2],"active":0}
+    ]}},
+  {"key":"asset-loan","group":"内网台账","groupEn":"intranet","name":"借用登记","scene":"资产流转","sceneEn":"asset checkout","keywords":["企业","领用","归还","登记表","loan"],
+    "icon":"M3 6H21V20H3Z M9 6V3H15V6 M7 13H17 M14 10L17 13L14 16",
+    "node":{"type":"panel","width":476,"text":"共享仪器 · 借出登记","children":[
+      {"type":"grid","columns":2,"children":[
+        {"type":"field","text":"资产编号","value":"LAB-018","required":true,"inputType":"text"},
+        {"type":"field","text":"借用人","value":"周舟","required":true},
+        {"type":"field","text":"用途","value":"现场测试","options":["现场测试","内部培训","客户演示"]},
+        {"type":"field","text":"预计归还","value":"2027-04-16","inputType":"date","required":true}
+      ]},
+      {"type":"button","text":"登记借出","validate":true}
+    ]}},
+  {"key":"review-inbox","group":"审批","groupEn":"approval","name":"待办队列","scene":"内网工作台","sceneEn":"review inbox","keywords":["企业","流程","时限","queue","pending"],
+    "icon":"M3 4H21V20H3Z M3 14H8L10 16H14L16 14H21 M9 9L11 11L15 7",
+    "node":{"type":"panel","width":560,"text":"我的待审单据","children":[
+      {"type":"grid","columns":2,"children":[{"type":"stat","text":"待处理","value":4},{"type":"stat","text":"两小时内到期","value":1}]},
+      {"type":"table","columns":["事项","发起人","剩余时长","优先级"],"pageSize":3,"badges":{"紧急":"danger","优先":"warning"},"rows":[["差旅报销","何夏","35 分钟","紧急"],["耗材申购","王宁","3 小时","优先"],["用印申请","程悦","5 小时","普通"],["合同变更","陈川","8 小时","普通"]]},
+      {"type":"pagination","text":"共 4 条，每页 3 条","items":[1,2],"active":0}
+    ]}},
+  {"key":"expense-review","group":"审批","groupEn":"approval","name":"费用复核","scene":"报销审批","sceneEn":"expense review","keywords":["企业","抽屉","退回","财务","drawer","audit"],
+    "icon":"M4 3H20V21L16 18L12 21L8 18L4 21Z M9 6L12 9L15 6 M8 10H16 M8 13H16 M12 9V16",
+    "node":{"type":"drawer","width":432,"text":"差旅报销 · BX-106","value":"何夏 · 杭州出差 2 天 · 合计 ¥ 980","action":"确认通过","cancel":"取消","children":[
+      {"type":"steps","text":"当前环节","items":["提交","主管初审","财务复核"],"active":2},
+      {"type":"table","columns":["费用项","发票数","金额"],"rows":[["交通","2","¥ 560"],["住宿","1","¥ 420"]]},
+      {"type":"field","text":"复核意见","value":"票据与行程一致"}
+    ]}},
+  {"key":"return-request","group":"审批","groupEn":"approval","name":"退回补正","scene":"单据退回","sceneEn":"return for edits","keywords":["企业","驳回","原因","补件","reject"],
+    "icon":"M9 4L3 10L9 16 M3 10H15Q21 10 21 16V20",
+    "node":{"type":"panel","width":396,"text":"退回至申请人 · BX-106","children":[
+      {"type":"field","text":"退回原因","value":"附件不全","options":["附件不全","金额不符","科目错误"],"required":true},
+      {"type":"field","text":"补正要求","value":"请补传返程车票","required":true},
+      {"type":"switch","text":"同步通知部门主管","checked":false},
+      {"type":"button","text":"确认退回","validate":true}
+    ]}},
+  {"key":"quality-profile","group":"数据治理","groupEn":"data governance","name":"质量画像","scene":"数据质检","sceneEn":"data quality","keywords":["企业","完整率","重复","profiling","quality"],
+    "icon":"M4 4V20H20 M8 16V11 M12 16V8 M16 16V12 M15 6L17 8L21 4",
+    "node":{"type":"panel","width":460,"text":"客户主数据 · 今日巡检","children":[
+      {"type":"grid","columns":2,"children":[{"type":"stat","text":"扫描记录","value":"8,000"},{"type":"stat","text":"异常记录","value":80}]},
+      {"type":"progress","text":"记录合格率","value":99},
+      {"type":"table","columns":["校验项","异常数","负责人"],"rows":[["编码重复","16","陈川"],["地区缺失","64","王宁"]]}
+    ]}},
+  {"key":"column-mapping","group":"数据治理","groupEn":"data governance","name":"字段映射","scene":"数据接入","sceneEn":"schema mapping","keywords":["企业","导入","源字段","ETL","mapping"],
+    "icon":"M3 4H9V9H3Z M15 15H21V20H15Z M6 9V17H12 M9 14L12 17L9 20 M13 6H21 M17 3L21 6L17 9",
+    "node":{"type":"panel","width":470,"text":"订单导入 · 目标字段匹配","children":[
+      {"type":"grid","columns":2,"children":[
+        {"type":"field","text":"单据号 →","value":"订单编码","options":["订单编码","客户编号","忽略"],"required":true},
+        {"type":"field","text":"客户号 →","value":"客户编号","options":["客户编号","订单编码","忽略"],"required":true},
+        {"type":"field","text":"交易日 →","value":"下单日期","options":["下单日期","入账日期","忽略"]},
+        {"type":"field","text":"实付 →","value":"结算金额","options":["结算金额","含税金额","忽略"]}
+      ]},
+      {"type":"switch","text":"隔离无法转换的记录","checked":true},
+      {"type":"button","text":"确认映射","validate":true}
+    ]}},
+  {"key":"mask-policy","group":"数据治理","groupEn":"data governance","name":"脱敏策略","scene":"敏感数据保护","sceneEn":"data masking","keywords":["企业","隐私","分级","导出","privacy"],
+    "icon":"M12 3L20 6V12Q20 18 12 21Q4 18 4 12V6Z M8 12H10 M14 12H16",
+    "node":{"type":"panel","width":420,"text":"客户手机号 · 导出策略","children":[
+      {"type":"grid","columns":2,"children":[
+        {"type":"field","text":"应用范围","value":"外部协作","options":["外部协作","全员","实习人员"]},
+        {"type":"field","text":"显示方式","value":"仅留尾号","options":["仅留尾号","全部隐藏","隐藏中段"]}
+      ]},
+      {"type":"text","text":"仅留尾号示例：*******6218","size":13},
+      {"type":"switch","text":"记录每次导出","checked":true},
+      {"type":"button","text":"保存策略","validate":true}
+    ]}},
+  {"key":"retry-policy","group":"配置","groupEn":"settings","name":"重试策略","scene":"任务配置","sceneEn":"job settings","keywords":["企业","失败","间隔","默认值","retry"],
+    "icon":"M4 10A8 8 0 1 1 5 16 M4 4V10H10 M12 7V12L15 14",
+    "node":{"type":"panel","width":440,"text":"同步任务 · 失败重试","children":[
+      {"type":"grid","columns":2,"children":[
+        {"type":"field","text":"重试次数（默认 3）","value":"5","inputType":"number","min":1,"max":10,"required":true},
+        {"type":"field","text":"间隔秒数（默认 60）","value":"60","inputType":"number","min":10,"max":600,"required":true}
+      ]},
+      {"type":"switch","text":"仅在连接超时时重试","checked":true},
+      {"type":"button","text":"保存重试策略","validate":true}
+    ]}},
+  {"key":"digest-settings","group":"配置","groupEn":"settings","name":"简报订阅","scene":"通知配置","sceneEn":"digest settings","keywords":["企业","邮件","定时","email","subscription"],
+    "icon":"M3 5H21V19H3Z M3 6L12 13L21 6 M3 19L9 11 M21 19L15 11",
+    "node":{"type":"panel","width":390,"text":"运营简报 · 邮件推送","children":[
+      {"type":"field","text":"收件邮箱","value":"ops@example.com","required":true,"inputType":"email"},
+      {"type":"field","text":"发送计划","value":"工作日 08:30","options":["工作日 08:30","每周一 09:00","每月首日 10:00"]},
+      {"type":"switch","text":"附带异常明细","checked":true},
+      {"type":"button","text":"保存订阅","validate":true}
+    ]}},
+  {"key":"notice-board","group":"门户网站","groupEn":"portal","name":"公告中心","scene":"内网门户","sceneEn":"intranet news","keywords":["企业","公示","通知","网站","bulletin"],
+    "icon":"M3 10V14H7L19 19V5L7 10Z M7 10V14L9 20H6L4 14 M22 10V14",
+    "node":{"type":"panel","width":540,"text":"园区公告","children":[
+      {"type":"search","text":"搜索公告标题或发布部门"},
+      {"type":"table","columns":["标题","发布部门","日期"],"pageSize":3,"rows":[["南门车辆临时改道","园区管理","04-12"],["春季体检预约开放","人力资源","04-11"],["机房维护窗口调整","信息中心","04-10"],["食堂营业时间调整","行政部","04-08"]]},
+      {"type":"pagination","text":"共 4 条，每页 3 条","items":[1,2],"active":0}
+    ]}},
+  {"key":"demo-booking","group":"门户网站","groupEn":"portal","name":"预约演示","scene":"官网留资","sceneEn":"website demo request","keywords":["企业","联系","产品","线索","lead","booking"],
+    "icon":"M4 6H20V20H4Z M8 3V8 M16 3V8 M4 10H20 M9 15L11 17L16 13",
+    "node":{"type":"panel","width":492,"text":"预约线上演示","children":[
+      {"type":"text","text":"演示约 30 分钟，会议链接将发送至工作邮箱。","size":13},
+      {"type":"grid","columns":2,"children":[
+        {"type":"field","text":"联系人","value":"","required":true,"inputType":"text"},
+        {"type":"field","text":"工作邮箱","value":"","required":true,"inputType":"email"},
+        {"type":"field","text":"关注产品","value":"生产看板","options":["生产看板","设备管理","质量追溯"]},
+        {"type":"field","text":"意向日期","value":"","required":true,"inputType":"date"}
+      ]},
+      {"type":"button","text":"提交预约","validate":true}
+    ]}},
+  {"key":"shift-output","group":"工厂","groupEn":"factory","name":"班次产量","scene":"车间看板","sceneEn":"shop floor","keywords":["企业","产线","排产","MES","production"],
+    "icon":"M3 20V10L10 6V11L17 7V3H21V20Z M7 15H9 M12 15H14 M17 15H19",
+    "node":{"type":"panel","width":480,"text":"装配二线 · 白班","children":[
+      {"type":"grid","columns":2,"children":[{"type":"stat","text":"计划（件）","value":800},{"type":"stat","text":"已完工（件）","value":640}]},
+      {"type":"progress","text":"班次达成率","value":80},
+      {"type":"bar-chart","text":"各时段产量（件）","items":["08–10 时","10–12 时","12–14 时","14–16 时"],"values":[170,190,110,170]}
+    ]}},
+  {"key":"line-stop","group":"工厂","groupEn":"factory","name":"停机报修","scene":"产线维修","sceneEn":"downtime ticket","keywords":["企业","故障","派工","maintenance","repair"],
+    "icon":"M3 5H21V17H3Z M8 21H16 M12 17V21 M10 9V13 M14 9V13",
+    "node":{"type":"panel","width":420,"text":"冲压一线 · 停机报修","children":[
+      {"type":"grid","columns":2,"children":[
+        {"type":"field","text":"工位","value":"P-06","required":true},
+        {"type":"field","text":"故障类别","value":"送料卡滞","options":["送料卡滞","气压不足","模具偏移"]}
+      ]},
+      {"type":"person-picker","text":"维修值班员","items":["林青","郑凯","罗阳"],"active":1},
+      {"type":"field","text":"现场情况","value":"送料轴不转，已断电挂牌","required":true},
+      {"type":"button","text":"提交维修单","validate":true}
+    ]}},
+  {"key":"fulfillment-kpi","group":"指标","groupEn":"metrics","name":"履约趋势","scene":"交付分析","sceneEn":"delivery performance","keywords":["企业","准时率","折线图","KPI","trend"],
+    "icon":"M3 4V20H21 M6 16L10 11L14 13L21 6 M16 6H21V11",
+    "node":{"type":"panel","width":474,"text":"订单履约 · 本周","children":[
+      {"type":"grid","columns":2,"children":[{"type":"stat","text":"准时交付率","value":"96%"},{"type":"stat","text":"较上周","value":"+2 个百分点"}]},
+      {"type":"line-chart","text":"近六周准时率（%）","items":["W10","W11","W12","W13","W14","W15"],"values":[90,93,92,95,94,96]}
+    ]}},
+  {"key":"sales-funnel","group":"指标","groupEn":"metrics","name":"商机漏斗","scene":"销售转化","sceneEn":"sales conversion","keywords":["企业","获客","转化率","CRM","funnel"],
+    "icon":"M3 4H21L14 13V19L10 21V13Z M7 9H17",
+    "node":{"type":"panel","width":420,"text":"一季度线索 · 累计转化","children":[
+      {"type":"stat","text":"线索签约率","value":"12%"},
+      {"type":"bar-chart","text":"进入各阶段的客户数","items":["留资","有效沟通","方案报价","签约"],"values":[400,268,120,48]}
+    ]}},
+  {"key":"bom-tree","group":"树表","groupEn":"tree table","name":"物料清单","scene":"工厂物料层级","sceneEn":"bill of materials","keywords":["企业","树形表格","结构","BOM","hierarchy"],
+    "icon":"M4 4H10V9H4Z M7 9V19H12 M7 13H12 M12 11H20V15H12Z M12 17H20V21H12Z",
+    "node":{"type":"panel","width":540,"text":"送料模组 · BOM V3","children":[
+      {"type":"text","text":"用量按每套上级组件计","size":13},
+      {"type":"table","columns":["物料名称","料号","用量","来源"],"levels":[0,1,2,2,1,2],"rows":[["送料模组","M100","1 套","自制"],["驱动组","D110","1 套","自制"],["电机","D111","1 台","外购"],["联轴器","D112","2 件","外购"],["支架组","S120","2 套","自制"],["底板","S121","1 块","自制"]]}
+    ]}},
+  {"key":"budget-tree","group":"树表","groupEn":"tree table","name":"分级预算","scene":"部门预算","sceneEn":"department budget","keywords":["企业","组织","树形表格","费用","finance","hierarchy"],
+    "icon":"M3 4H21V20H3Z M3 9H21 M14 9V20 M6 12V17H10 M6 13H10 M17 13H18 M17 17H18",
+    "node":{"type":"panel","width":520,"text":"年度预算执行 · 万元","children":[
+      {"type":"progress","text":"整体执行率","value":65},
+      {"type":"table","columns":["成本中心","预算","已用","余额"],"levels":[0,1,2,2,1],"rows":[["华东基地","600","390","210"],["制造部","480","320","160"],["机加组","300","200","100"],["装配组","180","120","60"],["质控部","120","70","50"]]}
     ]}}
 ];

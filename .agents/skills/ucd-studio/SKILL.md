@@ -1,6 +1,6 @@
 ---
 name: ucd-studio
-description: 设计和修改离线 UCD 界面与可点击原型。用整页模板和本地组件库生成可编辑的单 HTML 多画板工作区，支持跳转、浮层、标签联动预览和 SVG/PNG 导出。
+description: 设计或修改 UCD 界面、效果图和可点击原型，适用于后台列表、工厂设备树、配置表单、审批、门户和数据治理。用模板和本地组件库制作离线多画板 HTML，演示搜索筛选、分页、表单校验、跳转、浮层和标签联动，交付可编辑工作区、纯演示 HTML 或 SVG/PNG。
 ---
 
 # UCD Studio
@@ -11,6 +11,7 @@ description: 设计和修改离线 UCD 界面与可点击原型。用整页模�
 
 ```text
 python <skill>/scripts/ucd.py canvas --from-spec design.json --out design.html
+python <skill>/scripts/ucd.py canvas --html design.html --demo --out review.html
 python <skill>/scripts/ucd.py canvas --html design.html --out design.svg
 ```
 
@@ -23,16 +24,29 @@ python <skill>/scripts/ucd.py canvas --html design.html --out design.svg
  "columns":["客户","负责人"],"rows":[["远山科技","李欣"]]}
 ```
 
-不必写 `nodes`、坐标、组件 ID 或重复样式。模板默认宽 1200，`title` 为页标题，`action` 为按钮（`false` 隐藏），可选 `nav` 导航文字数组、`product`、`active`、`stats` 指标名到值的映射。
+不必写 `nodes`、坐标、组件 ID 或重复样式。模板默认宽 1920px，适配 2K 屏。`title` 为页标题，`action` 为按钮（`false` 隐藏），可选 `nav` 导航文字数组、`product`、`active`、`stats` 指标名到值的映射。
 
 | template | 业务字段 | 源配置 |
 |---|---|---|
-| `admin-list` | `columns`、`rows`，可选 `search`（文字或 false）、`filters` 字符串数组、`total`、`badges`、`linkColumn` | [列表](examples/admin-list.json) |
+| `admin-list` | `columns`、`rows`，可选 `search`（文字或 false）、`filters`（字符串数组或按列配置）、`total`、`badges`、`linkColumn`、`pageSize`、`rowHeight`、`levels` | [列表](examples/admin-list.json) |
 | `dashboard` | `stats` 或 `charts:[{"title":"趋势","type":"line","data":{"周一":8,"周二":12}}]`；`bar` 横向柱图 | [仪表盘](examples/dashboard-template.json) |
-| `form` | `fields:{"申请人":"李欣"}` 或 `sections:{"基本信息":{"申请人":"李欣"}}`；`formColumns` 默认 2 | [表单](examples/form-template.json) |
+| `form` | `fields:{"申请人":"李欣"}` 或 `sections:{"基本信息":{"申请人":"李欣"}}`；`formColumns` 默认 4 | [表单](examples/form-template.json) |
 | `detail` | 同表单，生成只读字段，可追加 `nodes` | [详情与嵌套容器](examples/detail-template.json) |
 
 模板与原生图层共用 `canvas` 命令。修改业务字段直接用根级 `--set rows.0.1=陈晓`；修改单层先查摘要，再用 `--node table --set size=15`。导出 JSON 保留模板，样式与非直连字段的修改保存在 `overrides`，优先于模板默认值。按序生成的 `stat-1`、`field-1-1`、`chart-1` 等 ID 在重排业务字段后要核对覆盖项。若只需改现有页面，到此即可，不要重写为组件树。
+
+### 列表联动与表单校验
+
+- `admin-list` 每页 `pageSize` 默认 20（1–200），行高 `rowHeight` 默认 32px（26–60）。`"filters":[{"text":"全部状态","column":1}]` 筛选第二列。搜索、筛选、分页只用实际 `rows`，`total` 不会补数据。树表 `levels` 与行一一对应，规则同 `tree`。见[工厂设备树](demo/factory-tree.html)和[配置](examples/factory-tree.json)。
+- 自由层 `search`、`select`、`pagination` 用 `tableId` 指向本板表格；`select` 再用 `filterColumn` 指定列（从 0 起）。
+- `form` 的 `fields` 和 `sections` 内字段值可沿用字符串，也可用对象。`options` 为字符串数组，`inputType` 可选 `text/number/email/date`。表单 `action` 自动启用 `validate:true`；自由层 `button` 可显式开启。预览只校验，不实际提交。
+
+```json
+{"template":"form","title":"设备配置","action":"保存","fields":{
+  "设备编号":{"value":"A01","readonly":true},
+  "模式":{"value":"自动","options":["自动","手动"]},
+  "采样间隔（秒）":{"value":"30","inputType":"number","required":true,"min":1,"max":60}}}
+```
 
 ### 多画板：同一份 HTML 交付一组页面
 
@@ -92,12 +106,13 @@ python <skill>/scripts/ucd.py canvas --html revised.html --board approve --out a
 ### 先检索本地组件，再定制
 
 ```text
-python <skill>/scripts/ucd.py components --group 企业
+python <skill>/scripts/ucd.py components 企业
+python <skill>/scripts/ucd.py components --group 树表
 python <skill>/scripts/ucd.py components 测点 --scene 工程监测
 python <skill>/scripts/ucd.py components --key sensor-monitor
 ```
 
-企业组合：数据台账、批量导入、参数设置、阈值规则、顶部导航、帮助目录、测点趋势、施工进度、审计日志、告警处置。`--key` 精确命中后取 `items[0].node`，给原型及所有 `children` 递归补齐本板唯一 `id`，再放入 `nodes` 或容器的 `children`。
+新增的 18 个组件分属 8 个新组。用「企业」作关键词跨组检索，或用 `--group 树表` 限定分组。也可搜数据台账、批量导入、参数设置、阈值规则、顶部导航、帮助目录、测点趋势、施工进度、审计日志、告警处置。`--key` 精确命中后取 `items[0].node`，给原型及所有 `children` 递归补齐本板唯一 `id`，再放入 `nodes` 或容器的 `children`。
 
 ### 定制页面或追加区域
 
@@ -105,6 +120,7 @@ python <skill>/scripts/ucd.py components --key sensor-monitor
 - `nodes` 可单独成页，或追加在模板下方。容器用 `children` 递归嵌套，指定 `height` 时允许为空，ID 每板唯一。`form-group` 是默认两列的表单分组。`panel` 是带可选 `text` 标题的面板，默认纵排，设 `columns` 切到网格；`grid` 默认为两列；`split` 按子项 `width/minWidth/grow` 分栏并换行。`padding/gap` 控制内外间距，`minCell` 控制网格最小列宽（默认 160），子项坐标相对于父容器。`field` 用 `text/value/readonly`。
 - 画布 `width` 默认 960、`height` 默认自适应，`style` 默认 ocean（沿用 10 套主题）；`fill` 可设背景色。
 - `nodes` 从底到顶，每个节点要唯一 `id`。`text/button/input` 用 `text`，`stat` 用 `text` 和 `value`，`table` 用 `columns` 和等列数 `rows`，`rect` 画底板。
+- [深色工厂监控大屏](demo/operations.html)（[配置](examples/operations.json) · [纯演示](demo/operations-demo.html)）：`stat.sparkline` 用数字数组绘制趋势线（如 `[82,87,85,91]`），`delta` 用字符串显示变化量（如 `"+6%"`），`accent` 用六位十六进制色值（如 `"#22D3EE"`）。
 - 省略 `x/y` 时默认左边距 32、自动纵排，间距 16。可指定 `x/y/width/height/size/radius`（整数像素）、`color/fill`（`#rrggbb`）。
 
 ### 自动布局与组件速查
@@ -141,4 +157,4 @@ python <skill>/scripts/ucd.py canvas --html v3.html --out v3.json
 
 摘要每次 30 层，单表每次 10 行，`--offset` 从 0 起。可重复 `--set`、`--append`、`--remove`，未指定 `--node` 则修改根对象（如 `--set style=jade`）。输出用新文件名。需要图片时从修改后的 HTML 导出。
 
-设计模式下检索本地组件库、选层并用属性面板编辑；预览模式只演示，跳转、浮层和标签状态不写回设计。交付前走一遍关键路径。保存 HTML 保留全部画板和交互配置；SVG/PNG 仅为当前画板静态图。详见[离线操作](USAGE.md)与[设计规范](DESIGN.md)。
+设计模式下检索本地组件库、选层并用属性面板编辑；预览模式只演示，跳转、浮层和标签状态不写回设计。交付前走一遍关键路径。保存可编辑 HTML 保留全部画板和交互配置；只需评审时用浏览器或 `--demo` 另导出无编辑器的纯演示 HTML。**纯演示仍含数据，外发前先脱敏。** SVG/PNG 仅为当前画板静态图。详见[离线操作](USAGE.md)与[设计规范](DESIGN.md)。

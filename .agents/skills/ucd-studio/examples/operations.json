@@ -1,0 +1,83 @@
+{
+  "title":"铸川制造 · 当班生产监控","style":"midnight","activeArtboard":"shift",
+  "artboards":[{
+    "id":"shift","title":"苏州一厂 · 精密装配车间","width":1920,"height":1080,
+    "fill":"#0C100F","layout":{"padding":24,"gap":16},
+    "nodes":[
+      {"id":"masthead","type":"panel","padding":12,"gap":20,"fill":"#171C1B","children":[
+        {"id":"brand","type":"badge","row":"head","width":76,"height":40,"radius":8,"text":"ZC / 01","size":16,"fill":"#C6F65C","color":"#172008"},
+        {"id":"title","type":"text","row":"head","width":316,"text":"铸川制造　/　生产监控","size":26,"color":"#F5F7EF"},
+        {"id":"site","type":"text","row":"head","text":"苏州一厂　·　精密装配车间　　 A 班　06:00 — 14:00","size":17,"color":"#B5C1BC"},
+        {"id":"feed","type":"badge","row":"head","width":120,"height":32,"text":"●  采集正常","fill":"#2B391F","color":"#C6F65C"},
+        {"id":"clock","type":"text","row":"head","width":216,"text":"2026-06-18   12:00:00","size":18},
+        {"id":"operator","type":"badge","row":"head","width":144,"height":36,"text":"值班长　许宁","fill":"#29312E","color":"#E6EEE9","size":16}
+      ]},
+      {"id":"output","type":"stat","row":"kpis","text":"当班产量 · 件","value":"12,480","delta":"上班次 +6.4%","sparkline":[22,28,27,31,35,33,38,37,41,40,46,49],"accent":"#C6F65C","size":17,"height":116,"fill":"#202A1C","color":"#E8FFBC"},
+      {"id":"attainment","type":"stat","row":"kpis","text":"计划达成率","value":"78.0%","delta":"超进度 3.0%","sparkline":[5,12,18,25,30,36,41,49,56,63,70,78],"accent":"#C6F65C","size":17,"height":116,"fill":"#171C1B"},
+      {"id":"oee","type":"stat","row":"kpis","text":"综合效率 OEE","value":"86.4%","delta":"较昨日 +2.1%","sparkline":[76,82,83,78,80,84,82,84,81,85,88,86.4],"accent":"#7BE0CC","size":17,"height":116,"fill":"#171C1B"},
+      {"id":"yield","type":"stat","row":"kpis","text":"一次合格率","value":"99.2%","delta":"较昨日 +0.4%","sparkline":[98.1,98.5,98.3,99,99.2,98.7,98.9,99.3,99.1,99,99.4,99.2],"accent":"#C6F65C","size":17,"height":116,"fill":"#171C1B"},
+      {"id":"running","type":"stat","row":"kpis","text":"运行设备 · 台","value":"46 / 48","delta":"2 台待机","sparkline":[38,42,44,44,46,46,48,48,47,47,46,46],"accent":"#95BBFF","size":17,"height":116,"fill":"#171C1B"},
+      {"id":"cycle","type":"stat","row":"kpis","text":"单件节拍 · 秒","value":"6.92","delta":"目标 ≤ 7.20","sparkline":[7.7,7.3,7.5,7.2,7.1,7.6,7.3,7.4,7.2,7,7.1,6.92],"accent":"#FFBE69","size":17,"height":116,"fill":"#171C1B"},
+      {"id":"throughput","type":"panel","row":"production","width":1184,"fill":"#171C1B","padding":18,"gap":12,"children":[
+        {"id":"rate-title","type":"text","row":"rate","text":"产量趋势","size":21,"height":34},
+        {"id":"rate-average","type":"text","row":"rate","width":232,"text":"每半小时均产　1,040 件","size":17,"color":"#C6F65C"},
+        {"id":"rate-peak","type":"badge","row":"rate","width":180,"height":32,"text":"峰值　1,216 件","size":16,"fill":"#29312E","color":"#E9F0EA"},
+        {"id":"rate-chart","type":"line-chart","height":306,"size":15,"fill":"#131816","text":"分时产出　/　件　　06:00 — 12:00",
+         "items":["06:30","07:00","07:30","08:00","08:30","09:00","09:30","10:00","10:30","11:00","11:30","12:00"],
+         "values":[752,928,1064,1144,1016,1120,1184,896,968,1072,1120,1216]}
+      ]},
+      {"id":"targets","type":"panel","row":"production","fill":"#171C1B","padding":18,"gap":10,"children":[
+        {"id":"targets-title","type":"text","row":"plan","text":"产线计划进度","size":21,"height":34},
+        {"id":"targets-total","type":"badge","row":"plan","width":192,"height":32,"text":"剩余　3,520 件","size":16,"fill":"#2B391F","color":"#C6F65C"},
+        {"id":"line-a","type":"progress","text":"A  /  伺服总成　　　 3,520  /  4,000 件","value":88,"size":17,"height":62,"fill":"#212826"},
+        {"id":"line-b","type":"progress","text":"B  /  伺服总成　　　 3,280  /  4,000 件","value":82,"size":17,"height":62,"fill":"#212826"},
+        {"id":"line-c","type":"progress","text":"C  /  驱动模块　　　 2,720  /  4,000 件","value":68,"size":17,"height":62,"fill":"#30251E","color":"#FFC582"},
+        {"id":"line-d","type":"progress","text":"D  /  驱动模块　　　 2,960  /  4,000 件","value":74,"size":17,"height":62,"fill":"#212826"},
+        {"id":"plan-note","type":"text","width":620,"text":"基准进度 75%　 /　C 线落后 280 件，D 线落后 40 件","size":15,"height":20,"color":"#FFBE69"}
+      ]},
+      {"id":"dispatch","type":"panel","row":"work","width":1184,"padding":18,"gap":12,"fill":"#171C1B","children":[
+        {"id":"dispatch-title","type":"text","row":"jobs","text":"工单执行","size":21,"height":32},
+        {"id":"jobs-active","type":"badge","row":"jobs","width":112,"height":30,"text":"生产中　4","fill":"#2B391F","color":"#C6F65C"},
+        {"id":"jobs-wait","type":"badge","row":"jobs","width":112,"height":30,"text":"待开工　2","fill":"#30291D","color":"#FFBE69"},
+        {"id":"job-table","type":"table","height":336,"rowHeight":48,"size":16,"fill":"#191F1D",
+         "columns":["工单编号","产线","产品型号","计划量 / 件","已产 / 件","预计完工","负责人","状态"],
+         "rows":[
+           ["WO-0618-21","A 线","SV-240","4,000","3,520","12:50","王浩","生产中"],
+           ["WO-0618-22","B 线","SV-360","4,000","3,280","13:20","周雨","生产中"],
+           ["WO-0618-23","C 线","DM-160","4,000","2,720","14:40","陈凯","进度预警"],
+           ["WO-0618-24","D 线","DM-280","4,000","2,960","14:05","宋晨","进度预警"],
+           ["WO-0618-25","A 线","SV-360","1,600","0","16:00","王浩","待换型"],
+           ["WO-0618-26","B 线","SV-240","1,200","0","16:10","周雨","待备料"]
+         ],"badges":{"生产中":"success","进度预警":"warning"}}
+      ]},
+      {"id":"queue","type":"grid","row":"work","columns":1,"gap":16,"fill":"#0C100F","children":[
+        {"id":"alarm","type":"panel","height":200,"padding":20,"gap":12,"fill":"#231D1B","children":[
+          {"id":"alarm-tag","type":"badge","row":"alert","width":108,"height":32,"text":"●  高温告警","fill":"#492921","color":"#FF9E81"},
+          {"id":"alarm-code","type":"text","row":"alert","text":"AL-073　 /　11:53:20","size":15,"color":"#CFB4AB"},
+          {"id":"alarm-title","type":"text","text":"C 线　03 号压装机主轴温度超限","size":20,"height":28},
+          {"id":"alarm-reason","type":"text","text":"实测 86.2 °C　 /　上限 80 °C　 /　设备已联锁待机","size":16,"height":24,"color":"#FFB496"},
+          {"id":"alarm-owner","type":"text","row":"respond","text":"责任班组　设备维护一组","size":16,"color":"#D8C9C2"},
+          {"id":"send","type":"button","row":"respond","width":132,"height":40,"text":"派发检修","size":16,"fill":"#FFB18C","color":"#281309","events":[{"on":"click","action":"open","target":"repair"}]}
+        ]},
+        {"id":"approval","type":"panel","height":200,"padding":20,"gap":12,"fill":"#1A211B","children":[
+          {"id":"approval-tag","type":"badge","row":"request","width":108,"height":32,"text":"●  待审批","fill":"#304122","color":"#C6F65C"},
+          {"id":"approval-code","type":"text","row":"request","text":"AP-016　 /　11:48:10","size":15,"color":"#B6C6B4"},
+          {"id":"approval-title","type":"text","text":"B 线　下批工单提前备料","size":20,"height":28},
+          {"id":"approval-reason","type":"text","text":"WO-0618-26　 /　伺服总成 SV-240　 /　1,200 套","size":16,"height":24,"color":"#D6E2D4"},
+          {"id":"applicant","type":"text","row":"review","text":"申请人　周雨　　需在 12:30 前出库","size":16,"color":"#B6C6B4"},
+          {"id":"review","type":"button","row":"review","width":132,"height":40,"text":"审核申请","size":16,"fill":"#C6F65C","color":"#172008","events":[{"on":"click","action":"open","target":"release"}]}
+        ]}
+      ]},
+      {"id":"repair","type":"modal","mask":false,"x":1224,"y":640,"width":672,"height":200,"padding":16,"gap":6,"size":15,
+       "fill":"#261F1C","text":"告警派单　 /　AL-073　 ·　C 线 03 号压装机","value":"11:53:20　主轴温度 86.2 °C，超过上限 6.2 °C，设备已联锁待机。",
+       "action":"确认派发","cancel":"暂不派发","children":[
+         {"id":"repair-team","type":"text","width":620,"height":20,"size":16,"text":"设备维护一组　 /　紧急检修　 /　要求 12:10 前到场","color":"#FFB18C"}
+       ]},
+      {"id":"release","type":"modal","mask":false,"x":1224,"y":856,"width":672,"height":200,"padding":16,"gap":6,"size":15,
+       "fill":"#1A211B","text":"提前备料审批　 /　AP-016　 ·　B 线　周雨","value":"工单 WO-0618-26　伺服总成 SV-240，申请提前至 12:30 前出库。",
+       "action":"批准备料","cancel":"返回核对","children":[
+         {"id":"release-stock","type":"text","width":620,"height":20,"size":16,"text":"原料库 02　 /　可用 1,580 套　 /　申请 1,200 套　 /　余量 380 套","color":"#C6F65C"}
+       ]}
+    ]
+  }]
+}

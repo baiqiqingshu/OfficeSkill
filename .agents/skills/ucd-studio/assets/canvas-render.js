@@ -19,12 +19,12 @@ function flatLayers(nodes, root=true) {
 }
 
 function framePadding(n) {
-  const inset = n.padding ?? (panelLayer(n) ? 20 : dialogLayer(n) ? Math.min(24, Math.floor(n.width/8)) : 0);
+  const inset = n.padding ?? (panelLayer(n) ? 16 : dialogLayer(n) ? Math.min(20, Math.floor(n.width/8)) : 0);
   return Math.min(inset, Math.floor((n.width-1)/2));
 }
 
 function dialogMetrics(n) {
-  const hint = n.value ? n.size + (n.children?.length ? n.gap ?? 16 : 0) : 0;
+  const hint = n.value ? n.size + (n.children?.length ? n.gap ?? 12 : 0) : 0;
   return {header:Math.max(56,n.size+36), hint, footer:Math.max(68,n.size+54)};
 }
 
@@ -55,10 +55,36 @@ function pickerMetrics(n) {
   return {top, trigger, chips, rows:row+1, height:top+10+(row+1)*(n.size+20)};
 }
 
+function tablePageSize(n) {
+  // Leave room for the header and the canvas's default vertical padding.
+  return n.pageSize ?? Math.max(1,Math.floor((16384-40)/(n.rowHeight ?? 32))-1);
+}
+
+function tableBodyCount(n) {
+  const view = n._tableView;
+  if (view) return view.indices.length || (view.filtered ? 1 : 0);
+  return Math.min(tablePageSize(n),n.rows?.length ?? 0);
+}
+
+function tableRows(n) {
+  return n._tableView?.indices.map(i => n.rows[i]) ?? n.rows.slice(0,tablePageSize(n));
+}
+
 // All computed properties belong to the editor's detached render copy.
 function layout(spec, theme, parent=null) {
+  if (!parent) {
+    const layers = flatLayers(spec.nodes);
+    const tables = new Map(layers.filter(n => n.type === 'table').map(n => [n.id,n]));
+    for (const n of layers) {
+      if (n.type !== 'pagination' || !n.tableId || !tables.has(n.tableId)) continue;
+      const table = tables.get(n.tableId);
+      const total = table.rows.length, pages = Math.max(1,Math.ceil(total/tablePageSize(table)));
+      n.text ??= `共 ${total} 条`;
+      n.items ??= Array.from({length:Math.min(5,pages)},(_,i) => String(i+1));
+    }
+  }
   const W = spec.width ?? 960;
-  const {padding=Math.min(32,Math.floor((W-1)/2)), gap=16} = spec.layout ?? {};
+  const {padding=Math.min(20,Math.floor((W-1)/2)), gap=12} = spec.layout ?? {};
   const dialog = parent && dialogLayer(parent) ? dialogMetrics(parent) : null;
   const head = dialog ? dialog.header+dialog.hint : parent && panelLayer(parent) && parent.text ? parent.size+gap : 0;
   const side = parent ? null : spec.nodes.find(n => n.type === 'sidebar' && !n.floating);
@@ -77,7 +103,7 @@ function layout(spec, theme, parent=null) {
   function measure(n) {
     if (n.type === 'person-picker' && !n.height) n.height = pickerMetrics(n).height;
     if (!n.children?.length && !dialogLayer(n)) return;
-    const frame = {nodes:n.children, width:n.width, layout:{padding:framePadding(n), gap:n.gap ?? 16}};
+    const frame = {nodes:n.children, width:n.width, layout:{padding:framePadding(n), gap:n.gap ?? 12}};
     layout(frame, theme, n);
     if (!n.floating || !n.height) n.height = Math.max(n.height,frame.height);
   }
@@ -114,10 +140,10 @@ function layout(spec, theme, parent=null) {
     const listTop = listHeader(n);
     const defaults = {
       text: [Math.min(space, Math.max(160, (n.text?.length ?? 0)*size+12)), size + 14, theme.bg, theme.ink],
-      button: [116, 40, theme.primary, theme['primary-ink']],
-      input: [240, 40, theme.surface, theme.muted],
+      button: [108, 34, theme.primary, theme['primary-ink']],
+      input: [240, 34, theme.surface, theme.muted],
       rect: [space, 100, theme.surface, theme.ink],
-      stat: [240, 104, theme.surface, theme.ink],
+      stat: [224, 82, theme.surface, theme.ink],
       field: [space, n.readonly ? 56 : 72, theme.surface, theme.ink],
       panel: [space, 0, theme.surface, theme.ink],
       'form-group': [space, 0, theme.surface, theme.ink],
@@ -125,23 +151,23 @@ function layout(spec, theme, parent=null) {
       split: [space, 0, parent?.fill ?? theme.bg, theme.ink],
       modal: [520, 0, theme.surface, theme.ink],
       drawer: [420, 0, theme.surface, theme.ink],
-      tree: [space, listTop+count*(size+22)+12, theme.surface, theme.ink],
+      tree: [space, listTop+count*(size+16)+12, theme.surface, theme.ink],
       steps: [space, listTop+size+54, theme.surface, theme.ink],
       timeline: [space, listTop+count*(size+26)+12, theme.surface, theme.ink],
       'person-picker': [space, 0, theme.surface, theme.ink],
       upload: [space, 78+size+(n.value ? size+6 : 0), theme.surface, theme.ink],
-      table: [space, 46 * (1 + (n.rows?.length ?? 0)), theme.surface, theme.ink],
-      sidebar: [196, 110+count*48, theme.surface, theme.muted],
-      tabs: [Math.min(space, count*112), 40, theme['surface-2'], theme.muted],
-      search: [280, 40, theme.surface, theme.muted],
-      select: [168, 40, theme.surface, theme.ink],
-      date: [168, 40, theme.surface, theme.ink],
+      table: [space, (n.rowHeight ?? 32)*(1+tableBodyCount(n)), theme.surface, theme.ink],
+      sidebar: [196, 98+count*40, theme.surface, theme.muted],
+      tabs: [Math.min(space, count*104), 36, theme['surface-2'], theme.muted],
+      search: [260, 34, theme.surface, theme.muted],
+      select: [156, 34, theme.surface, theme.ink],
+      date: [156, 34, theme.surface, theme.ink],
       badge: [100, 28, theme.soft, theme.primary],
-      switch: [148, 40, theme.surface, theme.ink],
-      progress: [space, 66, theme.surface, theme.ink],
-      pagination: [space, 44, parent?.fill ?? theme.bg, theme.muted],
-      'line-chart': [space, 224, theme.surface, theme.ink],
-      'bar-chart': [space, Math.max(224, 64+count*32), theme.surface, theme.ink]
+      switch: [148, 34, theme.surface, theme.ink],
+      progress: [space, 54, theme.surface, theme.ink],
+      pagination: [space, 36, parent?.fill ?? theme.bg, theme.muted],
+      'line-chart': [space, 192, theme.surface, theme.ink],
+      'bar-chart': [space, Math.max(164, 56+count*26), theme.surface, theme.ink]
     };
     const [width, height, fill, color] = defaults[n.type];
     const autoHeight = n.height == null;
@@ -233,8 +259,11 @@ function layout(spec, theme, parent=null) {
 // Each visible label points directly at its source, including individual table cells.
 function labels(n) {
   if (['rect','grid','split'].includes(n.type)) return [];
-  if (n.type === 'table') return [n.columns, ...n.rows].flatMap((row, r) =>
-    row.map((_, c) => ({obj:row, key:c, title:`${r ? `第 ${r} 行` : '表头'} · 第 ${c+1} 列`})));
+  if (n.type === 'table') return [n.columns, ...tableRows(n)].flatMap((row, r) => {
+    const source = r ? (n._tableView?.indices[r-1] ?? r-1)+1 : 0;
+    return row.map((_, c) => ({obj:row, key:c, part:source*n.columns.length+c,
+      title:`${source ? `第 ${source} 行` : '表头'} · 第 ${c+1} 列`}));
+  });
   const parts = [{obj:n, key:'text', title:'标题'}];
   if (dialogLayer(n)) return [...parts, {obj:n, key:'value', title:'说明'},
     {obj:n, key:'action', title:'主要按钮'}, {obj:n, key:'cancel', title:'取消按钮'}];
@@ -296,7 +325,7 @@ function draw(n, cursor, theme, clipId) {
     const value = String(part ? part.obj[part.key] ?? '' : i);
     const fit = labelWidth(value,font) > width ? {textLength:Math.max(1,width), lengthAdjust:'spacingAndGlyphs'} : {};
     svg(g, 'text', {x, y, fill:color, 'font-size':font, 'font-weight':weight, ...fit, ...attrs,
-      'data-part':bind ?? (part ? i : 0), 'dominant-baseline':'central', 'text-anchor':anchor,
+      'data-part':bind ?? part?.part ?? (part ? i : 0), 'dominant-baseline':'central', 'text-anchor':anchor,
       ...(cursor.editable && (part || numeric) ? {'data-edit':numeric ? 'number' : 'text'} : {})}, value);
   }
   function box(x, y, width, height, fill, rx=6, attrs={}) {
@@ -309,7 +338,7 @@ function draw(n, cursor, theme, clipId) {
     path(d,stroke,1.6,{transform:`translate(${x} ${y}) scale(${scale})`, 'data-part':part});
   }
   const active = n.active ?? 0;
-  const count = n.items?.length;
+  const count = n.items?.length ?? 0;
   const field = ['input','search','date','select'].includes(type);
   const dialog = dialogLayer(n);
   const card = panelLayer(n) || ['stat','line-chart','bar-chart','tree','steps','timeline'].includes(type);
@@ -485,12 +514,14 @@ function draw(n, cursor, theme, clipId) {
       icon(canvasGlyphs[canvasSymbol(label,icons[i%icons.length])],36*unit,y,ink,unit,i+1);
       text(i+1,56*unit,y,w-74*unit,Math.min(size,pitch*.65),selected ? 650 : 500,ink);
     });
+  } else if (n._tableControl) {
+    // The preview mounts a native control over this background.
   } else if (type === 'tabs' || type === 'pagination') {
     const pages = type === 'pagination';
     const cell = pages ? Math.min(40,w/(count+2)) : w/count;
     const start = pages ? w-count*cell : 0;
     if (pages) text(0,0,h/2,start-12);
-    n.items.forEach((_, i) => {
+    n.items?.forEach((_, i) => {
       const x = start+i*cell;
       const part = i+(pages ? 1 : 0), attrs = {'data-part':part};
       box(x,0,cell,h,'transparent',0,attrs);
@@ -564,39 +595,89 @@ function draw(n, cursor, theme, clipId) {
       });
     }
   } else if (type === 'table') {
-    const cw = w/n.columns.length, rh = h/(n.rows.length+1);
-    const pad = Math.min(16,cw*.12);
-    const numeric = n.columns.map((_,c) => c !== n.linkColumn && n.rows.length &&
-      n.rows.every(row => typeof row[c] === 'number' || /^[¥￥$€]?\s*[+-]?\d[\d,]*(\.\d+)?%?$/.test(row[c])));
+    const rows = tableRows(n);
+    const bodyCount = tableBodyCount(n);
+    const cw = w/n.columns.length, rh = h/(bodyCount+1);
+    const pad = Math.min(12,cw*.1);
+    const numeric = n.columns.map((_,c) => c !== n.linkColumn && (c || !n.levels) && rows.length &&
+      rows.every(row => typeof row[c] === 'number' || /^[¥￥$€]?\s*[+-]?\d[\d,]*(\.\d+)?%?$/.test(row[c])));
     box(0,0,w,rh,theme['surface-2'],n.radius);
-    if (n.rows.length) box(0,rh/2,w,rh/2,theme['surface-2'],0);
-    parts.forEach((_, i) => {
+    if (bodyCount) box(0,rh/2,w,rh/2,theme['surface-2'],0);
+    if (bodyCount && !rows.length) {
+      path(`M0 ${rh}H${w}`,theme.border,1);
+      text('没有匹配记录',w/2,rh*1.5,w-2*pad,size,400,theme.muted,'middle');
+    }
+    parts.forEach(({part}, i) => {
       const r = Math.floor(i/n.columns.length), c = i%n.columns.length;
       if (!c && r) path(`M0 ${r*rh}H${w}`,theme.border,1);
       if (!r && c) path(`M${c*cw} ${rh*.36}V${rh*.64}`,theme['line-strong'],1);
-      const x = c*cw+pad, y = (r+.5)*rh;
-      const tone = r && n.badges?.[n.rows[r-1][c]];
+      let x = c*cw+pad, available = cw-2*pad;
+      const y = (r+.5)*rh;
+      box(c*cw,r*rh,cw,rh,'transparent',0,{'data-part':part});
+      if (r && !c && n.levels) {
+        const index = n._tableView?.indices[r-1] ?? r-1;
+        const level = n.levels[index];
+        const slot = Math.min(18,available*.35,rh);
+        const inset = Math.min(slot*level,available*.4);
+        if (n.levels[index+1] > level && !n._tableView?.filtered) {
+          const open = !n._tableView?.closed.has(index);
+          icon(open ? 'M-4 -2l4 4 4 -4' : 'M-2 -4l4 4 -4 4',x+inset+slot/2,y,theme.muted,slot/18,part);
+          if (n._tableView) box(x+inset,y-rh/2,slot,rh,'transparent',0,
+            {'data-control':'toggle','data-row':index,role:'button',tabindex:0,
+              'aria-label':`${open ? '折叠' : '展开'} ${rows[r-1][0]}`,'aria-expanded':String(open),cursor:'pointer'});
+        }
+        x += inset+slot;
+        available -= inset+slot;
+      }
+      const tone = r && n.badges?.[rows[r-1][c]];
       if (['success','warning','danger'].includes(tone)) {
-        const width = Math.min(cw-2*pad,labelWidth(n.rows[r-1][c],size)+32);
+        const width = Math.min(available,labelWidth(rows[r-1][c],size)+32);
         const height = Math.min(rh*.75,size+12), dot = width >= 48;
-        box(x,y-height/2,width,height,theme[tone+'-soft'],height/2,{'data-part':i});
-        if (dot) svg(g,'circle',{cx:x+12,cy:y,r:3,fill:theme[tone],'data-part':i});
+        box(x,y-height/2,width,height,theme[tone+'-soft'],height/2,{'data-part':part});
+        if (dot) svg(g,'circle',{cx:x+12,cy:y,r:3,fill:theme[tone],'data-part':part});
         text(i,x+width/2+(dot ? 6 : 0),y,width-(dot ? 28 : 12),size*.94,600,theme[tone],'middle');
       } else {
         const link = r && c === n.linkColumn;
-        text(i,numeric[c] ? x+cw-2*pad : x,y,cw-2*pad,r ? size : size*.94,
+        text(i,numeric[c] ? x+available : x,y,available,r ? size : size*.94,
           !r || link ? 600 : !c || numeric[c] ? 500 : 400,link ? theme.primary : !r && n.color === theme.ink ? theme.muted : n.color,
           numeric[c] ? 'end' : 'start');
       }
     });
   } else if (type === 'stat') {
-    const emblem = w >= labelWidth(n.text,size)+80 && h >= 90;
+    const accent = typeof n.accent === 'string' && /^#[0-9a-f]{6}$/i.test(n.accent) ? n.accent : theme.primary;
+    const delta = typeof n.delta === 'string' && n.delta.length <= 32 ? n.delta.trim() : '';
+    const points = Array.isArray(n.sparkline) ? n.sparkline.slice(-96).filter(Number.isFinite) : [];
+    const font = Math.min(size*2,h*.31);
+    const right = w-20;
+    const deltaFont = Math.min(13,size,h*.2);
+    const deltaWidth = delta && h >= 48 && w >= 120 ? Math.min(w*.38,labelWidth(delta,deltaFont)+4) : 0;
+    const chartWidth = points.length >= 2 && w >= 144 && h >= 56 ?
+      Math.min(108,w*.34,w-52-Math.min(w*.45,labelWidth(n.value,font)+4)) : 0;
+    const chart = chartWidth >= 32;
+    const emblem = !chart && !deltaWidth && w >= labelWidth(n.text,size)+80 && h >= 80;
     if (emblem) {
       box(w-48,h*.29-15,30,30,theme.soft,9,{'data-part':0});
-      icon(canvasGlyphs[canvasSymbol(n.text,'bars')],w-33,h*.29,theme.primary,.88);
+      icon(canvasGlyphs[canvasSymbol(n.text,'bars')],w-33,h*.29,accent,.88);
     }
-    text(0,20,h*.29,w-(emblem ? 78 : 40),size,500,n.color === theme.ink ? theme.muted : n.color);
-    text(1,20,h*.68,w-40,size*2,700);
+    if (deltaWidth) text(delta,right,h*.29,deltaWidth,deltaFont,600,accent,'end');
+    if (chart) {
+      const left = right-chartWidth, bottom = h*.86;
+      const low = Math.min(...points), high = Math.max(...points);
+      const scale = Number.isFinite(high-low) ? 1 : .5;
+      const line = 'M'+points.map((v,i) => {
+        const ratio = high === low ? .5 : (v*scale-low*scale)/(high*scale-low*scale);
+        return `${left+chartWidth*i/(points.length-1)} ${bottom-h*(.06+.31*ratio)}`;
+      }).join('L');
+      const id = `stat-fade-${index}`;
+      g.push(`<defs><linearGradient id="${id}" x2="0" y2="100%">`);
+      svg(g,'stop',{offset:0,'stop-color':accent,'stop-opacity':.26});
+      svg(g,'stop',{offset:1,'stop-color':accent,'stop-opacity':0});
+      g.push('</linearGradient></defs>');
+      svg(g,'path',{d:`${line}V${bottom}H${left}Z`,fill:`url(#${id})`});
+      path(line,accent,2);
+    }
+    text(0,20,h*.29,w-40-(emblem ? 38 : deltaWidth ? deltaWidth+12 : 0),size,500,n.color === theme.ink ? theme.muted : n.color);
+    text(1,20,h*.68,w-40-(chart ? chartWidth+12 : 0),font,700);
   } else if (type === 'button') {
     const glyph = /^(新增|新建|添加|创建)/.test(n.text) ? 'add' : /^编辑/.test(n.text) ? 'edit' :
       /^(提交|发送)/.test(n.text) ? 'send' : /^(导出|下载)/.test(n.text) ? 'download' : /^(保存|确认|确定)/.test(n.text) ? 'check' : null;

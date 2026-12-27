@@ -573,6 +573,13 @@ function download(blob, ext, title=document.title) {
   report(`已请求下载 ${ext.toUpperCase()} 副本。`);
 }
 bind('json', () => download(new Blob([JSON.stringify(workspace.compact(boardIndex),null,2)], {type:'application/json'}), 'json'));
+bind('demo', () => {
+  const template = '/*demo*/';
+  const boards = workspace.boards.map(({id, title, style, data}) => ({id, title, style, data}));
+  const payload = JSON.stringify({boards, initialIndex:boardIndex}).replaceAll('<', '\\u003c');
+  const html = template.replace('<!--demo-data-->', () => payload);
+  download(new Blob([html], {type:'text/html;charset=utf-8'}), 'html', `${page.title}-演示`);
+});
 bind('save', () => {
   const json = JSON.stringify(workspace.compact(boardIndex)).replaceAll('<', '\\u003c');
   const html = shell.replace(/(<script type="application\/json" id="ucd-canvas">)[\s\S]*?(?=<\/script>)/,

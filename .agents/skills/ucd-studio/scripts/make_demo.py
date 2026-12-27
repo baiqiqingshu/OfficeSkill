@@ -10,10 +10,12 @@ from canvas_io import atomic_write, local_root, require
 DEMOS = {
     'index': 'workspace',
     'admin-list': 'admin-list',
+    'factory-tree': 'factory-tree',
     'dashboard': 'dashboard-template',
     'form': 'form-template',
     'detail': 'detail-template',
     'engineering': 'engineering',
+    'operations': 'operations',
 }
 
 

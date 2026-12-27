@@ -47,6 +47,8 @@ function createWorkspace(source, models) {
           if (patch && ['id', 'type', 'children'].some(k => Object.hasOwn(patch, k)))
             throw new Error(`${n.id}：不能覆盖结构字段`);
           const node = {...(originals.get(n.id) ?? n), ...patch};
+          // Reopening a saved HTML reuses template controls even after their table was removed.
+          if (removed.has(node.tableId)) updateTableLink(node, null);
           const extra = own(input.insertions, n.id);
           if (n.children || extra) node.children = expand([...(n.children ?? []), ...(extra ?? [])]);
           return node;
@@ -235,10 +237,36 @@ function ucdPositionCopy(node, item, parent, frame) {
   }
 }
 
+function updateTableLink(node, target) {
+  if (target != null) node.tableId = target;
+  else {
+    delete node.tableId;
+    delete node.filterColumn;
+  }
+}
+
+// Only infer links inside a new component. A split can hold its search toolbar;
+// nested panels and dialogs have their own scope. Never infer from select text.
+function linkComponentTables(node, tables, entries, siblingTable=null) {
+  if (node.tableId != null) {
+    const id = node.tableId;
+    updateTableLink(node, tables.get(id) ?? (entries.get(id)?.node.type === 'table' ? id : null));
+  } else if (node.type === 'search' || node.type === 'pagination' ||
+             (node.type === 'select' && node.filterColumn != null)) {
+    updateTableLink(node, siblingTable);
+  }
+  if (!node.children) return;
+  const local = node.children.filter(n => n.type === 'table');
+  const target = local.length === 1 ? local[0].id :
+    (!local.length && node.type === 'split' ? siblingTable : null);
+  for (const child of node.children) linkComponentTables(child, tables, entries, target);
+}
+
 // Board destinations are global. Layer destinations are local: remap copied
 // peers together and never bind a cross-board paste to an unrelated namesake.
 function updateLayerLinks(nodes, resolve) {
   for (const n of nodes) {
+    if (n.tableId != null) updateTableLink(n, resolve(n.tableId));
     if (n.events) n.events = n.events.filter(event => {
       if (event.action === 'navigate' || event.action === 'back') return true;
       event.target = resolve(event.target);
@@ -269,7 +297,7 @@ function ucdAppendLayers(page, spec, items, pasting) {
       throw new Error('空容器需要固定高度');
     const original = node.id;
     do node.id = `${node.type}-${++serial}`; while (used.has(node.id) || reserved.has(node.id));
-    if (pasting) copies.set(original, node.id);
+    if (original != null && (pasting || node.type === 'table')) copies.set(original, node.id);
     used.add(node.id);
     for (const child of node.children ?? []) identify(child, depth+1);
   }
@@ -283,7 +311,10 @@ function ucdAppendLayers(page, spec, items, pasting) {
     identify(node, parent ? parent.depth+1 : 0);
     const frame = ucdVisibleFrame(spec, entries, parentId, page.data.height);
     if (pasting) ucdPositionCopy(node, item, parent, frame);
-    else ucdPositionNew(page, node, parentId, item.point, frame);
+    else {
+      linkComponentTables(node, copies, entries);
+      ucdPositionNew(page, node, parentId, item.point, frame);
+    }
     return {parent, node};
   });
   if (pasting) plans.forEach(({node}, i) => {

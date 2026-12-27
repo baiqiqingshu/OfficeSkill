@@ -10,16 +10,21 @@
 |---|---|---|
 | 采购申请多画板 | [打开工作区](demo/index.html) | [采购工作区配置](examples/workspace.json) |
 | 工程监测门户 | [查看设备 → 配置采集 → 下发配置](demo/engineering.html) | [工程门户配置](examples/engineering.json) |
+| 工厂设备树 | [搜索、按列筛选、翻页](demo/factory-tree.html) | [设备树配置](examples/factory-tree.json) |
+| 深色工厂监控大屏 | [可编辑工作区](demo/operations.html) · [纯演示](demo/operations-demo.html) | [大屏配置](examples/operations.json) |
 | 采购申请列表 | [打开列表](demo/admin-list.html) | [admin-list](examples/admin-list.json) |
 | 采购分析 | [打开仪表盘](demo/dashboard.html) | [dashboard](examples/dashboard-template.json) |
 | 新建采购申请 | [打开表单](demo/form.html) | [form](examples/form-template.json) |
 | 详情、审批记录、执行情况 | [打开嵌套容器示例](demo/detail.html) | [detail](examples/detail-template.json) |
 
+表单模板的 `formColumns` 默认是 4 列。大屏指标卡的 `stat.sparkline` 接受数字数组（如 `[82,87,85,91]`），`delta` 是变化量字符串（如 `"+6%"`），`accent` 是六位十六进制色值（如 `"#22D3EE"`）。
+
 ## 设计、预览与交付
 
 1. **设计**：通过画板标签切页。在本地组件库搜「按钮」，点击新增或拖到指定位置；先选容器再点组件可加入子层。选中图层后，在属性面板修改文字、尺寸、样式并查看交互配置。重叠时从图层列表选取。
 2. **预览**：打开采购工作区，切到预览，点首行「查看申请」→「审批记录」→「审批」→ 首行「审批」→「通过审批」返回列表。Tab 自带点击切换，不改设计初值。表格 `part` 从表头起逐行编号，行列从 0 起，首条「查看申请」是 `1 × 6 + 5 = 11`。
-3. **保存**：刷新前保存 HTML，下载的副本包含全部画板及交互，可直接发给评审或交还 Agent 续改。导出 JSON 保留模板和局部覆盖。离线导出 SVG/PNG 只得到当前画板的静态图片，不能点击演示。
+3. **检查数据交互**：在设备树中搜索、筛选后翻页，结果以实际数据为准。在[表单示例配置](SKILL.md#列表联动与表单校验)中试填空值、超出范围的值和有效值，点击保存检查校验。预览不会实际提交。
+4. **保存与交付**：刷新前保存可编辑 HTML，保留全部画板和交互，供后续修改。评审时可在浏览器另导出纯演示 HTML，或用下方 `--demo` 命令。**去掉编辑器不会移除数据，外发前先脱敏。** 导出 JSON 保留模板和局部覆盖；SVG/PNG 只得到当前画板的静态图片。
 
 ### 编辑快捷操作
 
@@ -31,10 +36,11 @@
 
 以下命令在 `ucd-studio` 的上级目录运行，需要 Python 3.10+。命令行导出 SVG 另需 Node.js 18+，浏览器导出不需要。
 
-企业组合包括数据台账、批量导入、参数设置、阈值规则、顶部导航、帮助目录、测点趋势、施工进度、审计日志和告警处置。先检索，再按键取原型：
+新增的 18 个组件分属 8 个新组。用关键词「企业」跨组检索，或按「树表」分组筛选，再按键取原型：
 
 ```text
-python ucd-studio/scripts/ucd.py components --group 企业 --scene 工程监测
+python ucd-studio/scripts/ucd.py components 企业
+python ucd-studio/scripts/ucd.py components --group 树表
 python ucd-studio/scripts/ucd.py components --key sensor-monitor
 ```
 
@@ -43,7 +49,15 @@ python ucd-studio/scripts/ucd.py components --key sensor-monitor
 ```text
 python ucd-studio/scripts/ucd.py canvas --from-spec ucd-studio/examples/admin-list.json --out list.html
 python ucd-studio/scripts/ucd.py canvas --html list.html --node table --set rows.0.2=林青 --out revised-list.html
+python ucd-studio/scripts/ucd.py canvas --html revised-list.html --demo --out review.html
 python ucd-studio/scripts/ucd.py canvas --html ucd-studio/demo/index.html --board approve --out approve.svg
+```
+
+要演示万级设备树，先生成数据再生成工作区：
+
+```text
+python ucd-studio/scripts/factory_tree.py --out tree.json
+python ucd-studio/scripts/ucd.py canvas --from-spec tree.json --out tree.html
 ```
 
 独立单页的采购审批工作台可[直接看矢量图](demo/purchase.svg)。[示例配置](examples/purchase.json) 的 16 个图层无需手写坐标。试着点选折线数据点修改数值，或者改变画布宽度观察筛选栏换行：
