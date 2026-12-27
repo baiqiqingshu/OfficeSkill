@@ -42,7 +42,7 @@ $exe = (Resolve-Path '.\bin\ai-study.exe').Path
 要体验「Spring Boot 源码解析」，选择独立新目录运行 `init DIR --demo`。去掉 `--demo` 可建空库，已有库跳过 `init`。
 
 ```powershell
-$root = 'D:\学习\后端 示例'
+$root = 'D:\项目\后端 示例\knowledge-base'
 & $exe init $root --demo | Out-Host # 仅新建示例库时执行
 & $exe --root $root start | Out-Host # 追加加载已有库，返回带 /?kb=<id> 的直达链接
 ```
@@ -66,9 +66,11 @@ $root = 'D:\学习\后端 示例'
 
 可在项目 `AGENTS.md` 中记录根路径，例如：
 
-> ai-study 知识库根路径：`D:\学习\后端 示例`
+> ai-study 知识库根路径：`D:\项目\后端 示例\knowledge-base`
 
-仅在手动调用 `/skill:ai-study` 或从技能菜单选择后启用。Agent 先用 `state` 确认专题，再按专题检索，只在该专题内按知识逻辑复用节点或逐级补齐目录。通过 `& $exe --root $root apply "D:\学习\本次变更.json" | Out-Host` 新增 `summary` 时，填写 `topicId`、`nodeId`、`title`、`content`、`tags`，用 `nodeId` 关联对应知识点，详见[技能说明](.agents/skills/ai-study/SKILL.md)。专题、节点和总结分文件保存在 `knowledge/<topicId>/` 下，不要将个人知识库提交到 Git。
+仅在手动调用 `/skill:ai-study` 或从技能菜单选择后启用。Agent 先用 `state` 确认专题，再按专题检索，只在该专题内按知识逻辑复用节点或逐级补齐目录。通过 `& $exe --root $root apply "D:\学习\本次变更.json" | Out-Host` 新增 `summary` 时，填写 `topicId`、`nodeId`、`title`、`content`、`tags`，用 `nodeId` 关联对应知识点，详见[技能说明](.agents/skills/ai-study/SKILL.md)。
+
+知识库默认建在当前项目根目录的 `knowledge-base/`，纳入项目 Git。技能在建库或归档后检查并暂存本次知识记录、格式、索引、附件等变更，不自动提交或推送。新库的 `.gitignore` 排除锁文件、临时文件和迁移备份；升级不会改写旧库的忽略规则。
 
 **升级已有库**：直接用新版技能的 `bin/ai-study.exe` 加 `--root` 指向原根目录，不用运行 `init`、复制程序或清理旧文件。
 

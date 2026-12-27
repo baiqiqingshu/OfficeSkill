@@ -239,7 +239,14 @@ func initialize(dir string, demo bool) error {
 	}
 	created = append(created, path)
 	ignore := filepath.Join(dir, ".gitignore")
-	if err := createFile(ignore, strings.NewReader("*\n"), 0600); err != nil {
+	const ignoreRules = `/knowledge/.study.lock
+/knowledge/**/.*.tmp
+/.study-undo-*/
+/.study-migrate-*/
+/knowledge-*-backup-*/
+/*.zip
+`
+	if err := createFile(ignore, strings.NewReader(ignoreRules), 0600); err != nil {
 		return err
 	}
 	created = append(created, ignore)
