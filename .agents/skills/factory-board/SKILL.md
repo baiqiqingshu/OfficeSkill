@@ -1,9 +1,14 @@
 ---
 name: factory-board
-description: 旧版 factory-board（工厂看板）兼容入口。用户指定 factory-board 时使用，与同级 project-board 共用运行时、工程和示例。
+triggers: [user]
+description: "[MANUAL-TRIGGER-ONLY] 旧版 factory-board（工厂看板）兼容入口。仅限用户明确指定 factory-board 时使用，禁止自动触发。普通看板需求使用 project-board。"
+disable-model-invocation: true
+user-invocable: true
 ---
 
 # 工厂看板
+
+仅在用户点名 `factory-board`、调用 `/factory-board`、`/skill:factory-board`、`$factory-board` 或从技能菜单手动选择时启用。
 
 加载 [project-board](../project-board/SKILL.md)，从该目录运行各项命令。不要在两个目录分别创建工程或复制运行时。若单独安装了此入口，请从同一发布包安装同级 `project-board`。
 

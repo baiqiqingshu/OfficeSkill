@@ -1,13 +1,14 @@
 ---
 name: ai-study
-description: 仅限用户手动调用的中文 AI 伴学。围绕项目本地文件知识库讲解、答疑、复习，主动归档可独立复习的知识总结与学习进展。
+triggers: [user]
+description: "[MANUAL-TRIGGER-ONLY] 仅限用户手动调用的中文 AI 伴学，禁止自动触发。围绕项目本地文件知识库讲解、答疑、复习，主动归档可独立复习的知识总结与学习进展。"
 disable-model-invocation: true
 user-invocable: true
 ---
 
 # AI 伴学
 
-仅在用户显式调用 `/ai-study`、`/skill:ai-study` 或从技能菜单手动选择时启用，不因普通提问自动启动。由当前 Agent 负责教学，Windows 程序只管理本地学习数据，不需要另配模型或密钥。
+仅在用户显式调用 `/ai-study`、`/skill:ai-study`、`$ai-study` 或从技能菜单手动选择时启用，不因普通提问自动启动。由当前 Agent 负责教学，Windows 程序只管理本地学习数据，不需要另配模型或密钥。
 
 ## 定位项目本地知识库
 
