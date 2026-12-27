@@ -272,8 +272,17 @@ function manageLibraries() {
       list.append(el('li', active ? 'current' : '', info, row(open, unload)));
     }
     if (!libraries.length) list.append(el('li', 'muted', '暂无可用知识库'));
-    sources.replaceChildren(el('strong', '', '扫描路径'),
-      ...scans.map(path => muted(path)), !scans.length && muted('尚未添加扫描路径'));
+    sources.replaceChildren(el('strong', '', '扫描路径'));
+    for (const path of scans) {
+      const remove = btn('移除', () => {
+        if (confirm(`确认移除扫描路径？\n${path}\n\n仅通过此路径发现的知识库将从列表移除，不会删除本地文件或知识库数据。`)) {
+          run('unscan', {path});
+        }
+      }, null, 'danger');
+      remove.setAttribute('aria-label', `移除扫描路径：${path}`);
+      sources.append(div('spread', muted(path), remove));
+    }
+    if (!scans.length) sources.append(muted('尚未添加扫描路径'));
   }
   async function run(action, body) {
     if (busy) return;
@@ -292,8 +301,9 @@ function manageLibraries() {
       else renderLibraryControls();
       populate();
       status.textContent = action === 'unload' ? '已卸载，本地数据已保留。' :
+        action === 'unscan' ? '已移除扫描路径，本地文件和知识库数据已保留。' :
         action === 'scan' ? `扫描完成，列表中共有 ${libraries.length} 个知识库。` : '已加载，请从列表中选择知识库。';
-      if (action !== 'unload') input.value = '';
+      if (action === 'load' || action === 'scan') input.value = '';
     } catch (error) {
       status.className = 'error';
       status.textContent = error.message;

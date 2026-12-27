@@ -182,6 +182,14 @@ func (c *catalog) update(op, arg string) (catalogView, error) {
 		if !slices.ContainsFunc(*paths, func(s string) bool { return libraryID(s) == id }) {
 			*paths = append(*paths, path)
 		}
+	case "unscan":
+		// Match the registration without touching a potentially offline directory.
+		id := libraryID(arg)
+		n := len(cfg.Scans)
+		cfg.Scans = slices.DeleteFunc(cfg.Scans, func(s string) bool { return libraryID(s) == id })
+		if len(cfg.Scans) == n {
+			return catalogView{}, errors.New("未找到该扫描路径")
+		}
 	case "unload":
 		if !slices.ContainsFunc(c.view.Libraries, func(l library) bool { return l.ID == arg }) {
 			return catalogView{}, errors.New("未找到该知识库")
@@ -213,7 +221,7 @@ func (c *catalog) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		view = c.view
 		c.mu.RUnlock()
 	case "POST /api/libraries/load", "POST /api/libraries/scan",
-		"POST /api/libraries/unload", "POST /api/libraries/refresh":
+		"POST /api/libraries/unscan", "POST /api/libraries/unload", "POST /api/libraries/refresh":
 		if typ, _, err := mime.ParseMediaType(r.Header.Get("Content-Type")); err != nil || typ != "application/json" {
 			jsonError(w, 415, "请提交 application/json")
 			return
@@ -224,7 +232,7 @@ func (c *catalog) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		op := strings.TrimPrefix(r.URL.Path, "/api/libraries/")
-		fields := map[string]string{"load": "path", "scan": "path", "unload": "id"}
+		fields := map[string]string{"load": "path", "scan": "path", "unscan": "path", "unload": "id"}
 		key := fields[op]
 		var body map[string]string
 		if err := decodeJSON(data, &body); err != nil || body == nil ||
