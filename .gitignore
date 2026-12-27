@@ -21,6 +21,7 @@ playwright-report/
 .webtest/
 
 skills_hub/
+handoffs/
 
 # 本地安装的设计技能（不入库）
 .agents/skills/huashu-design/

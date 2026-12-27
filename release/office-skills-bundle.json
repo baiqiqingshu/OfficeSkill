@@ -42,8 +42,8 @@
       "path": ".agents/skills/ai-study"
     },
     {
-      "name": "handoff",
-      "path": ".agents/skills/handoff"
+      "name": "task-handoff",
+      "path": ".agents/skills/task-handoff"
     }
   ]
 }
