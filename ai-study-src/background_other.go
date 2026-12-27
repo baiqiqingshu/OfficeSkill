@@ -5,11 +5,13 @@ package main
 import (
 	"errors"
 	"os"
+	"os/exec"
 	"syscall"
 )
 
-func backgroundAttrs() *syscall.SysProcAttr {
-	return &syscall.SysProcAttr{Setsid: true}
+func startBackground(cmd *exec.Cmd) error {
+	cmd.SysProcAttr = &syscall.SysProcAttr{Setsid: true}
+	return cmd.Start()
 }
 
 func tryServiceLock(path string) (*os.File, error) {

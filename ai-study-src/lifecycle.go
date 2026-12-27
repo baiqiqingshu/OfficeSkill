@@ -124,7 +124,6 @@ func launchBackground(client *http.Client, dir string, port int) (instance, erro
 		return instance{}, err
 	}
 	cmd := exec.Command(exe, "--internal-service", strconv.Itoa(port))
-	cmd.SysProcAttr = backgroundAttrs()
 	cmd.Env = append(os.Environ(), "AI_STUDY_CHILD=1")
 	cmd.Dir = dir
 	// A one-shot readiness pipe avoids ever probing a stale record left by a
@@ -135,7 +134,7 @@ func launchBackground(client *http.Client, dir string, port int) (instance, erro
 	}
 	defer reader.Close()
 	cmd.Stdout = writer
-	err = cmd.Start()
+	err = startBackground(cmd)
 	writer.Close()
 	if err != nil {
 		return instance{}, err
