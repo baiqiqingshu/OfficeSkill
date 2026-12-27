@@ -1,9 +1,16 @@
 ---
 name: handoff
-description: 用户要求交接任务、保存进度供新会话或另一台机器接手时，核对当前上下文和工作区，生成脱敏 Markdown 交接文档及接手提示词。
+triggers: [user]
+description: "[MANUAL-TRIGGER-ONLY] 仅限用户本轮主动执行 /handoff、/skill:handoff、$handoff 或从技能菜单手动选择 handoff 时使用，禁止自动触发。生成脱敏 Markdown 交接文档及接手提示词。"
+disable-model-invocation: true
+user-invocable: true
 ---
 
 # 任务交接
+
+仅当用户在本轮主动执行 `/handoff`、`/skill:handoff`、`$handoff` 之一，或从技能菜单手动选择 `handoff` 时，才可执行以下步骤。手动调用可带参数。
+
+自然语言请求（即使明确要求交接或点名 `handoff`）、提及或引用命令、示例、历史调用、上下文压缩或会话恢复均不得触发。若误载或无法确认本轮手动调用，立即停止本技能，不核对工作区、不读取模板、不生成交接文档或提示词。
 
 只做交接，不继续实施任务，不启动其他 agent，不暂存、提交、推送或同步文件。除新建交接文档及必要的父目录外，只读操作。
 
