@@ -69,7 +69,7 @@ def listing(source):
         children.append(node(f'filter-{i+1}', 'select', text=name, row='filters', minWidth=144,
                              tableId='table', filterColumn=column))
     table = node('table', 'table', columns=columns, rows=rows, badges=source.get('badges', {}),
-                 pageSize=page_size, rowHeight=source.get('rowHeight', 32), radius=6)
+                 pageSize=page_size, rowHeight=source.get('rowHeight', 32))
     for key in ('linkColumn', 'levels'):
         if key in source:
             table[key] = source[key]
@@ -102,7 +102,8 @@ def sections(source, readonly):
                 check(isinstance(props.get(key, False), bool), f'{name}: {key} 应为布尔值')
             children.append(node(f'field-{i}-{j}', 'field', text=name, value=value,
                                  readonly=readonly or props.get('readonly', False),
-                                 **{k: props[k] for k in ('options', 'required', 'inputType', 'min', 'max') if k in props}))
+                                 **{k: props[k] for k in ('options', 'required', 'inputType', 'min', 'max',
+                                                          'fill', 'color', 'radius') if k in props}))
         yield node(f'section-{i}', 'form-group', text=title, columns=source.get('formColumns', 4),
                    size=16, padding=14, gap=10, minCell=220, children=children)
 
@@ -120,12 +121,12 @@ def expand(source):
     nodes.append(node('heading', 'text', text=title, row='header', size=26))
     action = source.get('action', {'admin-list': '新增', 'form': '提交', 'detail': '编辑'}.get(kind))
     if action is not False and action is not None:
-        nodes.append(node('action', 'button', text=action, row='header', width=116, radius=6,
+        nodes.append(node('action', 'button', text=action, row='header', width=116,
                           **({'validate': True} if kind == 'form' else {})))
     stats = source.get('stats', {})
     check(isinstance(stats, dict), 'stats 应为指标名到值的映射')
     if stats:
-        cards = [node(f'stat-{i}', 'stat', text=k, value=v, radius=12) for i, (k, v) in enumerate(stats.items(), 1)]
+        cards = [node(f'stat-{i}', 'stat', text=k, value=v) for i, (k, v) in enumerate(stats.items(), 1)]
         nodes.append(node('metrics', 'grid', columns=min(len(cards), 6), gap=10, minCell=180, children=cards))
     if kind == 'admin-list':
         nodes.append(listing(source))
@@ -140,7 +141,8 @@ def expand(source):
             children.append(node(f'chart-{i}', chart.get('type', 'line')+'-chart',
                                  text=chart.get('title', ''), items=list(values), values=list(values.values()),
                                  grow=chart.get('grow', 1), minWidth=300,
-                                 **{k: deepcopy(chart[k]) for k in ('events', 'visibleWhen') if k in chart}))
+                                 **{k: deepcopy(chart[k]) for k in ('events', 'visibleWhen', 'fill', 'color',
+                                                                    'radius', 'accent') if k in chart}))
         if children:
             nodes.append(node('charts', 'split', gap=10, children=children))
     else:

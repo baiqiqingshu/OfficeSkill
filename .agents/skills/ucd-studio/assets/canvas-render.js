@@ -84,6 +84,8 @@ function layout(spec, theme, parent=null) {
     }
   }
   const W = spec.width ?? 960;
+  const themeRadius = parseInt(theme.radius,10);
+  const radius = Number.isFinite(themeRadius) ? Math.max(0,Math.min(8,themeRadius)) : 8;
   const {padding=Math.min(20,Math.floor((W-1)/2)), gap=12} = spec.layout ?? {};
   const dialog = parent && dialogLayer(parent) ? dialogMetrics(parent) : null;
   const head = dialog ? dialog.header+dialog.hint : parent && panelLayer(parent) && parent.text ? parent.size+gap : 0;
@@ -176,13 +178,13 @@ function layout(spec, theme, parent=null) {
       n.text ??= n.type === 'modal' ? '对话框' : '抽屉';
       n.action ??= '确定';
       n.cancel ??= '取消';
-      n.radius ??= n.type === 'modal' ? 14 : 0;
+      n.radius ??= n.type === 'modal' ? radius : 0;
     }
     if (n.type === 'form-group') n.text ??= '表单分组';
     if (n.type === 'upload') n.text ??= '上传文件';
     n.height ??= height;
-    n.radius ??= n.type === 'sidebar' ? 0 : n.type === 'badge' ? 99 :
-      height <= 44 && !panelLayer(n) ? 9 : parseInt(theme.radius,10) || 14;
+    n.radius ??= n.type === 'sidebar' ? 0 : n.type === 'badge' ? Math.min(3,radius) :
+      height <= 44 && !panelLayer(n) || n.type === 'field' || n.type === 'table' ? Math.min(5,radius) : radius;
     n.fill ??= fill;
     n.color ??= color;
     if (!parent && dialogLayer(n)) {
@@ -318,6 +320,7 @@ function canvasSymbol(label, fallback) {
 function draw(n, cursor, theme, clipId) {
   const index = cursor.index++;
   const {width:w, height:h, size, type} = n;
+  const accent = typeof n.accent === 'string' && /^#[0-9a-f]{6}$/i.test(n.accent) ? n.accent : theme.primary;
   const g = [];
   const parts = labels(n);
   function text(i, x, y, width, font=size, weight=400, color=n.color, anchor='start', bind, numeric=false, attrs={}) {
@@ -379,13 +382,15 @@ function draw(n, cursor, theme, clipId) {
         const primary = part === 2;
         const action = {'data-action':primary ? 'confirm' : 'cancel'};
         const x = w-inset-width-(primary ? 0 : width+gap);
-        svg(g,'rect',{x,y:bodyEnd+16*scale,width,height:(footer-32)*scale,rx:9,'data-part':part,...action,
+        svg(g,'rect',{x,y:bodyEnd+16*scale,width,height:(footer-32)*scale,rx:5,'data-part':part,...action,
           fill:primary ? theme.primary : n.fill,stroke:primary ? 'none' : theme['line-strong']});
         text(part,x+width/2,(h+bodyEnd)/2,width-16,font,600,primary ? theme['primary-ink'] : n.color,'middle',part,false,action);
       }
     } else if (panelLayer(n) && n.text) {
       const mark = type === 'form-group' && w-2*pad > 60 ? 12 : 0;
-      if (mark) box(pad,pad,4,size,theme.primary,2);
+      if (mark) box(pad,pad,3,size,theme.primary,1);
+      if ((n.gap ?? 12) >= 6 && w > 2*pad)
+        path(`M${pad} ${pad+size+(n.gap ?? 12)/2}H${w-pad}`,theme.border,1);
       text(0,pad+mark,pad+size/2,w-2*pad-mark,size,650);
     }
     for (const child of n.children) {
@@ -441,7 +446,7 @@ function draw(n, cursor, theme, clipId) {
         const levels = n.levels ?? n.items.map((_,i) => i ? 1 : 0);
         const indent = Math.min(22,w*.45/levels.reduce((max,v) => Math.max(max,v),1));
         const ancestors = [];
-        box(pad/2,top+active*step+1,w-pad,step-2,theme.soft,8);
+        box(pad/2,top+active*step+1,w-pad,step-2,theme.soft,4);
         levels.forEach((level,i) => {
           const x = cx+level*indent, y = top+(i+.5)*step;
           const ink = i === active ? theme.primary : n.color;
@@ -470,7 +475,7 @@ function draw(n, cursor, theme, clipId) {
     chips.forEach(({x,row,width},i) => {
       const y = top+5+(row+.5)*pitch, selected = i === active;
       const ink = selected ? theme.primary : n.color;
-      box(x,y-chipH/2,width,chipH,selected ? theme.soft : theme['surface-2'],7);
+      box(x,y-chipH/2,width,chipH,selected ? theme.soft : theme['surface-2'],4);
       const compact = width < 40;
       text(i+1,x+(compact ? width/2 : 10),y,width-(compact ? 6 : 32),Math.min(size,chipH*.7),
         selected ? 600 : 400,ink,compact ? 'middle' : 'start');
@@ -487,15 +492,14 @@ function draw(n, cursor, theme, clipId) {
     text(0,w/2,y,w-24,size*scale,600,n.color,'middle');
     if (n.value) text(1,w/2,y+hint*scale,w-24,size*scale,400,theme.muted,'middle');
   } else if (type === 'field') {
-    text(0,0,10,w,n.readonly ? size*.93 : size,500,n.readonly ? theme.muted : n.color);
+    text(0,0,10,w,size*.93,500,n.color === theme.ink ? theme.muted : n.color);
     if (!n.readonly) {
-      box(1,28,w-2,h-30,n.fill,8,{stroke:theme['line-strong'],'data-part':1});
-      if (h > 46 && w > 22) path(`M10 29H${w-10}`,theme.border,1,{'data-part':1});
+      box(1,28,w-2,h-30,n.fill,n.radius,{stroke:theme['line-strong'],'data-part':1});
     } else if (h >= 56) path(`M0 ${h-1}H${w}`,theme.border,1);
     text(1,n.readonly ? 0 : 13,n.readonly ? 37 : (h+26)/2,w-(n.readonly ? 0 : 26),size,n.readonly ? 600 : 400);
   } else if (type === 'sidebar') {
     const top = Math.min(86,h*.4), scale = Math.min(top/86,w/104);
-    box(20*scale,26*scale,34*scale,34*scale,theme.primary,10*scale);
+    box(20*scale,26*scale,34*scale,34*scale,theme.primary,6*scale);
     icon('M-10 -4L0 -9L10 -4L0 1Z M-10 1L0 6L10 1 M-7 7L0 10L7 7',
       37*scale,43*scale,theme['primary-ink'],scale);
     text(0,65*scale,top/2,w-76*scale,Math.min(size+2,top*.35),700,theme.ink);
@@ -508,7 +512,7 @@ function draw(n, cursor, theme, clipId) {
       const attrs = {'data-part':i+1};
       box(0,y-pitch/2,w,pitch,'transparent',0,attrs);
       if (selected) {
-        box(12*unit,y-pitch*.42,w-24*unit,pitch*.84,theme.soft,10,attrs);
+        box(12*unit,y-pitch*.42,w-24*unit,pitch*.84,theme.soft,4,attrs);
         box(12*unit,y-9*unit,3*unit,18*unit,ink,2,attrs);
       }
       icon(canvasGlyphs[canvasSymbol(label,icons[i%icons.length])],36*unit,y,ink,unit,i+1);
@@ -526,9 +530,8 @@ function draw(n, cursor, theme, clipId) {
       const part = i+(pages ? 1 : 0), attrs = {'data-part':part};
       box(x,0,cell,h,'transparent',0,attrs);
       if (i === active) {
-        if (!pages) box(x+3,4,cell-6,h-6,theme.ink,8,{...attrs,opacity:.07});
-        box(x+3,3,cell-6,h-6,pages ? theme.primary : theme.surface,8,
-          {...attrs,stroke:pages ? 'none' : theme.border});
+        box(x+3,3,cell-6,h-6,pages ? theme.primary : theme.soft,4,attrs);
+        if (!pages) box(x+6,h-2,cell-12,2,theme.primary,1,attrs);
       } else if (!pages && i && i-1 !== active) {
         path(`M${x} ${h*.32}V${h*.68}`,theme['line-strong'],1,attrs);
       }
@@ -558,18 +561,19 @@ function draw(n, cursor, theme, clipId) {
     box(20,h*.66-4,(w-40)*n.value/100,8,theme.primary);
   } else if (type === 'bar-chart' || type === 'line-chart') {
     const bars = type === 'bar-chart';
-    icon(bars ? canvasGlyphs.bars : 'M-8 5L-3 -2L2 2L8 -6 M3 -6H8V-1',28,26,theme.primary);
-    text(0,46,26,w-66,size+2,650);
+    icon(bars ? canvasGlyphs.bars : 'M-8 5L-3 -2L2 2L8 -6 M3 -6H8V-1',28,24,accent);
+    text(0,46,24,w-66,size+2,650);
+    if (w > 40 && h >= 100) path(`M20 44.5H${w-20}`,theme.border,1);
     const max = Math.max(...n.values) || 1;
     if (type === 'bar-chart') {
       const step = (h-56)/count;
       const left = Math.min(w*.34,120), right = Math.min(w*.3,Math.max(78,labelWidth(max.toLocaleString('en-US'),size)+32));
-      const thick = Math.max(1,Math.min(12,step*.42));
+      const thick = Math.max(1,Math.min(10,step*.36));
       n.values.forEach((v,i) => {
         const y = 48+(i+.5)*step, attrs = {'data-part':i+1};
         text(i+1,20,y,left-28,size,500,theme.muted);
-        box(left,y-thick/2,w-left-right,thick,theme['surface-2'],4,attrs);
-        box(left,y-thick/2,(w-left-right)*(v/max),thick,theme.primary,4,{...attrs,opacity:v === max ? 1 : .76});
+        box(left,y-thick/2,w-left-right,thick,theme['surface-2'],2,attrs);
+        box(left,y-thick/2,(w-left-right)*(v/max),thick,accent,2,{...attrs,opacity:v === max ? 1 : .76});
         text(v.toLocaleString('en-US',{maximumSignificantDigits:15}),w-20,y,right-28,size,600,n.color,'end',i+1,true);
       });
     } else {
@@ -584,14 +588,14 @@ function draw(n, cursor, theme, clipId) {
         text(String(tick),left-10,y,left-20,12,400,theme.muted,'end');
       }
       const points = n.values.map((v,i) => [left+i*dx,h-40-(h-98)*(v/top)]);
-      svg(g,'path',{d:`M${points.join('L')}V${h-40}H${left}Z`,fill:theme.primary,'fill-opacity':.07});
-      path('M'+points.join('L'),theme.primary,2.6);
+      svg(g,'path',{d:`M${points.join('L')}V${h-40}H${left}Z`,fill:accent,'fill-opacity':.06});
+      path('M'+points.join('L'),accent,2);
       points.forEach(([x,y],i) => {
         const last = i === count-1;
-        if (last) svg(g,'circle',{cx:x,cy:y,r:9,fill:theme.primary,opacity:.14,'data-part':i+1});
-        svg(g,'circle',{cx:x,cy:y,r:Math.min(4,dx*.35),stroke:theme.primary,'stroke-width':2,
-          fill:last ? theme.primary : n.fill,'data-part':i+1});
-        text(i+1,x,h-18,Math.min(dx-4,2*right-4),12,last ? 600 : 400,last ? theme.primary : theme.muted,'middle');
+        if (last) svg(g,'circle',{cx:x,cy:y,r:8,fill:accent,opacity:.14,'data-part':i+1});
+        svg(g,'circle',{cx:x,cy:y,r:Math.min(last ? 4 : 2.5,dx*.35),stroke:accent,'stroke-width':1.5,
+          fill:last ? accent : n.fill,'data-part':i+1});
+        text(i+1,x,h-18,Math.min(dx-4,2*right-4),12,last ? 600 : 400,last ? accent : theme.muted,'middle');
       });
     }
   } else if (type === 'table') {
@@ -599,8 +603,18 @@ function draw(n, cursor, theme, clipId) {
     const bodyCount = tableBodyCount(n);
     const cw = w/n.columns.length, rh = h/(bodyCount+1);
     const pad = Math.min(12,cw*.1);
-    const numeric = n.columns.map((_,c) => c !== n.linkColumn && (c || !n.levels) && rows.length &&
-      rows.every(row => typeof row[c] === 'number' || /^[¥￥$€]?\s*[+-]?\d[\d,]*(\.\d+)?%?$/.test(row[c])));
+    const measurement = /^[¥￥$€]?\s*[+−-]?\d[\d,]*(?:\.\d+)?\s*(?:%|‰|ppm|nm|[μµu]m|mm|℃|°C|ms|s|min|h|片|批)?$/i;
+    const numeric = n.columns.map((_,c) => {
+      if (c === n.linkColumn || (!c && n.levels)) return false;
+      let detected = false;
+      for (const row of rows) {
+        const value = row[c];
+        if (value == null || value === '' || value === '-' || value === '—') continue;
+        if (typeof value !== 'number' && !measurement.test(String(value).trim())) return false;
+        detected = true;
+      }
+      return detected;
+    });
     box(0,0,w,rh,theme['surface-2'],n.radius);
     if (bodyCount) box(0,rh/2,w,rh/2,theme['surface-2'],0);
     if (bodyCount && !rows.length) {
@@ -609,7 +623,7 @@ function draw(n, cursor, theme, clipId) {
     }
     parts.forEach(({part}, i) => {
       const r = Math.floor(i/n.columns.length), c = i%n.columns.length;
-      if (!c && r) path(`M0 ${r*rh}H${w}`,theme.border,1);
+      if (!c && r) path(`M0 ${Math.floor(r*rh)+.5}H${w}`,r === 1 ? theme['line-strong'] : theme.border,1);
       if (!r && c) path(`M${c*cw} ${rh*.36}V${rh*.64}`,theme['line-strong'],1);
       let x = c*cw+pad, available = cw-2*pad;
       const y = (r+.5)*rh;
@@ -631,20 +645,20 @@ function draw(n, cursor, theme, clipId) {
       }
       const tone = r && n.badges?.[rows[r-1][c]];
       if (['success','warning','danger'].includes(tone)) {
-        const width = Math.min(available,labelWidth(rows[r-1][c],size)+32);
-        const height = Math.min(rh*.75,size+12), dot = width >= 48;
-        box(x,y-height/2,width,height,theme[tone+'-soft'],height/2,{'data-part':part});
-        if (dot) svg(g,'circle',{cx:x+12,cy:y,r:3,fill:theme[tone],'data-part':part});
-        text(i,x+width/2+(dot ? 6 : 0),y,width-(dot ? 28 : 12),size*.94,600,theme[tone],'middle');
+        const height = Math.min(rh*.7,size+7), font = Math.min(size*.92,height*.75);
+        const width = Math.min(available,labelWidth(rows[r-1][c],font)+24), dot = width >= 42;
+        if (numeric[c]) x += available-width;
+        box(x,y-height/2,width,height,theme[tone+'-soft'],3,{'data-part':part});
+        if (dot) svg(g,'circle',{cx:x+9,cy:y,r:2.5,fill:theme[tone],'data-part':part});
+        text(i,x+width/2+(dot ? 5 : 0),y,width-(dot ? 22 : 10),font,600,theme[tone],'middle');
       } else {
         const link = r && c === n.linkColumn;
         text(i,numeric[c] ? x+available : x,y,available,r ? size : size*.94,
-          !r || link ? 600 : !c || numeric[c] ? 500 : 400,link ? theme.primary : !r && n.color === theme.ink ? theme.muted : n.color,
+          !r || link ? 600 : !c || numeric[c] ? 500 : 400,link ? theme.primary : n.color,
           numeric[c] ? 'end' : 'start');
       }
     });
   } else if (type === 'stat') {
-    const accent = typeof n.accent === 'string' && /^#[0-9a-f]{6}$/i.test(n.accent) ? n.accent : theme.primary;
     const delta = typeof n.delta === 'string' && n.delta.length <= 32 ? n.delta.trim() : '';
     const points = Array.isArray(n.sparkline) ? n.sparkline.slice(-96).filter(Number.isFinite) : [];
     const font = Math.min(size*2,h*.31);
@@ -656,7 +670,7 @@ function draw(n, cursor, theme, clipId) {
     const chart = chartWidth >= 32;
     const emblem = !chart && !deltaWidth && w >= labelWidth(n.text,size)+80 && h >= 80;
     if (emblem) {
-      box(w-48,h*.29-15,30,30,theme.soft,9,{'data-part':0});
+      box(w-48,h*.29-15,30,30,theme.soft,5,{'data-part':0});
       icon(canvasGlyphs[canvasSymbol(n.text,'bars')],w-33,h*.29,accent,.88);
     }
     if (deltaWidth) text(delta,right,h*.29,deltaWidth,deltaFont,600,accent,'end');
@@ -670,11 +684,11 @@ function draw(n, cursor, theme, clipId) {
       }).join('L');
       const id = `stat-fade-${index}`;
       g.push(`<defs><linearGradient id="${id}" x2="0" y2="100%">`);
-      svg(g,'stop',{offset:0,'stop-color':accent,'stop-opacity':.26});
+      svg(g,'stop',{offset:0,'stop-color':accent,'stop-opacity':.18});
       svg(g,'stop',{offset:1,'stop-color':accent,'stop-opacity':0});
       g.push('</linearGradient></defs>');
       svg(g,'path',{d:`${line}V${bottom}H${left}Z`,fill:`url(#${id})`});
-      path(line,accent,2);
+      path(line,accent,1.75);
     }
     text(0,20,h*.29,w-40-(emblem ? 38 : deltaWidth ? deltaWidth+12 : 0),size,500,n.color === theme.ink ? theme.muted : n.color);
     text(1,20,h*.68,w-40-(chart ? chartWidth+12 : 0),font,700);

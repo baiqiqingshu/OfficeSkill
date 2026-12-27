@@ -17,7 +17,8 @@ function createWorkspace(source, models) {
           ? this.data?.nodes.find(n => n.id === 'heading')?.text : undefined;
         return (edited ?? input.title ?? model?.title) || `画板 ${index+1}`;
       },
-      style:input.style ?? source.style ?? 'ocean'
+      style:input.style ?? (source.artboards ? source.style : undefined)
+        ?? (input.template === 'dashboard' ? 'plum' : 'ocean')
     };
     let data = input;
     if (model) {
@@ -118,7 +119,6 @@ function createWorkspace(source, models) {
     let n = boards.length + 1;
     while (boards.some(p => p.id === `artboard-${n}` || p.title === `画板 ${n}`)) n++;
     const input = {id:`artboard-${n}`, title:`画板 ${n}`, nodes:[]};
-    if (context.current.style !== (source.style ?? 'ocean')) input.style = context.current.style;
     context.current = open(input, null, boards.length);
     return boards.push(context.current)-1;
   }
@@ -126,7 +126,6 @@ function createWorkspace(source, models) {
     if (!source.artboards && boards.length === 1) return structuredClone(serialize(boards[0]));
     const artboards = boards.map(page => ({...serialize(page), id:page.id}));
     const root = source.artboards ? source : {title:artboards[0].title || boards[0].title};
-    if (!source.artboards && source.style) root.style = source.style;
     context.current = boards[index] ?? boards[0];
     return structuredClone({...root, activeArtboard:context.current.id, artboards});
   }

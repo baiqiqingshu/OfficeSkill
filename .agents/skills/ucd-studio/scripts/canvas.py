@@ -225,6 +225,11 @@ $('preview').click();
 </script></body></html>'''
 
 
+def board_style(page, source):
+    default = 'plum' if page.get('template') == 'dashboard' else 'ocean'
+    return page.get('style', source.get('style', default))
+
+
 def document(source, themes, demo_pages=None, index=0):
     pages = source.get('artboards', [source])
     palette = {name: entry['tokens'] for name, entry in themes.items()}
@@ -235,7 +240,7 @@ def document(source, themes, demo_pages=None, index=0):
     if demo_pages is not None:
         data = [{'id': page.get('id') or f'artboard-{i}',
                  'title': spec.get('title') or f'画板 {i}',
-                 'style': page.get('style', source.get('style', 'ocean')), 'data': spec}
+                 'style': board_style(page, source), 'data': spec}
                 for i, (page, spec) in enumerate(demo_pages, 1)]
         return demo.replace('<!--demo-data-->', raw({'boards': data, 'initialIndex': index}), 1)
     inserts = {'/*theme*/': raw(palette), "'/*demo*/'": raw(demo),
@@ -367,7 +372,7 @@ def run(source, args):
     if suffix == '.html':
         data = document(source, themes, pages if demo else None, index)
     elif suffix == '.svg':
-        tokens = themes[spec.get('style', source.get('style', 'ocean'))]['tokens']
+        tokens = themes[board_style(page, source)]['tokens']
         if multiple:
             spec = {'title': page['id'], **spec}
         try:

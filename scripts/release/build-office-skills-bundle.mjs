@@ -158,8 +158,16 @@ for (const entry of treeOutput.split('\0').filter(Boolean)) {
 }
 
 for (const skill of config.skills) {
-  if (skillStats.get(skill.name).files === 0) {
+  const { files } = skillStats.get(skill.name);
+  if (files === 0) {
     fail(`no tracked files found for skill: ${skill.name}`);
+  }
+  if (skill.maxFiles === undefined) continue;
+  if (!Number.isInteger(skill.maxFiles) || skill.maxFiles <= 0) {
+    fail(`maxFiles for ${skill.name} must be a positive integer`);
+  }
+  if (files > skill.maxFiles) {
+    fail(`${skill.name} has ${files} tracked files, exceeding maxFiles limit of ${skill.maxFiles}`);
   }
 }
 

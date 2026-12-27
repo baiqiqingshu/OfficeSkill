@@ -1,21 +1,21 @@
 {
   "ocean": {
-    "title": "企业蓝 · 日常办公",
+    "title": "半导体企业 · 蓝白灰",
     "tokens": {
-      "primary": "#1f4fd8",
+      "primary": "#1557BF",
       "primary-ink": "#ffffff",
-      "soft": "#eaf0ff",
-      "bg": "#f3f6fb",
+      "soft": "#E5EFFF",
+      "bg": "#F2F5F9",
       "surface": "#ffffff",
-      "ink": "#101c2c",
-      "muted": "#55637a",
-      "border": "#dde5f0",
+      "ink": "#101C2C",
+      "muted": "#40516A",
+      "border": "#B5C2D3",
       "radius": "14px",
-      "surface-2": "#eff3f9",
-      "line-strong": "#bbc9dc",
+      "surface-2": "#E8EDF4",
+      "line-strong": "#70819A",
       "shadow": "0 1px 2px rgb(16 28 44/.04),0 16px 40px -16px rgb(16 28 44/.12)",
       "shadow-pop": "0 4px 14px -4px rgb(16 28 44/.10),0 28px 56px -18px rgb(16 28 44/.20)",
-      "ring": "rgb(31 79 216/.26)",
+      "ring": "rgb(21 87 191/.34)",
       "scheme": "light",
       "success": "#17724f",
       "success-soft": "#e3f5ec",
@@ -24,7 +24,7 @@
       "danger": "#b03846",
       "danger-soft": "#ffebee"
     },
-    "guidance": "霁蓝瓷面默认主题：冷调瓷白工作区上漂浮白色面板，蓝宝石实色只做主操作、当前选择与焦点；中性阶带蓝灰色相而非纯灰，层级靠弥散阴影与字重。磨砂玻璃仅用于顶栏，渐变仅用于品牌标识与发丝线；按钮、控件、卡片一律实色。"
+    "guidance": "半导体企业默认主题：浅灰工作区承托白色面板，深蓝灰文字与清晰边界便于核对批次和工艺参数。企业蓝强调主操作、选中项和焦点，异常保留独立语义色。"
   },
   "slate": {
     "title": "岩灰 · 极简秩序",
@@ -81,22 +81,22 @@
     "guidance": "青绿主题：中性阶带青绿倾向，瓷白底配沉稳祖母绿实色主操作；语义安静、扫描高效，适合长时间处理队列与审批。状态色与主色保持明度差，不只靠色相区分，控件保持实色与弥散阴影。"
   },
   "plum": {
-    "title": "紫藤 · 创意协同",
+    "title": "监控看板 · 紫白灰",
     "tokens": {
-      "primary": "#6a48a8",
+      "primary": "#6941C6",
       "primary-ink": "#ffffff",
-      "soft": "#f0eaf7",
-      "bg": "#f6f5fa",
+      "soft": "#F0EAFF",
+      "bg": "#F5F5F9",
       "surface": "#ffffff",
-      "ink": "#1f1a2b",
-      "muted": "#615b72",
-      "border": "#e4deed",
+      "ink": "#191628",
+      "muted": "#4D485F",
+      "border": "#C2BFD0",
       "radius": "14px",
-      "surface-2": "#efeaf5",
-      "line-strong": "#c4bad4",
+      "surface-2": "#ECEBF2",
+      "line-strong": "#807891",
       "shadow": "0 1px 2px rgb(31 26 43/.04),0 16px 40px -16px rgb(31 26 43/.12)",
       "shadow-pop": "0 4px 14px -4px rgb(31 26 43/.10),0 28px 56px -18px rgb(31 26 43/.20)",
-      "ring": "rgb(106 72 168/.26)",
+      "ring": "rgb(105 65 198/.34)",
       "scheme": "light",
       "success": "#16724e",
       "success-soft": "#e7f3ec",
@@ -105,7 +105,7 @@
       "danger": "#b03846",
       "danger-soft": "#fae9eb"
     },
-    "guidance": "堇紫主题：中性阶透紫，瓷白底配低饱和堇紫实色品牌色，适合创意与协作场景的个性表达，同时保持业务表格的清晰扫描。紫色只作品牌与选择标记，不渲染状态，控件一律实色。"
+    "guidance": "监控看板默认主题：浅灰底、白色指标面板和深色读数保持高对比。紫色强调主趋势、选中项和焦点，告警与恢复使用独立语义色。"
   },
   "warm": {
     "title": "暖纸 · 内容阅读",

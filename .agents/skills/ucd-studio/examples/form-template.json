@@ -1,21 +1,21 @@
 {
-  "template":"form","title":"新建采购申请","action":"提交审批",
+  "template":"form","style":"ocean","product":"晶圆工艺","nav":["工艺配方","配方配置","变更审批"],"active":1,"title":"涂胶配方配置","action":"提交审批",
   "sections":{
-    "申请信息":{
+    "配方信息":{
       "申请人":{"value":"周舟","readonly":true},
-      "部门":{"value":"研发中心","options":["研发中心","行政部","质量部","运营部"],"required":true},
-      "成本中心":{"value":"研发一组","required":true},
-      "期望到货日期":{"value":"2027-01-08","inputType":"date","required":true},
+      "适用机台":{"value":"TRK-01","options":["TRK-01","TRK-11"],"required":true},
+      "配方编号":{"value":"PR-300-A","required":true},
+      "计划生效日期":{"value":"2027-01-08","inputType":"date","required":true},
       "通知邮箱":{"value":"zhou@example.com","inputType":"email","required":true},
-      "项目编号":"LAB-2027-01","预算科目":"实验室设备","优先级":{"value":"加急","options":["普通","加急"]}
+      "配方版本":"V1.3","工艺组":"光刻组","优先级":{"value":"加急","options":["普通","加急"]}
     },
-    "采购明细":{
-      "采购内容":{"value":"实验室工作站","inputType":"text","required":true},
-      "数量":{"value":1,"inputType":"number","min":1,"max":50,"required":true},
-      "预估金额（元）":{"value":18600,"inputType":"number","min":1,"max":100000,"required":true},
-      "用途":"实验数据处理","设备规格":"64 GB / 2 TB","单位":{"value":"台","options":["台","套","件"]},
-      "采购方式":{"value":"询价","options":["询价","协议采购","招标"]},"质保期（月）":{"value":36,"inputType":"number","min":12,"max":60}
+    "涂胶参数":{
+      "光刻胶型号":{"value":"PR-A12","inputType":"text","required":true},
+      "旋涂时间（秒）":{"value":30,"inputType":"number","min":1,"max":120,"required":true},
+      "旋涂转速（rpm）":{"value":3200,"inputType":"number","min":500,"max":6000,"required":true},
+      "目标膜厚":"900 nm","晶圆直径":"300 mm","胶种":{"value":"正胶","options":["正胶","负胶"]},
+      "滴胶方式":{"value":"动态","options":["动态","静态"]},"软烘时间（秒）":{"value":60,"inputType":"number","min":10,"max":180}
     },
-    "交付与验收":{"收货园区":"东区","楼栋及房间":"研发楼 302","验收人":"韩松","验收标准":"连续运行 48 小时无故障"}
+    "试片验证":{"验证批次":"LOT-1225-A","量测机台":"MET-04","复核人":"程悦","验收标准":"膜厚 900 ± 20 nm"}
   }
 }

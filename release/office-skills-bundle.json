@@ -23,7 +23,8 @@
     },
     {
       "name": "ucd-studio",
-      "path": ".agents/skills/ucd-studio"
+      "path": ".agents/skills/ucd-studio",
+      "maxFiles": 100
     },
     {
       "name": "uml-studio",

@@ -1,6 +1,6 @@
 ---
 name: ucd-studio
-description: 设计或修改 UCD 界面、效果图和可点击原型，适用于后台列表、工厂设备树、配置表单、审批、门户和数据治理。用模板和本地组件库制作离线多画板 HTML，演示搜索筛选、分页、表单校验、跳转、浮层和标签联动，交付可编辑工作区、纯演示 HTML 或 SVG/PNG。
+description: 设计或修改半导体晶圆厂 UCD 界面、效果图和可点击原型，适用于机台管理、设备树、采集配置、审批、生产门户、监控和仪表盘。用模板和本地组件库制作离线多画板 HTML，演示搜索筛选、分页、表单校验、跳转、浮层和标签联动，交付可编辑工作区、纯演示 HTML 或 SVG/PNG。
 ---
 
 # UCD Studio
@@ -8,6 +8,13 @@ description: 设计或修改 UCD 界面、效果图和可点击原型，适用�
 ## 默认：可编辑的离线 HTML
 
 用户要原型、效果图、界面设计时用 `canvas`。只编写紧凑 JSON，**不要读取或改写大段 HTML、SVG、渲染库源码**。每屏一个画板，相关页面放进同一份 `artboards`。要演示操作就加点击事件，交付 HTML 并说明预览路径；不接后台、不真实提交数据。接手已有稿时直接看下方「接手用户保存的 HTML」。
+
+### 晶圆厂默认设计
+
+- 面向 2K 屏紧凑排版。以厂区、工艺区、机台、批次组织数据，示例人员优先用岗位或工号，如「设备工程师」「E1024」。
+- 管理、配置、门户、审批默认 `ocean`（蓝白灰）；监控与 `dashboard` 默认 `plum`（紫白灰）。自由画布做监控时在画板上显式写 `"style":"plum"`。
+- `style` 优先级：**显式画板 > 工作区 > 模板默认值**。例如工作区设为 `ocean` 时，监控板即使用 `dashboard` 也要显式设为 `plum`；用 `dashboard` 做普通门户则指定 `ocean`。
+- 技能目录总文件数不超过 100。命令中的 `<skill>` 是技能路径；在技能目录外的用户项目中执行，用户配置、工作区和导出文件都存放在技能目录外。
 
 ```text
 python <skill>/scripts/ucd.py canvas --from-spec design.json --out design.html
@@ -20,8 +27,8 @@ python <skill>/scripts/ucd.py canvas --html design.html --out design.svg
 ### 首选页面模板，先写业务数据
 
 ```json
-{"template":"admin-list","title":"客户管理","action":"新增客户",
- "columns":["客户","负责人"],"rows":[["远山科技","李欣"]]}
+{"template":"admin-list","title":"机台管理","action":"新增机台",
+ "columns":["机台编号","责任工号"],"rows":[["ETCH-01","E1024"]]}
 ```
 
 不必写 `nodes`、坐标、组件 ID 或重复样式。模板默认宽 1920px，适配 2K 屏。`title` 为页标题，`action` 为按钮（`false` 隐藏），可选 `nav` 导航文字数组、`product`、`active`、`stats` 指标名到值的映射。
@@ -29,11 +36,11 @@ python <skill>/scripts/ucd.py canvas --html design.html --out design.svg
 | template | 业务字段 | 源配置 |
 |---|---|---|
 | `admin-list` | `columns`、`rows`，可选 `search`（文字或 false）、`filters`（字符串数组或按列配置）、`total`、`badges`、`linkColumn`、`pageSize`、`rowHeight`、`levels` | [列表](examples/admin-list.json) |
-| `dashboard` | `stats` 或 `charts:[{"title":"趋势","type":"line","data":{"周一":8,"周二":12}}]`；`bar` 横向柱图 | [仪表盘](examples/dashboard-template.json) |
-| `form` | `fields:{"申请人":"李欣"}` 或 `sections:{"基本信息":{"申请人":"李欣"}}`；`formColumns` 默认 4 | [表单](examples/form-template.json) |
-| `detail` | 同表单，生成只读字段，可追加 `nodes` | [详情与嵌套容器](examples/detail-template.json) |
+| `dashboard` | `stats` 或 `charts:[{"title":"趋势","type":"line","data":{"周一":8,"周二":12}}]`；`bar` 横向柱图 | [晶圆测试良率仪表盘](examples/dashboard-template.json) |
+| `form` | `fields:{"配方编号":"PR-300-A"}` 或 `sections:{"配方信息":{"配方编号":"PR-300-A"}}`；`formColumns` 默认 4 | [涂胶配方配置](examples/form-template.json) |
+| `detail` | 同表单，生成只读字段，可追加 `nodes` | [工艺变更详情](examples/detail-template.json) |
 
-模板与原生图层共用 `canvas` 命令。修改业务字段直接用根级 `--set rows.0.1=陈晓`；修改单层先查摘要，再用 `--node table --set size=15`。导出 JSON 保留模板，样式与非直连字段的修改保存在 `overrides`，优先于模板默认值。按序生成的 `stat-1`、`field-1-1`、`chart-1` 等 ID 在重排业务字段后要核对覆盖项。若只需改现有页面，到此即可，不要重写为组件树。
+模板与原生图层共用 `canvas` 命令。修改业务字段直接用根级 `--set rows.0.1=E1032`；修改单层先查摘要，再用 `--node table --set size=15`。导出 JSON 保留模板，样式与非直连字段的修改保存在 `overrides`，优先于模板默认值。按序生成的 `stat-1`、`field-1-1`、`chart-1` 等 ID 在重排业务字段后要核对覆盖项。若只需改现有页面，到此即可，不要重写为组件树。
 
 ### 列表联动与表单校验
 
@@ -42,36 +49,36 @@ python <skill>/scripts/ucd.py canvas --html design.html --out design.svg
 - `form` 的 `fields` 和 `sections` 内字段值可沿用字符串，也可用对象。`options` 为字符串数组，`inputType` 可选 `text/number/email/date`。表单 `action` 自动启用 `validate:true`；自由层 `button` 可显式开启。预览只校验，不实际提交。
 
 ```json
-{"template":"form","title":"设备配置","action":"保存","fields":{
-  "设备编号":{"value":"A01","readonly":true},
-  "模式":{"value":"自动","options":["自动","手动"]},
-  "采样间隔（秒）":{"value":"30","inputType":"number","required":true,"min":1,"max":60}}}
+{"template":"form","title":"涂胶配方配置","action":"提交审批","fields":{
+  "申请人":{"value":"周舟","readonly":true},
+  "适用机台":{"value":"TRK-01","options":["TRK-01","TRK-11"],"required":true},
+  "旋涂转速（rpm）":{"value":3200,"inputType":"number","required":true,"min":500,"max":6000}}}
 ```
 
 ### 多画板：同一份 HTML 交付一组页面
 
-- [采购审批](demo/index.html)（[配置](examples/workspace.json)）：预览点首行「查看申请」→「审批记录」→「审批」→ 首行「审批」→「通过审批」返回列表。
-- [工程门户](demo/engineering.html)（[配置](examples/engineering.json)）：监测概览 → 查看设备 → 配置采集 → 下发配置。
+- [晶圆厂申请审批](demo/index.html)（[配置](examples/workspace.json)）：预览点首行「查看申请」→「审批记录」→「审批」→ 首行「审批」→「通过审批」返回列表。
+- [厂务监控与机台服务门户](demo/engineering.html)（[配置](examples/engineering.json)）：从厂务监控页点「查看机台」→「机台配置」→「下发配置」。
 
 `artboards` 的每项是带唯一 `id` 的单页配置，可以混用模板和自由画布；不同画板可以复用图层 ID。页面主题优先于工作区的 `style`。`activeArtboard` 默认第一张。
 
 ```json
-{"title":"客户工作区","activeArtboard":"list","artboards":[
-  {"id":"list","template":"admin-list","title":"客户列表","action":"查看详情",
-   "columns":["客户","负责人"],"rows":[["远山科技","李欣"]],
+{"title":"机台工作区","activeArtboard":"list","artboards":[
+  {"id":"list","template":"admin-list","title":"机台列表","action":"查看详情",
+   "columns":["机台编号","责任工号"],"rows":[["ETCH-01","E1024"]],
    "overrides":{"action":{"events":[{"on":"click","action":"navigate","target":"detail"}]}}},
-  {"id":"detail","template":"detail","title":"客户详情","action":"返回",
-   "fields":{"客户":"远山科技","负责人":"李欣"},
+  {"id":"detail","template":"detail","title":"机台详情","action":"返回",
+   "fields":{"机台编号":"ETCH-01","责任工号":"E1024"},
    "overrides":{"action":{"events":[{"on":"click","action":"back"}]}}}
 ]}
 ```
 
-保存为 `design.json`，用开头命令生成 HTML。切到预览，点「查看详情」再点「返回」。模板的 `action` 是按钮文案，`overrides.action` 按生成层 ID 覆盖按钮属性，事件里的 `action` 才是动作。以下命令另用采购示例：
+保存为 `design.json`，用开头命令生成 HTML。切到预览，点「查看详情」再点「返回」。模板的 `action` 是按钮文案，`overrides.action` 按生成层 ID 覆盖按钮属性，事件里的 `action` 才是动作。以下命令另用审批示例：
 
 ```text
 python <skill>/scripts/ucd.py canvas --from-spec <skill>/examples/workspace.json --out workspace.html
 python <skill>/scripts/ucd.py canvas --html workspace.html
-python <skill>/scripts/ucd.py canvas --html workspace.html --board list --node table --set rows.0.2=林青 --out revised.html
+python <skill>/scripts/ucd.py canvas --html workspace.html --board list --node table --set rows.0.2=E1032 --out revised.html
 python <skill>/scripts/ucd.py canvas --html revised.html --board approve --out approve.svg
 ```
 
@@ -87,7 +94,7 @@ python <skill>/scripts/ucd.py canvas --html revised.html --board approve --out a
 | `open` / `close` | 本板 `modal` 或 `drawer` 的 ID；被 `open` 指向的浮层在预览中默认隐藏 |
 | `setTab` | 本板 `tabs` 的 ID；必填 `index`（从 0 起的有效标签序号），其他动作不写 `index` |
 
-可选非负整数 `part` 匹配点击来源的 SVG `data-part`，省略则绑定整层。`tabs` 标签从 0 起，`sidebar` 菜单从 1 起。表格含表头按行从 0 编号：`part = 行号 × 列数 + 列号`（表头第 0 行，首列第 0 列）。采购列表首行「查看申请」为 `1 × 6 + 5 = 11`。
+可选非负整数 `part` 匹配点击来源的 SVG `data-part`，省略则绑定整层。`tabs` 标签从 0 起，`sidebar` 菜单从 1 起。表格含表头按行从 0 编号：`part = 行号 × 列数 + 列号`（表头第 0 行，首列第 0 列）。申请列表首行「查看申请」为 `1 × 6 + 5 = 11`。
 
 预览中 `tabs` 自带点击切换，`active` 定初态，内容用 `visibleWhen` 绑定。其他按钮要切到「记录」时才需配置 `{"on":"click","action":"setTab","target":"view","index":1}`。以下示例还可点「说明」打开弹窗：
 
@@ -95,9 +102,9 @@ python <skill>/scripts/ucd.py canvas --html revised.html --board approve --out a
 {"nodes":[
   {"id":"view","type":"tabs","items":["概览","记录"],"active":0},
   {"id":"summary","type":"text","text":"待审批 3 项","visibleWhen":{"target":"view","index":0}},
-  {"id":"log","type":"text","text":"周舟提交申请","visibleWhen":{"target":"view","index":1}},
+  {"id":"log","type":"text","text":"设备工程师提交机台复机申请","visibleWhen":{"target":"view","index":1}},
   {"id":"help","type":"button","text":"说明","events":[{"on":"click","action":"open","target":"tips"}]},
-  {"id":"tips","type":"modal","text":"审批说明","value":"请核对采购金额。","action":"知道了","cancel":"取消",
+  {"id":"tips","type":"modal","text":"审批说明","value":"请核对机台编号和复机验证记录。","action":"知道了","cancel":"取消",
    "events":[{"on":"click","part":2,"action":"close","target":"tips"},
              {"on":"click","part":3,"action":"close","target":"tips"}]}
 ]}
@@ -106,21 +113,20 @@ python <skill>/scripts/ucd.py canvas --html revised.html --board approve --out a
 ### 先检索本地组件，再定制
 
 ```text
-python <skill>/scripts/ucd.py components 企业
+python <skill>/scripts/ucd.py components 膜厚
 python <skill>/scripts/ucd.py components --group 树表
-python <skill>/scripts/ucd.py components 测点 --scene 工程监测
-python <skill>/scripts/ucd.py components --key sensor-monitor
+python <skill>/scripts/ucd.py components --key spc-monitor
 ```
 
-新增的 18 个组件分属 8 个新组。用「企业」作关键词跨组检索，或用 `--group 树表` 限定分组。也可搜数据台账、批量导入、参数设置、阈值规则、顶部导航、帮助目录、测点趋势、施工进度、审计日志、告警处置。`--key` 精确命中后取 `items[0].node`，给原型及所有 `children` 递归补齐本板唯一 `id`，再放入 `nodes` 或容器的 `children`。
+本地组件库有 58 个组件。用「膜厚」跨组检索，或用 `--group 树表` 限定分组。也可搜批次台账、配方参数、厂务测点趋势、配方复核、良率趋势、测试分档。用 `--key spc-monitor` 精确查找「SPC 膜厚监控」，取 `items[0].node`，给原型及所有 `children` 递归补齐本板唯一 `id`，再放入 `nodes` 或容器的 `children`。
 
 ### 定制页面或追加区域
 
 - `--from-spec` 支持 JSON 文件、内联对象或 `-` 标准输入。需要自由组合时参考 [零坐标工作台](examples/purchase.json)（独立单页）和 [可编辑多画板 Demo](demo/index.html)，自由定位见 [基础画板](examples/canvas.json)。
 - `nodes` 可单独成页，或追加在模板下方。容器用 `children` 递归嵌套，指定 `height` 时允许为空，ID 每板唯一。`form-group` 是默认两列的表单分组。`panel` 是带可选 `text` 标题的面板，默认纵排，设 `columns` 切到网格；`grid` 默认为两列；`split` 按子项 `width/minWidth/grow` 分栏并换行。`padding/gap` 控制内外间距，`minCell` 控制网格最小列宽（默认 160），子项坐标相对于父容器。`field` 用 `text/value/readonly`。
-- 画布 `width` 默认 960、`height` 默认自适应，`style` 默认 ocean（沿用 10 套主题）；`fill` 可设背景色。
+- 自由画布 `width` 默认 960、`height` 默认自适应；2K 页面建议显式设 `"width":1920,"layout":{"padding":18,"gap":12}`。`fill` 可设背景色。
 - `nodes` 从底到顶，每个节点要唯一 `id`。`text/button/input` 用 `text`，`stat` 用 `text` 和 `value`，`table` 用 `columns` 和等列数 `rows`，`rect` 画底板。
-- [深色工厂监控大屏](demo/operations.html)（[配置](examples/operations.json) · [纯演示](demo/operations-demo.html)）：`stat.sparkline` 用数字数组绘制趋势线（如 `[82,87,85,91]`），`delta` 用字符串显示变化量（如 `"+6%"`），`accent` 用六位十六进制色值（如 `"#22D3EE"`）。
+- [晶圆厂当班监控](demo/operations.html)（[配置](examples/operations.json) · [纯演示](demo/operations-demo.html)）：自由画板写 `"style":"plum"`。`stat.sparkline` 用数字数组绘制趋势线（如 `[82,87,85,91]`），`delta` 用字符串显示变化量（如 `"+6%"`），`accent` 用六位十六进制色值（如 `"#7254B8"`）。
 - 省略 `x/y` 时默认左边距 32、自动纵排，间距 16。可指定 `x/y/width/height/size/radius`（整数像素）、`color/fill`（`#rrggbb`）。
 
 ### 自动布局与组件速查
@@ -145,13 +151,13 @@ python <skill>/scripts/ucd.py components --key sensor-monitor
 
 ### 接手用户保存的 HTML
 
-先查摘要，仅在需要时取单层，直接改到新文件。**以用户最新保存的 HTML 为准**，不要用旧 JSON 覆盖手工调整。以下以 `admin-list` 采购示例为例。
+先查摘要，仅在需要时取单层，直接改到新文件。**以用户最新保存的 HTML 为准**，不要用旧 JSON 覆盖手工调整。以下以 `admin-list` 申请列表示例为例。
 
 ```text
 python <skill>/scripts/ucd.py canvas --html design.html
 python <skill>/scripts/ucd.py canvas --html design.html --node action
 python <skill>/scripts/ucd.py canvas --html design.html --node action --set text=创建申请 --set width=128 --out v2.html
-python <skill>/scripts/ucd.py canvas --html v2.html --node table --set rows.0.2=陈晓 --out v3.html
+python <skill>/scripts/ucd.py canvas --html v2.html --node table --set rows.0.2=E1032 --out v3.html
 python <skill>/scripts/ucd.py canvas --html v3.html --out v3.json
 ```
 

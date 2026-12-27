@@ -7,7 +7,7 @@
 <title>交互演示</title>
 <style>
 /*controls*/
-:root{--blue:#1f4fd8;--ink:#101c2c;--muted:#55637a;--line:#e3e8f0;--soft:#e7eefc;--paper:#fff;--bg:#edf1f7;--red:#b32439;
+:root{--blue:#1557BF;--ink:#101C2C;--muted:#40516A;--line:#B5C2D3;--soft:#E5EFFF;--paper:#fff;--bg:#F2F5F9;--red:#b32439;
   font:14px/1.5 "Microsoft YaHei UI","PingFang SC",sans-serif;color:var(--ink);caret-color:var(--blue);scrollbar-color:#a0aec1 transparent}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
@@ -19,11 +19,15 @@ button:hover:not(:disabled),button[aria-pressed=true]{color:var(--blue);backgrou
 button:disabled{opacity:.44;cursor:default}
 
 nav{display:flex;align-items:center;gap:6px}
-#prototype{inset:0;margin:0;padding:0;border:0;width:100%;height:100%;max-width:none;max-height:none;color:var(--ink)}
+#prototype{inset:0;margin:0;padding:0;border:0;width:100%;height:100%;max-width:none;max-height:none;color:var(--ink);background:var(--paper);accent-color:var(--blue);caret-color:var(--blue)}
+#prototype :is(input,select){border-color:var(--line-strong)}
+#prototype :is(input,select):focus,#prototype button:focus-visible{outline:2px solid var(--blue);outline-offset:2px;box-shadow:0 0 0 4px var(--ring)}
+#prototype [role=switch]:focus{outline-offset:1px!important}
+#prototype ::selection,#prototype option:checked{background:var(--blue);color:var(--primary-ink)}
 #prototype[open]{display:grid;grid-template-rows:auto minmax(0,1fr)}
 #prototype nav{padding:8px;border-bottom:1px solid var(--line)}
 #preview-board{flex:1;max-width:420px}
-#preview-exit{margin-left:auto;background:var(--blue);color:white}
+#preview-exit{margin-left:auto;background:var(--blue);color:var(--primary-ink)}
 #preview-stage{display:flex;overflow:auto;background:var(--bg);overscroll-behavior:contain}
 #preview-stage svg{margin:auto;flex:none;user-select:none}
 #preview-stage .clickable{cursor:pointer}
@@ -40,7 +44,7 @@ nav{display:flex;align-items:center;gap:6px}
   <div id="preview-stage"><svg id="preview-svg" aria-label="预览画布"></svg></div>
 </dialog>
 
-<script type="application/json" id="ucd-demo">{"boards": [{"id": "shift", "title": "苏州一厂 · 精密装配车间", "style": "midnight", "data": {"id": "shift", "title": "苏州一厂 · 精密装配车间", "width": 1920, "height": 1080, "fill": "#0C100F", "layout": {"padding": 24, "gap": 16}, "nodes": [{"id": "masthead", "type": "panel", "padding": 12, "gap": 20, "fill": "#171C1B", "children": [{"id": "brand", "type": "badge", "row": "head", "width": 76, "height": 40, "radius": 8, "text": "ZC / 01", "size": 16, "fill": "#C6F65C", "color": "#172008"}, {"id": "title", "type": "text", "row": "head", "width": 316, "text": "铸川制造　/　生产监控", "size": 26, "color": "#F5F7EF"}, {"id": "site", "type": "text", "row": "head", "text": "苏州一厂　·　精密装配车间　　 A 班　06:00 — 14:00", "size": 17, "color": "#B5C1BC"}, {"id": "feed", "type": "badge", "row": "head", "width": 120, "height": 32, "text": "●  采集正常", "fill": "#2B391F", "color": "#C6F65C"}, {"id": "clock", "type": "text", "row": "head", "width": 216, "text": "2026-06-18   12:00:00", "size": 18}, {"id": "operator", "type": "badge", "row": "head", "width": 144, "height": 36, "text": "值班长　许宁", "fill": "#29312E", "color": "#E6EEE9", "size": 16}]}, {"id": "output", "type": "stat", "row": "kpis", "text": "当班产量 · 件", "value": "12,480", "delta": "上班次 +6.4%", "sparkline": [22, 28, 27, 31, 35, 33, 38, 37, 41, 40, 46, 49], "accent": "#C6F65C", "size": 17, "height": 116, "fill": "#202A1C", "color": "#E8FFBC"}, {"id": "attainment", "type": "stat", "row": "kpis", "text": "计划达成率", "value": "78.0%", "delta": "超进度 3.0%", "sparkline": [5, 12, 18, 25, 30, 36, 41, 49, 56, 63, 70, 78], "accent": "#C6F65C", "size": 17, "height": 116, "fill": "#171C1B"}, {"id": "oee", "type": "stat", "row": "kpis", "text": "综合效率 OEE", "value": "86.4%", "delta": "较昨日 +2.1%", "sparkline": [76, 82, 83, 78, 80, 84, 82, 84, 81, 85, 88, 86.4], "accent": "#7BE0CC", "size": 17, "height": 116, "fill": "#171C1B"}, {"id": "yield", "type": "stat", "row": "kpis", "text": "一次合格率", "value": "99.2%", "delta": "较昨日 +0.4%", "sparkline": [98.1, 98.5, 98.3, 99, 99.2, 98.7, 98.9, 99.3, 99.1, 99, 99.4, 99.2], "accent": "#C6F65C", "size": 17, "height": 116, "fill": "#171C1B"}, {"id": "running", "type": "stat", "row": "kpis", "text": "运行设备 · 台", "value": "46 / 48", "delta": "2 台待机", "sparkline": [38, 42, 44, 44, 46, 46, 48, 48, 47, 47, 46, 46], "accent": "#95BBFF", "size": 17, "height": 116, "fill": "#171C1B"}, {"id": "cycle", "type": "stat", "row": "kpis", "text": "单件节拍 · 秒", "value": "6.92", "delta": "目标 ≤ 7.20", "sparkline": [7.7, 7.3, 7.5, 7.2, 7.1, 7.6, 7.3, 7.4, 7.2, 7, 7.1, 6.92], "accent": "#FFBE69", "size": 17, "height": 116, "fill": "#171C1B"}, {"id": "throughput", "type": "panel", "row": "production", "width": 1184, "fill": "#171C1B", "padding": 18, "gap": 12, "children": [{"id": "rate-title", "type": "text", "row": "rate", "text": "产量趋势", "size": 21, "height": 34}, {"id": "rate-average", "type": "text", "row": "rate", "width": 232, "text": "每半小时均产　1,040 件", "size": 17, "color": "#C6F65C"}, {"id": "rate-peak", "type": "badge", "row": "rate", "width": 180, "height": 32, "text": "峰值　1,216 件", "size": 16, "fill": "#29312E", "color": "#E9F0EA"}, {"id": "rate-chart", "type": "line-chart", "height": 306, "size": 15, "fill": "#131816", "text": "分时产出　/　件　　06:00 — 12:00", "items": ["06:30", "07:00", "07:30", "08:00", "08:30", "09:00", "09:30", "10:00", "10:30", "11:00", "11:30", "12:00"], "values": [752, 928, 1064, 1144, 1016, 1120, 1184, 896, 968, 1072, 1120, 1216]}]}, {"id": "targets", "type": "panel", "row": "production", "fill": "#171C1B", "padding": 18, "gap": 10, "children": [{"id": "targets-title", "type": "text", "row": "plan", "text": "产线计划进度", "size": 21, "height": 34}, {"id": "targets-total", "type": "badge", "row": "plan", "width": 192, "height": 32, "text": "剩余　3,520 件", "size": 16, "fill": "#2B391F", "color": "#C6F65C"}, {"id": "line-a", "type": "progress", "text": "A  /  伺服总成　　　 3,520  /  4,000 件", "value": 88, "size": 17, "height": 62, "fill": "#212826"}, {"id": "line-b", "type": "progress", "text": "B  /  伺服总成　　　 3,280  /  4,000 件", "value": 82, "size": 17, "height": 62, "fill": "#212826"}, {"id": "line-c", "type": "progress", "text": "C  /  驱动模块　　　 2,720  /  4,000 件", "value": 68, "size": 17, "height": 62, "fill": "#30251E", "color": "#FFC582"}, {"id": "line-d", "type": "progress", "text": "D  /  驱动模块　　　 2,960  /  4,000 件", "value": 74, "size": 17, "height": 62, "fill": "#212826"}, {"id": "plan-note", "type": "text", "width": 620, "text": "基准进度 75%　 /　C 线落后 280 件，D 线落后 40 件", "size": 15, "height": 20, "color": "#FFBE69"}]}, {"id": "dispatch", "type": "panel", "row": "work", "width": 1184, "padding": 18, "gap": 12, "fill": "#171C1B", "children": [{"id": "dispatch-title", "type": "text", "row": "jobs", "text": "工单执行", "size": 21, "height": 32}, {"id": "jobs-active", "type": "badge", "row": "jobs", "width": 112, "height": 30, "text": "生产中　4", "fill": "#2B391F", "color": "#C6F65C"}, {"id": "jobs-wait", "type": "badge", "row": "jobs", "width": 112, "height": 30, "text": "待开工　2", "fill": "#30291D", "color": "#FFBE69"}, {"id": "job-table", "type": "table", "height": 336, "rowHeight": 48, "size": 16, "fill": "#191F1D", "columns": ["工单编号", "产线", "产品型号", "计划量 / 件", "已产 / 件", "预计完工", "负责人", "状态"], "rows": [["WO-0618-21", "A 线", "SV-240", "4,000", "3,520", "12:50", "王浩", "生产中"], ["WO-0618-22", "B 线", "SV-360", "4,000", "3,280", "13:20", "周雨", "生产中"], ["WO-0618-23", "C 线", "DM-160", "4,000", "2,720", "14:40", "陈凯", "进度预警"], ["WO-0618-24", "D 线", "DM-280", "4,000", "2,960", "14:05", "宋晨", "进度预警"], ["WO-0618-25", "A 线", "SV-360", "1,600", "0", "16:00", "王浩", "待换型"], ["WO-0618-26", "B 线", "SV-240", "1,200", "0", "16:10", "周雨", "待备料"]], "badges": {"生产中": "success", "进度预警": "warning"}}]}, {"id": "queue", "type": "grid", "row": "work", "columns": 1, "gap": 16, "fill": "#0C100F", "children": [{"id": "alarm", "type": "panel", "height": 200, "padding": 20, "gap": 12, "fill": "#231D1B", "children": [{"id": "alarm-tag", "type": "badge", "row": "alert", "width": 108, "height": 32, "text": "●  高温告警", "fill": "#492921", "color": "#FF9E81"}, {"id": "alarm-code", "type": "text", "row": "alert", "text": "AL-073　 /　11:53:20", "size": 15, "color": "#CFB4AB"}, {"id": "alarm-title", "type": "text", "text": "C 线　03 号压装机主轴温度超限", "size": 20, "height": 28}, {"id": "alarm-reason", "type": "text", "text": "实测 86.2 °C　 /　上限 80 °C　 /　设备已联锁待机", "size": 16, "height": 24, "color": "#FFB496"}, {"id": "alarm-owner", "type": "text", "row": "respond", "text": "责任班组　设备维护一组", "size": 16, "color": "#D8C9C2"}, {"id": "send", "type": "button", "row": "respond", "width": 132, "height": 40, "text": "派发检修", "size": 16, "fill": "#FFB18C", "color": "#281309", "events": [{"on": "click", "action": "open", "target": "repair"}]}]}, {"id": "approval", "type": "panel", "height": 200, "padding": 20, "gap": 12, "fill": "#1A211B", "children": [{"id": "approval-tag", "type": "badge", "row": "request", "width": 108, "height": 32, "text": "●  待审批", "fill": "#304122", "color": "#C6F65C"}, {"id": "approval-code", "type": "text", "row": "request", "text": "AP-016　 /　11:48:10", "size": 15, "color": "#B6C6B4"}, {"id": "approval-title", "type": "text", "text": "B 线　下批工单提前备料", "size": 20, "height": 28}, {"id": "approval-reason", "type": "text", "text": "WO-0618-26　 /　伺服总成 SV-240　 /　1,200 套", "size": 16, "height": 24, "color": "#D6E2D4"}, {"id": "applicant", "type": "text", "row": "review", "text": "申请人　周雨　　需在 12:30 前出库", "size": 16, "color": "#B6C6B4"}, {"id": "review", "type": "button", "row": "review", "width": 132, "height": 40, "text": "审核申请", "size": 16, "fill": "#C6F65C", "color": "#172008", "events": [{"on": "click", "action": "open", "target": "release"}]}]}]}, {"id": "repair", "type": "modal", "mask": false, "x": 1224, "y": 640, "width": 672, "height": 200, "padding": 16, "gap": 6, "size": 15, "fill": "#261F1C", "text": "告警派单　 /　AL-073　 ·　C 线 03 号压装机", "value": "11:53:20　主轴温度 86.2 °C，超过上限 6.2 °C，设备已联锁待机。", "action": "确认派发", "cancel": "暂不派发", "children": [{"id": "repair-team", "type": "text", "width": 620, "height": 20, "size": 16, "text": "设备维护一组　 /　紧急检修　 /　要求 12:10 前到场", "color": "#FFB18C"}]}, {"id": "release", "type": "modal", "mask": false, "x": 1224, "y": 856, "width": 672, "height": 200, "padding": 16, "gap": 6, "size": 15, "fill": "#1A211B", "text": "提前备料审批　 /　AP-016　 ·　B 线　周雨", "value": "工单 WO-0618-26　伺服总成 SV-240，申请提前至 12:30 前出库。", "action": "批准备料", "cancel": "返回核对", "children": [{"id": "release-stock", "type": "text", "width": 620, "height": 20, "size": 16, "text": "原料库 02　 /　可用 1,580 套　 /　申请 1,200 套　 /　余量 380 套", "color": "#C6F65C"}]}]}}], "initialIndex": 0}</script>
+<script type="application/json" id="ucd-demo">{"boards": [{"id": "shift", "title": "FAB 01 · 300 mm 晶圆产线", "style": "plum", "data": {"id": "shift", "style": "plum", "title": "FAB 01 · 300 mm 晶圆产线", "width": 1920, "height": 1080, "fill": "#F6F5FA", "layout": {"padding": 24, "gap": 16}, "nodes": [{"id": "masthead", "type": "panel", "padding": 12, "gap": 20, "fill": "#FFFFFF", "children": [{"id": "brand", "type": "badge", "row": "head", "width": 76, "height": 40, "radius": 8, "text": "FAB 01", "size": 16, "fill": "#6941C6", "color": "#FFFFFF"}, {"id": "title", "type": "text", "row": "head", "width": 316, "text": "晶圆制造　/　生产监控", "size": 26}, {"id": "site", "type": "text", "row": "head", "text": "一厂　·　300 mm 晶圆产线　　 A 班　06:00 — 14:00", "size": 17}, {"id": "feed", "type": "badge", "row": "head", "width": 120, "height": 32, "text": "●  采集正常", "fill": "#F0EBFF", "color": "#6941C6"}, {"id": "clock", "type": "text", "row": "head", "width": 216, "text": "2026-06-18   12:00:00", "size": 18}, {"id": "operator", "type": "badge", "row": "head", "width": 144, "height": 36, "text": "生产值班长", "fill": "#F0EBFF", "color": "#6941C6", "size": 16}]}, {"id": "output", "type": "stat", "row": "kpis", "text": "当班过站 · 片次", "value": "12,480", "delta": "上班次同期 +6.4%", "sparkline": [752, 928, 1064, 1144, 1016, 1120, 1184, 896, 968, 1072, 1120, 1216], "accent": "#6941C6", "size": 17, "height": 116, "fill": "#F0EBFF", "color": "#6941C6"}, {"id": "attainment", "type": "stat", "row": "kpis", "text": "计划达成率", "value": "78.0%", "delta": "超进度 3 个百分点", "sparkline": [5, 11, 17, 24, 31, 38, 45, 51, 57, 64, 70, 78], "accent": "#6941C6", "size": 17, "height": 116}, {"id": "oee", "type": "stat", "row": "kpis", "text": "机台综合效率 OEE", "value": "86.4%", "delta": "较昨日 +2.1%", "sparkline": [76, 82, 83, 78, 80, 84, 82, 84, 81, 85, 88, 86.4], "size": 17, "height": 116}, {"id": "yield", "type": "stat", "row": "kpis", "text": "在线量测合格率", "value": "99.2%", "delta": "较昨日 +0.4%", "sparkline": [98.1, 98.5, 98.3, 99, 99.2, 98.7, 98.9, 99.3, 99.1, 99, 99.4, 99.2], "size": 17, "height": 116}, {"id": "running", "type": "stat", "row": "kpis", "text": "运行机台 · 台", "value": "46 / 48", "delta": "1 台待机 · 1 台联锁", "sparkline": [38, 42, 44, 44, 46, 46, 48, 48, 47, 47, 46, 46], "size": 17, "height": 116}, {"id": "cycle", "type": "stat", "row": "kpis", "text": "平均排队 · 分钟", "value": "6.92", "delta": "目标 ≤ 7.20", "sparkline": [7.7, 7.3, 7.5, 7.2, 7.1, 7.6, 7.3, 7.4, 7.2, 7, 7.1, 6.92], "size": 17, "height": 116}, {"id": "throughput", "type": "panel", "row": "production", "width": 1184, "padding": 18, "gap": 12, "children": [{"id": "rate-title", "type": "text", "row": "rate", "text": "晶圆过站趋势", "size": 21, "height": 34}, {"id": "rate-average", "type": "text", "row": "rate", "width": 232, "text": "半小时均值　1,040 片次", "size": 17, "color": "#6941C6"}, {"id": "rate-peak", "type": "badge", "row": "rate", "width": 180, "height": 32, "text": "峰值　1,216 片次", "size": 16, "fill": "#F0EBFF", "color": "#6941C6"}, {"id": "rate-chart", "type": "line-chart", "height": 306, "size": 15, "text": "分时过站　/　片次　　06:00 — 12:00", "items": ["06:30", "07:00", "07:30", "08:00", "08:30", "09:00", "09:30", "10:00", "10:30", "11:00", "11:30", "12:00"], "values": [752, 928, 1064, 1144, 1016, 1120, 1184, 896, 968, 1072, 1120, 1216]}]}, {"id": "targets", "type": "panel", "row": "production", "padding": 18, "gap": 10, "children": [{"id": "targets-title", "type": "text", "row": "plan", "text": "工段计划进度", "size": 21, "height": 34}, {"id": "targets-total", "type": "badge", "row": "plan", "width": 192, "height": 32, "text": "剩余　3,520 片次", "size": 16, "fill": "#F0EBFF", "color": "#6941C6"}, {"id": "line-a", "type": "progress", "text": "A  /  清洗　　　 3,520  /  4,000 片次", "value": 88, "size": 17, "height": 62}, {"id": "line-b", "type": "progress", "text": "B  /  光刻　　　 3,280  /  4,000 片次", "value": 82, "size": 17, "height": 62}, {"id": "line-c", "type": "progress", "text": "C  /  刻蚀　　　 2,720  /  4,000 片次", "value": 68, "size": 17, "height": 62, "fill": "#F0EBFF", "color": "#6941C6"}, {"id": "line-d", "type": "progress", "text": "D  /  薄膜　　　 2,960  /  4,000 片次", "value": 74, "size": 17, "height": 62}, {"id": "plan-note", "type": "text", "width": 620, "text": "基准进度 75%　 /　刻蚀落后 280 片次，薄膜落后 40 片次", "size": 15, "height": 20, "color": "#6941C6"}]}, {"id": "dispatch", "type": "panel", "row": "work", "width": 1184, "padding": 18, "gap": 12, "children": [{"id": "dispatch-title", "type": "text", "row": "jobs", "text": "工段派工进度", "size": 21, "height": 32}, {"id": "jobs-active", "type": "badge", "row": "jobs", "width": 112, "height": 30, "text": "执行中　4", "fill": "#F0EBFF", "color": "#6941C6"}, {"id": "jobs-wait", "type": "badge", "row": "jobs", "width": 112, "height": 30, "text": "待开工　2", "fill": "#F2F4F7", "color": "#6941C6"}, {"id": "job-table", "type": "table", "height": 336, "rowHeight": 48, "size": 16, "columns": ["工单编号", "工段", "工艺代码", "计划 / 片次", "过站 / 片次", "预计完工", "责任岗位", "状态"], "rows": [["WO-0618-21", "清洗", "CLN-01", "4,000", "3,520", "12:50", "清洗领班", "生产中"], ["WO-0618-22", "光刻", "LTH-02", "4,000", "3,280", "13:20", "光刻领班", "生产中"], ["WO-0618-23", "刻蚀", "ETCH-03", "4,000", "2,720", "14:40", "刻蚀领班", "进度预警"], ["WO-0618-24", "薄膜", "CVD-04", "4,000", "2,960", "14:05", "薄膜领班", "进度预警"], ["WO-0618-25", "清洗", "CLN-02", "1,600", "0", "16:00", "清洗领班", "待切换"], ["WO-0618-26", "光刻", "LTH-03", "1,200", "0", "16:10", "光刻领班", "待备料"]], "badges": {"生产中": "success", "进度预警": "warning"}}]}, {"id": "queue", "type": "grid", "row": "work", "columns": 1, "gap": 16, "fill": "#F6F5FA", "children": [{"id": "alarm", "type": "panel", "height": 200, "padding": 20, "gap": 12, "children": [{"id": "alarm-tag", "type": "badge", "row": "alert", "width": 108, "height": 32, "text": "●  高温告警", "fill": "#FEF3F2", "color": "#B42318"}, {"id": "alarm-code", "type": "text", "row": "alert", "text": "AL-073　 /　11:53:20", "size": 15}, {"id": "alarm-title", "type": "text", "text": "刻蚀机 ET-03　真空泵温度超限", "size": 20, "height": 28}, {"id": "alarm-reason", "type": "text", "text": "实测 86.2 °C　 /　上限 80 °C　 /　机台已联锁停机", "size": 16, "height": 24}, {"id": "alarm-owner", "type": "text", "row": "respond", "text": "责任班组　刻蚀设备维护组", "size": 16}, {"id": "send", "type": "button", "row": "respond", "width": 132, "height": 40, "text": "派发检修", "size": 16, "fill": "#6941C6", "color": "#FFFFFF", "events": [{"on": "click", "action": "open", "target": "repair"}]}]}, {"id": "approval", "type": "panel", "height": 200, "padding": 20, "gap": 12, "children": [{"id": "approval-tag", "type": "badge", "row": "request", "width": 108, "height": 32, "text": "●  待审批", "fill": "#F0EBFF", "color": "#6941C6"}, {"id": "approval-code", "type": "text", "row": "request", "text": "AP-016　 /　11:48:10", "size": 15}, {"id": "approval-title", "type": "text", "text": "光刻工段　下批工单提前备料", "size": 20, "height": 28}, {"id": "approval-reason", "type": "text", "text": "WO-0618-26　 /　光刻胶 PR-03　 /　4 瓶", "size": 16, "height": 24}, {"id": "applicant", "type": "text", "row": "review", "text": "申请岗位　光刻领班　　需在 12:30 前出库", "size": 16}, {"id": "review", "type": "button", "row": "review", "width": 132, "height": 40, "text": "审核申请", "size": 16, "fill": "#6941C6", "color": "#FFFFFF", "events": [{"on": "click", "action": "open", "target": "release"}]}]}]}, {"id": "repair", "type": "modal", "mask": false, "x": 1224, "y": 640, "width": 672, "height": 200, "padding": 16, "gap": 6, "size": 15, "text": "告警派单　 /　AL-073　 ·　刻蚀机 ET-03", "value": "11:53:20　真空泵温度 86.2 °C，超过上限 6.2 °C，机台已联锁停机。", "action": "确认派发", "cancel": "暂不派发", "children": [{"id": "repair-team", "type": "text", "width": 620, "height": 20, "size": 16, "text": "刻蚀设备维护组　 /　紧急检修　 /　要求 12:10 前到场", "color": "#6941C6"}]}, {"id": "release", "type": "modal", "mask": false, "x": 1224, "y": 856, "width": 672, "height": 200, "padding": 16, "gap": 6, "size": 15, "text": "提前备料审批　 /　AP-016　 ·　光刻领班", "value": "工单 WO-0618-26　光刻胶 PR-03，申请提前至 12:30 前出库。", "action": "批准备料", "cancel": "返回核对", "children": [{"id": "release-stock", "type": "text", "width": 620, "height": 20, "size": 16, "text": "光刻胶冷藏库　 /　可用 16 瓶　 /　申请 4 瓶　 /　余量 12 瓶", "color": "#6941C6"}]}]}}], "initialIndex": 0}</script>
 <script>
 'use strict';
 
@@ -315,6 +319,8 @@ function layout(spec, theme, parent=null) {
     }
   }
   const W = spec.width ?? 960;
+  const themeRadius = parseInt(theme.radius,10);
+  const radius = Number.isFinite(themeRadius) ? Math.max(0,Math.min(8,themeRadius)) : 8;
   const {padding=Math.min(20,Math.floor((W-1)/2)), gap=12} = spec.layout ?? {};
   const dialog = parent && dialogLayer(parent) ? dialogMetrics(parent) : null;
   const head = dialog ? dialog.header+dialog.hint : parent && panelLayer(parent) && parent.text ? parent.size+gap : 0;
@@ -407,13 +413,13 @@ function layout(spec, theme, parent=null) {
       n.text ??= n.type === 'modal' ? '对话框' : '抽屉';
       n.action ??= '确定';
       n.cancel ??= '取消';
-      n.radius ??= n.type === 'modal' ? 14 : 0;
+      n.radius ??= n.type === 'modal' ? radius : 0;
     }
     if (n.type === 'form-group') n.text ??= '表单分组';
     if (n.type === 'upload') n.text ??= '上传文件';
     n.height ??= height;
-    n.radius ??= n.type === 'sidebar' ? 0 : n.type === 'badge' ? 99 :
-      height <= 44 && !panelLayer(n) ? 9 : parseInt(theme.radius,10) || 14;
+    n.radius ??= n.type === 'sidebar' ? 0 : n.type === 'badge' ? Math.min(3,radius) :
+      height <= 44 && !panelLayer(n) || n.type === 'field' || n.type === 'table' ? Math.min(5,radius) : radius;
     n.fill ??= fill;
     n.color ??= color;
     if (!parent && dialogLayer(n)) {
@@ -549,6 +555,7 @@ function canvasSymbol(label, fallback) {
 function draw(n, cursor, theme, clipId) {
   const index = cursor.index++;
   const {width:w, height:h, size, type} = n;
+  const accent = typeof n.accent === 'string' && /^#[0-9a-f]{6}$/i.test(n.accent) ? n.accent : theme.primary;
   const g = [];
   const parts = labels(n);
   function text(i, x, y, width, font=size, weight=400, color=n.color, anchor='start', bind, numeric=false, attrs={}) {
@@ -610,13 +617,15 @@ function draw(n, cursor, theme, clipId) {
         const primary = part === 2;
         const action = {'data-action':primary ? 'confirm' : 'cancel'};
         const x = w-inset-width-(primary ? 0 : width+gap);
-        svg(g,'rect',{x,y:bodyEnd+16*scale,width,height:(footer-32)*scale,rx:9,'data-part':part,...action,
+        svg(g,'rect',{x,y:bodyEnd+16*scale,width,height:(footer-32)*scale,rx:5,'data-part':part,...action,
           fill:primary ? theme.primary : n.fill,stroke:primary ? 'none' : theme['line-strong']});
         text(part,x+width/2,(h+bodyEnd)/2,width-16,font,600,primary ? theme['primary-ink'] : n.color,'middle',part,false,action);
       }
     } else if (panelLayer(n) && n.text) {
       const mark = type === 'form-group' && w-2*pad > 60 ? 12 : 0;
-      if (mark) box(pad,pad,4,size,theme.primary,2);
+      if (mark) box(pad,pad,3,size,theme.primary,1);
+      if ((n.gap ?? 12) >= 6 && w > 2*pad)
+        path(`M${pad} ${pad+size+(n.gap ?? 12)/2}H${w-pad}`,theme.border,1);
       text(0,pad+mark,pad+size/2,w-2*pad-mark,size,650);
     }
     for (const child of n.children) {
@@ -672,7 +681,7 @@ function draw(n, cursor, theme, clipId) {
         const levels = n.levels ?? n.items.map((_,i) => i ? 1 : 0);
         const indent = Math.min(22,w*.45/levels.reduce((max,v) => Math.max(max,v),1));
         const ancestors = [];
-        box(pad/2,top+active*step+1,w-pad,step-2,theme.soft,8);
+        box(pad/2,top+active*step+1,w-pad,step-2,theme.soft,4);
         levels.forEach((level,i) => {
           const x = cx+level*indent, y = top+(i+.5)*step;
           const ink = i === active ? theme.primary : n.color;
@@ -701,7 +710,7 @@ function draw(n, cursor, theme, clipId) {
     chips.forEach(({x,row,width},i) => {
       const y = top+5+(row+.5)*pitch, selected = i === active;
       const ink = selected ? theme.primary : n.color;
-      box(x,y-chipH/2,width,chipH,selected ? theme.soft : theme['surface-2'],7);
+      box(x,y-chipH/2,width,chipH,selected ? theme.soft : theme['surface-2'],4);
       const compact = width < 40;
       text(i+1,x+(compact ? width/2 : 10),y,width-(compact ? 6 : 32),Math.min(size,chipH*.7),
         selected ? 600 : 400,ink,compact ? 'middle' : 'start');
@@ -718,15 +727,14 @@ function draw(n, cursor, theme, clipId) {
     text(0,w/2,y,w-24,size*scale,600,n.color,'middle');
     if (n.value) text(1,w/2,y+hint*scale,w-24,size*scale,400,theme.muted,'middle');
   } else if (type === 'field') {
-    text(0,0,10,w,n.readonly ? size*.93 : size,500,n.readonly ? theme.muted : n.color);
+    text(0,0,10,w,size*.93,500,n.color === theme.ink ? theme.muted : n.color);
     if (!n.readonly) {
-      box(1,28,w-2,h-30,n.fill,8,{stroke:theme['line-strong'],'data-part':1});
-      if (h > 46 && w > 22) path(`M10 29H${w-10}`,theme.border,1,{'data-part':1});
+      box(1,28,w-2,h-30,n.fill,n.radius,{stroke:theme['line-strong'],'data-part':1});
     } else if (h >= 56) path(`M0 ${h-1}H${w}`,theme.border,1);
     text(1,n.readonly ? 0 : 13,n.readonly ? 37 : (h+26)/2,w-(n.readonly ? 0 : 26),size,n.readonly ? 600 : 400);
   } else if (type === 'sidebar') {
     const top = Math.min(86,h*.4), scale = Math.min(top/86,w/104);
-    box(20*scale,26*scale,34*scale,34*scale,theme.primary,10*scale);
+    box(20*scale,26*scale,34*scale,34*scale,theme.primary,6*scale);
     icon('M-10 -4L0 -9L10 -4L0 1Z M-10 1L0 6L10 1 M-7 7L0 10L7 7',
       37*scale,43*scale,theme['primary-ink'],scale);
     text(0,65*scale,top/2,w-76*scale,Math.min(size+2,top*.35),700,theme.ink);
@@ -739,7 +747,7 @@ function draw(n, cursor, theme, clipId) {
       const attrs = {'data-part':i+1};
       box(0,y-pitch/2,w,pitch,'transparent',0,attrs);
       if (selected) {
-        box(12*unit,y-pitch*.42,w-24*unit,pitch*.84,theme.soft,10,attrs);
+        box(12*unit,y-pitch*.42,w-24*unit,pitch*.84,theme.soft,4,attrs);
         box(12*unit,y-9*unit,3*unit,18*unit,ink,2,attrs);
       }
       icon(canvasGlyphs[canvasSymbol(label,icons[i%icons.length])],36*unit,y,ink,unit,i+1);
@@ -757,9 +765,8 @@ function draw(n, cursor, theme, clipId) {
       const part = i+(pages ? 1 : 0), attrs = {'data-part':part};
       box(x,0,cell,h,'transparent',0,attrs);
       if (i === active) {
-        if (!pages) box(x+3,4,cell-6,h-6,theme.ink,8,{...attrs,opacity:.07});
-        box(x+3,3,cell-6,h-6,pages ? theme.primary : theme.surface,8,
-          {...attrs,stroke:pages ? 'none' : theme.border});
+        box(x+3,3,cell-6,h-6,pages ? theme.primary : theme.soft,4,attrs);
+        if (!pages) box(x+6,h-2,cell-12,2,theme.primary,1,attrs);
       } else if (!pages && i && i-1 !== active) {
         path(`M${x} ${h*.32}V${h*.68}`,theme['line-strong'],1,attrs);
       }
@@ -789,18 +796,19 @@ function draw(n, cursor, theme, clipId) {
     box(20,h*.66-4,(w-40)*n.value/100,8,theme.primary);
   } else if (type === 'bar-chart' || type === 'line-chart') {
     const bars = type === 'bar-chart';
-    icon(bars ? canvasGlyphs.bars : 'M-8 5L-3 -2L2 2L8 -6 M3 -6H8V-1',28,26,theme.primary);
-    text(0,46,26,w-66,size+2,650);
+    icon(bars ? canvasGlyphs.bars : 'M-8 5L-3 -2L2 2L8 -6 M3 -6H8V-1',28,24,accent);
+    text(0,46,24,w-66,size+2,650);
+    if (w > 40 && h >= 100) path(`M20 44.5H${w-20}`,theme.border,1);
     const max = Math.max(...n.values) || 1;
     if (type === 'bar-chart') {
       const step = (h-56)/count;
       const left = Math.min(w*.34,120), right = Math.min(w*.3,Math.max(78,labelWidth(max.toLocaleString('en-US'),size)+32));
-      const thick = Math.max(1,Math.min(12,step*.42));
+      const thick = Math.max(1,Math.min(10,step*.36));
       n.values.forEach((v,i) => {
         const y = 48+(i+.5)*step, attrs = {'data-part':i+1};
         text(i+1,20,y,left-28,size,500,theme.muted);
-        box(left,y-thick/2,w-left-right,thick,theme['surface-2'],4,attrs);
-        box(left,y-thick/2,(w-left-right)*(v/max),thick,theme.primary,4,{...attrs,opacity:v === max ? 1 : .76});
+        box(left,y-thick/2,w-left-right,thick,theme['surface-2'],2,attrs);
+        box(left,y-thick/2,(w-left-right)*(v/max),thick,accent,2,{...attrs,opacity:v === max ? 1 : .76});
         text(v.toLocaleString('en-US',{maximumSignificantDigits:15}),w-20,y,right-28,size,600,n.color,'end',i+1,true);
       });
     } else {
@@ -815,14 +823,14 @@ function draw(n, cursor, theme, clipId) {
         text(String(tick),left-10,y,left-20,12,400,theme.muted,'end');
       }
       const points = n.values.map((v,i) => [left+i*dx,h-40-(h-98)*(v/top)]);
-      svg(g,'path',{d:`M${points.join('L')}V${h-40}H${left}Z`,fill:theme.primary,'fill-opacity':.07});
-      path('M'+points.join('L'),theme.primary,2.6);
+      svg(g,'path',{d:`M${points.join('L')}V${h-40}H${left}Z`,fill:accent,'fill-opacity':.06});
+      path('M'+points.join('L'),accent,2);
       points.forEach(([x,y],i) => {
         const last = i === count-1;
-        if (last) svg(g,'circle',{cx:x,cy:y,r:9,fill:theme.primary,opacity:.14,'data-part':i+1});
-        svg(g,'circle',{cx:x,cy:y,r:Math.min(4,dx*.35),stroke:theme.primary,'stroke-width':2,
-          fill:last ? theme.primary : n.fill,'data-part':i+1});
-        text(i+1,x,h-18,Math.min(dx-4,2*right-4),12,last ? 600 : 400,last ? theme.primary : theme.muted,'middle');
+        if (last) svg(g,'circle',{cx:x,cy:y,r:8,fill:accent,opacity:.14,'data-part':i+1});
+        svg(g,'circle',{cx:x,cy:y,r:Math.min(last ? 4 : 2.5,dx*.35),stroke:accent,'stroke-width':1.5,
+          fill:last ? accent : n.fill,'data-part':i+1});
+        text(i+1,x,h-18,Math.min(dx-4,2*right-4),12,last ? 600 : 400,last ? accent : theme.muted,'middle');
       });
     }
   } else if (type === 'table') {
@@ -830,8 +838,18 @@ function draw(n, cursor, theme, clipId) {
     const bodyCount = tableBodyCount(n);
     const cw = w/n.columns.length, rh = h/(bodyCount+1);
     const pad = Math.min(12,cw*.1);
-    const numeric = n.columns.map((_,c) => c !== n.linkColumn && (c || !n.levels) && rows.length &&
-      rows.every(row => typeof row[c] === 'number' || /^[¥￥$€]?\s*[+-]?\d[\d,]*(\.\d+)?%?$/.test(row[c])));
+    const measurement = /^[¥￥$€]?\s*[+−-]?\d[\d,]*(?:\.\d+)?\s*(?:%|‰|ppm|nm|[μµu]m|mm|℃|°C|ms|s|min|h|片|批)?$/i;
+    const numeric = n.columns.map((_,c) => {
+      if (c === n.linkColumn || (!c && n.levels)) return false;
+      let detected = false;
+      for (const row of rows) {
+        const value = row[c];
+        if (value == null || value === '' || value === '-' || value === '—') continue;
+        if (typeof value !== 'number' && !measurement.test(String(value).trim())) return false;
+        detected = true;
+      }
+      return detected;
+    });
     box(0,0,w,rh,theme['surface-2'],n.radius);
     if (bodyCount) box(0,rh/2,w,rh/2,theme['surface-2'],0);
     if (bodyCount && !rows.length) {
@@ -840,7 +858,7 @@ function draw(n, cursor, theme, clipId) {
     }
     parts.forEach(({part}, i) => {
       const r = Math.floor(i/n.columns.length), c = i%n.columns.length;
-      if (!c && r) path(`M0 ${r*rh}H${w}`,theme.border,1);
+      if (!c && r) path(`M0 ${Math.floor(r*rh)+.5}H${w}`,r === 1 ? theme['line-strong'] : theme.border,1);
       if (!r && c) path(`M${c*cw} ${rh*.36}V${rh*.64}`,theme['line-strong'],1);
       let x = c*cw+pad, available = cw-2*pad;
       const y = (r+.5)*rh;
@@ -862,20 +880,20 @@ function draw(n, cursor, theme, clipId) {
       }
       const tone = r && n.badges?.[rows[r-1][c]];
       if (['success','warning','danger'].includes(tone)) {
-        const width = Math.min(available,labelWidth(rows[r-1][c],size)+32);
-        const height = Math.min(rh*.75,size+12), dot = width >= 48;
-        box(x,y-height/2,width,height,theme[tone+'-soft'],height/2,{'data-part':part});
-        if (dot) svg(g,'circle',{cx:x+12,cy:y,r:3,fill:theme[tone],'data-part':part});
-        text(i,x+width/2+(dot ? 6 : 0),y,width-(dot ? 28 : 12),size*.94,600,theme[tone],'middle');
+        const height = Math.min(rh*.7,size+7), font = Math.min(size*.92,height*.75);
+        const width = Math.min(available,labelWidth(rows[r-1][c],font)+24), dot = width >= 42;
+        if (numeric[c]) x += available-width;
+        box(x,y-height/2,width,height,theme[tone+'-soft'],3,{'data-part':part});
+        if (dot) svg(g,'circle',{cx:x+9,cy:y,r:2.5,fill:theme[tone],'data-part':part});
+        text(i,x+width/2+(dot ? 5 : 0),y,width-(dot ? 22 : 10),font,600,theme[tone],'middle');
       } else {
         const link = r && c === n.linkColumn;
         text(i,numeric[c] ? x+available : x,y,available,r ? size : size*.94,
-          !r || link ? 600 : !c || numeric[c] ? 500 : 400,link ? theme.primary : !r && n.color === theme.ink ? theme.muted : n.color,
+          !r || link ? 600 : !c || numeric[c] ? 500 : 400,link ? theme.primary : n.color,
           numeric[c] ? 'end' : 'start');
       }
     });
   } else if (type === 'stat') {
-    const accent = typeof n.accent === 'string' && /^#[0-9a-f]{6}$/i.test(n.accent) ? n.accent : theme.primary;
     const delta = typeof n.delta === 'string' && n.delta.length <= 32 ? n.delta.trim() : '';
     const points = Array.isArray(n.sparkline) ? n.sparkline.slice(-96).filter(Number.isFinite) : [];
     const font = Math.min(size*2,h*.31);
@@ -887,7 +905,7 @@ function draw(n, cursor, theme, clipId) {
     const chart = chartWidth >= 32;
     const emblem = !chart && !deltaWidth && w >= labelWidth(n.text,size)+80 && h >= 80;
     if (emblem) {
-      box(w-48,h*.29-15,30,30,theme.soft,9,{'data-part':0});
+      box(w-48,h*.29-15,30,30,theme.soft,5,{'data-part':0});
       icon(canvasGlyphs[canvasSymbol(n.text,'bars')],w-33,h*.29,accent,.88);
     }
     if (deltaWidth) text(delta,right,h*.29,deltaWidth,deltaFont,600,accent,'end');
@@ -901,11 +919,11 @@ function draw(n, cursor, theme, clipId) {
       }).join('L');
       const id = `stat-fade-${index}`;
       g.push(`<defs><linearGradient id="${id}" x2="0" y2="100%">`);
-      svg(g,'stop',{offset:0,'stop-color':accent,'stop-opacity':.26});
+      svg(g,'stop',{offset:0,'stop-color':accent,'stop-opacity':.18});
       svg(g,'stop',{offset:1,'stop-color':accent,'stop-opacity':0});
       g.push('</linearGradient></defs>');
       svg(g,'path',{d:`${line}V${bottom}H${left}Z`,fill:`url(#${id})`});
-      path(line,accent,2);
+      path(line,accent,1.75);
     }
     text(0,20,h*.29,w-40-(emblem ? 38 : deltaWidth ? deltaWidth+12 : 0),size,500,n.color === theme.ink ? theme.muted : n.color);
     text(1,20,h*.68,w-40-(chart ? chartWidth+12 : 0),font,700);
@@ -969,7 +987,7 @@ if (typeof document === 'undefined') {
 }
 
 const $ = id => document.getElementById(id);
-const themes = {"ocean": {"primary": "#1f4fd8", "primary-ink": "#ffffff", "soft": "#eaf0ff", "bg": "#f3f6fb", "surface": "#ffffff", "ink": "#101c2c", "muted": "#55637a", "border": "#dde5f0", "radius": "14px", "surface-2": "#eff3f9", "line-strong": "#bbc9dc", "shadow": "0 1px 2px rgb(16 28 44/.04),0 16px 40px -16px rgb(16 28 44/.12)", "shadow-pop": "0 4px 14px -4px rgb(16 28 44/.10),0 28px 56px -18px rgb(16 28 44/.20)", "ring": "rgb(31 79 216/.26)", "scheme": "light", "success": "#17724f", "success-soft": "#e3f5ec", "warning": "#8a5a10", "warning-soft": "#fff2d7", "danger": "#b03846", "danger-soft": "#ffebee"}, "slate": {"primary": "#475569", "primary-ink": "#ffffff", "soft": "#e9edf3", "bg": "#f4f5f7", "surface": "#ffffff", "ink": "#1a212c", "muted": "#5b6472", "border": "#e3e6eb", "radius": "14px", "surface-2": "#eceff3", "line-strong": "#c1c8d2", "shadow": "0 1px 2px rgb(26 33 44/.04),0 16px 40px -16px rgb(26 33 44/.12)", "shadow-pop": "0 4px 14px -4px rgb(26 33 44/.10),0 28px 56px -18px rgb(26 33 44/.20)", "ring": "rgb(71 85 105/.26)", "scheme": "light", "success": "#17724f", "success-soft": "#e7f3ec", "warning": "#8a5a10", "warning-soft": "#f7eeda", "danger": "#b03846", "danger-soft": "#fae9eb"}, "jade": {"primary": "#0e7358", "primary-ink": "#ffffff", "soft": "#e4f1ea", "bg": "#f3f7f5", "surface": "#ffffff", "ink": "#14241e", "muted": "#52665d", "border": "#dfe8e2", "radius": "14px", "surface-2": "#e9f1ec", "line-strong": "#b6c9bf", "shadow": "0 1px 2px rgb(20 36 30/.04),0 16px 40px -16px rgb(20 36 30/.12)", "shadow-pop": "0 4px 14px -4px rgb(20 36 30/.10),0 28px 56px -18px rgb(20 36 30/.20)", "ring": "rgb(14 115 88/.26)", "scheme": "light", "success": "#146c46", "success-soft": "#e4f1e9", "warning": "#85560f", "warning-soft": "#f7eeda", "danger": "#ad3442", "danger-soft": "#f9e8ea"}, "plum": {"primary": "#6a48a8", "primary-ink": "#ffffff", "soft": "#f0eaf7", "bg": "#f6f5fa", "surface": "#ffffff", "ink": "#1f1a2b", "muted": "#615b72", "border": "#e4deed", "radius": "14px", "surface-2": "#efeaf5", "line-strong": "#c4bad4", "shadow": "0 1px 2px rgb(31 26 43/.04),0 16px 40px -16px rgb(31 26 43/.12)", "shadow-pop": "0 4px 14px -4px rgb(31 26 43/.10),0 28px 56px -18px rgb(31 26 43/.20)", "ring": "rgb(106 72 168/.26)", "scheme": "light", "success": "#16724e", "success-soft": "#e7f3ec", "warning": "#8a5a10", "warning-soft": "#f7eeda", "danger": "#b03846", "danger-soft": "#fae9eb"}, "warm": {"primary": "#96481e", "primary-ink": "#ffffff", "soft": "#f7ecdf", "bg": "#f7f5f0", "surface": "#fffdf9", "ink": "#2a2118", "muted": "#6e6252", "border": "#e7dfd2", "radius": "14px", "surface-2": "#f0ebe1", "line-strong": "#ccbda5", "shadow": "0 1px 2px rgb(42 33 24/.04),0 16px 40px -16px rgb(42 33 24/.12)", "shadow-pop": "0 4px 14px -4px rgb(42 33 24/.10),0 28px 56px -18px rgb(42 33 24/.20)", "ring": "rgb(150 72 30/.26)", "scheme": "light", "success": "#1c6e47", "success-soft": "#e9f2ea", "warning": "#8a5a10", "warning-soft": "#f7edda", "danger": "#ae3440", "danger-soft": "#f9e8e9"}, "rose": {"primary": "#a23c5b", "primary-ink": "#ffffff", "soft": "#f8eaf0", "bg": "#f7f4f6", "surface": "#ffffff", "ink": "#291b22", "muted": "#6e5c67", "border": "#e8dce2", "radius": "14px", "surface-2": "#f1e9ee", "line-strong": "#ccb5c1", "shadow": "0 1px 2px rgb(41 27 34/.04),0 16px 40px -16px rgb(41 27 34/.12)", "shadow-pop": "0 4px 14px -4px rgb(41 27 34/.10),0 28px 56px -18px rgb(41 27 34/.20)", "ring": "rgb(162 60 91/.26)", "scheme": "light", "success": "#17724f", "success-soft": "#e8f3ec", "warning": "#8a5a10", "warning-soft": "#f8efdc", "danger": "#b03245", "danger-soft": "#f9e8ea"}, "midnight": {"primary": "#8fb2fa", "primary-ink": "#0d1830", "soft": "#22395c", "bg": "#0d1421", "surface": "#182335", "ink": "#e8eef7", "muted": "#afbed3", "border": "#30415b", "radius": "14px", "surface-2": "#111c2e", "line-strong": "#516888", "shadow": "0 1px 2px rgb(0 0 0/.45),0 16px 40px -16px rgb(0 0 0/.55)", "shadow-pop": "0 4px 14px -4px rgb(0 0 0/.55),0 28px 56px -18px rgb(0 0 0/.65)", "ring": "rgb(143 178 250/.35)", "scheme": "dark", "success": "#7fd3a6", "success-soft": "#16352b", "warning": "#e6bd77", "warning-soft": "#3b3019", "danger": "#f0a0ac", "danger-soft": "#422630"}, "contrast": {"primary": "#0f3ba8", "primary-ink": "#ffffff", "soft": "#dfe7f8", "bg": "#f0f2f5", "surface": "#ffffff", "ink": "#0d1420", "muted": "#424c5e", "border": "#8892a2", "radius": "14px", "surface-2": "#e7ebf1", "line-strong": "#6e7889", "shadow": "0 1px 2px rgb(13 20 32/.05),0 16px 40px -16px rgb(13 20 32/.14)", "shadow-pop": "0 4px 14px -4px rgb(13 20 32/.12),0 28px 56px -18px rgb(13 20 32/.22)", "ring": "rgb(15 59 168/.32)", "scheme": "light", "success": "#0d5c3a", "success-soft": "#dff0e6", "warning": "#6e4708", "warning-soft": "#f6ecd2", "danger": "#8f2434", "danger-soft": "#f7e3e6"}, "indigo": {"primary": "#4338ca", "primary-ink": "#ffffff", "soft": "#e8e9fc", "bg": "#f5f6fb", "surface": "#ffffff", "ink": "#11162b", "muted": "#525b78", "border": "#e1e4f0", "radius": "14px", "surface-2": "#ecedf6", "line-strong": "#bfc6dd", "shadow": "0 1px 2px rgb(17 22 43/.04),0 16px 40px -16px rgb(17 22 43/.12)", "shadow-pop": "0 4px 14px -4px rgb(17 22 43/.10),0 28px 56px -18px rgb(17 22 43/.20)", "ring": "rgb(67 56 202/.26)", "scheme": "light", "success": "#17724f", "success-soft": "#e7f3ec", "warning": "#8a5a10", "warning-soft": "#f7eeda", "danger": "#b03846", "danger-soft": "#fae9eb"}, "nordic": {"primary": "#0f62fe", "primary-ink": "#ffffff", "soft": "#e8f0fe", "bg": "#f8fafc", "surface": "#ffffff", "ink": "#0f172a", "muted": "#475569", "border": "#e2e8f0", "radius": "12px", "surface-2": "#f1f5f9", "line-strong": "#cbd5e1", "shadow": "0 1px 3px rgb(15 23 42/.05),0 12px 32px -16px rgb(15 23 42/.10)", "shadow-pop": "0 4px 14px -4px rgb(15 23 42/.10),0 24px 48px -16px rgb(15 23 42/.18)", "ring": "rgb(15 98 254/.26)", "scheme": "light", "success": "#157347", "success-soft": "#e6f4ed", "warning": "#8a5a10", "warning-soft": "#f7eeda", "danger": "#b03846", "danger-soft": "#fae9eb"}};
+const themes = {"ocean": {"primary": "#1557BF", "primary-ink": "#ffffff", "soft": "#E5EFFF", "bg": "#F2F5F9", "surface": "#ffffff", "ink": "#101C2C", "muted": "#40516A", "border": "#B5C2D3", "radius": "14px", "surface-2": "#E8EDF4", "line-strong": "#70819A", "shadow": "0 1px 2px rgb(16 28 44/.04),0 16px 40px -16px rgb(16 28 44/.12)", "shadow-pop": "0 4px 14px -4px rgb(16 28 44/.10),0 28px 56px -18px rgb(16 28 44/.20)", "ring": "rgb(21 87 191/.34)", "scheme": "light", "success": "#17724f", "success-soft": "#e3f5ec", "warning": "#8a5a10", "warning-soft": "#fff2d7", "danger": "#b03846", "danger-soft": "#ffebee"}, "slate": {"primary": "#475569", "primary-ink": "#ffffff", "soft": "#e9edf3", "bg": "#f4f5f7", "surface": "#ffffff", "ink": "#1a212c", "muted": "#5b6472", "border": "#e3e6eb", "radius": "14px", "surface-2": "#eceff3", "line-strong": "#c1c8d2", "shadow": "0 1px 2px rgb(26 33 44/.04),0 16px 40px -16px rgb(26 33 44/.12)", "shadow-pop": "0 4px 14px -4px rgb(26 33 44/.10),0 28px 56px -18px rgb(26 33 44/.20)", "ring": "rgb(71 85 105/.26)", "scheme": "light", "success": "#17724f", "success-soft": "#e7f3ec", "warning": "#8a5a10", "warning-soft": "#f7eeda", "danger": "#b03846", "danger-soft": "#fae9eb"}, "jade": {"primary": "#0e7358", "primary-ink": "#ffffff", "soft": "#e4f1ea", "bg": "#f3f7f5", "surface": "#ffffff", "ink": "#14241e", "muted": "#52665d", "border": "#dfe8e2", "radius": "14px", "surface-2": "#e9f1ec", "line-strong": "#b6c9bf", "shadow": "0 1px 2px rgb(20 36 30/.04),0 16px 40px -16px rgb(20 36 30/.12)", "shadow-pop": "0 4px 14px -4px rgb(20 36 30/.10),0 28px 56px -18px rgb(20 36 30/.20)", "ring": "rgb(14 115 88/.26)", "scheme": "light", "success": "#146c46", "success-soft": "#e4f1e9", "warning": "#85560f", "warning-soft": "#f7eeda", "danger": "#ad3442", "danger-soft": "#f9e8ea"}, "plum": {"primary": "#6941C6", "primary-ink": "#ffffff", "soft": "#F0EAFF", "bg": "#F5F5F9", "surface": "#ffffff", "ink": "#191628", "muted": "#4D485F", "border": "#C2BFD0", "radius": "14px", "surface-2": "#ECEBF2", "line-strong": "#807891", "shadow": "0 1px 2px rgb(31 26 43/.04),0 16px 40px -16px rgb(31 26 43/.12)", "shadow-pop": "0 4px 14px -4px rgb(31 26 43/.10),0 28px 56px -18px rgb(31 26 43/.20)", "ring": "rgb(105 65 198/.34)", "scheme": "light", "success": "#16724e", "success-soft": "#e7f3ec", "warning": "#8a5a10", "warning-soft": "#f7eeda", "danger": "#b03846", "danger-soft": "#fae9eb"}, "warm": {"primary": "#96481e", "primary-ink": "#ffffff", "soft": "#f7ecdf", "bg": "#f7f5f0", "surface": "#fffdf9", "ink": "#2a2118", "muted": "#6e6252", "border": "#e7dfd2", "radius": "14px", "surface-2": "#f0ebe1", "line-strong": "#ccbda5", "shadow": "0 1px 2px rgb(42 33 24/.04),0 16px 40px -16px rgb(42 33 24/.12)", "shadow-pop": "0 4px 14px -4px rgb(42 33 24/.10),0 28px 56px -18px rgb(42 33 24/.20)", "ring": "rgb(150 72 30/.26)", "scheme": "light", "success": "#1c6e47", "success-soft": "#e9f2ea", "warning": "#8a5a10", "warning-soft": "#f7edda", "danger": "#ae3440", "danger-soft": "#f9e8e9"}, "rose": {"primary": "#a23c5b", "primary-ink": "#ffffff", "soft": "#f8eaf0", "bg": "#f7f4f6", "surface": "#ffffff", "ink": "#291b22", "muted": "#6e5c67", "border": "#e8dce2", "radius": "14px", "surface-2": "#f1e9ee", "line-strong": "#ccb5c1", "shadow": "0 1px 2px rgb(41 27 34/.04),0 16px 40px -16px rgb(41 27 34/.12)", "shadow-pop": "0 4px 14px -4px rgb(41 27 34/.10),0 28px 56px -18px rgb(41 27 34/.20)", "ring": "rgb(162 60 91/.26)", "scheme": "light", "success": "#17724f", "success-soft": "#e8f3ec", "warning": "#8a5a10", "warning-soft": "#f8efdc", "danger": "#b03245", "danger-soft": "#f9e8ea"}, "midnight": {"primary": "#8fb2fa", "primary-ink": "#0d1830", "soft": "#22395c", "bg": "#0d1421", "surface": "#182335", "ink": "#e8eef7", "muted": "#afbed3", "border": "#30415b", "radius": "14px", "surface-2": "#111c2e", "line-strong": "#516888", "shadow": "0 1px 2px rgb(0 0 0/.45),0 16px 40px -16px rgb(0 0 0/.55)", "shadow-pop": "0 4px 14px -4px rgb(0 0 0/.55),0 28px 56px -18px rgb(0 0 0/.65)", "ring": "rgb(143 178 250/.35)", "scheme": "dark", "success": "#7fd3a6", "success-soft": "#16352b", "warning": "#e6bd77", "warning-soft": "#3b3019", "danger": "#f0a0ac", "danger-soft": "#422630"}, "contrast": {"primary": "#0f3ba8", "primary-ink": "#ffffff", "soft": "#dfe7f8", "bg": "#f0f2f5", "surface": "#ffffff", "ink": "#0d1420", "muted": "#424c5e", "border": "#8892a2", "radius": "14px", "surface-2": "#e7ebf1", "line-strong": "#6e7889", "shadow": "0 1px 2px rgb(13 20 32/.05),0 16px 40px -16px rgb(13 20 32/.14)", "shadow-pop": "0 4px 14px -4px rgb(13 20 32/.12),0 28px 56px -18px rgb(13 20 32/.22)", "ring": "rgb(15 59 168/.32)", "scheme": "light", "success": "#0d5c3a", "success-soft": "#dff0e6", "warning": "#6e4708", "warning-soft": "#f6ecd2", "danger": "#8f2434", "danger-soft": "#f7e3e6"}, "indigo": {"primary": "#4338ca", "primary-ink": "#ffffff", "soft": "#e8e9fc", "bg": "#f5f6fb", "surface": "#ffffff", "ink": "#11162b", "muted": "#525b78", "border": "#e1e4f0", "radius": "14px", "surface-2": "#ecedf6", "line-strong": "#bfc6dd", "shadow": "0 1px 2px rgb(17 22 43/.04),0 16px 40px -16px rgb(17 22 43/.12)", "shadow-pop": "0 4px 14px -4px rgb(17 22 43/.10),0 28px 56px -18px rgb(17 22 43/.20)", "ring": "rgb(67 56 202/.26)", "scheme": "light", "success": "#17724f", "success-soft": "#e7f3ec", "warning": "#8a5a10", "warning-soft": "#f7eeda", "danger": "#b03846", "danger-soft": "#fae9eb"}, "nordic": {"primary": "#0f62fe", "primary-ink": "#ffffff", "soft": "#e8f0fe", "bg": "#f8fafc", "surface": "#ffffff", "ink": "#0f172a", "muted": "#475569", "border": "#e2e8f0", "radius": "12px", "surface-2": "#f1f5f9", "line-strong": "#cbd5e1", "shadow": "0 1px 3px rgb(15 23 42/.05),0 12px 32px -16px rgb(15 23 42/.10)", "shadow-pop": "0 4px 14px -4px rgb(15 23 42/.10),0 24px 48px -16px rgb(15 23 42/.18)", "ring": "rgb(15 98 254/.26)", "scheme": "light", "success": "#157347", "success-soft": "#e6f4ed", "warning": "#8a5a10", "warning-soft": "#f7eeda", "danger": "#b03846", "danger-soft": "#fae9eb"}};
 const workspace = JSON.parse($('ucd-demo').textContent);
 const page = workspace.boards[workspace.initialIndex];
 document.title = page.title;
@@ -1062,7 +1080,7 @@ function installPrototype() {
     style.borderRadius = `${field ? 8 : box.radius}px`;
     if (field && box.readonly) style.padding = '0';
     function syncSwitch() {
-      style.background = `radial-gradient(circle at ${control.checked ? 27 : 11}px 50%, white 8px, transparent 9px)`;
+      style.background = `radial-gradient(circle at ${control.checked ? 27 : 11}px 50%, ${control.checked ? theme['primary-ink'] : theme.surface} 8px, transparent 9px)`;
       style.backgroundColor = control.checked ? theme.primary : theme['line-strong'];
     }
     if (toggle) {
@@ -1129,6 +1147,12 @@ function installPrototype() {
     notice.remove();
     const {data, nodes, stack, boardPage} = current;
     const theme = themes[boardPage.style], frame = {...data};
+    // Scope native controls (including table filters) to the visited board.
+    const colors = {blue:theme.primary, paper:theme.surface, line:theme.border};
+    for (const key of ['primary-ink','ink','muted','soft','bg','line-strong','ring'])
+      colors[key] = theme[key];
+    for (const [name, value] of Object.entries(colors)) dialog.style.setProperty(`--${name}`, value);
+    dialog.style.colorScheme = theme.scheme;
     // Filter before layout so mutually exclusive tab panes share a flow slot.
     // Layout mutates layers, but table rows and levels are read-only.
     function visible(list) {

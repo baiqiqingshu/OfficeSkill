@@ -1,4 +1,4 @@
 interface:
-  display_name: "UCD Studio · 离线交互原型"
-  short_description: "制作离线多画板原型，演示树表筛选、分页与表单校验，导出纯演示 HTML 或 SVG/PNG"
-  default_prompt: "使用 $ucd-studio，优先用整页模板和企业组件制作可编辑的离线 HTML 工作区。按需配置搜索筛选、分页、表单校验、画板跳转、浮层和标签联动，说明预览路径。评审时可另导出无编辑器的纯演示 HTML，提醒外发前脱敏。"
+  display_name: "UCD Studio · 晶圆厂离线交互原型"
+  short_description: "制作半导体晶圆厂机台管理、采集配置、审批与生产监控原型，导出离线 HTML 或 SVG/PNG"
+  default_prompt: "使用 $ucd-studio，以模板和本地组件制作半导体晶圆厂 2K 紧凑型可编辑离线 HTML 工作区，示例优先用岗位或工号。管理、配置、门户、审批默认 ocean 蓝白灰，监控与 dashboard 默认 plum 紫白灰，自由画布监控显式写 plum。主题优先级：显式画板 > 工作区 > 模板。按需配置筛选、校验和跳转，说明预览路径。技能目录总文件数不超过 100，用户输出放在技能目录外，外发前提醒脱敏。"

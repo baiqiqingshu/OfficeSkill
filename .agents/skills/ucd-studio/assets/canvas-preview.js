@@ -81,7 +81,7 @@ function installPrototype() {
     style.borderRadius = `${field ? 8 : box.radius}px`;
     if (field && box.readonly) style.padding = '0';
     function syncSwitch() {
-      style.background = `radial-gradient(circle at ${control.checked ? 27 : 11}px 50%, white 8px, transparent 9px)`;
+      style.background = `radial-gradient(circle at ${control.checked ? 27 : 11}px 50%, ${control.checked ? theme['primary-ink'] : theme.surface} 8px, transparent 9px)`;
       style.backgroundColor = control.checked ? theme.primary : theme['line-strong'];
     }
     if (toggle) {
@@ -148,6 +148,12 @@ function installPrototype() {
     notice.remove();
     const {data, nodes, stack, boardPage} = current;
     const theme = themes[boardPage.style], frame = {...data};
+    // Scope native controls (including table filters) to the visited board.
+    const colors = {blue:theme.primary, paper:theme.surface, line:theme.border};
+    for (const key of ['primary-ink','ink','muted','soft','bg','line-strong','ring'])
+      colors[key] = theme[key];
+    for (const [name, value] of Object.entries(colors)) dialog.style.setProperty(`--${name}`, value);
+    dialog.style.colorScheme = theme.scheme;
     // Filter before layout so mutually exclusive tab panes share a flow slot.
     // Layout mutates layers, but table rows and levels are read-only.
     function visible(list) {

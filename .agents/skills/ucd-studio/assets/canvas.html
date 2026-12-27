@@ -7,7 +7,7 @@
 <title>UCD Studio</title>
 <style>
 /*controls*/
-:root{--blue:#1f4fd8;--ink:#101c2c;--muted:#55637a;--line:#e3e8f0;--soft:#e7eefc;--paper:#fff;--bg:#edf1f7;--red:#b32439;
+:root{--blue:#1557BF;--ink:#101C2C;--muted:#40516A;--line:#B5C2D3;--soft:#E5EFFF;--paper:#fff;--bg:#F2F5F9;--red:#b32439;
   font:14px/1.5 "Microsoft YaHei UI","PingFang SC",sans-serif;color:var(--ink);caret-color:var(--blue);scrollbar-color:#a0aec1 transparent}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
@@ -62,11 +62,15 @@ input[type=color]{padding:4px;cursor:pointer}
 #boards button:focus-visible,#stage:focus-visible{outline-offset:-3px}
 #add-board{color:var(--blue)}
 #preview{color:var(--blue);background:var(--soft)}
-#prototype{inset:0;margin:0;padding:0;border:0;width:100%;height:100%;max-width:none;max-height:none;color:var(--ink)}
+#prototype{inset:0;margin:0;padding:0;border:0;width:100%;height:100%;max-width:none;max-height:none;color:var(--ink);background:var(--paper);accent-color:var(--blue);caret-color:var(--blue)}
+#prototype :is(input,select){border-color:var(--line-strong)}
+#prototype :is(input,select):focus,#prototype button:focus-visible{outline:2px solid var(--blue);outline-offset:2px;box-shadow:0 0 0 4px var(--ring)}
+#prototype [role=switch]:focus{outline-offset:1px!important}
+#prototype ::selection,#prototype option:checked{background:var(--blue);color:var(--primary-ink)}
 #prototype[open]{display:grid;grid-template-rows:auto minmax(0,1fr)}
 #prototype nav{padding:8px;border-bottom:1px solid var(--line)}
 #preview-board{flex:1;max-width:420px}
-#preview-exit{margin-left:auto;background:var(--blue);color:white}
+#preview-exit{margin-left:auto;background:var(--blue);color:var(--primary-ink)}
 #preview-stage{display:flex;overflow:auto;background:var(--bg);overscroll-behavior:contain}
 #preview-stage svg{margin:auto;flex:none;user-select:none}
 #preview-stage .clickable{cursor:pointer}
