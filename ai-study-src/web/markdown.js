@@ -20,7 +20,7 @@
     }
     if (!/\.(?:png|jpe?g|gif|webp)$/i.test(path) || /[\\:?#<>"|*\x00-\x1f\x7f]/.test(path)) return null;
     if (path.split('/').some(part => !part || part === '..')) return null;
-    return '/api/image?' + new URLSearchParams({path});
+    return window.studyApiPath('image', {path});
   }
 
   function linkURL(value) {

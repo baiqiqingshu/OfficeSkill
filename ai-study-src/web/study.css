@@ -63,7 +63,44 @@ header {
 nav { gap: 3px }
 nav button { font-size: 14px; padding-inline: 12px; gap: 7px }
 nav [aria-current] { color: #104eae; background: var(--selected); font-weight: 600 }
-#sync { margin-left: auto }
+#sync { margin-left: auto; min-width: 0; display: flex; gap: 8px }
+.library-switch { max-width: min(26vw, 320px); color: var(--ink); font-weight: 600 }
+.library-switch span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis }
+.library-switch svg:first-child, .library-open { color: var(--blue) }
+.library-switch svg:last-child { width: 14px; color: var(--faint) }
+.library-refresh { flex: none }
+header[inert] .library-refresh { opacity: .6; cursor: wait }
+.library-empty .row { margin-top: 16px; justify-content: center }
+.library-panel { padding: 18px 20px 22px }
+.library-path { display: grid; gap: 8px }
+.library-path .row, .library-list .row { gap: 8px }
+.library-path input { caret-color: var(--blue) }
+.library-panel [role=status]:not(:empty) { margin-top: 10px }
+.library-panel > .spread { margin: 20px 0 6px }
+.library-list li {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center;
+  gap: 8px; padding: 10px; border-top: 1px solid var(--line);
+}
+.library-list .current { background: var(--option-hover) }
+.library-list .muted, .library-scans p { margin-top: 3px }
+.library-open:disabled { cursor: default; opacity: 1 }
+.library-scans { padding-top: 14px; border-top: 1px solid var(--line) }
+@media (max-width: 880px) {
+  #sync { gap: 2px }
+  .library-refresh { font-size: 0; gap: 0; width: 44px }
+  .library-switch { max-width: 42vw }
+}
+@media (max-width: 800px), (pointer: coarse) {
+  #sync button, .library-panel button, .library-path input, .library-empty button { min-height: 44px }
+}
+@media (max-width: 510px) {
+  .library-panel { padding: 14px }
+  .library-list li { grid-template-columns: minmax(0, 1fr) }
+  .library-list .row { justify-content: end }
+  .library-switch { padding-inline: 3px; gap: 3px }
+  .library-switch svg:first-child { display: none }
+  body > header .brand { font-size: 0; gap: 0 }
+}
 #workspace {
   display: flex; flex: 1; min-height: 0; gap: 16px;
   padding: 16px var(--gutter);

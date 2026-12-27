@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	_ "embed"
 	"encoding/json"
 	"errors"
@@ -18,15 +19,17 @@ var example []byte
 const defaultPort = 47863
 const usage = `用法:
   ai-study.exe init DIR [--demo]                      在新目录或空目录创建知识库
-  ai-study.exe --root DIR [--desktop | serve | start | stop] [--port N]
+  ai-study.exe [start | serve | --desktop] [--root DIR] [--scan DIR ...] [--port N]
+  ai-study.exe stop
   ai-study.exe --root DIR state
   ai-study.exe --root DIR migrate                     备份 v1/v2 并迁移到 v3 Markdown
   ai-study.exe --root DIR apply [UTF8文件]
   ai-study.exe --root DIR search [--topic ID] 关键词
 
 已有知识库请用 --root DIR 指向包含 knowledge/ 的目录，也可紧跟在命令后。
-默认打开浏览器（127.0.0.1:47863），--desktop 打开桌面客户端，serve 前台运行服务。
-start 后台启动或复用本库服务并输出网址，stop 停止本库服务。`
+所有启动方式均后台启动或复用当前用户的服务（默认 127.0.0.1:47863）。
+默认打开浏览器，--desktop 打开独立桌面客户端，start 和 serve 仅输出网址。--scan 可重复。
+仅可使用不带参数的 stop 停止当前用户的整个服务。`
 
 func main() {
 	if err := run(os.Args[1:]); err != nil {
@@ -35,32 +38,75 @@ func main() {
 	}
 }
 
-func parseService(args []string) (string, int, error) {
-	mode, port := "", defaultPort
+type serviceOptions struct {
+	mode, root string
+	scans      []string
+	port       int
+}
+
+func runService(args []string) error {
+	opts := serviceOptions{port: defaultPort}
+	bareStop := len(args) == 1 && args[0] == "stop"
 	havePort := false
 	for len(args) > 0 {
 		switch args[0] {
 		case "--desktop", "serve", "start", "stop":
-			if mode != "" {
-				return "", 0, errors.New(usage)
+			if args[0] == "stop" && !bareStop {
+				return errors.New("stop 不接受 --root、--port 或其他参数。仅可使用 ai-study.exe stop 停止当前用户的整个服务")
 			}
-			mode = args[0]
+			if opts.mode != "" {
+				return errors.New(usage)
+			}
+			opts.mode = args[0]
+		case "--root", "--scan":
+			if len(args) < 2 || !validDirArg(args[1]) {
+				return errors.New(usage)
+			}
+			dir, err := filepath.Abs(args[1])
+			if err != nil {
+				return err
+			}
+			if args[0] == "--scan" {
+				opts.scans = append(opts.scans, dir)
+			} else if opts.root == "" {
+				opts.root = dir
+			} else {
+				return errors.New(usage)
+			}
+			args = args[1:]
 		case "--port":
 			if havePort || len(args) < 2 {
-				return "", 0, errors.New(usage)
+				return errors.New(usage)
 			}
 			n, err := strconv.ParseUint(args[1], 10, 16)
 			if err != nil || n == 0 {
-				return "", 0, errors.New("--port 必须为 1 到 65535 的整数")
+				return errors.New("--port 必须为 1 到 65535 的整数")
 			}
-			havePort, port = true, int(n)
+			havePort, opts.port = true, int(n)
 			args = args[1:]
 		default:
-			return "", 0, errors.New(usage)
+			return errors.New(usage)
 		}
 		args = args[1:]
 	}
-	return mode, port, nil
+	target, err := manageService(opts)
+	if err == nil && opts.mode != "stop" {
+		fmt.Println(target)
+		switch opts.mode {
+		case "--desktop":
+			title := "AI 伴学"
+			if opts.root != "" {
+				title += " · " + filepath.Base(opts.root)
+			}
+			err = runDesktop(context.Background(), target, title, "global")
+		case "":
+			err = openBrowser(target)
+		}
+	}
+	if err != nil && (opts.mode == "" || opts.mode == "--desktop") {
+		showStartupError(err)
+	}
+	return err
 }
 
 func validDirArg(dir string) bool {
@@ -68,7 +114,10 @@ func validDirArg(dir string) bool {
 }
 
 func run(args []string) error {
-	if len(args) == 0 || args[0] == "--help" || args[0] == "-h" ||
+	if len(args) == 0 {
+		return runService(args)
+	}
+	if args[0] == "--help" || args[0] == "-h" ||
 		len(args) == 2 && args[0] == "init" && (args[1] == "--help" || args[1] == "-h") {
 		fmt.Println(usage)
 		return nil
@@ -88,6 +137,30 @@ func run(args []string) error {
 		return nil
 	}
 
+	if len(args) == 2 && args[0] == "--internal-service" && os.Getenv("AI_STUDY_CHILD") == "1" {
+		os.Unsetenv("AI_STUDY_CHILD")
+		port, err := strconv.ParseUint(args[1], 10, 16)
+		if err != nil || port == 0 {
+			err = errors.New(usage)
+		} else {
+			err = serve(int(port))
+		}
+		if err != nil {
+			// Before readiness stdout is the launcher's private status pipe.
+			json.NewEncoder(os.Stdout).Encode(err.Error())
+		}
+		return err
+	}
+
+	command := args[0]
+	if command == "--root" && len(args) >= 3 {
+		command = args[2]
+	}
+	switch command {
+	case "state", "migrate", "apply", "search":
+	default:
+		return runService(args)
+	}
 	// Only consume --root before or immediately after the command, never in search text.
 	if len(args) >= 3 && args[0] != "--root" && args[1] == "--root" {
 		args = append([]string{"--root", args[2], args[0]}, args[3:]...)
@@ -106,22 +179,6 @@ func run(args []string) error {
 	args = args[2:]
 	var result any
 	switch {
-	case len(args) == 0 || args[0] == "--port" || args[0] == "--desktop" || args[0] == "serve" || args[0] == "start" || args[0] == "stop":
-		mode, port, err := parseService(args)
-		if err != nil {
-			return err
-		}
-		switch mode {
-		case "start":
-			return p.startServer(port)
-		case "stop":
-			return p.stopServer(port)
-		}
-		err = p.serve(mode, port)
-		if err != nil && mode != "serve" {
-			showStartupError(err)
-		}
-		return err
 	case args[0] == "state" && len(args) == 1:
 		result, err = p.state()
 	case args[0] == "migrate" && len(args) == 1:

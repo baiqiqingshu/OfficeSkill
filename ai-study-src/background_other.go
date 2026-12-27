@@ -2,8 +2,27 @@
 
 package main
 
-import "errors"
+import (
+	"errors"
+	"os"
+	"syscall"
+)
 
-func (p project) launchBackground(port int) error {
-	return errors.New("后台启动仅支持 Windows，请使用 serve 在前台运行服务")
+func backgroundAttrs() *syscall.SysProcAttr {
+	return &syscall.SysProcAttr{Setsid: true}
+}
+
+func tryServiceLock(path string) (*os.File, error) {
+	f, err := os.OpenFile(path, os.O_CREATE|os.O_RDWR, 0600)
+	if err != nil {
+		return nil, err
+	}
+	if err := syscall.Flock(int(f.Fd()), syscall.LOCK_EX|syscall.LOCK_NB); err != nil {
+		f.Close()
+		if errors.Is(err, syscall.EWOULDBLOCK) {
+			return nil, nil
+		}
+		return nil, err
+	}
+	return f, nil
 }

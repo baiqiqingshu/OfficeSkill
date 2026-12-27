@@ -11,11 +11,9 @@ user-invocable: true
 
 ## 定位项目本地知识库
 
-技能只分发一个程序 `bin/ai-study.exe`，所有知识库共用它。知识库根目录只存放 `knowledge/`、可选的 `attachments/` 等数据，不查找或运行库内的 EXE。优先使用用户明确指定的根路径和端口，其次读取当前项目 `AGENTS.md` 中的配置，例如：
+技能只分发一个程序 `bin/ai-study.exe`，所有知识库共用它。知识库根目录只存放 `knowledge/`、可选的 `attachments/` 等数据，不查找或运行库内的 EXE。优先使用用户明确指定的根路径，其次读取当前项目 `AGENTS.md` 中的配置，例如：
 
 > ai-study 知识库根路径：`D:\学习\后端 示例`
->
-> ai-study 服务端口：`47863`
 
 根路径指向 `knowledge/` 的父目录。未配置时在当前目录及其上级查找含 `knowledge/` 的目录。配置失效、目标不明确、有多个候选或程序来源不可信时先询问。不要把技能目录当默认知识库。
 
@@ -30,33 +28,23 @@ $root = 'D:\学习\后端 示例'
 & $exe --root $root state | Out-Host
 ```
 
-除 `init` 外，所有调用都在程序名后先传 `--root $root`。`state`、`search`、`apply` 不依赖服务。升级已有库时直接用新版技能程序加 `--root` 指向原根目录，无需初始化、复制程序或清理旧文件。
+`state`、`search`、`apply` 是离线命令，在程序名后先传 `--root $root`，不依赖服务或网页当前选中的库。升级已有库时直接用新版技能程序加 `--root` 指向原根目录，无需初始化、复制程序或清理旧文件。
 
-### 启动与停止（Windows x64）
+### 全局服务与知识库管理（Windows x64）
 
-**Agent 一律用 `start` 启动后台服务**，每个实例使用独立端口：
-
-```powershell
-$port = 47863 # 按本库配置填写
-& $exe --root $root start --port $port | Out-Host
-if ($LASTEXITCODE -ne 0) { throw "ai-study 启动失败：$LASTEXITCODE" }
-```
-
-CMD 示例（`/wait` 只等待短暂的启动器，无需保留窗口）：
-
-```cmd
-start "" /wait "%USERPROFILE%\.agents\skills\ai-study\bin\ai-study.exe" --root "D:\学习\后端 示例" start --port 47863
-```
-
-`start` 通过内嵌 PowerShell 调用本机 Windows CIM，创建独立、无窗口的 `serve`，仅监听 `127.0.0.1`。不弹框、不自动开网页、不设自启。正常登录会话内可关闭终端，不保证注销或重启后存活。若系统策略限制 PowerShell 或 CIM，报告错误，不回退到前台 `serve`。
-
-启动成功后，核验服务对应的知识库根路径与 `$root` 一致，再将返回的 URL 发给用户。仅在用户主动要求时打开网页或桌面窗口（`--desktop`，需 WebView2，关窗即停）；关闭网页不停服。
-
-重复启动同库同端口会复用原实例，不改变其生命周期。旧方式启动的实例应先按原根路径和端口正常 `stop`，再 `start`。端口冲突时不得终止其他进程。停止命令：
+**Agent 一律用 `start` 启动或复用后台服务。** 每个 Windows 用户只有一个后台进程，所有知识库共用它。首次启动默认监听 `127.0.0.1:47863`，服务已运行时复用实际端口，不按项目分配端口。端口冲突时不得终止其他进程。按需选择一条命令：
 
 ```powershell
-& $exe --root $root stop --port $port | Out-Host
+& $exe start | Out-Host # 没有知识库也能启动，无需先 init
+& $exe --root $root start | Out-Host # 追加加载已有库，不替换其他库
+& $exe start --scan 'D:\学习' --scan 'E:\项目' | Out-Host # 仅扫描用户指定的位置
 ```
+
+成功后将实际返回的 URL 发给用户。`--root DIR start` 返回带 `/?kb=<id>` 的直达链接，不要自行拼接端口或库 ID。仅在用户主动要求时打开网页。关闭网页不停服；不保证特殊宿主结束后后台进程仍能存活。
+
+网页可切换、加载和卸载知识库，也可管理扫描目录并刷新扫描结果。`--scan DIR` 可重复指定，每次只检查指定目录自身及一级子目录。服务按用户保存已加载的库、扫描目录和卸载排除记录。卸载不删除文件，刷新扫描也不会自动加回该库；在网页显式加载或执行 `--root DIR start` 可解除排除。
+
+系统托盘可打开知识库或退出服务。**只有用户明确要求停止整个全局服务时**，才执行 `& $exe stop | Out-Host` 或从托盘退出，这会影响该用户的所有库。只需卸载单个库时在网页操作，不停服。
 
 ### 浏览和续学
 
@@ -99,7 +87,7 @@ knowledge/专题名/未归类/总结标题.md
 
 通过 CLI 读写，`state`、`search` 的输出和 `apply` 的输入输出仍用 JSON。`.records.json` 是程序维护的内部索引，不要直接编辑。依赖旧版 JSON 文件路径或格式的工具应优先改用 CLI；迁移前确认所用程序和外部工具均兼容 v3。
 
-新版程序可按原格式读写 v1、v2 库，不会自动升级。仅在用户明确要求迁移时，先停止该库的所有服务，再执行以下命令。`migrate` 先备份原库，再从 v1 或 v2 直接迁移到 v3。不要手动搬运、重复写入或删除旧数据。
+新版程序可按原格式读写 v1、v2 库，不会自动升级。仅在用户明确要求迁移时，先确认目标库未被使用，再执行以下命令。`migrate` 先备份原库，再从 v1 或 v2 直接迁移到 v3。不要手动搬运、重复写入或删除旧数据。
 
 ```powershell
 & $exe --root $root migrate | Out-Host

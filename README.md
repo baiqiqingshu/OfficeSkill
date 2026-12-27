@@ -28,39 +28,45 @@
 
 本地附件需存放在同一知识库内，支持 PNG、JPEG、GIF 和 WebP。点击图片可放大查看。HTTPS 图片仅在用户主动选择加载时请求。
 
-技能只分发一个程序 `bin/ai-study.exe`。知识库根目录只存放 `knowledge/`、可选的 `attachments/` 等数据，不查找或运行库内的 EXE。在技能目录 `.agents/skills/ai-study/` 下打开 PowerShell，选择独立新目录体验「Spring Boot 源码解析」。`init DIR [--demo]` 只创建数据，去掉 `--demo` 可建空库，已有库跳过 `init`。其他命令均先传 `--root $root`：
+技能只分发一个程序 `bin/ai-study.exe`。知识库根目录只存放 `knowledge/`、可选的 `attachments/` 等数据，不查找或运行库内的 EXE。在技能目录 `.agents/skills/ai-study/` 下打开 PowerShell：
 
 ```powershell
 [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
 $OutputEncoding = [Console]::OutputEncoding
 $exe = (Resolve-Path '.\bin\ai-study.exe').Path
+& $exe start | Out-Host # 没有知识库也可以启动
+```
+
+**每个 Windows 用户共用一个后台进程。** 默认监听 `127.0.0.1:47863`，再次启动会复用正在运行的服务及其实际端口。打开命令返回的网址即可。关闭网页不停服；特殊宿主结束后不保证后台进程仍能运行。
+
+要体验「Spring Boot 源码解析」，选择独立新目录运行 `init DIR --demo`。去掉 `--demo` 可建空库，已有库跳过 `init`。
+
+```powershell
 $root = 'D:\学习\后端 示例'
 & $exe init $root --demo | Out-Host # 仅新建示例库时执行
+& $exe --root $root start | Out-Host # 追加加载已有库，返回带 /?kb=<id> 的直达链接
+```
+
+网页可切换、加载、卸载知识库，也可管理扫描目录并刷新扫描结果。批量发现已有库时，`--scan DIR` 可重复指定，只检查目录自身及一级子目录：
+
+```powershell
+& $exe start --scan 'D:\学习' --scan 'E:\项目' | Out-Host
+```
+
+服务按用户保存已加载的库、扫描目录和卸载排除记录。卸载单个库只需在网页操作，不删除文件，也不停服。刷新扫描不会自动加回已卸载的库；在网页显式加载或执行 `--root DIR start` 即可解除排除。
+
+系统托盘可打开知识库或退出服务。**仅当用户明确要求停止整个全局服务时**，才从托盘退出或运行 `& $exe stop | Out-Host`，这会影响该用户的所有库。
+
+`state`、`search`、`apply` 可离线使用，直接用 `--root` 指定目标库：
+
+```powershell
 & $exe --root $root state | Out-Host
 & $exe --root $root search --topic boot32 "SpringApplication" | Out-Host # 示例库
 ```
 
-按需选择启动方式。服务监听 `127.0.0.1`，同一 EXE 可同时为不同知识库打开多个浏览器页面和桌面窗口。切换库时更改 `$root`，每个实例使用独立的空闲端口。`Start-Process -ArgumentList` 使用一个字符串，保留根路径两侧的双引号以兼容空格：
-
-```powershell
-# 默认浏览器，关闭网页不会停服
-Start-Process -FilePath $exe -ArgumentList ('--root "{0}" --port 47863' -f $root)
-# 桌面窗口，需要 Microsoft Edge WebView2 Runtime，关窗即停
-Start-Process -FilePath $exe -ArgumentList ('--root "{0}" --desktop --port 47864' -f $root)
-# 无窗口，仅输出 URL，不自动打开网页
-& $exe --root $root serve --port 47865 | Out-Host
-
-# 用完后按启动时的根路径和端口选择对应命令，必要时另开终端设置相同变量
-& $exe --root $root stop --port 47863 | Out-Host # 浏览器
-& $exe --root $root stop --port 47864 | Out-Host # 桌面
-& $exe --root $root stop --port 47865 | Out-Host # 无窗口
-```
-
-可在项目 `AGENTS.md` 中记录根路径和实际使用的端口，例如：
+可在项目 `AGENTS.md` 中记录根路径，例如：
 
 > ai-study 知识库根路径：`D:\学习\后端 示例`
->
-> ai-study 服务端口：`47863`
 
 仅在手动调用 `/skill:ai-study` 或从技能菜单选择后启用。Agent 先用 `state` 确认专题，再按专题检索，只在该专题内按知识逻辑复用节点或逐级补齐目录。通过 `& $exe --root $root apply "D:\学习\本次变更.json" | Out-Host` 新增 `summary` 时，填写 `topicId`、`nodeId`、`title`、`content`、`tags`，用 `nodeId` 关联对应知识点，详见[技能说明](.agents/skills/ai-study/SKILL.md)。专题、节点和总结分文件保存在 `knowledge/<topicId>/` 下，不要将个人知识库提交到 Git。
 

@@ -3,6 +3,7 @@
 const $ = selector => document.querySelector(selector);
 const main = $('main'), side = $('aside'), dialog = $('dialog');
 const paths = {
+  library: 'M3 4h4v16H3zM10 4h3v16h-3zM15 5l3-1 4 15-3 1z',
   tree: 'M4 3v16h6M4 8h6M10 5h10v6H10zM10 16h10v6H10z',
   summary: 'M5 2h9l5 5v15H5zM14 2v6h5M9 12h6M9 16h5',
   plus: 'M12 5v14M5 12h14',
@@ -24,6 +25,8 @@ let data, topic, nodes, node, page = 'summary', busy = false, timer;
 let query = '', filter = '', collapsed = new Set(), treeOpen = false;
 let view = 'graph', summaries, summaryId, datePreset = '', start = '', end = '', sort = 'updated';
 let tocOpen = true, stopToc;
+let kb = new URLSearchParams(location.search).get('kb');
+let libraries = [], scans = [];
 
 // Record fields remain plain text; only markdown() renders sanitized fragments.
 function el(tag, cls, ...children) {
@@ -81,22 +84,26 @@ function notify(message) {
   clearTimeout(timer);
   timer = setTimeout(() => box.hidden = true, 3500);
 }
-async function api(path, options) {
+function studyApiPath(path, params = {}) {
+  if (!kb) throw Error('请先选择知识库。');
+  return '/api/' + path + '?' + new URLSearchParams({...params, kb});
+}
+async function requestJSON(url, body) {
   let response;
   try {
-    response = await fetch('/api/' + path, {cache: 'no-store', ...options});
+    const options = body ? {
+      method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)
+    } : {};
+    response = await fetch(url, {cache: 'no-store', ...options});
   } catch {
     throw Error('无法连接本地服务，请确认伴学程序正在运行。');
   }
   const result = await response.json().catch(() => { throw Error('服务返回异常，请重试。'); });
-  if (!response.ok) throw Error(result.error || '操作失败，请重试。');
+  if (!response.ok || result.error) throw Error(result.error || '操作失败，请重试。');
   return result;
 }
 function change(kind, item, op = 'save') {
-  return api('apply', {
-    method: 'POST', headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify({kind, item, op})
-  });
+  return requestJSON(studyApiPath('apply'), {kind, item, op});
 }
 function choose(topicId, nodeId) {
   const previousId = topic?.id;
@@ -143,13 +150,14 @@ async function update(request, message, openKind, destinationId = topic?.id, mov
   if (busy) return;
   busy = true;
   $('#workspace').inert = $('header').inert = true;
-  const submit = dialog.querySelector('[type=submit]');
+  const submit = dialog.open && dialog.querySelector('[type=submit]');
   if (submit) {
     submit.disabled = true;
     submit.textContent = '处理中…';
   }
   try {
     const result = await request();
+    if (!result) return;
     const previous = data;
     data = result;
     for (const key of ['topics', 'nodes', 'summaries']) data[key] ??= [];
@@ -176,7 +184,7 @@ async function update(request, message, openKind, destinationId = topic?.id, mov
   } catch (error) {
     if (dialog.open) dialog.querySelector('.error').textContent = error.message;
     else if (data) notify(error.message);
-    else main.replaceChildren(muted(error.message), btn('重试', refresh, 'refresh'));
+    else unavailable(error.message);
   } finally {
     busy = false;
     $('#workspace').inert = $('header').inert = false;
@@ -186,8 +194,148 @@ async function update(request, message, openKind, destinationId = topic?.id, mov
     }
   }
 }
-function refresh() {
-  return update(() => api('state'), data && '已刷新本地记录');
+function libraryURL(id) {
+  return '/?' + new URLSearchParams({kb: id});
+}
+async function libraryRequest(action, body) {
+  const result = await requestJSON('/api/libraries' + (action ? '/' + action : ''), body);
+  libraries = result.libraries || [];
+  scans = result.scans || [];
+  return result.selected;
+}
+function currentLibrary() {
+  return libraries.find(item => item.id && item.id === kb);
+}
+function renderLibraryControls() {
+  const current = currentLibrary();
+  document.title = current ? `${current.name} · AI 伴学` : 'AI 伴学';
+  const manage = btn('切换或管理知识库', manageLibraries, 'library', 'library-switch');
+  manage.replaceChildren(icon('library'), el('span', '', current?.name || '管理知识库'), icon('down'));
+  manage.setAttribute('aria-haspopup', 'dialog');
+  if (current) {
+    manage.title += `\n${current.path}`;
+    manage.setAttribute('aria-label', `切换或管理知识库，当前：${current.name}`);
+  }
+  const reload = btn('刷新本地记录', () => refresh(), 'refresh', 'library-refresh');
+  reload.title = '刷新知识库列表和本地记录';
+  $('#sync').replaceChildren(manage, reload);
+}
+function unavailable(error) {
+  data = topic = node = nodes = summaries = summaryId = undefined;
+  collapsed.clear();
+  side.hidden = true;
+  side.replaceChildren();
+  $('nav').replaceChildren();
+  renderLibraryControls();
+  const title = error ? '读取知识库失败' : kb === null ? '还没有加载知识库' : '当前知识库不可用';
+  const help = libraries.length ? '请选择其他知识库，或重新加载原目录。' : '加载已有知识库，或添加扫描路径查找本地知识库。';
+  replaceMain(div('reader-empty library-empty', el('h1', '', title), muted(error || help),
+    row(btn('管理知识库', manageLibraries, 'library', 'primary'), btn('刷新', () => refresh(), 'refresh'))));
+}
+function manageLibraries() {
+  if (busy || dialog.open) return;
+  const input = el('input', '');
+  input.required = true;
+  input.spellcheck = false;
+  input.placeholder = '例如 D:\\学习资料\\知识库';
+  const scan = submitButton('添加扫描路径', 'outline');
+  const form = el('form', 'library-path',
+    el('label', '', '本地目录的绝对路径', input),
+    muted('加载已有知识库时填写库根目录。扫描会查找该目录及其直接子目录。'),
+    row(submitButton('加载已有库'), scan));
+  const status = div('muted');
+  status.setAttribute('role', 'status');
+  const list = el('ul', 'library-list');
+  const sources = div('library-scans');
+  const reload = btn('刷新列表和内容', () => {
+    closeEditor();
+    refresh();
+  }, 'refresh');
+  const panel = div('library-panel', form, status,
+    div('spread', el('strong', '', '知识库列表'), reload), list, sources);
+
+  function populate() {
+    list.replaceChildren();
+    for (const item of libraries) {
+      const active = item.id === kb && data;
+      const open = btn(active ? '当前' : '切换', () => location.assign(libraryURL(item.id)),
+        active ? 'check' : null, 'library-open');
+      open.disabled = !!active;
+      open.setAttribute('aria-label', `${open.title}知识库：${item.name}`);
+      const unload = btn('卸载', () => {
+        if (confirm(`确认卸载「${item.name}」？\n${item.path}\n\n只从列表移除，不会删除本地文件或知识库数据。`)) {
+          run('unload', {id: item.id});
+        }
+      }, null, 'danger');
+      unload.setAttribute('aria-label', `卸载知识库：${item.name}`);
+      const info = div('', el('strong', '', item.name), muted(item.path));
+      list.append(el('li', active ? 'current' : '', info, row(open, unload)));
+    }
+    if (!libraries.length) list.append(el('li', 'muted', '暂无可用知识库'));
+    sources.replaceChildren(el('strong', '', '扫描路径'),
+      ...scans.map(path => muted(path)), !scans.length && muted('尚未添加扫描路径'));
+  }
+  async function run(action, body) {
+    if (busy) return;
+    busy = true;
+    panel.inert = true;
+    status.className = 'muted';
+    status.textContent = '处理中…';
+    try {
+      const selected = await libraryRequest(action, body);
+      if (action === 'load') {
+        const loaded = libraries.find(item => item.id === selected) ||
+          libraries.find(item => item.path === body.path);
+        if (loaded) return location.assign(libraryURL(loaded.id));
+      }
+      if (!currentLibrary()) unavailable();
+      else renderLibraryControls();
+      populate();
+      status.textContent = action === 'unload' ? '已卸载，本地数据已保留。' :
+        action === 'scan' ? `扫描完成，列表中共有 ${libraries.length} 个知识库。` : '已加载，请从列表中选择知识库。';
+      if (action !== 'unload') input.value = '';
+    } catch (error) {
+      status.className = 'error';
+      status.textContent = error.message;
+    } finally {
+      busy = false;
+      panel.inert = false;
+      status.scrollIntoView({block: 'nearest'});
+      input.focus({preventScroll: true});
+    }
+  }
+  form.onsubmit = event => {
+    event.preventDefault();
+    const path = input.value.trim();
+    if (!/^(?:[a-z]:[\\/]|\/(?!\/))/i.test(path)) {
+      status.className = 'error';
+      status.textContent = '请填写本地目录的绝对路径。';
+      return input.focus();
+    }
+    run(event.submitter === scan ? 'scan' : 'load', {path});
+  };
+  populate();
+  editor('切换与管理知识库', panel);
+}
+function refresh(initial = false) {
+  if (busy || dialog.open) return;
+  const reload = $('.library-refresh');
+  if (reload) reload.replaceChildren(icon('refresh'), '正在刷新…');
+  return update(async () => {
+    try {
+      if (initial) await libraryRequest();
+      else await libraryRequest('refresh', {});
+      // Pin the default once. A stale or empty explicit id must never select another library.
+      if (kb === null && libraries[0]?.id) {
+        kb = libraries[0].id;
+        history.replaceState(null, '', libraryURL(kb));
+      }
+      if (!currentLibrary()) return unavailable();
+      return await requestJSON(studyApiPath('state'));
+    } catch (error) {
+      unavailable(error.message);
+    }
+  }, !initial && '已刷新知识库列表和本地记录');
 }
 function render() {
   $('#workspace').dataset.page = page;
@@ -197,7 +345,7 @@ function render() {
     if (key === page) b.setAttribute('aria-current', 'page');
     return b;
   }));
-  $('#sync').replaceChildren(btn('刷新本地记录', refresh, 'refresh'));
+  renderLibraryControls();
   renderSide();
   replaceMain();
   if (!topic) {
@@ -688,10 +836,20 @@ function archive() {
 }
 
 function closeEditor() {
-  if (!busy) dialog.close();
+  if (!busy && (!dirtyEditor || confirm('放弃未保存的修改？'))) dialog.close();
 }
-dialog.oncancel = e => { if (busy) e.preventDefault(); };
+let dirtyEditor = false;
+dialog.oncancel = e => {
+  e.preventDefault();
+  closeEditor();
+};
+window.addEventListener('beforeunload', event => {
+  if (!dialog.open || !dirtyEditor) return;
+  event.preventDefault();
+  event.returnValue = true;
+});
 function editor(title, body, wide = false) {
+  dirtyEditor = false;
   const heading = el('h2', '', title);
   heading.id = 'editor-title';
   dialog.className = wide ? 'wide' : '';
@@ -705,6 +863,7 @@ function submitButton(label, cls = 'primary') {
   return submit;
 }
 function remove(kind, item) {
+  if (dirtyEditor && dialog.open && !confirm('放弃未保存的修改并继续删除？')) return;
   const warning = kind === 'topic' || kind === 'node' ? '请先移走或删除下属节点和关联记录。' : '';
   const form = el('form', 'editor', el('p', '', `确定删除“${item.title}”吗？此操作无法撤销。${warning}`),
     div('error'), row(btn('取消', closeEditor), submitButton('确认删除', 'destructive')));
@@ -720,6 +879,7 @@ function localTime(value) {
 }
 function edit(kind, item = {}, link = '', notesOnly = false) {
   const form = el('form', 'editor');
+  form.oninput = () => { dirtyEditor = true; };
   const title = notesOnly ? '编辑笔记' : (item.id ? '编辑' : '新建') + labels[kind];
   function field(name, label, type = 'text', value = item[name] || '', required = false) {
     const input = type instanceof HTMLElement ? type : el(type === 'textarea' ? type : 'input', '');
@@ -829,4 +989,4 @@ async function copyCommand(id) {
     input.select();
   }
 }
-refresh();
+refresh(true);
