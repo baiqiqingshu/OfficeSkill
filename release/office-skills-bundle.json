@@ -40,6 +40,10 @@
     {
       "name": "ai-study",
       "path": ".agents/skills/ai-study"
+    },
+    {
+      "name": "handoff",
+      "path": ".agents/skills/handoff"
     }
   ]
 }

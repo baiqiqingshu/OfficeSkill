@@ -15,6 +15,7 @@ on:
       - .agents/skills/webapp-testing/**
       - .agents/skills/docx/**
       - .agents/skills/ai-study/**
+      - .agents/skills/handoff/**
       - release/office-skills-bundle.json
       - scripts/release/**
       - .github/workflows/release-office-skills.yml
