@@ -155,7 +155,8 @@ function layout(spec, theme, parent=null) {
     if (n.type === 'form-group') n.text ??= '表单分组';
     if (n.type === 'upload') n.text ??= '上传文件';
     n.height ??= height;
-    n.radius ??= n.type === 'sidebar' ? 0 : n.type === 'badge' ? 99 : height <= 44 ? 10 : 14;
+    n.radius ??= n.type === 'sidebar' ? 0 : n.type === 'badge' ? 99 :
+      height <= 44 && !panelLayer(n) ? 9 : parseInt(theme.radius,10) || 14;
     n.fill ??= fill;
     n.color ??= color;
     if (!parent && dialogLayer(n)) {
@@ -255,21 +256,51 @@ function svg(group, tag, attrs, content='') {
   group.push(`<${tag} ${fields.join(' ')}>${xml(content)}</${tag}>`);
 }
 
+// Paths share a centred 20px view box. Do not infer business state from an icon.
+const canvasGlyphs = {
+  home:'M-8 -1L0 -8L8 -1V8H2V2H-2V8H-8Z',
+  list:'M-7 -8H7V8H-7Z M-3 -4H3 M-3 0H3 M-3 4H1',
+  cube:'M0 -9L8 -5V5L0 9L-8 5V-5Z M-8 -5L0 -1L8 -5 M0 -1V9',
+  bars:'M-8 8H8 M-6 4V-2 M0 4V-8 M6 4V-5',
+  tune:'M-8 -5H-4M0 -5H8M-8 5H0M4 5H8 M-4 -5a2 2 0 1 0 4 0a2 2 0 1 0 -4 0 M0 5a2 2 0 1 0 4 0a2 2 0 1 0 -4 0',
+  person:'M-4 -4a4 4 0 1 0 8 0a4 4 0 1 0 -8 0 M-8 8Q-7 2 0 2T8 8',
+  clock:'M-8 0a8 8 0 1 0 16 0a8 8 0 1 0 -16 0 M0 -4V0L3 2',
+  money:'M-6 -8L0 -2L6 -8 M-6 -2H6 M-6 2H6 M0 -2V8',
+  check:'M-8 0L-3 5L8 -6',
+  add:'M-7 0H7 M0 -7V7',
+  edit:'M-8 8L-7 3L4 -8L8 -4L-3 7Z M1 -5L5 -1',
+  send:'M-8 -2L8 -8L2 8L-1 1Z M-1 1L8 -8',
+  download:'M0 -8V3M-4 -1L0 3L4 -1M-8 4V8H8V4'
+};
+
+function canvasSymbol(label, fallback) {
+  if (/首页|工作台|概览|主页/.test(label)) return 'home';
+  if (/配置|管理设置|设置|偏好/.test(label)) return 'tune';
+  if (/金额|预算|成本|收入|支出/.test(label)) return 'money';
+  if (/待办|待审|待我|时间|耗时|延迟/.test(label)) return 'clock';
+  if (/通过|成功|完成/.test(label)) return 'check';
+  if (/用户|人员|成员|客户/.test(label)) return 'person';
+  if (/分析|统计|监控|报表|趋势/.test(label)) return 'bars';
+  if (/物资|资产|库存|产品|设备/.test(label)) return 'cube';
+  if (/申请|订单|记录|清单/.test(label)) return 'list';
+  return fallback;
+}
+
 function draw(n, cursor, theme, clipId) {
   const index = cursor.index++;
   const {width:w, height:h, size, type} = n;
   const g = [];
   const parts = labels(n);
-  function text(i, x, y, width, font=size, weight=400, color=n.color, anchor='start', bind, numeric=false) {
+  function text(i, x, y, width, font=size, weight=400, color=n.color, anchor='start', bind, numeric=false, attrs={}) {
     const part = typeof i === 'number' ? parts[i] : null;
     const value = String(part ? part.obj[part.key] ?? '' : i);
     const fit = labelWidth(value,font) > width ? {textLength:Math.max(1,width), lengthAdjust:'spacingAndGlyphs'} : {};
-    svg(g, 'text', {x, y, fill:color, 'font-size':font, 'font-weight':weight, ...fit,
+    svg(g, 'text', {x, y, fill:color, 'font-size':font, 'font-weight':weight, ...fit, ...attrs,
       'data-part':bind ?? (part ? i : 0), 'dominant-baseline':'central', 'text-anchor':anchor,
       ...(cursor.editable && (part || numeric) ? {'data-edit':numeric ? 'number' : 'text'} : {})}, value);
   }
-  function box(x, y, width, height, fill, rx=6) {
-    svg(g, 'rect', {x,y,width:Math.max(0,width),height:Math.max(0,height),fill,rx});
+  function box(x, y, width, height, fill, rx=6, attrs={}) {
+    svg(g, 'rect', {x,y,width:Math.max(0,width),height:Math.max(0,height),fill,rx,...attrs});
   }
   function path(d, stroke=theme.muted, width=1.6, attrs={}) {
     svg(g, 'path', {d, stroke, fill:'none', 'stroke-width':width, 'stroke-linecap':'round', 'stroke-linejoin':'round', ...attrs});
@@ -281,9 +312,17 @@ function draw(n, cursor, theme, clipId) {
   const count = n.items?.length;
   const field = ['input','search','date','select'].includes(type);
   const dialog = dialogLayer(n);
+  const card = panelLayer(n) || ['stat','line-chart','bar-chart','tree','steps','timeline'].includes(type);
+  const framed = card || dialog || type === 'table' || type === 'sidebar';
   svg(g, 'rect', {width:w, height:h, rx:Math.min(n.radius,h/2), fill:type === 'text' ? 'transparent' : n.fill,
-    stroke:field || type === 'upload' ? theme['line-strong'] : dialog ? theme.border : 'none',
+    stroke:field || type === 'upload' ? theme['line-strong'] : framed ? theme.border : 'none',
     ...(type === 'upload' ? {'stroke-dasharray':'6 5'} : {})});
+  // Inset highlights keep selection bounds and exported dimensions identical.
+  if ((type === 'button' || card || dialog) && h > 6 && w > 6) {
+    box(1,1,w-2,h-2,'none',Math.max(0,n.radius-1),{
+      stroke:type === 'button' ? n.color : theme['primary-ink'],
+      'stroke-opacity':type === 'button' ? .2 : .45,'pointer-events':'none'});
+  }
   if (n.children) {
     const pad = framePadding(n);
     let bodyTop = 0, bodyEnd = h;
@@ -297,7 +336,11 @@ function draw(n, cursor, theme, clipId) {
       bodyTop = (header+(n.value ? pad+size : 0))*scale;
       bodyEnd = h-footer*scale;
       text(0,inset,titleY,room-32*close,(size+2)*scale,650);
-      icon('M-6 -6L6 6 M-6 6L6 -6',w-inset-7*close,titleY,theme.muted,close);
+      const closeX = w-inset-14*close;
+      box(closeX-14*close,titleY-14*close,28*close,28*close,theme['surface-2'],8,
+        {'data-part':0,'data-action':'close','aria-label':'关闭'});
+      path('M-5 -5L5 5 M-5 5L5 -5',theme.muted,1.7,{
+        transform:`translate(${closeX} ${titleY}) scale(${close})`,'data-part':0,'data-action':'close'});
       path(`M0 ${header*scale}H${w} M0 ${bodyEnd}H${w}`,theme.border,1);
       if (n.value) text(1,pad,bodyTop-font/2,w-2*pad,font,400,theme.muted);
 
@@ -305,13 +348,16 @@ function draw(n, cursor, theme, clipId) {
       const width = Math.min((room-gap)/2,Math.max(84,labelWidth(n.action,font)+32,labelWidth(n.cancel,font)+32));
       for (const part of [3,2]) {
         const primary = part === 2;
+        const action = {'data-action':primary ? 'confirm' : 'cancel'};
         const x = w-inset-width-(primary ? 0 : width+gap);
-        svg(g,'rect',{x,y:bodyEnd+16*scale,width,height:(footer-32)*scale,rx:9,'data-part':part,
+        svg(g,'rect',{x,y:bodyEnd+16*scale,width,height:(footer-32)*scale,rx:9,'data-part':part,...action,
           fill:primary ? theme.primary : n.fill,stroke:primary ? 'none' : theme['line-strong']});
-        text(part,x+width/2,(h+bodyEnd)/2,width-16,font,600,primary ? theme['primary-ink'] : n.color,'middle');
+        text(part,x+width/2,(h+bodyEnd)/2,width-16,font,600,primary ? theme['primary-ink'] : n.color,'middle',part,false,action);
       }
     } else if (panelLayer(n) && n.text) {
-      text(0,pad,pad+size/2,w-2*pad,size,650);
+      const mark = type === 'form-group' && w-2*pad > 60 ? 12 : 0;
+      if (mark) box(pad,pad,4,size,theme.primary,2);
+      text(0,pad+mark,pad+size/2,w-2*pad-mark,size,650);
     }
     for (const child of n.children) {
       // Keep fixed-height dialogs' chrome visible without adding selection groups.
@@ -412,29 +458,32 @@ function draw(n, cursor, theme, clipId) {
     text(0,w/2,y,w-24,size*scale,600,n.color,'middle');
     if (n.value) text(1,w/2,y+hint*scale,w-24,size*scale,400,theme.muted,'middle');
   } else if (type === 'field') {
-    text(0,0,10,w,size,500,theme.muted);
+    text(0,0,10,w,n.readonly ? size*.93 : size,500,n.readonly ? theme.muted : n.color);
     if (!n.readonly) {
-      svg(g,'rect',{x:1,y:28,width:Math.max(1,w-2),height:Math.max(1,h-30),rx:9,fill:n.fill,stroke:theme['line-strong']});
-    }
-    text(1,n.readonly ? 0 : 12,n.readonly ? 39 : (h+26)/2,w-(n.readonly ? 0 : 24),size,500);
+      box(1,28,w-2,h-30,n.fill,8,{stroke:theme['line-strong'],'data-part':1});
+      if (h > 46 && w > 22) path(`M10 29H${w-10}`,theme.border,1,{'data-part':1});
+    } else if (h >= 56) path(`M0 ${h-1}H${w}`,theme.border,1);
+    text(1,n.readonly ? 0 : 13,n.readonly ? 37 : (h+26)/2,w-(n.readonly ? 0 : 26),size,n.readonly ? 600 : 400);
   } else if (type === 'sidebar') {
-    box(18,32,32,32,theme.primary,9);
-    path('M26 48l5 5 11-12 M26 41h6 M37 55h5',theme['primary-ink'],2.4);
-    text(0,60,48,w-70,size+2,650,theme.ink);
-    const icons = [
-      'M1 1h6v6H1z M11 1h6v6h-6z M1 11h6v6H1z M11 11h6v6h-6z',
-      'M3 1h12v16H3z M6 6h6 M6 10h6 M6 14h3',
-      'M1 5l8-4 8 4v9l-8 4-8-4z M1 5l8 4 8-4 M9 9v9',
-      'M1 17h16 M3 13V8 M9 13V2 M15 13V5',
-      'M1 5h16v12H1z M5 5V2h8v3 M1 10h16 M9 9v3'
-    ];
-    n.items.forEach((_, i) => {
-      const y = 110+i*Math.min(48,(h-110)/count);
-      const ink = i === active ? theme.primary : n.color;
-      if (i === active) box(12,y-20,w-24,40,theme.soft,20);
-      svg(g,'path',{d:icons[i%icons.length],transform:`translate(26 ${y-9})`,stroke:ink,
-        'stroke-width':1.6,'stroke-linejoin':'round',fill:'none'});
-      text(i+1,56,y,w-72,size,i === active ? 650 : 400,ink);
+    const top = Math.min(86,h*.4), scale = Math.min(top/86,w/104);
+    box(20*scale,26*scale,34*scale,34*scale,theme.primary,10*scale);
+    icon('M-10 -4L0 -9L10 -4L0 1Z M-10 1L0 6L10 1 M-7 7L0 10L7 7',
+      37*scale,43*scale,theme['primary-ink'],scale);
+    text(0,65*scale,top/2,w-76*scale,Math.min(size+2,top*.35),700,theme.ink);
+    path(`M${18*scale} ${top*.9}H${w-18*scale}`,theme.border,1);
+    const icons = ['home','list','cube','bars','person','tune'];
+    const pitch = Math.min(48,(h-top)/count), unit = Math.min(1,pitch/38,w/95);
+    n.items.forEach((label,i) => {
+      const y = top+(i+.5)*pitch, selected = i === active;
+      const ink = selected ? theme.primary : n.color;
+      const attrs = {'data-part':i+1};
+      box(0,y-pitch/2,w,pitch,'transparent',0,attrs);
+      if (selected) {
+        box(12*unit,y-pitch*.42,w-24*unit,pitch*.84,theme.soft,10,attrs);
+        box(12*unit,y-9*unit,3*unit,18*unit,ink,2,attrs);
+      }
+      icon(canvasGlyphs[canvasSymbol(label,icons[i%icons.length])],36*unit,y,ink,unit,i+1);
+      text(i+1,56*unit,y,w-74*unit,Math.min(size,pitch*.65),selected ? 650 : 500,ink);
     });
   } else if (type === 'tabs' || type === 'pagination') {
     const pages = type === 'pagination';
@@ -443,75 +492,124 @@ function draw(n, cursor, theme, clipId) {
     if (pages) text(0,0,h/2,start-12);
     n.items.forEach((_, i) => {
       const x = start+i*cell;
-      if (i === active) box(x+3,3,cell-6,h-6,pages ? theme.primary : theme.surface,9);
+      const part = i+(pages ? 1 : 0), attrs = {'data-part':part};
+      box(x,0,cell,h,'transparent',0,attrs);
+      if (i === active) {
+        if (!pages) box(x+3,4,cell-6,h-6,theme.ink,8,{...attrs,opacity:.07});
+        box(x+3,3,cell-6,h-6,pages ? theme.primary : theme.surface,8,
+          {...attrs,stroke:pages ? 'none' : theme.border});
+      } else if (!pages && i && i-1 !== active) {
+        path(`M${x} ${h*.32}V${h*.68}`,theme['line-strong'],1,attrs);
+      }
       const ink = i !== active ? n.color : pages ? theme['primary-ink'] : theme.primary;
-      text(i+(pages ? 1 : 0),x+cell/2,h/2,cell-14,size,i === active ? 600 : 400,ink,'middle');
+      text(part,x+cell/2,h/2,cell-14,size,i === active ? 650 : 500,ink,'middle');
     });
   } else if (field) {
     const x = w-24, y = h/2;
-    if (type === 'select') path(`M${x-4} ${y-2}l5 5 5-5`);
+    if (type === 'select') {
+      if (w > 100) path(`M${x-16} ${y*.6}V${y*1.4}`,theme.border,1);
+      path(`M${x-4} ${y-2}l5 5 5-5`);
+    }
     if (type === 'date') path(`M${x-7} ${y-6}h15v14h-15z m0 4h15 M${x-4} ${y-8}v4m8-4v4`);
     if (type === 'search') path(`M26 ${y+4}l5 5 M28 ${y}a6.5 6.5 0 1 0-13 0a6.5 6.5 0 1 0 13 0`);
     text(0,type === 'search' ? 42 : 14,y,w-(type === 'input' ? 28 : 56));
   } else if (type === 'switch') {
     text(0,12,h/2,w-70);
     box(w-50,h/2-11,38,22,n.checked ? theme.primary : theme['line-strong'],11);
-    svg(g,'circle',{cx:w-(n.checked ? 23 : 39),cy:h/2,r:8,fill:theme.surface});
+    const cx = w-(n.checked ? 23 : 39);
+    svg(g,'circle',{cx,cy:h/2+1,r:8.5,fill:theme.ink,opacity:.16});
+    svg(g,'circle',{cx,cy:h/2,r:8.5,fill:n.checked ? theme['primary-ink'] : theme.surface});
+    if (n.checked) icon(canvasGlyphs.check,cx,h/2,theme.primary,.54);
   } else if (type === 'progress') {
     text(0,20,h*.29,w-88);
     text(`${n.value}%`,w-20,h*.29,54,size,600,theme.primary,'end',0,true);
     box(20,h*.66-4,w-40,8,theme['surface-2']);
     box(20,h*.66-4,(w-40)*n.value/100,8,theme.primary);
   } else if (type === 'bar-chart' || type === 'line-chart') {
-    text(0,20,26,w-40,size+2,600);
-    const max = Math.max(1,...n.values);
+    const bars = type === 'bar-chart';
+    icon(bars ? canvasGlyphs.bars : 'M-8 5L-3 -2L2 2L8 -6 M3 -6H8V-1',28,26,theme.primary);
+    text(0,46,26,w-66,size+2,650);
+    const max = Math.max(...n.values) || 1;
     if (type === 'bar-chart') {
       const step = (h-56)/count;
+      const left = Math.min(w*.34,120), right = Math.min(w*.3,Math.max(78,labelWidth(max.toLocaleString('en-US'),size)+32));
+      const thick = Math.max(1,Math.min(12,step*.42));
       n.values.forEach((v,i) => {
-        const y = 48+(i+.5)*step, left = Math.min(w*.34,120);
-        text(i+1,20,y,left-28,size,400,theme.muted);
-        box(left,y-5,w-left-74,10,theme['surface-2']);
-        svg(g,'rect',{x:left,y:y-5,width:Math.max(0,(w-left-74)*v/max),height:10,rx:5,fill:theme.primary,'data-part':i+1});
-        text(v.toLocaleString('en-US'),w-20,y,52,size,600,n.color,'end',i+1,true);
+        const y = 48+(i+.5)*step, attrs = {'data-part':i+1};
+        text(i+1,20,y,left-28,size,500,theme.muted);
+        box(left,y-thick/2,w-left-right,thick,theme['surface-2'],4,attrs);
+        box(left,y-thick/2,(w-left-right)*(v/max),thick,theme.primary,4,{...attrs,opacity:v === max ? 1 : .76});
+        text(v.toLocaleString('en-US',{maximumSignificantDigits:15}),w-20,y,right-28,size,600,n.color,'end',i+1,true);
       });
     } else {
-      const dx = (w-92)/(count-1);
-      const top = Math.ceil(max/4)*4;
+      const left = Math.min(w*.28,64), right = Math.min(36,w*.14);
+      const dx = (w-left-right)/(count-1);
+      const magnitude = 10**Math.floor(Math.log10(max/4)) || 1;
+      const top = Math.ceil(max/4/magnitude)*magnitude*4 || max;
       for (let i=0;i<=4;i++) {
         const y = h-40-(h-98)*i/4;
-        path(`M56 ${y}H${w-36}`,theme.border,1);
-        text(String(top*i/4),44,y,36,12,400,theme.muted,'end');
+        path(`M${left} ${y}H${w-right}`,theme.border,1,i ? {'stroke-dasharray':'4 4'} : {});
+        const tick = Number((top*i/4).toPrecision(6));
+        text(String(tick),left-10,y,left-20,12,400,theme.muted,'end');
       }
-      const points = n.values.map((v,i) => [56+i*dx,h-40-(h-98)*v/top]);
+      const points = n.values.map((v,i) => [left+i*dx,h-40-(h-98)*(v/top)]);
+      svg(g,'path',{d:`M${points.join('L')}V${h-40}H${left}Z`,fill:theme.primary,'fill-opacity':.07});
       path('M'+points.join('L'),theme.primary,2.6);
       points.forEach(([x,y],i) => {
-        svg(g,'circle',{cx:x,cy:y,r:4,stroke:theme.primary,'stroke-width':2,fill:n.fill,'data-part':i+1});
-        text(i+1,x,h-18,dx-4,12,400,theme.muted,'middle');
+        const last = i === count-1;
+        if (last) svg(g,'circle',{cx:x,cy:y,r:9,fill:theme.primary,opacity:.14,'data-part':i+1});
+        svg(g,'circle',{cx:x,cy:y,r:Math.min(4,dx*.35),stroke:theme.primary,'stroke-width':2,
+          fill:last ? theme.primary : n.fill,'data-part':i+1});
+        text(i+1,x,h-18,Math.min(dx-4,2*right-4),12,last ? 600 : 400,last ? theme.primary : theme.muted,'middle');
       });
     }
   } else if (type === 'table') {
     const cw = w/n.columns.length, rh = h/(n.rows.length+1);
-    svg(g, 'rect', {width:w, height:rh, rx:n.radius, fill:theme['surface-2']});
+    const pad = Math.min(16,cw*.12);
+    const numeric = n.columns.map((_,c) => c !== n.linkColumn && n.rows.length &&
+      n.rows.every(row => typeof row[c] === 'number' || /^[¥￥$€]?\s*[+-]?\d[\d,]*(\.\d+)?%?$/.test(row[c])));
+    box(0,0,w,rh,theme['surface-2'],n.radius);
+    if (n.rows.length) box(0,rh/2,w,rh/2,theme['surface-2'],0);
     parts.forEach((_, i) => {
       const r = Math.floor(i/n.columns.length), c = i%n.columns.length;
-      if (!c && r > 1) svg(g, 'line', {x1:0, x2:w, y1:r*rh, y2:r*rh, stroke:theme.border});
-      const x = c*cw+16, y = (r+.5)*rh;
+      if (!c && r) path(`M0 ${r*rh}H${w}`,theme.border,1);
+      if (!r && c) path(`M${c*cw} ${rh*.36}V${rh*.64}`,theme['line-strong'],1);
+      const x = c*cw+pad, y = (r+.5)*rh;
       const tone = r && n.badges?.[n.rows[r-1][c]];
       if (['success','warning','danger'].includes(tone)) {
-        const width = Math.min(cw-26,String(n.rows[r-1][c]).length*size+22);
-        box(x,y-13,width,26,theme[tone+'-soft'],13);
-        text(i,x+width/2,y,width-14,size,500,theme[tone],'middle');
-      } else text(i,x,y,cw-32,size,r ? 400 : 600,r && c === n.linkColumn ? theme.primary : n.color);
+        const width = Math.min(cw-2*pad,labelWidth(n.rows[r-1][c],size)+32);
+        const height = Math.min(rh*.75,size+12), dot = width >= 48;
+        box(x,y-height/2,width,height,theme[tone+'-soft'],height/2,{'data-part':i});
+        if (dot) svg(g,'circle',{cx:x+12,cy:y,r:3,fill:theme[tone],'data-part':i});
+        text(i,x+width/2+(dot ? 6 : 0),y,width-(dot ? 28 : 12),size*.94,600,theme[tone],'middle');
+      } else {
+        const link = r && c === n.linkColumn;
+        text(i,numeric[c] ? x+cw-2*pad : x,y,cw-2*pad,r ? size : size*.94,
+          !r || link ? 600 : !c || numeric[c] ? 500 : 400,link ? theme.primary : !r && n.color === theme.ink ? theme.muted : n.color,
+          numeric[c] ? 'end' : 'start');
+      }
     });
   } else if (type === 'stat') {
-    text(0, 20, h*.29, w-40, size, 400, n.color);
-    text(1, 20, h*.66, w-40, size*2, 650);
+    const emblem = w >= labelWidth(n.text,size)+80 && h >= 90;
+    if (emblem) {
+      box(w-48,h*.29-15,30,30,theme.soft,9,{'data-part':0});
+      icon(canvasGlyphs[canvasSymbol(n.text,'bars')],w-33,h*.29,theme.primary,.88);
+    }
+    text(0,20,h*.29,w-(emblem ? 78 : 40),size,500,n.color === theme.ink ? theme.muted : n.color);
+    text(1,20,h*.68,w-40,size*2,700);
+  } else if (type === 'button') {
+    const glyph = /^(新增|新建|添加|创建)/.test(n.text) ? 'add' : /^编辑/.test(n.text) ? 'edit' :
+      /^(提交|发送)/.test(n.text) ? 'send' : /^(导出|下载)/.test(n.text) ? 'download' : /^(保存|确认|确定)/.test(n.text) ? 'check' : null;
+    const width = labelWidth(n.text,size);
+    const show = glyph && w >= width+46 && h >= 28;
+    if (show) icon(canvasGlyphs[glyph],(w-width)/2-4,h/2,n.color,.92);
+    text(0,w/2+(show ? 12 : 0),h/2,w-(show ? 44 : 20),size,600,n.color,'middle');
   } else if (type !== 'rect') {
     const center = type !== 'text';
     text(0,center ? w/2 : 0,h/2,center ? w-20 : w,size,600,n.color,center ? 'middle' : 'start');
   }
   const clip = clipId ? ` clip-path="url(#${xml(clipId)})"` : '';
-  return `<g data-index="${index}" data-id="${xml(n.id)}" transform="translate(${xml(n.x)} ${xml(n.y)})"${clip}>${g.join('')}</g>`;
+  return `<g data-index="${index}" data-id="${xml(n.id)}" transform="translate(${xml(n.x)} ${xml(n.y)})" style="font-variant-numeric:tabular-nums"${clip}>${g.join('')}</g>`;
 }
 
 const fontFamily = 'Microsoft YaHei UI, PingFang SC, sans-serif';

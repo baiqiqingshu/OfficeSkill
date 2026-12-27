@@ -11,7 +11,8 @@ const inlineEditor = $('inline-editor');
 const fields = document.querySelectorAll('#fields [data-key]');
 const alignButtons = document.querySelectorAll('#align button');
 const panelTabs = document.querySelectorAll('#panel-tabs button');
-const names = new Map(componentCatalog.map(c => [c.node.type, c.name]));
+// Only the canonical entry (key === type) names the underlying layer type.
+const names = new Map(componentCatalog.filter(c => c.key === c.node.type).map(c => [c.key, c.name]));
 const containers = new Set(['panel','grid','split','form-group','modal','drawer']);
 const states = new WeakMap();
 let page, state, spec, entries, groups, drag, clipboard = [], fitWindow = true;
@@ -78,6 +79,7 @@ function select(ids, part=0) {
   const canAlign = count > 1 && selectionRoots(entries, state.ids).length > 1;
   for (const button of alignButtons) button.disabled = !canAlign;
   $('fields').hidden = count !== 1;
+  $('interactions').hidden = count !== 1;
   $('hint').hidden = count === 1;
   if (count !== 1) {
     state.part = 0;
@@ -89,6 +91,7 @@ function select(ids, part=0) {
 
   const n = entries.get(state.ids[0]).box, parts = labels(n);
   state.part = part = parts[part] ? part : 0;
+  interactionPanel(entries.get(n.id).node, n);
   $('part').replaceChildren(...parts.map(({title}) => new Option(title)));
   $('part').selectedIndex = part;
   $('part').parentElement.hidden = parts.length < 2;
@@ -278,7 +281,10 @@ function dropParent(target) {
   }
   return null;
 }
-for (const {group, name, icon, node} of componentCatalog) {
+const componentIndex = new Map();
+for (const {key, group, groupEn, name, scene, sceneEn, keywords, icon, node} of componentCatalog) {
+  if (!key || componentIndex.has(key)) throw new Error(`组件 key 缺失或重复：${key}`);
+  componentIndex.set(key, [key, name, node.type, group, groupEn, scene, sceneEn, ...keywords].join(' ').toLowerCase());
   if (!sections.has(group)) {
     const section = document.createElement('section'), list = document.createElement('div');
     const heading = document.createElement('h3');
@@ -288,8 +294,9 @@ for (const {group, name, icon, node} of componentCatalog) {
     sections.set(group, list);
   }
   const button = document.createElement('button');
+  button.dataset.key = key;
   button.dataset.type = node.type;
-  button.title = `点击添加${name}，或拖到画板`;
+  button.title = `${scene} · ${key} · 点击添加${name}，或拖到画板`;
   button.innerHTML = `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="${xml(icon)}"/></svg>`;
   button.append(name);
   button.onclick = () => perform(() => {
@@ -301,18 +308,19 @@ for (const {group, name, icon, node} of componentCatalog) {
   button.ondragstart = e => {
     commit();
     incoming = node;
-    e.dataTransfer.setData('application/x-ucd-component', node.type);
+    e.dataTransfer.setData('application/x-ucd-component', key);
     e.dataTransfer.effectAllowed = 'copy';
   };
   button.ondragend = () => { incoming = null; markDrop(null); };
   sections.get(group).append(button);
 }
 $('search').oninput = e => {
-  const query = e.target.value.trim().toLowerCase();
+  const terms = e.target.value.toLowerCase().split(/\s+/).filter(Boolean);
   let found = false;
-  for (const [group, list] of sections) {
+  for (const list of sections.values()) {
     for (const button of list.children) {
-      button.hidden = !`${group} ${button.textContent} ${button.dataset.type}`.toLowerCase().includes(query);
+      const text = componentIndex.get(button.dataset.key);
+      button.hidden = !terms.every(term => text.includes(term));
     }
     list.parentElement.hidden = !list.querySelector('button:not([hidden])');
     if (!list.parentElement.hidden) found = true;
@@ -531,7 +539,7 @@ bind('delete', () => edit(() => {
   return [];
 }));
 document.addEventListener('keydown', e => {
-  if ($('png-preview').open) return;
+  if ($('png-preview').open || $('prototype').open) return;
   if (e.isComposing || e.keyCode === 229 || e.altKey) return;
   if (e.target.closest?.('input,select,textarea,[contenteditable]')) {
     if (e.key === 'Enter' && e.target.matches('#fields input:not([type=color])')) e.target.blur();

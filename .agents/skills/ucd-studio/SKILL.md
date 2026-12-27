@@ -1,13 +1,13 @@
 ---
 name: ucd-studio
-description: 快速设计和修改离线 UCD 原型。用 admin-list 等整页模板、嵌套容器和业务组件生成可编辑的单 HTML 多画板工作区，支持组件库拖放、多选复制、对齐吸附及 SVG/PNG 导出。
+description: 设计和修改离线 UCD 界面与可点击原型。用整页模板和本地组件库生成可编辑的单 HTML 多画板工作区，支持跳转、浮层、标签联动预览和 SVG/PNG 导出。
 ---
 
 # UCD Studio
 
-## 默认：SVG 设计稿
+## 默认：可编辑的离线 HTML
 
-用户要原型、效果图、界面设计时用 `canvas`。只编写紧凑 JSON，**不要读取或改写大段 HTML、SVG、渲染库源码**。每屏一个画板；相关页面放进同一份 `artboards` 工作区。按钮、输入框、表格均为图形，不生成业务交互。
+用户要原型、效果图、界面设计时用 `canvas`。只编写紧凑 JSON，**不要读取或改写大段 HTML、SVG、渲染库源码**。每屏一个画板，相关页面放进同一份 `artboards`。要演示操作就加点击事件，交付 HTML 并说明预览路径；不接后台、不真实提交数据。接手已有稿时直接看下方「接手用户保存的 HTML」。
 
 ```text
 python <skill>/scripts/ucd.py canvas --from-spec design.json --out design.html
@@ -36,14 +36,23 @@ python <skill>/scripts/ucd.py canvas --html design.html --out design.svg
 
 ### 多画板：同一份 HTML 交付一组页面
 
-单页 JSON 不用改。列表、详情、新增、弹窗、抽屉一起交付时用 [采购工作区配置](examples/workspace.json) 和 [可编辑示例](demo/index.html)。`artboards` 的每项是带唯一 `id` 的单页配置，可以混用模板和自由画布；不同画板可以复用图层 ID。页面主题优先于工作区的 `style`。`activeArtboard` 默认第一张。
+- [采购审批](demo/index.html)（[配置](examples/workspace.json)）：预览点首行「查看申请」→「审批记录」→「审批」→ 首行「审批」→「通过审批」返回列表。
+- [工程门户](demo/engineering.html)（[配置](examples/engineering.json)）：监测概览 → 查看设备 → 配置采集 → 下发配置。
+
+`artboards` 的每项是带唯一 `id` 的单页配置，可以混用模板和自由画布；不同画板可以复用图层 ID。页面主题优先于工作区的 `style`。`activeArtboard` 默认第一张。
 
 ```json
 {"title":"客户工作区","activeArtboard":"list","artboards":[
-  {"id":"list","template":"admin-list","title":"客户列表","columns":["客户","负责人"],"rows":[["远山科技","李欣"]]},
-  {"id":"detail","template":"detail","title":"客户详情","fields":{"客户":"远山科技","负责人":"李欣"}}
+  {"id":"list","template":"admin-list","title":"客户列表","action":"查看详情",
+   "columns":["客户","负责人"],"rows":[["远山科技","李欣"]],
+   "overrides":{"action":{"events":[{"on":"click","action":"navigate","target":"detail"}]}}},
+  {"id":"detail","template":"detail","title":"客户详情","action":"返回",
+   "fields":{"客户":"远山科技","负责人":"李欣"},
+   "overrides":{"action":{"events":[{"on":"click","action":"back"}]}}}
 ]}
 ```
+
+保存为 `design.json`，用开头命令生成 HTML。切到预览，点「查看详情」再点「返回」。模板的 `action` 是按钮文案，`overrides.action` 按生成层 ID 覆盖按钮属性，事件里的 `action` 才是动作。以下命令另用采购示例：
 
 ```text
 python <skill>/scripts/ucd.py canvas --from-spec <skill>/examples/workspace.json --out workspace.html
@@ -53,6 +62,42 @@ python <skill>/scripts/ucd.py canvas --html revised.html --board approve --out a
 ```
 
 `--board` 选画板，`--node` 选其中的图层。未选画板时，查层、改层和导出 SVG 默认使用当前画板；不带 `--node` 的修改作用于 `--board` 指定的页面，未指定则修改整个输入对象。HTML/JSON 总是保留所有页面。
+
+### 按需添加点击交互
+
+自由节点直接写 `events` 数组，模板生成层写在该板的 `overrides.<层ID>`。每项固定 `"on":"click"`：
+
+| `action` | `target` 与参数 |
+|---|---|
+| `navigate` / `back` | 前者填工作区画板 ID；后者按预览历史返回，不写 `target` |
+| `open` / `close` | 本板 `modal` 或 `drawer` 的 ID；被 `open` 指向的浮层在预览中默认隐藏 |
+| `setTab` | 本板 `tabs` 的 ID；必填 `index`（从 0 起的有效标签序号），其他动作不写 `index` |
+
+可选非负整数 `part` 匹配点击来源的 SVG `data-part`，省略则绑定整层。`tabs` 标签从 0 起，`sidebar` 菜单从 1 起。表格含表头按行从 0 编号：`part = 行号 × 列数 + 列号`（表头第 0 行，首列第 0 列）。采购列表首行「查看申请」为 `1 × 6 + 5 = 11`。
+
+预览中 `tabs` 自带点击切换，`active` 定初态，内容用 `visibleWhen` 绑定。其他按钮要切到「记录」时才需配置 `{"on":"click","action":"setTab","target":"view","index":1}`。以下示例还可点「说明」打开弹窗：
+
+```json
+{"nodes":[
+  {"id":"view","type":"tabs","items":["概览","记录"],"active":0},
+  {"id":"summary","type":"text","text":"待审批 3 项","visibleWhen":{"target":"view","index":0}},
+  {"id":"log","type":"text","text":"周舟提交申请","visibleWhen":{"target":"view","index":1}},
+  {"id":"help","type":"button","text":"说明","events":[{"on":"click","action":"open","target":"tips"}]},
+  {"id":"tips","type":"modal","text":"审批说明","value":"请核对采购金额。","action":"知道了","cancel":"取消",
+   "events":[{"on":"click","part":2,"action":"close","target":"tips"},
+             {"on":"click","part":3,"action":"close","target":"tips"}]}
+]}
+```
+
+### 先检索本地组件，再定制
+
+```text
+python <skill>/scripts/ucd.py components --group 企业
+python <skill>/scripts/ucd.py components 测点 --scene 工程监测
+python <skill>/scripts/ucd.py components --key sensor-monitor
+```
+
+企业组合：数据台账、批量导入、参数设置、阈值规则、顶部导航、帮助目录、测点趋势、施工进度、审计日志、告警处置。`--key` 精确命中后取 `items[0].node`，给原型及所有 `children` 递归补齐本板唯一 `id`，再放入 `nodes` 或容器的 `children`。
 
 ### 定制页面或追加区域
 
@@ -77,7 +122,7 @@ python <skill>/scripts/ucd.py canvas --html revised.html --board approve --out a
 - `sidebar` 自动预留左栏并撑满画布，仅一个，`text` 为产品名；`tabs`、`sidebar`、`pagination` 用 `items` 和从 0 开始的 `active`，分页 `text` 为总数说明。
 - `search/select/date/badge` 用 `text`；`switch` 另设 `checked` 布尔值；`progress` 另设 `value` 数值 0–100。
 - `line-chart/bar-chart` 用 `text` 标题、`items` 标签和等长非负数数组 `values`，折线至少两点。选中图表标签可改数值。
-- `table` 可配 `badges: {"已通过":"success","待审批":"warning","已驳回":"danger"}` 和 `linkColumn`（从 0 开始）。以上均为静态 SVG，不产生真实操作。
+- `table` 可配 `badges: {"已通过":"success","待审批":"warning","已驳回":"danger"}` 和 `linkColumn`（从 0 开始）。链接样式不等于跳转，需另配 `events`。
 - `tree`、`steps`、`timeline`、`person-picker` 分别表示树、步骤条、时间线和人员选择器，用 `text`、非空 `items` 和从 0 起的 `active`。树可用 `levels:[0,1,2,1]` 表示缩进，与标签等长、从 0 开始，每次最多加深一级。
 - `upload` 用 `text` 和 `value` 表示上传提示与格式说明。`modal` 和 `drawer` 用 `text/value/action/cancel` 表示标题、说明和操作文字，可嵌套 `children`。顶层弹窗默认居中、抽屉靠右，`mask:false` 关闭背景遮罩。
 - `floating:true` 使指定位置的图层不占自动排版位置。图层坐标相对父级。复制、插入和删除后以最新 HTML 为准；模板原生层被删除时记录在 `removed`，往模板容器加入的子层记录在 `insertions`，新增顶层保存在 `nodes`。
@@ -96,10 +141,4 @@ python <skill>/scripts/ucd.py canvas --html v3.html --out v3.json
 
 摘要每次 30 层，单表每次 10 行，`--offset` 从 0 起。可重复 `--set`、`--append`、`--remove`，未指定 `--node` 则修改根对象（如 `--set style=jade`）。输出用新文件名。需要图片时从修改后的 HTML 导出。
 
-点击组件库条目新增，选中容器后点击可加入子层，也可拖到画布指定位置。
-
-双击画板上的标题、按钮文字、表格单元格、字段值或其他绑定文字，可在原位修改。按 Enter 或点击别处提交，按 Esc 取消。也可继续在属性栏编辑这些文字。步骤序号、坐标刻度等自动计算的文字不能直接修改。
-
-导出 PNG 始终下载整板；复制 PNG 在没有选区时复制当前画板，选中时只复制所选图层（多选保留相对位置）。按 Esc 或点击画板空白处取消选择。若浏览器阻止写入剪贴板，可在预览中手动复制图片。
-
-重叠元素可从图层下拉框选中。按住 Shift 点选多层，可成组移动、对齐、复制或删除；拖动时用吸附辅助线定位。Ctrl/Cmd+D 复制选区，Delete 删除。Ctrl/Cmd+C 和 Ctrl/Cmd+V 可在同一工作区跨画板粘贴。各画板独立撤销和重做。保存 HTML 会下载可继续编辑的全部画板，刷新前需保存；SVG/PNG 只导出当前画板，不含编辑器。
+设计模式下检索本地组件库、选层并用属性面板编辑；预览模式只演示，跳转、浮层和标签状态不写回设计。交付前走一遍关键路径。保存 HTML 保留全部画板和交互配置；SVG/PNG 仅为当前画板静态图。详见[离线操作](USAGE.md)与[设计规范](DESIGN.md)。

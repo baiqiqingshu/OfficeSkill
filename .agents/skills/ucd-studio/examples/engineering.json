@@ -1,0 +1,119 @@
+{
+  "title":"青溪大桥 · 工程监测门户","style":"midnight","activeArtboard":"overview",
+  "artboards":[
+    {
+      "id":"overview","template":"dashboard","title":"监测概览　/　青溪大桥 · 工程内网",
+      "width":1240,"layout":{"padding":24,"gap":16},
+      "product":"青溪桥监测站","nav":["监测概览","设备台账","采集配置","网站首页"],"active":0,
+      "action":"查看设备",
+      "stats":{"在线设备":"7 / 8","跨中挠度 · mm":"8.6","桥面风速 · m/s":"5.2","待处理事件":"2"},
+      "charts":[
+        {"title":"跨中挠度 · D-01　/　整点值（mm）","grow":2,"data":{"06:00":4.2,"07:00":6.1,"08:00":9.8,"09:00":7.2,"10:00":5.4,"11:00":6.6,"12:00":8.6}},
+        {"type":"bar","title":"支座位移 · 最新值（mm）","data":{"北岸上游":6.4,"北岸下游":4.2,"南岸上游":3.6,"南岸下游":4.8}}
+      ],
+      "overrides":{
+        "nav":{"width":184,"events":[
+          {"on":"click","part":1,"action":"navigate","target":"overview"},
+          {"on":"click","part":2,"action":"navigate","target":"devices"},
+          {"on":"click","part":3,"action":"navigate","target":"settings"},
+          {"on":"click","part":4,"action":"navigate","target":"site"}
+        ]},
+        "heading":{"size":22},
+        "action":{"events":[{"on":"click","action":"navigate","target":"devices"}]},
+        "stat-1":{"events":[{"on":"click","action":"navigate","target":"devices"}]},
+        "chart-1":{"height":242},"chart-2":{"height":242}
+      },
+      "nodes":[
+        {"id":"incidents","type":"panel","text":"值班记录　/　06 月 18 日 12:00 更新","padding":16,"children":[
+          {"id":"alerts","type":"table","columns":["发生时间","测点编号","安装位置","事件","触发条件","处置状态"],
+           "rows":[
+             ["11:56:30","S-01","北岸上游","位移 6.4 mm","超过 6.0 mm","待复测"],
+             ["11:43:00","T-02","南岸箱梁","数据中断","连续缺报 3 次","已派单"],
+             ["09:18:20","W-01","桥面中段","风速回落","低于 12 m/s","已恢复"]
+           ],"badges":{"待复测":"warning","已派单":"danger","已恢复":"success"}}
+        ]}
+      ]
+    },
+    {
+      "id":"devices","template":"admin-list","title":"设备台账　/　青溪大桥 · 工程内网",
+      "width":1240,"layout":{"padding":24,"gap":16},
+      "product":"青溪桥监测站","nav":["监测概览","设备台账","采集配置","网站首页"],"active":1,
+      "action":"配置采集",
+      "stats":{"接入设备":8,"在线":7,"离线":1,"采集网关":"GW-01"},
+      "search":"搜索测点编号或安装位置","filters":["全部设备类型","全部连接状态"],
+      "columns":["测点编号","设备类型","安装位置","采样间隔","最近读数","最后上报","连接状态"],
+      "rows":[
+        ["D-01","激光挠度仪","主跨跨中","10 s","8.6 mm","12:00:00","在线"],
+        ["S-01","位移计","北岸上游","10 s","6.4 mm","12:00:00","在线"],
+        ["S-02","位移计","北岸下游","10 s","4.2 mm","12:00:00","在线"],
+        ["S-03","位移计","南岸上游","10 s","3.6 mm","12:00:00","在线"],
+        ["S-04","位移计","南岸下游","10 s","4.8 mm","12:00:00","在线"],
+        ["W-01","超声风速仪","桥面中段","10 s","5.2 m/s","12:00:00","在线"],
+        ["T-01","温度计","北岸箱梁","60 s","27.3 °C","12:00:00","在线"],
+        ["T-02","温度计","南岸箱梁","60 s","27.1 °C","11:40:00","离线"]
+      ],
+      "badges":{"在线":"success","离线":"danger"},
+      "overrides":{
+        "nav":{"width":184,"events":[
+          {"on":"click","part":1,"action":"navigate","target":"overview"},
+          {"on":"click","part":2,"action":"navigate","target":"devices"},
+          {"on":"click","part":3,"action":"navigate","target":"settings"},
+          {"on":"click","part":4,"action":"navigate","target":"site"}
+        ]},
+        "heading":{"size":22},"list":{"padding":16,"gap":12},
+        "action":{"events":[{"on":"click","action":"navigate","target":"settings"}]}
+      }
+    },
+    {
+      "id":"settings","template":"form","title":"采集配置　/　青溪大桥 · 工程内网",
+      "width":1240,"layout":{"padding":24,"gap":16},
+      "product":"青溪桥监测站","nav":["监测概览","设备台账","采集配置","网站首页"],"active":2,
+      "action":"下发配置","formColumns":3,
+      "sections":{
+        "采集网关":{"网关编号":"GW-01","内网地址":"10.18.2.16:502","通信协议":"Modbus TCP"},
+        "采样周期与断线处理":{"挠度、位移与风速":"10 秒","箱梁温度":"60 秒","离线判定":"连续缺报 3 次"},
+        "预警阈值":{"跨中挠度":"12.0 mm","支座位移":"6.0 mm","桥面风速":"12.0 m/s"}
+      },
+      "overrides":{
+        "nav":{"width":184,"events":[
+          {"on":"click","part":1,"action":"navigate","target":"overview"},
+          {"on":"click","part":2,"action":"navigate","target":"devices"},
+          {"on":"click","part":3,"action":"navigate","target":"settings"},
+          {"on":"click","part":4,"action":"navigate","target":"site"}
+        ]},
+        "heading":{"size":22},"field-1-1":{"readonly":true},
+        "action":{"events":[{"on":"click","action":"open","target":"confirm"}]}
+      },
+      "nodes":[
+        {"id":"options","type":"grid","columns":2,"children":[
+          {"id":"retry","type":"switch","text":"恢复连接后补传缓存数据","checked":true},
+          {"id":"notify","type":"switch","text":"超限时通知当班工程师","checked":true}
+        ]},
+        {"id":"confirm","type":"modal","width":480,"mask":true,"text":"确认下发到 GW-01？",
+         "value":"新规则将在下一采样周期生效，覆盖网关上 8 个测点的配置。",
+         "cancel":"继续编辑","action":"确认下发","events":[
+           {"on":"click","part":0,"action":"close","target":"confirm"},
+           {"on":"click","part":3,"action":"close","target":"confirm"},
+           {"on":"click","part":2,"action":"navigate","target":"devices"}
+         ]}
+      ]
+    },
+    {
+      "id":"site","template":"dashboard","title":"青溪大桥　/　公众信息服务","style":"ocean",
+      "width":1240,"layout":{"padding":36,"gap":20},"action":"工程内网",
+      "stats":{"当前通行":"双向正常","桥面风速":"5.2 m/s","下一次巡检":"06 月 21 日"},
+      "overrides":{
+        "action":{"events":[{"on":"click","action":"navigate","target":"overview"}]}
+      },
+      "nodes":[
+        {"id":"bulletin","type":"panel","text":"养护公告","children":[
+          {"id":"notices","type":"table","columns":["发布日期","作业安排","通行提示"],"rows":[
+            ["06 月 18 日","06 月 21 日 00:00–04:00　北岸支座巡检","作业期间北岸外侧车道临时封闭"],
+            ["06 月 14 日","06 月 16 日 01:00–03:00　桥面标线维护","作业已结束，全部车道恢复通行"]
+          ]}
+        ]},
+        {"id":"source","type":"text","size":14,"text":"青溪大桥养护中心　·　路况更新于 06 月 18 日 12:00　·　通行请以现场交通标志为准"}
+      ]
+    }
+  ]
+}

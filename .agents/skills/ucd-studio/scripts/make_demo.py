@@ -13,6 +13,7 @@ DEMOS = {
     'dashboard': 'dashboard-template',
     'form': 'form-template',
     'detail': 'detail-template',
+    'engineering': 'engineering',
 }
 
 

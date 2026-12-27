@@ -24,7 +24,45 @@ def extract(path):
     return json.loads(data)
 
 
-def validate(spec, themes):
+def validate_interactions(nodes, board_ids):
+    """Resolve references only after the entire composed layer tree is valid."""
+    def check_tab(binding, path):
+        target, index = binding.get('target'), binding.get('index')
+        require(isinstance(target, str) and target in nodes and nodes[target]['type'] == 'tabs',
+                f'{path}.target 应指向本板 tabs 图层：{target}')
+        require(type(index) is int and 0 <= index < len(nodes[target]['items']),
+                f'{path}.index 缺失或超出标签范围')
+
+    for name, node in nodes.items():
+        if 'visibleWhen' in node:
+            condition = node['visibleWhen']
+            require(isinstance(condition, dict) and condition.keys() == {'target', 'index'},
+                    f'{name}.visibleWhen 需要 target 和 index')
+            check_tab(condition, f'{name}.visibleWhen')
+        events = node.get('events', [])
+        require(isinstance(events, list), f'{name}.events 应为数组')
+        for i, event in enumerate(events):
+            path = f'{name}.events[{i}]'
+            require(isinstance(event, dict) and event.keys() <= {'on', 'action', 'target', 'index', 'part'},
+                    f'{path} 应为有效的事件对象')
+            require(event.get('on') == 'click', f'{path}.on 仅支持 click')
+            action, target = event.get('action'), event.get('target')
+            require(action in ('navigate', 'open', 'close', 'setTab', 'back'), f'{path}.action 不支持：{action}')
+            if 'part' in event:
+                require(type(event['part']) is int and event['part'] >= 0, f'{path}.part 应为非负整数')
+            require(action == 'setTab' or 'index' not in event, f'{path}.index 仅适用于 setTab')
+            if action == 'back':
+                require('target' not in event, f'{path}.back 不接受 target')
+            elif action == 'navigate':
+                require(isinstance(target, str) and target in board_ids, f'{path}.target 画板不存在：{target}')
+            elif action == 'setTab':
+                check_tab(event, path)
+            else:
+                require(isinstance(target, str) and target in nodes and nodes[target]['type'] in ('modal', 'drawer'),
+                        f'{path}.target 应指向本板 modal 或 drawer：{target}')
+
+
+def validate(spec, themes, board_ids=()):
     check = require
     check(isinstance(spec, dict) and isinstance(spec.get('nodes'), list), '需要 nodes 数组')
     check(isinstance(spec.get('title', ''), str) and spec.get('style', 'ocean') in themes, '标题或主题不正确')
@@ -34,7 +72,7 @@ def validate(spec, themes):
         value = layout.get(key, 0)
         check(type(value) is int and 0 <= value <= 16384, f'layout.{key} 应为非负整数')
     sidebar = 0
-    ids = set()
+    nodes = {}
     for i, node in enumerate([spec, *layers(spec['nodes'])]):
         check(isinstance(node, dict), f'节点 {i} 应为对象')
         for key in ('width', 'height', 'x', 'y', 'size', 'radius', 'minWidth', 'grow'):
@@ -47,8 +85,8 @@ def validate(spec, themes):
         if not i:
             continue
         name = node.get('id')
-        check(isinstance(name, str) and name.strip() and name not in ids, f'节点 {i} 缺少或重复 id')
-        ids.add(name)
+        check(isinstance(name, str) and name.strip() and name not in nodes, f'节点 {i} 缺少或重复 id')
+        nodes[name] = node
         kind = node.get('type')
         check(isinstance(kind, str) and kind in TYPES, f'{name}: 未知类型 {kind}')
         check(isinstance(node.get('text', ''), str), f'{name}: text 应为字符串')
@@ -110,6 +148,7 @@ def validate(spec, themes):
                       and all(isinstance(cell, (str, int, float)) for cell in row), f'{name}: 请检查表格列数和内容')
     if sidebar or layout:
         check(sidebar + 2*layout.get('padding', 32) < spec.get('width', 960), '侧栏或边距过宽')
+    validate_interactions(nodes, board_ids)
 
 
 def model(page):
@@ -131,7 +170,8 @@ def document(source, themes):
         return json.dumps(value, ensure_ascii=False, allow_nan=False).replace('<', r'\u003c')
 
     code = '\n'.join((ASSETS / item).read_text(encoding='utf-8')
-                     for item in ('canvas-render.js', 'canvas-model.js', 'canvas-components.js', 'canvas.js'))
+                     for item in ('canvas-render.js', 'canvas-model.js', 'canvas-components.js', 'canvas.js',
+                                  'canvas-preview.js'))
     inserts = {'/*theme*/': raw(palette), '/*model*/': 'JSON.parse(' + raw(raw([model(p) for p in pages])) + ')'}
     code = re.sub(r'/\*(?:theme|model)\*/', lambda m: inserts[m[0]], code)
     shell = (ASSETS / 'canvas.html').read_text(encoding='utf-8')
@@ -139,10 +179,10 @@ def document(source, themes):
     return re.sub(r'/\*runtime\*/|<!--spec-->', lambda m: parts[m[0]], shell)
 
 
-def prepare(source, themes):
+def prepare(source, themes, board_ids=()):
     require(isinstance(source, dict), '画布配置应为对象')
     spec = compose(source)
-    validate(spec, themes)
+    validate(spec, themes, board_ids)
     return spec
 
 
@@ -151,10 +191,10 @@ def boards(source, themes):
     multiple = 'artboards' in source
     pages = source.get('artboards', [source])
     require(isinstance(pages, list) and pages, 'artboards 应为非空数组')
+    names = set()
     if multiple:
         require(not {'nodes', 'template'} & source.keys(), '工作区请将页面配置放进 artboards')
         require(isinstance(source.get('title', ''), str) and source.get('style', 'ocean') in themes, '标题或主题不正确')
-        names = set()
         for page in pages:
             require(isinstance(page, dict) and 'artboards' not in page, '画板应为单页对象')
             key = page.get('id')
@@ -162,7 +202,7 @@ def boards(source, themes):
             names.add(key)
         active = source.get('activeArtboard', pages[0]['id'])
         require(isinstance(active, str) and active in names, 'activeArtboard 指向的画板不存在')
-    return [(page, prepare(page, themes)) for page in pages]
+    return [(page, prepare(page, themes, names)) for page in pages]
 
 
 def select(source, pages, board):

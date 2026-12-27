@@ -1,4 +1,4 @@
 interface:
-  display_name: "UCD Studio · 离线界面设计"
-  short_description: "用模板和业务组件生成离线多画板原型，可拖放、复制和导出 SVG/PNG"
-  default_prompt: "使用 $ucd-studio，优先选择整页模板和嵌套容器，将相关页面放进可编辑的离线单 HTML 多画板工作区。"
+  display_name: "UCD Studio · 离线交互原型"
+  short_description: "用模板和本地组件库制作多画板原型，离线预览跳转、浮层和标签切换，导出 SVG/PNG"
+  default_prompt: "使用 $ucd-studio，优先用整页模板和业务组件制作可编辑的离线单 HTML 工作区。按需配置画板跳转、返回、浮层开关和标签联动，并说明如何预览关键路径。"

@@ -59,6 +59,21 @@ input[type=color]{padding:4px;cursor:pointer}
 #boards [aria-current=page]{color:var(--blue);border-bottom:2px solid var(--blue);font-weight:600}
 #boards button:focus-visible,#stage:focus-visible{outline-offset:-3px}
 #add-board{color:var(--blue)}
+#preview{color:var(--blue);background:var(--soft)}
+#prototype{inset:0;margin:0;padding:0;border:0;width:100%;height:100%;max-width:none;max-height:none;color:var(--ink)}
+#prototype[open]{display:grid;grid-template-rows:auto minmax(0,1fr)}
+#prototype nav{padding:8px;border-bottom:1px solid var(--line)}
+#preview-board{flex:1;max-width:420px}
+#preview-exit{margin-left:auto;background:var(--blue);color:white}
+#preview-stage{display:flex;overflow:auto;background:var(--bg);overscroll-behavior:contain}
+#preview-stage svg{margin:auto;flex:none;user-select:none}
+#preview-stage .clickable{cursor:pointer}
+#interactions{display:grid;gap:10px;margin-top:16px;border-top:1px solid var(--line);padding-top:12px}
+#event-list,#visibility{display:grid;gap:10px;min-width:0}
+#interactions section{display:grid;gap:8px;min-width:0;background:var(--bg);padding:10px;border-radius:10px}
+#interactions strong{font-size:14px;color:var(--ink);justify-content:space-between}
+#add-event{background:var(--soft);color:var(--blue)}
+#interactions section button{color:var(--red)}
 #stage{display:flex;position:relative;padding:24px;background:radial-gradient(#ccd6e6 .8px,transparent 1px) 0 0/16px 16px var(--bg)}
 #board{flex:none;margin:auto;background:white;box-shadow:0 16px 40px -16px #101c2c38;touch-action:pan-x pan-y;user-select:none}
 #board g[data-id]{cursor:move;touch-action:none}
@@ -167,6 +182,7 @@ footer{gap:4px;padding:6px 10px;border-top:1px solid var(--line);color:var(--mut
     <nav class="board-bar" aria-label="画板">
       <div id="boards"></div>
       <button id="add-board" aria-label="添加画板" title="添加空白画板"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg>画板</button>
+      <button id="preview" aria-haspopup="dialog" title="从当前画板开始交互预览">▶ 预览</button>
     </nav>
     <div id="stage" tabindex="0" role="group" aria-label="画布">
       <svg id="board" role="img" aria-label="设计画板"></svg>
@@ -214,8 +230,22 @@ footer{gap:4px;padding:6px 10px;border-top:1px solid var(--line);color:var(--mut
       <label>字号<input type="number" data-key="size"></label><label>圆角<input type="number" data-key="radius"></label>
       <label>文字颜色<input type="color" data-key="color"></label><label>填充颜色<input type="color" data-key="fill"></label>
     </div>
+    <div id="interactions" hidden>
+      <strong>点击交互<button id="add-event">＋ 添加交互</button></strong>
+      <div id="event-list"></div>
+      <div id="visibility"></div>
+    </div>
   </aside>
 </main>
+<dialog id="prototype" aria-label="交互预览">
+  <nav aria-label="预览工具">
+    <button id="preview-back" disabled>返回</button>
+    <select id="preview-board" aria-label="预览画板"></select>
+    <button id="preview-reset">重置</button>
+    <button id="preview-exit" autofocus>返回设计</button>
+  </nav>
+  <div id="preview-stage"><svg id="preview-svg" aria-label="预览画布"></svg></div>
+</dialog>
 <dialog id="png-preview" aria-labelledby="preview-title">
   <h2 id="preview-title">请手动复制图片</h2>
   <p>浏览器未允许写入剪贴板。请右键点击或长按下图，选择复制图片。</p>

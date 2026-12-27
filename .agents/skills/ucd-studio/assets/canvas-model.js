@@ -28,7 +28,17 @@ function createWorkspace(source, models) {
       for (const n of flatLayers(base.nodes)) {
         const fields = Object.entries(own(bindings, n.id) ?? {});
         const values = Object.fromEntries(fields.map(([key, path]) => [key, own(input, path)]));
-        originals.set(n.id, {...n, ...values});
+        const original = {...n, ...values};
+        // A saved copy keeps the original embedded model, but the user may
+        // have cleared a dashboard chart's original visibility condition.
+        if (input.template === 'dashboard' && n.type.endsWith('-chart')) {
+          const chart = input.charts[Number(n.id.slice(6))-1];
+          for (const key of ['events','visibleWhen']) {
+            if (Object.hasOwn(chart, key)) original[key] = chart[key];
+            else delete original[key];
+          }
+        }
+        originals.set(n.id, original);
         context.reserved.add(n.id);
       }
       function expand(nodes) {
@@ -62,6 +72,13 @@ function createWorkspace(source, models) {
       if (Object.hasOwn(data, key) && differs(data[key], base[key])) result[key] = data[key];
     }
     const current = new Map(flatLayers(data.nodes).map(n => [n.id, n]));
+    if (input.template === 'dashboard' && input.charts) {
+      result.charts = input.charts.map((chart, i) => {
+        if (!chart.visibleWhen || current.get(`chart-${i+1}`)?.visibleWhen) return chart;
+        const {visibleWhen, ...rest} = chart;
+        return rest;
+      });
+    }
     const custom = nodes => nodes.filter(n => !originals.has(n.id));
     // Traverse the original tree: a missing parent removes its entire branch.
     function visit(nodes) {
@@ -218,11 +235,29 @@ function ucdPositionCopy(node, item, parent, frame) {
   }
 }
 
+// Board destinations are global. Layer destinations are local: remap copied
+// peers together and never bind a cross-board paste to an unrelated namesake.
+function updateLayerLinks(nodes, resolve) {
+  for (const n of nodes) {
+    if (n.events) n.events = n.events.filter(event => {
+      if (event.action === 'navigate' || event.action === 'back') return true;
+      event.target = resolve(event.target);
+      return event.target != null;
+    });
+    if (n.visibleWhen) {
+      const target = resolve(n.visibleWhen.target);
+      if (target == null) delete n.visibleWhen;
+      else n.visibleWhen.target = target;
+    }
+  }
+}
+
 function ucdAppendLayers(page, spec, items, pasting) {
   const entries = layerEntries(page, spec);
   const containers = new Set(['panel', 'grid', 'split', 'form-group', 'modal', 'drawer']);
   const reserved = ucdPageContexts.get(page)?.reserved ?? new Set();
   const used = new Set(entries.keys());
+  const copies = new Map();
   if (pasting) for (const n of flatLayers(items.map(item => item.node))) used.add(n.id);
   let serial = reserved.size;
   function identify(node, depth) {
@@ -232,7 +267,9 @@ function ucdAppendLayers(page, spec, items, pasting) {
       throw new Error('只有容器可设置子图层数组');
     if (['panel', 'grid', 'split', 'form-group'].includes(node.type) && !node.children?.length && !node.height)
       throw new Error('空容器需要固定高度');
+    const original = node.id;
     do node.id = `${node.type}-${++serial}`; while (used.has(node.id) || reserved.has(node.id));
+    if (pasting) copies.set(original, node.id);
     used.add(node.id);
     for (const child of node.children ?? []) identify(child, depth+1);
   }
@@ -248,6 +285,10 @@ function ucdAppendLayers(page, spec, items, pasting) {
     if (pasting) ucdPositionCopy(node, item, parent, frame);
     else ucdPositionNew(page, node, parentId, item.point, frame);
     return {parent, node};
+  });
+  if (pasting) plans.forEach(({node}, i) => {
+    updateLayerLinks(flatLayers([node]), id => copies.get(id) ??
+      (items[i].boardId === page.id && entries.has(id) ? id : null));
   });
   for (const {parent, node} of plans) (parent ? (parent.node.children ??= []) : page.data.nodes).push(node);
   for (const id of used) reserved.add(id);
@@ -281,4 +322,6 @@ function deleteLayers(page, spec, ids) {
     if (!list.length && parent && !['modal', 'drawer'].includes(parent.node.type))
       parent.node.height = Math.min(16384, parent.box.height);
   }
+  const remaining = flatLayers(page.data.nodes), idsLeft = new Set(remaining.map(n => n.id));
+  updateLayerLinks(remaining, id => idsLeft.has(id) ? id : null);
 }

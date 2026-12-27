@@ -4,25 +4,25 @@
     "tokens": {
       "primary": "#1f4fd8",
       "primary-ink": "#ffffff",
-      "soft": "#e7eefc",
-      "bg": "#f4f6f9",
+      "soft": "#eaf0ff",
+      "bg": "#f3f6fb",
       "surface": "#ffffff",
       "ink": "#101c2c",
       "muted": "#55637a",
-      "border": "#e3e8f0",
+      "border": "#dde5f0",
       "radius": "14px",
-      "surface-2": "#edf1f7",
-      "line-strong": "#c2cddf",
+      "surface-2": "#eff3f9",
+      "line-strong": "#bbc9dc",
       "shadow": "0 1px 2px rgb(16 28 44/.04),0 16px 40px -16px rgb(16 28 44/.12)",
       "shadow-pop": "0 4px 14px -4px rgb(16 28 44/.10),0 28px 56px -18px rgb(16 28 44/.20)",
       "ring": "rgb(31 79 216/.26)",
       "scheme": "light",
       "success": "#17724f",
-      "success-soft": "#e7f3ec",
+      "success-soft": "#e3f5ec",
       "warning": "#8a5a10",
-      "warning-soft": "#f7eeda",
+      "warning-soft": "#fff2d7",
       "danger": "#b03846",
-      "danger-soft": "#fae9eb"
+      "danger-soft": "#ffebee"
     },
     "guidance": "霁蓝瓷面默认主题：冷调瓷白工作区上漂浮白色面板，蓝宝石实色只做主操作、当前选择与焦点；中性阶带蓝灰色相而非纯灰，层级靠弥散阴影与字重。磨砂玻璃仅用于顶栏，渐变仅用于品牌标识与发丝线；按钮、控件、卡片一律实色。"
   },
@@ -166,15 +166,15 @@
     "tokens": {
       "primary": "#8fb2fa",
       "primary-ink": "#0d1830",
-      "soft": "#223450",
-      "bg": "#0e1420",
-      "surface": "#171f2e",
+      "soft": "#22395c",
+      "bg": "#0d1421",
+      "surface": "#182335",
       "ink": "#e8eef7",
-      "muted": "#9ba9bf",
-      "border": "#2b3752",
+      "muted": "#afbed3",
+      "border": "#30415b",
       "radius": "14px",
-      "surface-2": "#111928",
-      "line-strong": "#485a7e",
+      "surface-2": "#111c2e",
+      "line-strong": "#516888",
       "shadow": "0 1px 2px rgb(0 0 0/.45),0 16px 40px -16px rgb(0 0 0/.55)",
       "shadow-pop": "0 4px 14px -4px rgb(0 0 0/.55),0 28px 56px -18px rgb(0 0 0/.65)",
       "ring": "rgb(143 178 250/.35)",
@@ -240,7 +240,7 @@
       "danger": "#b03846",
       "danger-soft": "#fae9eb"
     },
-    "guidance": "深靛研发主题：冷靛中性阶配深靛实色主操作，适合 DevOps、研发效能与工程管理平台。"
+    "guidance": "深靛研发主题：冷靛中性阶配深靛实色主操作。配置页用分组标题与紧凑字段对齐建立层次；工程图表以细虚线标尺、等宽数字与末端圆点标注读数，异常状态保留独立语义色。"
   },
   "nordic": {
     "title": "极简白 · 清爽现代",
@@ -267,6 +267,6 @@
       "danger": "#b03846",
       "danger-soft": "#fae9eb"
     },
-    "guidance": "极简白主题：高亮通透工作区配鲜明钴蓝主操作，适合现代 SaaS 风格内网工作台。"
+    "guidance": "极简白主题：适合网站门户与内网工作台。用高亮背景承托白色内容面，钴蓝仅强调主操作、当前导航与可访问链接；正文按阅读顺序分组，避免以多层卡片重复包裹。"
   }
 }

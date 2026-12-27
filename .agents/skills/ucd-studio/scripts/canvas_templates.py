@@ -56,7 +56,7 @@ def listing(source):
                              row='filters', minWidth=200, grow=2))
     for i, name in enumerate(filters):
         children.append(node(f'filter-{i+1}', 'select', text=name, row='filters', minWidth=144))
-    table = node('table', 'table', columns=columns, rows=rows, badges=source.get('badges', {}))
+    table = node('table', 'table', columns=columns, rows=rows, badges=source.get('badges', {}), radius=9)
     if 'linkColumn' in source:
         table['linkColumn'] = source['linkColumn']
     children.append(table)
@@ -67,7 +67,7 @@ def listing(source):
         pages = list(range(1, min(5, count)+1))
         if count > 5:
             pages.extend(['...', count])
-        children.append(node('pages', 'pagination', text=f'共 {total} 条，每页 {len(rows)} 条', items=pages))
+        children.append(node('pages', 'pagination', text=f'共 {total} 条，每页 {len(rows)} 条', items=pages, size=13))
     return node('list', 'panel', children=children)
 
 
@@ -80,8 +80,9 @@ def sections(source, readonly):
         for j, (name, value) in enumerate(fields.items(), 1):
             check(isinstance(value, (str, int, float)), f'{name}: 请输入文字或数字')
             children.append(node(f'field-{i}-{j}', 'field', text=name, value=value, readonly=readonly))
+        # Trade two pixels of header gap for a stronger section title.
         yield node(f'section-{i}', 'form-group', text=title, columns=source.get('formColumns', 2),
-                   minCell=220, children=children)
+                   size=16, gap=14, minCell=220, children=children)
 
 
 def expand(source):
@@ -97,11 +98,11 @@ def expand(source):
     nodes.append(node('heading', 'text', text=title, row='header', size=26))
     action = source.get('action', {'admin-list': '新增', 'form': '提交', 'detail': '编辑'}.get(kind))
     if action is not False and action is not None:
-        nodes.append(node('action', 'button', text=action, row='header', width=116))
+        nodes.append(node('action', 'button', text=action, row='header', width=116, radius=9))
     stats = source.get('stats', {})
     check(isinstance(stats, dict), 'stats 应为指标名到值的映射')
     if stats:
-        cards = [node(f'stat-{i}', 'stat', text=k, value=v) for i, (k, v) in enumerate(stats.items(), 1)]
+        cards = [node(f'stat-{i}', 'stat', text=k, value=v, radius=12) for i, (k, v) in enumerate(stats.items(), 1)]
         nodes.append(node('metrics', 'grid', columns=min(len(cards), 4), minCell=180, children=cards))
     if kind == 'admin-list':
         nodes.append(listing(source))
@@ -115,7 +116,8 @@ def expand(source):
             check(isinstance(values, dict), '图表 data 需要标签到数值的映射')
             children.append(node(f'chart-{i}', chart.get('type', 'line')+'-chart',
                                  text=chart.get('title', ''), items=list(values), values=list(values.values()),
-                                 grow=chart.get('grow', 1), minWidth=300))
+                                 grow=chart.get('grow', 1), minWidth=300,
+                                 **{k: deepcopy(chart[k]) for k in ('events', 'visibleWhen') if k in chart}))
         if children:
             nodes.append(node('charts', 'split', children=children))
     else:

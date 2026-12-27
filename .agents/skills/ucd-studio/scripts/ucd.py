@@ -7,6 +7,7 @@ import sys
 sys.dont_write_bytecode = True
 import canvas
 from canvas_io import local_root, require
+from registry import search_components
 
 
 def load_spec(source):
@@ -22,6 +23,14 @@ def load_spec(source):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest='command', required=True)
+    components = sub.add_parser('components', help='离线检索画布组件')
+    components.add_argument('terms', nargs='*', help='中英文关键词，多个词须全部匹配')
+    components.add_argument('--query', '-q', default='', help='附加检索词')
+    components.add_argument('--key', help='精确匹配唯一键并返回节点原型')
+    components.add_argument('--group', help='精确匹配中英文分组')
+    components.add_argument('--scene', help='精确匹配中英文场景')
+    components.add_argument('--type', help='精确匹配原生节点类型')
+    components.add_argument('--include-node', action='store_true', help='包含可编辑节点原型')
     p = sub.add_parser('canvas',help='生成 SVG 设计工作区或从工作区提取 JSON')
     source = p.add_mutually_exclusive_group(required=True)
     source.add_argument('--from-spec',help='画布 JSON 文件、内联 JSON 或 -')
@@ -34,6 +43,12 @@ def main():
     p.add_argument('--remove',action='append',default=[])
     p.add_argument('--offset',type=int,default=0,help='摘要起始图层或表格起始行')
     args = parser.parse_args()
+    if args.command == 'components':
+        result = search_components(' '.join([*args.terms, args.query]), key=args.key,
+                                   group=args.group, scene=args.scene, node_type=args.type,
+                                   include_node=args.include_node)
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+        return
     spec = canvas.extract(local_root(args.html)) if args.html else load_spec(args.from_spec)
     print(json.dumps(canvas.run(spec, args), ensure_ascii=False, indent=2))
 

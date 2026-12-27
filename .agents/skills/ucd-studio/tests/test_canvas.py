@@ -37,7 +37,7 @@ class CanvasTests(unittest.TestCase):
     def test_demo_build_only_ships_svg_workspaces(self):
         subprocess.run([sys.executable, ROOT / 'scripts/make_demo.py', '--out', self.base],
                        check=True, capture_output=True)
-        expected = {'index.html', 'dashboard.html', 'admin-list.html', 'detail.html', 'form.html'}
+        expected = {'index.html', 'dashboard.html', 'admin-list.html', 'detail.html', 'form.html', 'engineering.html'}
         self.assertEqual({p.name for p in self.base.iterdir()}, expected)
         self.assertEqual({p.name for p in (ROOT / 'demo').rglob('*.html')}, expected)
         for name in expected:
