@@ -44,6 +44,10 @@
     {
       "name": "task-handoff",
       "path": ".agents/skills/task-handoff"
+    },
+    {
+      "name": "task-resume",
+      "path": ".agents/skills/task-resume"
     }
   ]
 }

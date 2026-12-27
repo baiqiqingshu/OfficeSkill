@@ -16,6 +16,7 @@ on:
       - .agents/skills/docx/**
       - .agents/skills/ai-study/**
       - .agents/skills/task-handoff/**
+      - .agents/skills/task-resume/**
       - release/office-skills-bundle.json
       - scripts/release/**
       - .github/workflows/release-office-skills.yml
