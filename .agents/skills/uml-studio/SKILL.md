@@ -210,7 +210,7 @@ node scripts/diagram.mjs --json '{"type":"milestone","title":"发布里程碑","
 将节点或分组拖到容器主体（不含包页签与泳道栏头），看到目标高亮后松手，即更新 `nodes[].group` 或 `groups[].parent`；嵌套优先最内层，拖到容器外解除分组。节点拖入其他泳道主体可换道，拖到泳道外仍保留其所属泳道。避让其他固定节点不会改变已高亮的归属；仅缩放容器、移动容器带动成员，不会重新判定成员归属。高亮仅在编辑时显示，不进入导出图。
 中心定义：节点 / 分组 / 泳道 / 连线标注为其矩形中心；时序参与者为头部框中心，消息为连线中点（备注、分隔为其框中心），组合片段为外框中心；鱼骨鱼头、分类框为其中心，原因为文字行中心。
 兼容旧格式：`dx/dy` 为相对自动布局的偏移（随自动布局漂移，不推开其它元素）；`x/y` 为左上角（时序 / 鱼骨为渲染锚点）固定位置，同样视为固定。三种格式互斥。网页拖动统一写入 `cx/cy`。有调整的图在可调整元素上额外输出 `data-layout-cx/cy`（当前渲染中心）与固定时的 `data-pinned="true"`。
-图节点、分组、泳道键分别为 `nodes/<id>`、`groups/<id>`、`lanes/<id>`，连线标注为 `edge-labels/<连线键>/<main|from|to>`；连线键使用显式 `edge.id`，缺省为 `edge-<从0开始的序号>`。需要持久配置途经点时建议显式指定连线 id。网页可拖动调整、查看参数或清空恢复自动布局；HTML、JSON 与原生图片导出保留调整。更多特殊元素键与限制见仓库 `docs/uml-studio-editing-persistence.md`。
+图节点、分组、泳道键分别为 `nodes/<id>`、`groups/<id>`、`lanes/<id>`，连线标注为 `edge-labels/<连线键>/<main|from|to>`；连线键使用显式 `edge.id`，缺省为 `edge-<从0开始的序号>`。需要持久配置途经点时建议显式指定连线 id。网页可拖动调整、查看参数或清空恢复自动布局；HTML、JSON 与原生图片导出保留调整。字段约束见[图表 Schema](schemas/diagram.schema.json) 中的 `layout.adjustments`。
 
 文字使用 `style.fontFamily,fontSize,fontWeight,fontStyle,textDecoration`；字形为 `normal/italic`，装饰为 `none/underline`。可从字体预设选择，也可输入自定义回退列表。
 

@@ -6,15 +6,8 @@
 
 - [DawnUI 与 UCD Studio 内网替代性调研](DawnUI与UCD%20Studio内网替代性调研报告.md)：离线能力、授权边界和试点验收。
 - [技术海报视觉模板调研](tech-poster-视觉模板升级实施.md)：已完成样例评估，设计方向待确认。
-- [内网 DOCX 选型与安全审计](intranet-docx-skill-audit.md)：结论对应当时评估的版本。
 
 ## 技术参考
 
-- UML Studio：[工作台设计规范](uml-studio-redesign.md) · [编辑保存与手动布局](uml-studio-editing-persistence.md) · [源码引用的第五轮视觉令牌](frontend-redesign-r5.md)
-- 项目看板：[系统架构](项目看板实施方案与架构.md) · [透明加密环境文件读取与排障](项目看板透明加密文件读取转接层.md)
-
-## 历史归档
-
-已落地的实施记录、旧版方案和历次迭代按模块归档。归档中的版本、命令和路径保留当时语境，不作为当前操作指南。
-
-[AI 伴学](归档/AI伴学/) · [UML 设计](归档/UML设计/) · [演示文稿](归档/演示文稿/) · [界面设计](归档/界面设计/) · [项目看板](归档/项目看板/) · [技术海报](归档/技术海报/)
+- UML Studio：[工作台设计规范](../.agents/skills/uml-studio/DESIGN.md) · [编辑保存与手动布局](../.agents/skills/uml-studio/SKILL.md)
+- 项目看板：[使用说明](../.agents/skills/project-board/SKILL.md) · [透明加密环境文件读取与排障](项目看板透明加密文件读取转接层.md)

@@ -1,6 +1,6 @@
 # DESIGN.md — 「砚松」视觉系统
 
-> 权威设计令牌与规则见 `docs/uml-studio-redesign.md`（本文件为其持久摘要；冲突以该文档为准）。
+> 工作台的设计令牌与规则见本文 Tokens 和 Rules，画布样式实现见 [DiagramCanvas.vue](src/DiagramCanvas.vue)。
 
 ## Product
 UML Studio 是**离线优先的语义化 UML/架构绘图工作台**：输入结构化 JSON，输出可离线编辑的单文件 HTML 与 SVG/PNG/JPEG/WebP 图片。模型负责语义与结构，组件负责自动布局、图元、样式及导出；可用调整参数保存手动偏移、固定位置和途经点，不生成 draw.io XML。
