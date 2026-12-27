@@ -190,8 +190,8 @@ function mountTables(canvas, current, paint) {
       if (input.value === (current.tableValues.get(id) ?? String(node.value ?? ''))) return;
       current.tableValues.set(id,input.value);
       state.page = 1;
-      const focused = document.activeElement === input;
-      if (focused) current.tableFocus = {id,start:input.selectionStart,end:input.selectionEnd};
+      const active = document.activeElement;
+      if (input.contains(active)) current.tableFocus = {id,start:input.selectionStart,end:input.selectionEnd,fromOption:active.tagName === 'OPTION'};
       paint();
     }
     if (search) {
@@ -227,6 +227,9 @@ function mountTables(canvas, current, paint) {
       delete current.tableFocus;
       input.focus({preventScroll:true});
       if (search) input.setSelectionRange(focus.start,focus.end);
+      else if (focus.fromOption) requestAnimationFrame(() => {
+        if (input.isConnected && document.activeElement === document.body) input.focus({preventScroll:true});
+      });
     }
   }
 }

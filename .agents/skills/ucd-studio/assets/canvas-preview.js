@@ -4,16 +4,149 @@ function installPrototype() {
   const dialog = $('prototype'), viewport = $('preview-stage'), canvas = $('preview-svg');
   const picker = $('preview-board'), history = [];
   let current, visibleDialogs = [];
-  const notice = document.createElement('div');
-  notice.setAttribute('role', 'status');
-  notice.style.cssText = 'position:fixed;bottom:32px;left:50%;transform:translateX(-50%);z-index:10;pointer-events:none;padding:8px 16px;border-radius:8px;background:#166534;color:white';
-  let noticeTimer;
-  function showSuccess() {
-    clearTimeout(noticeTimer);
-    notice.textContent = '校验通过';
-    dialog.append(notice);
-    noticeTimer = setTimeout(() => notice.remove(), 1800);
+  // SVG foreignObject controls cannot reliably anchor their top-layer picker.
+  if (CSS.supports('(appearance:base-select) and selector(select::picker(select))')) {
+    function placePicker(select) {
+      if (!select || select.multiple || select.size > 1 || select.disabled) return;
+      const rect = select.getBoundingClientRect();
+      if (!rect.width || !select.offsetWidth) return;
+      const view = window.visualViewport;
+      const x = view?.offsetLeft ?? 0, y = view?.offsetTop ?? 0;
+      const vw = view?.width ?? innerWidth, vh = view?.height ?? innerHeight;
+      const width = Math.min(rect.width, Math.max(0, vw - 12));
+      const left = Math.max(x + 6, Math.min(rect.left, x + vw - width - 6));
+      const above = rect.top - y - 11, below = y + vh - rect.bottom - 11;
+      const limit = Math.min(320, vh * .45);
+      const up = below < limit && above > below;
+      const font = parseFloat(getComputedStyle(select).fontSize) * rect.width / select.offsetWidth;
+      const style = select.style;
+      style.setProperty('--picker-top', up ? 'auto' : `${rect.bottom + 5}px`);
+      style.setProperty('--picker-bottom', up ? `${innerHeight - rect.top + 5}px` : 'auto');
+      style.setProperty('--picker-left', `${left}px`);
+      style.setProperty('--picker-width', `${width}px`);
+      style.setProperty('--picker-height', `${Math.max(0, Math.min(limit, up ? above : below))}px`);
+      style.setProperty('--picker-font', `${Math.max(10, Math.min(28, font))}px`);
+    }
+    for (const type of ['pointerdown', 'focusin', 'keydown']) {
+      dialog.addEventListener(type, e => placePicker(e.target.closest('#preview-svg select')), true);
+    }
+    // Listen to the stage, not scroll events inside the option list.
+    const follow = () => {
+      if (dialog.open) placePicker(canvas.querySelector('select:open'));
+    };
+    viewport.addEventListener('scroll', follow);
+    window.addEventListener('resize', follow);
+    window.visualViewport?.addEventListener('resize', follow);
+    window.visualViewport?.addEventListener('scroll', follow);
+    new ResizeObserver(follow).observe(canvas);
   }
+  const notice = document.createElement('div');
+  notice.id = 'preview-notice';
+  notice.style.cssText = `position:fixed;z-index:10;pointer-events:none;display:flex;align-items:center;
+    gap:8px;width:max-content;box-sizing:border-box;overflow-wrap:anywhere;overflow:hidden;
+    padding:8px 12px;border-radius:10px;background:var(--paper);color:var(--ink);
+    border:1px solid var(--line);box-shadow:0 4px 16px #0002;font-size:13px;line-height:1.5`;
+  const icon = document.createElement('span'), message = document.createElement('span');
+  icon.setAttribute('aria-hidden', 'true');
+  icon.style.cssText = `flex:none;width:17px;line-height:17px;text-align:center;
+    border-radius:50%;font-weight:700`;
+  notice.append(icon, message);
+  let noticeTimer, anchor, scrollX, scrollY;
+  function clearNotice() {
+    clearTimeout(noticeTimer);
+    anchor?.removeAttribute('aria-describedby');
+    anchor = null;
+    notice.remove();
+  }
+  function fieldMessage(control) {
+    const {validity:v, type, min, max} = control;
+    const reason = v.badInput ? (type === 'number' ? '请输入有效数字' : '请输入有效日期') :
+      v.valueMissing ? '此项为必填项' :
+      v.typeMismatch && type === 'email' ? '请输入有效的邮箱地址' :
+      v.rangeUnderflow ? `不能小于 ${min}` :
+      v.rangeOverflow ? `不能大于 ${max}` : '请检查输入内容';
+    return `${control.getAttribute('aria-label')}：${reason}`;
+  }
+  function showNotice(control) {
+    clearNotice();
+    // The same elements serve both compact field errors and full notifications.
+    notice.dataset.normal ??= notice.style.cssText;
+    icon.dataset.normal ??= icon.style.cssText;
+    notice.style.cssText = notice.dataset.normal;
+    icon.style.cssText = icon.dataset.normal;
+    anchor = control;
+    notice.setAttribute('role', control ? 'alert' : 'status');
+    icon.textContent = control ? '!' : '✓';
+    icon.style.background = control ? 'var(--preview-error)' : 'var(--blue)';
+    icon.style.color = control ? 'white' : 'var(--primary-ink)';
+    const feedback = control ? fieldMessage(control) : '校验通过';
+    message.textContent = feedback;
+    const view = window.visualViewport;
+    const left = (view?.offsetLeft ?? 0) + 8, top = (view?.offsetTop ?? 0) + 8;
+    const width = (view?.width ?? innerWidth) - 16, height = (view?.height ?? innerHeight) - 16;
+    Object.assign(notice.style, {maxWidth:`${Math.min(360, width)}px`, maxHeight:`${height}px`,
+      left:`${left}px`, top:`${top}px`});
+    dialog.append(notice);
+    const host = control?.parentElement;
+    const label = host && current.nodes.get(host.dataset.control)?.type === 'field'
+      ? host.parentElement.querySelector('text[data-part="0"]') : null;
+    let placed = false;
+    if (label) {
+      const stage = viewport.getBoundingClientRect(), rect = control.getBoundingClientRect();
+      const title = label.getBoundingClientRect();
+      const mark = control.required ? host.nextElementSibling?.getBoundingClientRect() : null;
+      const x = title.right + 8;
+      const end = Math.min(mark?.left ?? rect.right, stage.right, left + width) - 6;
+      // Keep the complete text for the input handler's fieldMessage comparison.
+      const prefix = document.createElement('span');
+      prefix.hidden = true;
+      prefix.textContent = `${control.getAttribute('aria-label')}：`;
+      message.replaceChildren(prefix, feedback.slice(prefix.textContent.length));
+      const original = notice.style.cssText, originalIcon = icon.style.cssText;
+      Object.assign(notice.style, {padding:'0', gap:'4px', border:'none', background:'transparent',
+        boxShadow:'none', color:'var(--preview-error)', fontSize:'12px', lineHeight:'16px', maxWidth:'none'});
+      Object.assign(icon.style, {width:'14px', lineHeight:'14px'});
+      const box = notice.getBoundingClientRect();
+      const y = (title.top + title.bottom - box.height) / 2;
+      if (x >= Math.max(left, stage.left) && x + box.width <= end &&
+          y >= Math.max(top, stage.top) && y + box.height <= Math.min(rect.top - 5, stage.bottom, top + height) &&
+          ![...canvas.querySelectorAll('input,select')].some(el => {
+            const r = el.getBoundingClientRect();
+            return r.right > x && r.left < x + box.width && r.bottom + 3 > y && r.top < y + box.height + 3;
+          })) {
+        Object.assign(notice.style, {left:`${x}px`, top:`${y}px`});
+        placed = true;
+      } else {
+        notice.style.cssText = original;
+        icon.style.cssText = originalIcon;
+        message.textContent = feedback;
+      }
+    }
+    if (!placed) {
+      const reset = $('preview-reset').getBoundingClientRect(), exit = $('preview-exit').getBoundingClientRect();
+      if (control) {
+        notice.style.padding = '3px 8px';
+        notice.style.maxHeight = `${Math.max(28, Math.min(height, viewport.getBoundingClientRect().top - top - 2))}px`;
+      }
+      const box = notice.getBoundingClientRect();
+      const gap = exit.left - reset.right;
+      const x = control && gap >= box.width + 16 ? (reset.right + exit.left - box.width) / 2
+        : left + (width - box.width) / 2;
+      const y = control ? (reset.top + reset.bottom - box.height) / 2 : top + height - box.height - 24;
+      notice.style.left = `${Math.max(left, Math.min(x, left + width - box.width))}px`;
+      notice.style.top = `${Math.max(top, y)}px`;
+    }
+    if (control) control.setAttribute('aria-describedby', notice.id);
+    else noticeTimer = setTimeout(clearNotice, 1800);
+    // scrollIntoView may still have a queued scroll event.
+    scrollX = viewport.scrollLeft;
+    scrollY = viewport.scrollTop;
+  }
+  viewport.addEventListener('scroll', () => {
+    if (viewport.scrollLeft !== scrollX || viewport.scrollTop !== scrollY) clearNotice();
+  });
+  window.visualViewport?.addEventListener('resize', clearNotice);
+  window.visualViewport?.addEventListener('scroll', clearNotice);
   canvas.setAttribute('font-family', fontFamily);
 
   function visit(boardPage) {
@@ -45,6 +178,7 @@ function installPrototype() {
   }
   function resize() {
     if (!dialog.open) return;
+    clearNotice();
     const {width, height} = canvas.viewBox.baseVal;
     const scale = Math.max(.8, Math.min(2, viewport.clientWidth/width, viewport.clientHeight/height));
     canvas.setAttribute('width', width*scale);
@@ -112,40 +246,53 @@ function installPrototype() {
       const mark = document.createElementNS(canvas.namespaceURI, 'text');
       mark.setAttribute('x', field ? box.width - 12 : 3);
       mark.setAttribute('y', field ? 16 : box.height / 2 + 5);
-      mark.setAttribute('fill', '#dc2626');
+      mark.setAttribute('fill', 'var(--preview-error)');
       mark.setAttribute('font-size', 16);
       mark.setAttribute('pointer-events', 'none');
       mark.textContent = '*';
       group.append(host, mark);
     } else group.append(host);
     control.oninput = control.onchange = () => {
-      notice.remove();
-      control.setCustomValidity('');
+      if (!anchor) clearNotice();
+      if (control.hasAttribute('aria-invalid')) {
+        const invalid = markInvalid(control);
+        if (anchor === control) {
+          if (!invalid) clearNotice();
+          else if (message.textContent !== fieldMessage(control)) showNotice(control);
+        }
+      }
       if (toggle) {
         node.checked = control.checked;
         syncSwitch();
       } else node.value = control.value;
-      style.boxShadow = '';
+    };
+    control.onblur = () => {
+      if (anchor === control) clearNotice();
     };
     host.append(control);
   }
+  function markInvalid(control) {
+    const invalid = control.willValidate && !control.validity.valid;
+    if (invalid) control.setAttribute('aria-invalid', 'true');
+    else control.removeAttribute('aria-invalid');
+    control.style.boxShadow = invalid ? 'inset 0 0 0 2px var(--preview-error)' : '';
+    return invalid;
+  }
   function validFields() {
-    notice.remove();
+    clearNotice();
     let first;
     for (const control of canvas.querySelectorAll('[data-form-field] > :is(input, select)')) {
       if (control.closest('[data-covered]')) continue;
-      control.setCustomValidity(control.validity.valueMissing ? '此项为必填项' : '');
-      const invalid = control.willValidate && !control.validity.valid;
-      control.style.boxShadow = invalid ? 'inset 0 0 0 2px #dc2626' : '';
-      if (invalid) first ??= control;
+      if (markInvalid(control)) first ??= control;
     }
     if (!first) return true;
-    first.scrollIntoView({block:'nearest', inline:'nearest'});
-    first.reportValidity();
+    first.scrollIntoView({block:'nearest', inline:'nearest', behavior:'instant'});
+    showNotice(first);
+    first.focus({preventScroll:true});
     return false;
   }
   function paint(scroll=false) {
-    notice.remove();
+    clearNotice();
     const {data, nodes, stack, boardPage} = current;
     const theme = themes[boardPage.style], frame = {...data};
     // Scope native controls (including table filters) to the visited board.
@@ -155,6 +302,7 @@ function installPrototype() {
       colors[key] = theme[key];
     for (const [name, value] of Object.entries(colors)) dialog.style.setProperty(`--${name}`, value);
     dialog.style.colorScheme = theme.scheme;
+    dialog.style.setProperty('--preview-error', theme.scheme === 'dark' ? '#f87171' : '#dc2626');
     // Filter before layout so mutually exclusive tab panes share a flow slot.
     // Layout mutates layers, but table rows and levels are read-only.
     function visible(list) {
@@ -242,7 +390,7 @@ function installPrototype() {
       const events = (n.events ?? []).filter(e => e.on === 'click' && (e.part == null || e.part === part));
       if (n.type === 'button' && n.validate === true) {
         if (!validFields()) return;
-        if (!events.length) return showSuccess();
+        if (!events.length) return showNotice();
       }
       if (dialogLayer(n) && (part === 3 || (part === 2 && !events.length))) {
         dismiss(n.id);
@@ -277,6 +425,7 @@ function installPrototype() {
     paint();
   };
   dialog.onclose = () => {
+    clearNotice();
     history.length = 0;
     current = null;
     canvas.replaceChildren();

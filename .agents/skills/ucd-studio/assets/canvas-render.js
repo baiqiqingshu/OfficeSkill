@@ -405,6 +405,19 @@ function draw(n, cursor, theme, clipId) {
   const framed = card || dialog || type === 'table';
   const linkInk = theme.link ?? theme.primary;
   // Layered SVG shadows also work in exports without CSS filters.
+  if (dialog && w > 8 && h > 8) {
+    // Keep stroke centerlines inside the selection bounds; cast down or to the left.
+    const drawer = type === 'drawer', dark = theme.scheme === 'dark';
+    const reach = Math.min(drawer ? 24 : 30,w/3,h/3);
+    for (let i=10; i>0; i--) {
+      const spread = reach*(i/10)**1.5;
+      const side = drawer ? 0 : spread*.36;
+      const top = spread*(drawer ? 1 : .76);
+      box(side,top,w-(drawer ? spread : 2*side),h-top-(drawer ? spread : 0),'none',n.radius,{
+        stroke:dark ? '#000000' : theme.ink,'stroke-width':2*spread,'stroke-linejoin':'round',
+        'stroke-opacity':(dark ? .072 : .032)*(1-i/11),'pointer-events':'none'});
+    }
+  }
   if ((card || type === 'button') && w > 8 && h > 8) {
     const tint = type === 'button' ? n.fill : theme.ink;
     box(0,2,w,h,tint,n.radius,{opacity:.035,'pointer-events':'none'});
@@ -436,9 +449,9 @@ function draw(n, cursor, theme, clipId) {
       const closeX = w-inset-14*close;
       box(closeX-14*close,titleY-14*close,28*close,28*close,theme['surface-2'],8,
         {'data-part':0,'data-action':'close','aria-label':'关闭'});
-      path('M-5 -5L5 5 M-5 5L5 -5',theme.muted,1.7,{
+      path('M-5 -5L5 5 M-5 5L5 -5',linkInk,1.7,{
         transform:`translate(${closeX} ${titleY}) scale(${close})`,'data-part':0,'data-action':'close'});
-      path(`M0 ${header*scale}H${w} M0 ${bodyEnd}H${w}`,theme.border,1);
+      path(`M0 ${header*scale}H${w} M0 ${bodyEnd}H${w}`,theme.border,1,{'stroke-opacity':.62});
       if (n.value) text(1,pad,bodyTop-font/2,w-2*pad,font,400,theme.muted);
 
       const gap = Math.min(12,room/8);
@@ -447,9 +460,13 @@ function draw(n, cursor, theme, clipId) {
         const primary = part === 2;
         const action = {'data-action':primary ? 'confirm' : 'cancel'};
         const x = w-inset-width-(primary ? 0 : width+gap);
-        svg(g,'rect',{x,y:bodyEnd+16*scale,width,height:(footer-32)*scale,rx:5,'data-part':part,...action,
-          fill:primary ? (theme.action ?? theme.primary) : n.fill,stroke:primary ? 'none' : theme['line-strong']});
-        text(part,x+width/2,(h+bodyEnd)/2,width-16,font,600,primary ? theme['primary-ink'] : n.color,'middle',part,false,action);
+        const y = bodyEnd+16*scale, height = (footer-32)*scale;
+        const fill = primary ? (theme.action ?? theme.primary) : theme['surface-2'];
+        if (primary) box(x,y+2*scale,width,height,fill,5,{opacity:.17,'pointer-events':'none'});
+        svg(g,'rect',{x,y,width,height,rx:5,'data-part':part,...action,fill,
+          stroke:primary ? 'none' : theme['line-strong'],'stroke-opacity':.72});
+        text(part,x+width/2,(h+bodyEnd)/2,width-16,font,primary ? 600 : 500,
+          primary ? theme['primary-ink'] : n.color,'middle',part,false,action);
       }
     } else if (panelLayer(n) && n.text) {
       const mark = type === 'form-group' && w-2*pad > 60 ? 12 : 0;
@@ -860,7 +877,7 @@ function scene(spec, theme, editable=false) {
     if (dialogLayer(n) && n.mask !== false) {
       const dark = theme.scheme === 'dark';
       svg(layers,'rect',{width:spec.width,height:spec.height,fill:dark ? theme.bg : theme.ink,
-        'fill-opacity':dark ? .62 : .28,'pointer-events':'none'});
+        'fill-opacity':dark ? .44 : .18,'pointer-events':'none'});
     }
     layers.push(draw(n,cursor,theme));
   }
