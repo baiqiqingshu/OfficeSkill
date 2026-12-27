@@ -18,6 +18,10 @@ function flatLayers(nodes, root=true) {
     n.children ? [n, ...flatLayers(n.children, false)] : [n]);
 }
 
+function summaryBand(n, theme) {
+  return theme.summaryBand === true && n?.type === 'grid' && n.role === 'metrics';
+}
+
 function framePadding(n) {
   const inset = n.padding ?? (panelLayer(n) ? 16 : dialogLayer(n) ? Math.min(20, Math.floor(n.width/8)) : 0);
   return Math.min(inset, Math.floor((n.width-1)/2));
@@ -135,7 +139,20 @@ function layout(spec, theme, parent=null) {
     line = [];
     used = 0;
   }
+  const summaryColors = [theme.primary, '#13BEB9', '#F68725', '#9459E9'];
+  let metricIndex = 0;
   for (const n of spec.nodes) {
+    if (summaryBand(n,theme)) {
+      n.fill ??= theme.surface;
+      n.radius ??= 16;
+    }
+    if (n.type === 'stat' && summaryBand(parent,theme)) {
+      n._summaryAccent = summaryColors[metricIndex++ % summaryColors.length];
+      if (n.fill == null) {
+        n._summaryTransparent = true;
+        n.fill = /^#[\da-f]{6}$/i.test(parent.fill) ? parent.fill : theme.surface;
+      }
+    }
     n.size ??= n.type === 'text' ? 20 : 14;
     const size = n.size;
     const count = n.items?.length ?? 0;
@@ -160,7 +177,7 @@ function layout(spec, theme, parent=null) {
       'person-picker': [space, 0, theme.surface, theme.ink],
       upload: [space, 78+size+(n.value ? size+6 : 0), theme.surface, theme.ink],
       table: [space, (n.rowHeight ?? 32)*(1+tableBodyCount(n)), theme.surface, theme.ink],
-      sidebar: [196, 84+count*42+(n.navGroup ? 30 : 0)+(n.navUser || n.navSite ? 68 : 0), theme.surface, theme.ink],
+      sidebar: [196, 84+count*42+(n.navGroup ? 30 : 0)+(n.navUser || n.navSite ? 68 : 0), theme.sidebar ?? theme.surface, theme.ink],
       tabs: [Math.min(space, count*104), 36, parent?.fill ?? theme.surface, theme.muted],
       search: [260, 34, theme.surface, theme.muted],
       select: [156, 34, theme.surface, theme.ink],
@@ -359,7 +376,7 @@ function canvasSymbol(label, fallback) {
 function draw(n, cursor, theme, clipId) {
   const index = cursor.index++;
   const {width:w, height:h, size, type} = n;
-  const accent = typeof n.accent === 'string' && /^#[0-9a-f]{6}$/i.test(n.accent) ? n.accent : theme.primary;
+  const accent = typeof n.accent === 'string' && /^#[0-9a-f]{6}$/i.test(n.accent) ? n.accent : n._summaryAccent ?? theme.primary;
   const g = [];
   const parts = labels(n);
   function text(i, x, y, width, font=size, weight=400, color=n.color, anchor='start', bind, numeric=false, attrs={}) {
@@ -383,7 +400,8 @@ function draw(n, cursor, theme, clipId) {
   const count = n.items?.length ?? 0;
   const field = ['input','search','date','select'].includes(type);
   const dialog = dialogLayer(n);
-  const card = panelLayer(n) || ['stat','line-chart','bar-chart','tree','steps','timeline'].includes(type);
+  const band = summaryBand(n,theme);
+  const card = band || panelLayer(n) || (!n._summaryAccent && ['stat','line-chart','bar-chart','tree','steps','timeline'].includes(type));
   const framed = card || dialog || type === 'table';
   const linkInk = theme.link ?? theme.primary;
   // Layered SVG shadows also work in exports without CSS filters.
@@ -392,7 +410,7 @@ function draw(n, cursor, theme, clipId) {
     box(0,2,w,h,tint,n.radius,{opacity:.035,'pointer-events':'none'});
     box(-1,1,w+2,h+2,tint,n.radius+1,{opacity:.02,'pointer-events':'none'});
   }
-  svg(g, 'rect', {width:w, height:h, rx:Math.min(n.radius,h/2), fill:type === 'text' ? 'transparent' : n.fill,
+  svg(g, 'rect', {width:w, height:h, rx:Math.min(n.radius,h/2), fill:type === 'text' || n._summaryTransparent ? 'transparent' : n.fill,
     stroke:field || type === 'upload' ? theme['line-strong'] : framed ? theme.border : 'none',
     ...(card ? {'stroke-opacity':.72} : {}),
     ...(type === 'upload' ? {'stroke-dasharray':'6 5'} : {})});
@@ -440,7 +458,16 @@ function draw(n, cursor, theme, clipId) {
         path(`M${pad} ${pad+size+(n.gap ?? 12)/2}H${w-pad}`,theme.border,1);
       text(0,pad+mark,pad+size/2,w-2*pad-mark,size,650);
     }
+    let previous;
     for (const child of n.children) {
+      if (band && child._summaryAccent && !child.floating) {
+        if (previous && previous.y === child.y && previous.x+previous.width <= child.x) {
+          const x = (previous.x+previous.width+child.x)/2;
+          const height = Math.min(previous.height,child.height);
+          path(`M${x} ${child.y+height*.22}v${height*.56}`,theme.border,1,{'pointer-events':'none'});
+        }
+        previous = child;
+      }
       // Keep fixed-height dialogs' chrome visible without adding selection groups.
       let cut;
       if (dialog && (child.y < bodyTop || child.y+child.height > bodyEnd || child.x+child.width > w)) {
@@ -568,10 +595,10 @@ function draw(n, cursor, theme, clipId) {
     const pitch = Math.min(44,(h-top-(footer+12)*scale)/count), unit = Math.min(scale,pitch/38);
     n.items.forEach((label,i) => {
       const y = top+(i+.5)*pitch, selected = i === active;
-      const ink = selected ? linkInk : n.color;
+      const ink = selected ? (theme.navActive ? '#FFFFFF' : linkInk) : n.color;
       const attrs = {'data-part':i+1};
       box(0,y-pitch/2,w,pitch,'transparent',0,attrs);
-      if (selected) box(10*unit,y-pitch*.44,w-20*unit,pitch*.88,theme.soft,6*unit,attrs);
+      if (selected) box(10*unit,y-pitch*.44,w-20*unit,pitch*.88,theme.navActive ?? theme.soft,(theme.navActive ? 9 : 6)*unit,attrs);
       icon(canvasGlyphs[canvasSymbol(label,icons[i%icons.length])],33*unit,y,ink,.94*unit,i+1);
       text(i+1,54*unit,y,w-72*unit,Math.min(size,pitch*.65),selected ? 650 : 500,ink);
     });
@@ -743,6 +770,32 @@ function draw(n, cursor, theme, clipId) {
       }
       if (n._tableView && r && c === n.columns.length-1) g.push('</g>');
     });
+  } else if (type === 'stat' && n._summaryAccent && !n.sparkline?.length) {
+    const delta = typeof n.delta === 'string' && n.delta.length <= 32 ? n.delta.trim() : '';
+    const percent = /^(\d+(?:\.\d+)?)\s*[%％]$/.exec(String(n.value).trim());
+    const ring = percent && Number(percent[1]) <= 100;
+    const r = w >= 104 && h >= 42 ? Math.min(ring ? 23 : 15,w*.13,h*.29) : 0;
+    const gap = r ? Math.min(12,w*.06) : 0;
+    const font = Math.min(size*1.8,h*.32,w*.2), labelFont = Math.min(size,h*.2,w*.16);
+    const available = w*.88-2*r-gap;
+    const deltaFont = Math.min(12,labelFont,font*.55);
+    const deltaGap = delta ? Math.min(6,available*.05) : 0;
+    const deltaWidth = delta ? Math.min(available*.4,labelWidth(delta,deltaFont)+2) : 0;
+    const valueWidth = Math.min(available-deltaGap-deltaWidth,labelWidth(n.value,font)+4);
+    const room = Math.min(available,Math.max(valueWidth+deltaGap+deltaWidth,labelWidth(n.text,labelFont)+4));
+    const x = (w-room-2*r-gap)/2, start = x+2*r+gap;
+    if (r && ring) {
+      const circle = {cx:x+r,cy:h/2,r:r*.88,fill:'none','stroke-width':r*.22};
+      svg(g,'circle',{...circle,stroke:theme.border});
+      if (Number(percent[1])) svg(g,'circle',{...circle,stroke:accent,pathLength:100,
+        'stroke-dasharray':`${percent[1]} 100`,'stroke-linecap':'round',transform:`rotate(-90 ${x+r} ${h/2})`});
+    } else if (r) {
+      svg(g,'circle',{cx:x+r,cy:h/2,r,fill:accent});
+      icon(canvasGlyphs[canvasSymbol(n.text,'check')],x+r,h/2,'#FFFFFF',r/15);
+    }
+    text(1,start,h*.37,valueWidth,font,700);
+    if (delta) text(delta,start+valueWidth+deltaGap,h*.37,deltaWidth,deltaFont,600,theme.ink);
+    text(0,start,h*.69,room,labelFont,500,n.color === theme.ink ? theme.muted : n.color);
   } else if (type === 'stat') {
     const delta = typeof n.delta === 'string' && n.delta.length <= 32 ? n.delta.trim() : '';
     const points = Array.isArray(n.sparkline) ? n.sparkline.slice(-96).filter(Number.isFinite) : [];

@@ -7,7 +7,7 @@
 <title>交互演示</title>
 <style>
 /*controls*/
-:root{--blue:#409EFF;--link:#1769B5;--action:#1675D1;--primary-ink:#fff;--ink:#303133;--muted:#606266;--line:#EBEEF5;--line-strong:#DCDFE6;--soft:#ECF5FF;--paper:#fff;--bg:#F5F7FA;--red:#b32439;
+:root{--blue:#2761F5;--link:#2355D6;--action:#285FF3;--primary-ink:#fff;--ink:#1D1F2A;--muted:#656979;--line:#E9ECF2;--line-strong:#DCE1EB;--soft:#EBF1FF;--paper:#FFFFFF;--bg:#F7F8FA;--red:#b32439;
   font:14px/1.5 "Microsoft YaHei UI","PingFang SC",sans-serif;color:var(--ink);accent-color:var(--blue);caret-color:var(--blue);scrollbar-color:#c0c4cc transparent}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
@@ -44,7 +44,7 @@ nav{display:flex;align-items:center;gap:6px}
   <div id="preview-stage"><svg id="preview-svg" aria-label="预览画布"></svg></div>
 </dialog>
 
-<script type="application/json" id="ucd-demo">{"boards": [{"id": "artboard-1", "title": "采购申请", "style": "ocean", "data": {"title": "采购申请", "width": 1920, "nodes": [{"id": "nav", "type": "sidebar", "text": "晶圆厂采购", "items": ["工作台", "采购申请", "物料目录", "设备备件", "采购订单", "到货验收", "供应商", "预算管理"], "active": 1, "navGroup": "工作空间", "navUser": "设备工程师", "navSite": "FAB 01", "width": 200}, {"id": "breadcrumb", "type": "text", "text": "工作台 / 采购管理", "role": "breadcrumb", "size": 12, "height": 16, "row": "breadcrumb"}, {"id": "heading", "type": "text", "text": "采购申请", "row": "header", "size": 24}, {"id": "action", "type": "button", "text": "新建申请", "row": "header", "width": 116}, {"id": "metrics", "type": "grid", "columns": 6, "gap": 12, "minCell": 180, "children": [{"id": "stat-1", "type": "stat", "text": "待我审批", "value": 12, "delta": "12/25 +4"}, {"id": "stat-2", "type": "stat", "text": "本月已通过", "value": 86}, {"id": "stat-3", "type": "stat", "text": "本月核准金额", "value": "¥ 126,800"}, {"id": "stat-4", "type": "stat", "text": "加急待办", "value": 3, "delta": "12/25 +1"}, {"id": "stat-5", "type": "stat", "text": "预算使用率", "value": "72%", "delta": "剩余 28%"}, {"id": "stat-6", "type": "stat", "text": "平均审批时长", "value": "4.6 h"}]}, {"id": "list", "type": "panel", "padding": 16, "gap": 12, "children": [{"id": "search", "type": "search", "text": "搜索单号、采购内容或申请人", "tableId": "table", "row": "filters", "minWidth": 200, "grow": 2, "width": 340}, {"id": "filter-1", "type": "select", "text": "全部部门", "row": "filters", "minWidth": 144, "tableId": "table", "filterColumn": 3, "width": 156}, {"id": "filter-2", "type": "select", "text": "全部审批环节", "row": "filters", "minWidth": 144, "tableId": "table", "filterColumn": 8, "width": 176}, {"id": "filter-3", "type": "select", "text": "全部类别", "row": "filters", "minWidth": 144, "tableId": "table", "filterColumn": 4, "width": 156}, {"id": "table", "type": "table", "columns": ["申请单号", "采购内容", "申请人", "申请部门", "类别", "数量", "申请金额", "提交日期", "当前环节", "处理人", "操作"], "rows": [["PO-128", "刻蚀机真空泵", "周舟", "设备部", "设备", 1, "¥ 18,600", "12-25", "加急审批", "程悦", "查看申请"], ["PO-127", "光刻胶", "李欣", "光刻组", "化学品", 2, "¥ 4,200", "12-25", "财务复核", "许然", "查看申请"], ["PO-126", "腔体密封圈", "许文", "设备部", "备件", 4, "¥ 1,280", "12-25", "部门审批", "林青", "查看申请"], ["PO-125", "晶圆载具", "陈晓", "量测组", "耗材", 7, "¥ 980", "12-25", "部门审批", "陆遥", "查看申请"], ["PO-124", "超纯水滤芯", "郑宁", "厂务部", "耗材", 1, "¥ 2,350", "12-24", "财务复核", "程悦", "查看申请"], ["PO-123", "射频匹配器", "韩松", "设备部", "设备", 1, "¥ 6,800", "12-24", "加急审批", "林青", "查看申请"], ["PO-122", "防静电手套", "肖洋", "量测组", "耗材", 60, "¥ 720", "12-24", "部门审批", "陆遥", "查看申请"], ["PO-121", "抛光垫", "方芷", "研磨组", "耗材", 3, "¥ 1,890", "12-24", "财务复核", "许然", "查看申请"], ["PO-120", "高纯氩气", "郑宁", "厂务部", "气体", 6, "¥ 2,280", "12-23", "加急审批", "吴桐", "查看申请"], ["PO-119", "真空卡箍", "许文", "设备部", "备件", 10, "¥ 460", "12-23", "部门审批", "林青", "查看申请"], ["PO-118", "显影液", "李欣", "光刻组", "化学品", 2, "¥ 390", "12-23", "财务复核", "程悦", "查看申请"], ["PO-117", "晶圆吸笔", "陈晓", "量测组", "工具", 3, "¥ 1,260", "12-23", "部门审批", "陆遥", "查看申请"], ["PO-116", "真空规", "周舟", "设备部", "设备", 1, "¥ 3,600", "12-22", "采购执行", "赵清", "查看申请"], ["PO-115", "研磨液滤芯", "方芷", "研磨组", "耗材", 1, "¥ 860", "12-22", "采购执行", "赵清", "查看申请"], ["PO-114", "无尘擦拭布", "韩松", "设备部", "耗材", 40, "¥ 480", "12-22", "验收入库", "宋扬", "查看申请"], ["PO-113", "防静电样品袋", "肖洋", "量测组", "耗材", 500, "¥ 350", "12-21", "验收入库", "宋扬", "查看申请"], ["PO-112", "气路减压阀", "郑宁", "厂务部", "备件", 4, "¥ 3,680", "12-21", "采购执行", "赵清", "查看申请"], ["PO-111", "光刻胶滤芯", "李欣", "光刻组", "耗材", 10, "¥ 4,900", "12-21", "验收入库", "宋扬", "查看申请"], ["PO-110", "石英观察窗", "许文", "设备部", "备件", 5, "¥ 2,750", "12-20", "验收入库", "宋扬", "查看申请"], ["PO-109", "晶圆镊子", "陈晓", "量测组", "工具", 2, "¥ 860", "12-20", "验收入库", "宋扬", "查看申请"], ["PO-108", "真空波纹管", "周舟", "设备部", "备件", 4, "¥ 1,840", "12-19", "采购执行", "赵清", "查看申请"], ["PO-107", "洁净管堵头", "郑宁", "厂务部", "耗材", 80, "¥ 960", "12-19", "验收入库", "宋扬", "查看申请"], ["PO-106", "掩模版盒", "李欣", "光刻组", "耗材", 2, "¥ 1,980", "12-18", "验收入库", "宋扬", "查看申请"], ["PO-105", "膜厚校准片", "肖洋", "量测组", "工具", 1, "¥ 640", "12-18", "验收入库", "宋扬", "查看申请"]], "badges": {"部门审批": "warning", "财务复核": "success", "加急审批": "danger", "验收入库": "success"}, "pageSize": 20, "rowHeight": 34, "linkColumn": 10}, {"id": "pages", "type": "pagination", "tableId": "table", "text": "共 24 条，每页 20 条", "items": [1, 2], "size": 13}]}], "layout": {"padding": 20, "gap": 14}, "style": "ocean"}}], "initialIndex": 0}</script>
+<script type="application/json" id="ucd-demo">{"boards": [{"id": "artboard-1", "title": "采购申请", "style": "ocean", "data": {"title": "采购申请", "width": 1920, "nodes": [{"id": "nav", "type": "sidebar", "text": "晶圆厂采购", "items": ["工作台", "采购申请", "物料目录", "设备备件", "采购订单", "到货验收", "供应商", "预算管理"], "active": 1, "navGroup": "工作空间", "navUser": "设备工程师", "navSite": "FAB 01", "width": 200}, {"id": "breadcrumb", "type": "text", "text": "工作台 / 采购管理", "role": "breadcrumb", "size": 12, "height": 16, "row": "breadcrumb"}, {"id": "heading", "type": "text", "text": "采购申请", "row": "header", "size": 24}, {"id": "action", "type": "button", "text": "新建申请", "row": "header", "width": 116}, {"id": "metrics", "type": "grid", "role": "metrics", "columns": 6, "gap": 12, "minCell": 180, "children": [{"id": "stat-1", "type": "stat", "text": "待我审批", "value": 12, "delta": "12/25 +4"}, {"id": "stat-2", "type": "stat", "text": "本月已通过", "value": 86}, {"id": "stat-3", "type": "stat", "text": "本月核准金额", "value": "¥ 126,800"}, {"id": "stat-4", "type": "stat", "text": "加急待办", "value": 3, "delta": "12/25 +1"}, {"id": "stat-5", "type": "stat", "text": "预算使用率", "value": "72%", "delta": "剩余 28%"}, {"id": "stat-6", "type": "stat", "text": "平均审批时长", "value": "4.6 h"}]}, {"id": "list", "type": "panel", "padding": 16, "gap": 12, "children": [{"id": "search", "type": "search", "text": "搜索单号、采购内容或申请人", "tableId": "table", "row": "filters", "minWidth": 200, "grow": 2, "width": 340}, {"id": "filter-1", "type": "select", "text": "全部部门", "row": "filters", "minWidth": 144, "tableId": "table", "filterColumn": 3, "width": 156}, {"id": "filter-2", "type": "select", "text": "全部审批环节", "row": "filters", "minWidth": 144, "tableId": "table", "filterColumn": 8, "width": 176}, {"id": "filter-3", "type": "select", "text": "全部类别", "row": "filters", "minWidth": 144, "tableId": "table", "filterColumn": 4, "width": 156}, {"id": "table", "type": "table", "columns": ["申请单号", "采购内容", "申请人", "申请部门", "类别", "数量", "申请金额", "提交日期", "当前环节", "处理人", "操作"], "rows": [["PO-128", "刻蚀机真空泵", "周舟", "设备部", "设备", 1, "¥ 18,600", "12-25", "加急审批", "程悦", "查看申请"], ["PO-127", "光刻胶", "李欣", "光刻组", "化学品", 2, "¥ 4,200", "12-25", "财务复核", "许然", "查看申请"], ["PO-126", "腔体密封圈", "许文", "设备部", "备件", 4, "¥ 1,280", "12-25", "部门审批", "林青", "查看申请"], ["PO-125", "晶圆载具", "陈晓", "量测组", "耗材", 7, "¥ 980", "12-25", "部门审批", "陆遥", "查看申请"], ["PO-124", "超纯水滤芯", "郑宁", "厂务部", "耗材", 1, "¥ 2,350", "12-24", "财务复核", "程悦", "查看申请"], ["PO-123", "射频匹配器", "韩松", "设备部", "设备", 1, "¥ 6,800", "12-24", "加急审批", "林青", "查看申请"], ["PO-122", "防静电手套", "肖洋", "量测组", "耗材", 60, "¥ 720", "12-24", "部门审批", "陆遥", "查看申请"], ["PO-121", "抛光垫", "方芷", "研磨组", "耗材", 3, "¥ 1,890", "12-24", "财务复核", "许然", "查看申请"], ["PO-120", "高纯氩气", "郑宁", "厂务部", "气体", 6, "¥ 2,280", "12-23", "加急审批", "吴桐", "查看申请"], ["PO-119", "真空卡箍", "许文", "设备部", "备件", 10, "¥ 460", "12-23", "部门审批", "林青", "查看申请"], ["PO-118", "显影液", "李欣", "光刻组", "化学品", 2, "¥ 390", "12-23", "财务复核", "程悦", "查看申请"], ["PO-117", "晶圆吸笔", "陈晓", "量测组", "工具", 3, "¥ 1,260", "12-23", "部门审批", "陆遥", "查看申请"], ["PO-116", "真空规", "周舟", "设备部", "设备", 1, "¥ 3,600", "12-22", "采购执行", "赵清", "查看申请"], ["PO-115", "研磨液滤芯", "方芷", "研磨组", "耗材", 1, "¥ 860", "12-22", "采购执行", "赵清", "查看申请"], ["PO-114", "无尘擦拭布", "韩松", "设备部", "耗材", 40, "¥ 480", "12-22", "验收入库", "宋扬", "查看申请"], ["PO-113", "防静电样品袋", "肖洋", "量测组", "耗材", 500, "¥ 350", "12-21", "验收入库", "宋扬", "查看申请"], ["PO-112", "气路减压阀", "郑宁", "厂务部", "备件", 4, "¥ 3,680", "12-21", "采购执行", "赵清", "查看申请"], ["PO-111", "光刻胶滤芯", "李欣", "光刻组", "耗材", 10, "¥ 4,900", "12-21", "验收入库", "宋扬", "查看申请"], ["PO-110", "石英观察窗", "许文", "设备部", "备件", 5, "¥ 2,750", "12-20", "验收入库", "宋扬", "查看申请"], ["PO-109", "晶圆镊子", "陈晓", "量测组", "工具", 2, "¥ 860", "12-20", "验收入库", "宋扬", "查看申请"], ["PO-108", "真空波纹管", "周舟", "设备部", "备件", 4, "¥ 1,840", "12-19", "采购执行", "赵清", "查看申请"], ["PO-107", "洁净管堵头", "郑宁", "厂务部", "耗材", 80, "¥ 960", "12-19", "验收入库", "宋扬", "查看申请"], ["PO-106", "掩模版盒", "李欣", "光刻组", "耗材", 2, "¥ 1,980", "12-18", "验收入库", "宋扬", "查看申请"], ["PO-105", "膜厚校准片", "肖洋", "量测组", "工具", 1, "¥ 640", "12-18", "验收入库", "宋扬", "查看申请"]], "badges": {"部门审批": "warning", "财务复核": "success", "加急审批": "danger", "验收入库": "success"}, "pageSize": 20, "rowHeight": 34, "linkColumn": 10}, {"id": "pages", "type": "pagination", "tableId": "table", "text": "共 24 条，每页 20 条", "items": [1, 2], "size": 13}]}], "layout": {"padding": 20, "gap": 14}, "style": "ocean"}}], "initialIndex": 0}</script>
 <script>
 'use strict';
 
@@ -299,6 +299,10 @@ function flatLayers(nodes, root=true) {
     n.children ? [n, ...flatLayers(n.children, false)] : [n]);
 }
 
+function summaryBand(n, theme) {
+  return theme.summaryBand === true && n?.type === 'grid' && n.role === 'metrics';
+}
+
 function framePadding(n) {
   const inset = n.padding ?? (panelLayer(n) ? 16 : dialogLayer(n) ? Math.min(20, Math.floor(n.width/8)) : 0);
   return Math.min(inset, Math.floor((n.width-1)/2));
@@ -416,7 +420,20 @@ function layout(spec, theme, parent=null) {
     line = [];
     used = 0;
   }
+  const summaryColors = [theme.primary, '#13BEB9', '#F68725', '#9459E9'];
+  let metricIndex = 0;
   for (const n of spec.nodes) {
+    if (summaryBand(n,theme)) {
+      n.fill ??= theme.surface;
+      n.radius ??= 16;
+    }
+    if (n.type === 'stat' && summaryBand(parent,theme)) {
+      n._summaryAccent = summaryColors[metricIndex++ % summaryColors.length];
+      if (n.fill == null) {
+        n._summaryTransparent = true;
+        n.fill = /^#[\da-f]{6}$/i.test(parent.fill) ? parent.fill : theme.surface;
+      }
+    }
     n.size ??= n.type === 'text' ? 20 : 14;
     const size = n.size;
     const count = n.items?.length ?? 0;
@@ -441,7 +458,7 @@ function layout(spec, theme, parent=null) {
       'person-picker': [space, 0, theme.surface, theme.ink],
       upload: [space, 78+size+(n.value ? size+6 : 0), theme.surface, theme.ink],
       table: [space, (n.rowHeight ?? 32)*(1+tableBodyCount(n)), theme.surface, theme.ink],
-      sidebar: [196, 84+count*42+(n.navGroup ? 30 : 0)+(n.navUser || n.navSite ? 68 : 0), theme.surface, theme.ink],
+      sidebar: [196, 84+count*42+(n.navGroup ? 30 : 0)+(n.navUser || n.navSite ? 68 : 0), theme.sidebar ?? theme.surface, theme.ink],
       tabs: [Math.min(space, count*104), 36, parent?.fill ?? theme.surface, theme.muted],
       search: [260, 34, theme.surface, theme.muted],
       select: [156, 34, theme.surface, theme.ink],
@@ -640,7 +657,7 @@ function canvasSymbol(label, fallback) {
 function draw(n, cursor, theme, clipId) {
   const index = cursor.index++;
   const {width:w, height:h, size, type} = n;
-  const accent = typeof n.accent === 'string' && /^#[0-9a-f]{6}$/i.test(n.accent) ? n.accent : theme.primary;
+  const accent = typeof n.accent === 'string' && /^#[0-9a-f]{6}$/i.test(n.accent) ? n.accent : n._summaryAccent ?? theme.primary;
   const g = [];
   const parts = labels(n);
   function text(i, x, y, width, font=size, weight=400, color=n.color, anchor='start', bind, numeric=false, attrs={}) {
@@ -664,7 +681,8 @@ function draw(n, cursor, theme, clipId) {
   const count = n.items?.length ?? 0;
   const field = ['input','search','date','select'].includes(type);
   const dialog = dialogLayer(n);
-  const card = panelLayer(n) || ['stat','line-chart','bar-chart','tree','steps','timeline'].includes(type);
+  const band = summaryBand(n,theme);
+  const card = band || panelLayer(n) || (!n._summaryAccent && ['stat','line-chart','bar-chart','tree','steps','timeline'].includes(type));
   const framed = card || dialog || type === 'table';
   const linkInk = theme.link ?? theme.primary;
   // Layered SVG shadows also work in exports without CSS filters.
@@ -673,7 +691,7 @@ function draw(n, cursor, theme, clipId) {
     box(0,2,w,h,tint,n.radius,{opacity:.035,'pointer-events':'none'});
     box(-1,1,w+2,h+2,tint,n.radius+1,{opacity:.02,'pointer-events':'none'});
   }
-  svg(g, 'rect', {width:w, height:h, rx:Math.min(n.radius,h/2), fill:type === 'text' ? 'transparent' : n.fill,
+  svg(g, 'rect', {width:w, height:h, rx:Math.min(n.radius,h/2), fill:type === 'text' || n._summaryTransparent ? 'transparent' : n.fill,
     stroke:field || type === 'upload' ? theme['line-strong'] : framed ? theme.border : 'none',
     ...(card ? {'stroke-opacity':.72} : {}),
     ...(type === 'upload' ? {'stroke-dasharray':'6 5'} : {})});
@@ -721,7 +739,16 @@ function draw(n, cursor, theme, clipId) {
         path(`M${pad} ${pad+size+(n.gap ?? 12)/2}H${w-pad}`,theme.border,1);
       text(0,pad+mark,pad+size/2,w-2*pad-mark,size,650);
     }
+    let previous;
     for (const child of n.children) {
+      if (band && child._summaryAccent && !child.floating) {
+        if (previous && previous.y === child.y && previous.x+previous.width <= child.x) {
+          const x = (previous.x+previous.width+child.x)/2;
+          const height = Math.min(previous.height,child.height);
+          path(`M${x} ${child.y+height*.22}v${height*.56}`,theme.border,1,{'pointer-events':'none'});
+        }
+        previous = child;
+      }
       // Keep fixed-height dialogs' chrome visible without adding selection groups.
       let cut;
       if (dialog && (child.y < bodyTop || child.y+child.height > bodyEnd || child.x+child.width > w)) {
@@ -849,10 +876,10 @@ function draw(n, cursor, theme, clipId) {
     const pitch = Math.min(44,(h-top-(footer+12)*scale)/count), unit = Math.min(scale,pitch/38);
     n.items.forEach((label,i) => {
       const y = top+(i+.5)*pitch, selected = i === active;
-      const ink = selected ? linkInk : n.color;
+      const ink = selected ? (theme.navActive ? '#FFFFFF' : linkInk) : n.color;
       const attrs = {'data-part':i+1};
       box(0,y-pitch/2,w,pitch,'transparent',0,attrs);
-      if (selected) box(10*unit,y-pitch*.44,w-20*unit,pitch*.88,theme.soft,6*unit,attrs);
+      if (selected) box(10*unit,y-pitch*.44,w-20*unit,pitch*.88,theme.navActive ?? theme.soft,(theme.navActive ? 9 : 6)*unit,attrs);
       icon(canvasGlyphs[canvasSymbol(label,icons[i%icons.length])],33*unit,y,ink,.94*unit,i+1);
       text(i+1,54*unit,y,w-72*unit,Math.min(size,pitch*.65),selected ? 650 : 500,ink);
     });
@@ -1024,6 +1051,32 @@ function draw(n, cursor, theme, clipId) {
       }
       if (n._tableView && r && c === n.columns.length-1) g.push('</g>');
     });
+  } else if (type === 'stat' && n._summaryAccent && !n.sparkline?.length) {
+    const delta = typeof n.delta === 'string' && n.delta.length <= 32 ? n.delta.trim() : '';
+    const percent = /^(\d+(?:\.\d+)?)\s*[%％]$/.exec(String(n.value).trim());
+    const ring = percent && Number(percent[1]) <= 100;
+    const r = w >= 104 && h >= 42 ? Math.min(ring ? 23 : 15,w*.13,h*.29) : 0;
+    const gap = r ? Math.min(12,w*.06) : 0;
+    const font = Math.min(size*1.8,h*.32,w*.2), labelFont = Math.min(size,h*.2,w*.16);
+    const available = w*.88-2*r-gap;
+    const deltaFont = Math.min(12,labelFont,font*.55);
+    const deltaGap = delta ? Math.min(6,available*.05) : 0;
+    const deltaWidth = delta ? Math.min(available*.4,labelWidth(delta,deltaFont)+2) : 0;
+    const valueWidth = Math.min(available-deltaGap-deltaWidth,labelWidth(n.value,font)+4);
+    const room = Math.min(available,Math.max(valueWidth+deltaGap+deltaWidth,labelWidth(n.text,labelFont)+4));
+    const x = (w-room-2*r-gap)/2, start = x+2*r+gap;
+    if (r && ring) {
+      const circle = {cx:x+r,cy:h/2,r:r*.88,fill:'none','stroke-width':r*.22};
+      svg(g,'circle',{...circle,stroke:theme.border});
+      if (Number(percent[1])) svg(g,'circle',{...circle,stroke:accent,pathLength:100,
+        'stroke-dasharray':`${percent[1]} 100`,'stroke-linecap':'round',transform:`rotate(-90 ${x+r} ${h/2})`});
+    } else if (r) {
+      svg(g,'circle',{cx:x+r,cy:h/2,r,fill:accent});
+      icon(canvasGlyphs[canvasSymbol(n.text,'check')],x+r,h/2,'#FFFFFF',r/15);
+    }
+    text(1,start,h*.37,valueWidth,font,700);
+    if (delta) text(delta,start+valueWidth+deltaGap,h*.37,deltaWidth,deltaFont,600,theme.ink);
+    text(0,start,h*.69,room,labelFont,500,n.color === theme.ink ? theme.muted : n.color);
   } else if (type === 'stat') {
     const delta = typeof n.delta === 'string' && n.delta.length <= 32 ? n.delta.trim() : '';
     const points = Array.isArray(n.sparkline) ? n.sparkline.slice(-96).filter(Number.isFinite) : [];
@@ -1123,7 +1176,7 @@ if (typeof document === 'undefined') {
 }
 
 const $ = id => document.getElementById(id);
-const themes = {"ocean": {"primary": "#409EFF", "link": "#1769B5", "action": "#1675D1", "primary-ink": "#ffffff", "soft": "#ECF5FF", "bg": "#F5F7FA", "surface": "#ffffff", "ink": "#303133", "muted": "#606266", "border": "#EBEEF5", "radius": "14px", "surface-2": "#F5F7FA", "line-strong": "#DCDFE6", "shadow": "0 1px 4px rgb(0 0 0/.05)", "shadow-pop": "0 4px 16px rgb(0 0 0/.10)", "ring": "rgb(64 158 255/.22)", "scheme": "light", "success": "#17724f", "success-soft": "#e3f5ec", "warning": "#8a5a10", "warning-soft": "#fff2d7", "danger": "#b03846", "danger-soft": "#ffebee"}, "slate": {"primary": "#475569", "primary-ink": "#ffffff", "soft": "#e9edf3", "bg": "#f4f5f7", "surface": "#ffffff", "ink": "#1a212c", "muted": "#5b6472", "border": "#e3e6eb", "radius": "14px", "surface-2": "#eceff3", "line-strong": "#c1c8d2", "shadow": "0 1px 2px rgb(26 33 44/.04),0 16px 40px -16px rgb(26 33 44/.12)", "shadow-pop": "0 4px 14px -4px rgb(26 33 44/.10),0 28px 56px -18px rgb(26 33 44/.20)", "ring": "rgb(71 85 105/.26)", "scheme": "light", "success": "#17724f", "success-soft": "#e7f3ec", "warning": "#8a5a10", "warning-soft": "#f7eeda", "danger": "#b03846", "danger-soft": "#fae9eb"}, "jade": {"primary": "#0e7358", "primary-ink": "#ffffff", "soft": "#e4f1ea", "bg": "#f3f7f5", "surface": "#ffffff", "ink": "#14241e", "muted": "#52665d", "border": "#dfe8e2", "radius": "14px", "surface-2": "#e9f1ec", "line-strong": "#b6c9bf", "shadow": "0 1px 2px rgb(20 36 30/.04),0 16px 40px -16px rgb(20 36 30/.12)", "shadow-pop": "0 4px 14px -4px rgb(20 36 30/.10),0 28px 56px -18px rgb(20 36 30/.20)", "ring": "rgb(14 115 88/.26)", "scheme": "light", "success": "#146c46", "success-soft": "#e4f1e9", "warning": "#85560f", "warning-soft": "#f7eeda", "danger": "#ad3442", "danger-soft": "#f9e8ea"}, "plum": {"primary": "#7950ED", "link": "#6941C6", "action": "#7045DB", "primary-ink": "#ffffff", "soft": "#F3EFFF", "bg": "#F5F7FA", "surface": "#ffffff", "ink": "#303133", "muted": "#606266", "border": "#EBEEF5", "radius": "14px", "surface-2": "#F5F7FA", "line-strong": "#DCDFE6", "shadow": "0 1px 4px rgb(0 0 0/.05)", "shadow-pop": "0 4px 16px rgb(0 0 0/.10)", "ring": "rgb(121 80 237/.20)", "scheme": "light", "success": "#16724e", "success-soft": "#e7f3ec", "warning": "#8a5a10", "warning-soft": "#f7eeda", "danger": "#b03846", "danger-soft": "#fae9eb"}, "warm": {"primary": "#96481e", "primary-ink": "#ffffff", "soft": "#f7ecdf", "bg": "#f7f5f0", "surface": "#fffdf9", "ink": "#2a2118", "muted": "#6e6252", "border": "#e7dfd2", "radius": "14px", "surface-2": "#f0ebe1", "line-strong": "#ccbda5", "shadow": "0 1px 2px rgb(42 33 24/.04),0 16px 40px -16px rgb(42 33 24/.12)", "shadow-pop": "0 4px 14px -4px rgb(42 33 24/.10),0 28px 56px -18px rgb(42 33 24/.20)", "ring": "rgb(150 72 30/.26)", "scheme": "light", "success": "#1c6e47", "success-soft": "#e9f2ea", "warning": "#8a5a10", "warning-soft": "#f7edda", "danger": "#ae3440", "danger-soft": "#f9e8e9"}, "rose": {"primary": "#a23c5b", "primary-ink": "#ffffff", "soft": "#f8eaf0", "bg": "#f7f4f6", "surface": "#ffffff", "ink": "#291b22", "muted": "#6e5c67", "border": "#e8dce2", "radius": "14px", "surface-2": "#f1e9ee", "line-strong": "#ccb5c1", "shadow": "0 1px 2px rgb(41 27 34/.04),0 16px 40px -16px rgb(41 27 34/.12)", "shadow-pop": "0 4px 14px -4px rgb(41 27 34/.10),0 28px 56px -18px rgb(41 27 34/.20)", "ring": "rgb(162 60 91/.26)", "scheme": "light", "success": "#17724f", "success-soft": "#e8f3ec", "warning": "#8a5a10", "warning-soft": "#f8efdc", "danger": "#b03245", "danger-soft": "#f9e8ea"}, "midnight": {"primary": "#8fb2fa", "primary-ink": "#0d1830", "soft": "#22395c", "bg": "#0d1421", "surface": "#182335", "ink": "#e8eef7", "muted": "#afbed3", "border": "#30415b", "radius": "14px", "surface-2": "#111c2e", "line-strong": "#516888", "shadow": "0 1px 2px rgb(0 0 0/.45),0 16px 40px -16px rgb(0 0 0/.55)", "shadow-pop": "0 4px 14px -4px rgb(0 0 0/.55),0 28px 56px -18px rgb(0 0 0/.65)", "ring": "rgb(143 178 250/.35)", "scheme": "dark", "success": "#7fd3a6", "success-soft": "#16352b", "warning": "#e6bd77", "warning-soft": "#3b3019", "danger": "#f0a0ac", "danger-soft": "#422630"}, "contrast": {"primary": "#0f3ba8", "primary-ink": "#ffffff", "soft": "#dfe7f8", "bg": "#f0f2f5", "surface": "#ffffff", "ink": "#0d1420", "muted": "#424c5e", "border": "#8892a2", "radius": "14px", "surface-2": "#e7ebf1", "line-strong": "#6e7889", "shadow": "0 1px 2px rgb(13 20 32/.05),0 16px 40px -16px rgb(13 20 32/.14)", "shadow-pop": "0 4px 14px -4px rgb(13 20 32/.12),0 28px 56px -18px rgb(13 20 32/.22)", "ring": "rgb(15 59 168/.32)", "scheme": "light", "success": "#0d5c3a", "success-soft": "#dff0e6", "warning": "#6e4708", "warning-soft": "#f6ecd2", "danger": "#8f2434", "danger-soft": "#f7e3e6"}, "indigo": {"primary": "#4338ca", "primary-ink": "#ffffff", "soft": "#e8e9fc", "bg": "#f5f6fb", "surface": "#ffffff", "ink": "#11162b", "muted": "#525b78", "border": "#e1e4f0", "radius": "14px", "surface-2": "#ecedf6", "line-strong": "#bfc6dd", "shadow": "0 1px 2px rgb(17 22 43/.04),0 16px 40px -16px rgb(17 22 43/.12)", "shadow-pop": "0 4px 14px -4px rgb(17 22 43/.10),0 28px 56px -18px rgb(17 22 43/.20)", "ring": "rgb(67 56 202/.26)", "scheme": "light", "success": "#17724f", "success-soft": "#e7f3ec", "warning": "#8a5a10", "warning-soft": "#f7eeda", "danger": "#b03846", "danger-soft": "#fae9eb"}, "nordic": {"primary": "#0f62fe", "primary-ink": "#ffffff", "soft": "#e8f0fe", "bg": "#f8fafc", "surface": "#ffffff", "ink": "#0f172a", "muted": "#475569", "border": "#e2e8f0", "radius": "12px", "surface-2": "#f1f5f9", "line-strong": "#cbd5e1", "shadow": "0 1px 3px rgb(15 23 42/.05),0 12px 32px -16px rgb(15 23 42/.10)", "shadow-pop": "0 4px 14px -4px rgb(15 23 42/.10),0 24px 48px -16px rgb(15 23 42/.18)", "ring": "rgb(15 98 254/.26)", "scheme": "light", "success": "#157347", "success-soft": "#e6f4ed", "warning": "#8a5a10", "warning-soft": "#f7eeda", "danger": "#b03846", "danger-soft": "#fae9eb"}};
+const themes = {"ocean": {"primary": "#2761F5", "link": "#2355D6", "action": "#285FF3", "primary-ink": "#ffffff", "soft": "#EBF1FF", "bg": "#F7F8FA", "sidebar": "#F9F9FB", "navActive": "#2761F5", "summaryBand": true, "surface": "#FFFFFF", "ink": "#1D1F2A", "muted": "#656979", "border": "#E9ECF2", "radius": "14px", "surface-2": "#F7F8FA", "line-strong": "#DCE1EB", "shadow": "0 2px 10px rgb(32 54 96/.05)", "shadow-pop": "0 6px 24px rgb(32 54 96/.10)", "ring": "rgb(39 97 245/.18)", "scheme": "light", "success": "#17724f", "success-soft": "#e3f5ec", "warning": "#8a5a10", "warning-soft": "#fff2d7", "danger": "#b03846", "danger-soft": "#ffebee"}, "slate": {"primary": "#475569", "primary-ink": "#ffffff", "soft": "#e9edf3", "bg": "#f4f5f7", "surface": "#ffffff", "ink": "#1a212c", "muted": "#5b6472", "border": "#e3e6eb", "radius": "14px", "surface-2": "#eceff3", "line-strong": "#c1c8d2", "shadow": "0 1px 2px rgb(26 33 44/.04),0 16px 40px -16px rgb(26 33 44/.12)", "shadow-pop": "0 4px 14px -4px rgb(26 33 44/.10),0 28px 56px -18px rgb(26 33 44/.20)", "ring": "rgb(71 85 105/.26)", "scheme": "light", "success": "#17724f", "success-soft": "#e7f3ec", "warning": "#8a5a10", "warning-soft": "#f7eeda", "danger": "#b03846", "danger-soft": "#fae9eb"}, "jade": {"primary": "#0e7358", "primary-ink": "#ffffff", "soft": "#e4f1ea", "bg": "#f3f7f5", "surface": "#ffffff", "ink": "#14241e", "muted": "#52665d", "border": "#dfe8e2", "radius": "14px", "surface-2": "#e9f1ec", "line-strong": "#b6c9bf", "shadow": "0 1px 2px rgb(20 36 30/.04),0 16px 40px -16px rgb(20 36 30/.12)", "shadow-pop": "0 4px 14px -4px rgb(20 36 30/.10),0 28px 56px -18px rgb(20 36 30/.20)", "ring": "rgb(14 115 88/.26)", "scheme": "light", "success": "#146c46", "success-soft": "#e4f1e9", "warning": "#85560f", "warning-soft": "#f7eeda", "danger": "#ad3442", "danger-soft": "#f9e8ea"}, "plum": {"primary": "#7950ED", "link": "#6941C6", "action": "#7045DB", "primary-ink": "#ffffff", "soft": "#F3EFFF", "bg": "#F5F7FA", "surface": "#ffffff", "ink": "#303133", "muted": "#606266", "border": "#EBEEF5", "radius": "14px", "surface-2": "#F5F7FA", "line-strong": "#DCDFE6", "shadow": "0 1px 4px rgb(0 0 0/.05)", "shadow-pop": "0 4px 16px rgb(0 0 0/.10)", "ring": "rgb(121 80 237/.20)", "scheme": "light", "success": "#16724e", "success-soft": "#e7f3ec", "warning": "#8a5a10", "warning-soft": "#f7eeda", "danger": "#b03846", "danger-soft": "#fae9eb"}, "warm": {"primary": "#96481e", "primary-ink": "#ffffff", "soft": "#f7ecdf", "bg": "#f7f5f0", "surface": "#fffdf9", "ink": "#2a2118", "muted": "#6e6252", "border": "#e7dfd2", "radius": "14px", "surface-2": "#f0ebe1", "line-strong": "#ccbda5", "shadow": "0 1px 2px rgb(42 33 24/.04),0 16px 40px -16px rgb(42 33 24/.12)", "shadow-pop": "0 4px 14px -4px rgb(42 33 24/.10),0 28px 56px -18px rgb(42 33 24/.20)", "ring": "rgb(150 72 30/.26)", "scheme": "light", "success": "#1c6e47", "success-soft": "#e9f2ea", "warning": "#8a5a10", "warning-soft": "#f7edda", "danger": "#ae3440", "danger-soft": "#f9e8e9"}, "rose": {"primary": "#a23c5b", "primary-ink": "#ffffff", "soft": "#f8eaf0", "bg": "#f7f4f6", "surface": "#ffffff", "ink": "#291b22", "muted": "#6e5c67", "border": "#e8dce2", "radius": "14px", "surface-2": "#f1e9ee", "line-strong": "#ccb5c1", "shadow": "0 1px 2px rgb(41 27 34/.04),0 16px 40px -16px rgb(41 27 34/.12)", "shadow-pop": "0 4px 14px -4px rgb(41 27 34/.10),0 28px 56px -18px rgb(41 27 34/.20)", "ring": "rgb(162 60 91/.26)", "scheme": "light", "success": "#17724f", "success-soft": "#e8f3ec", "warning": "#8a5a10", "warning-soft": "#f8efdc", "danger": "#b03245", "danger-soft": "#f9e8ea"}, "midnight": {"primary": "#8fb2fa", "primary-ink": "#0d1830", "soft": "#22395c", "bg": "#0d1421", "surface": "#182335", "ink": "#e8eef7", "muted": "#afbed3", "border": "#30415b", "radius": "14px", "surface-2": "#111c2e", "line-strong": "#516888", "shadow": "0 1px 2px rgb(0 0 0/.45),0 16px 40px -16px rgb(0 0 0/.55)", "shadow-pop": "0 4px 14px -4px rgb(0 0 0/.55),0 28px 56px -18px rgb(0 0 0/.65)", "ring": "rgb(143 178 250/.35)", "scheme": "dark", "success": "#7fd3a6", "success-soft": "#16352b", "warning": "#e6bd77", "warning-soft": "#3b3019", "danger": "#f0a0ac", "danger-soft": "#422630"}, "contrast": {"primary": "#0f3ba8", "primary-ink": "#ffffff", "soft": "#dfe7f8", "bg": "#f0f2f5", "surface": "#ffffff", "ink": "#0d1420", "muted": "#424c5e", "border": "#8892a2", "radius": "14px", "surface-2": "#e7ebf1", "line-strong": "#6e7889", "shadow": "0 1px 2px rgb(13 20 32/.05),0 16px 40px -16px rgb(13 20 32/.14)", "shadow-pop": "0 4px 14px -4px rgb(13 20 32/.12),0 28px 56px -18px rgb(13 20 32/.22)", "ring": "rgb(15 59 168/.32)", "scheme": "light", "success": "#0d5c3a", "success-soft": "#dff0e6", "warning": "#6e4708", "warning-soft": "#f6ecd2", "danger": "#8f2434", "danger-soft": "#f7e3e6"}, "indigo": {"primary": "#4338ca", "primary-ink": "#ffffff", "soft": "#e8e9fc", "bg": "#f5f6fb", "surface": "#ffffff", "ink": "#11162b", "muted": "#525b78", "border": "#e1e4f0", "radius": "14px", "surface-2": "#ecedf6", "line-strong": "#bfc6dd", "shadow": "0 1px 2px rgb(17 22 43/.04),0 16px 40px -16px rgb(17 22 43/.12)", "shadow-pop": "0 4px 14px -4px rgb(17 22 43/.10),0 28px 56px -18px rgb(17 22 43/.20)", "ring": "rgb(67 56 202/.26)", "scheme": "light", "success": "#17724f", "success-soft": "#e7f3ec", "warning": "#8a5a10", "warning-soft": "#f7eeda", "danger": "#b03846", "danger-soft": "#fae9eb"}, "nordic": {"primary": "#0f62fe", "primary-ink": "#ffffff", "soft": "#e8f0fe", "bg": "#f8fafc", "surface": "#ffffff", "ink": "#0f172a", "muted": "#475569", "border": "#e2e8f0", "radius": "12px", "surface-2": "#f1f5f9", "line-strong": "#cbd5e1", "shadow": "0 1px 3px rgb(15 23 42/.05),0 12px 32px -16px rgb(15 23 42/.10)", "shadow-pop": "0 4px 14px -4px rgb(15 23 42/.10),0 24px 48px -16px rgb(15 23 42/.18)", "ring": "rgb(15 98 254/.26)", "scheme": "light", "success": "#157347", "success-soft": "#e6f4ed", "warning": "#8a5a10", "warning-soft": "#f7eeda", "danger": "#b03846", "danger-soft": "#fae9eb"}};
 const workspace = JSON.parse($('ucd-demo').textContent);
 const page = workspace.boards[workspace.initialIndex];
 document.title = page.title;

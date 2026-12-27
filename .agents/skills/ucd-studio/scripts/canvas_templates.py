@@ -135,7 +135,8 @@ def expand(source):
     check(isinstance(stats, dict), 'stats 应为指标名到值的映射')
     if stats:
         cards = [node(f'stat-{i}', 'stat', text=k, value=v) for i, (k, v) in enumerate(stats.items(), 1)]
-        nodes.append(node('metrics', 'grid', columns=min(len(cards), 6), gap=10, minCell=180, children=cards))
+        nodes.append(node('metrics', 'grid', role='metrics', columns=min(len(cards), 6),
+                          gap=10, minCell=180, children=cards))
     if kind == 'admin-list':
         nodes.append(listing(source))
     elif kind == 'dashboard':
