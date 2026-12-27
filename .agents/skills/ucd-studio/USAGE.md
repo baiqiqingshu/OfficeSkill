@@ -4,9 +4,9 @@
 
 ## 先打开工作区
 
-双击示例 HTML 即可离线编辑，不需要启动服务。要体验「查看详情 → 返回」，把 [SKILL.md](SKILL.md) 中的机台工作区 JSON 保存为 `design.json`，在 `ucd-studio` 的上级目录运行 `python ucd-studio/scripts/ucd.py canvas --from-spec design.json --out design.html`，再打开 `design.html`。用户配置和输出均放在技能目录外，不覆盖内置示例；技能目录总文件数不超过 100。
+双击工作区 HTML 即可离线编辑，纯演示版不含编辑器，均无需启动服务。要体验「查看详情 → 返回」，把 [SKILL.md](SKILL.md) 中的机台工作区 JSON 保存为 `design.json`，在 `ucd-studio` 的上级目录运行 `python ucd-studio/scripts/ucd.py canvas --from-spec design.json --out design.html`，再打开 `design.html`。用户配置和输出均放在技能目录外，不覆盖内置示例；技能目录总文件数不超过 100。
 
-半导体晶圆厂页面按 2K 屏紧凑排版，示例优先用岗位或工号。管理、配置、门户、审批默认 `ocean`（蓝白灰），监控与 `dashboard` 默认 `plum`（紫白灰）。`style` 优先级为显式画板 > 工作区 > 模板默认值。自由画布监控在画板上写 `"style":"plum"`；混合工作区也可据此让监控页与配置页使用不同主题。
+半导体内网后台和商用工具按 2K 屏紧凑排版，白色工作区配浅灰底 `#F5F7FA`。管理、配置、门户、审批默认 `ocean`（Element 蓝 `#409EFF`），监控与 `dashboard` 默认 `plum`（亮紫 `#7950ED`）。`style` 优先级为显式画板 > 工作区 > 模板默认值。自由画布监控在画板上写 `"style":"plum"`。
 
 | 场景 | 工作区 | 精简配置 |
 |---|---|---|
@@ -14,12 +14,14 @@
 | 厂务监控与机台服务门户 | [查看机台 → 机台配置 → 下发配置](demo/engineering.html) | [门户配置](examples/engineering.json) |
 | 晶圆厂设备树 | [搜索、按列筛选、翻页](demo/factory-tree.html) | [设备树配置](examples/factory-tree.json) |
 | 晶圆厂当班监控 | [可编辑工作区](demo/operations.html) · [纯演示](demo/operations-demo.html) | [监控配置](examples/operations.json) |
-| 申请列表 | [打开列表](demo/admin-list.html) | [admin-list](examples/admin-list.json) |
+| 申请列表 | [可编辑工作区](demo/admin-list.html) · [纯演示](demo/admin-list-demo.html) | [admin-list](examples/admin-list.json) |
 | 晶圆测试良率 | [打开仪表盘](demo/dashboard.html) | [dashboard](examples/dashboard-template.json) |
 | 涂胶配方配置 | [打开表单](demo/form.html) | [form](examples/form-template.json) |
 | 工艺变更详情 | [打开详情页](demo/detail.html) | [detail](examples/detail-template.json) |
 
-表单模板的 `formColumns` 默认是 4 列。监控指标卡的 `stat.sparkline` 接受数字数组（如 `[82,87,85,91]`），`delta` 是变化量字符串（如 `"+6%"`），`accent` 是六位十六进制色值（如 `"#7254B8"`）。
+模板可选填导航字符串，例如 `"breadcrumb":"设备管理 / 机台列表"`、`"navGroup":"生产管理"`、`"navUser":"E1024"`、`"navSite":"一厂"`。
+
+表单模板的 `formColumns` 默认是 4 列。监控指标卡的 `stat.sparkline` 接受数字数组（如 `[82,87,85,91]`），`delta` 是变化量字符串（如 `"+6%"`），`accent` 是六位十六进制色值（如 `"#7950ED"`）。
 
 ## 设计、预览与交付
 

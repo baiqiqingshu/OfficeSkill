@@ -1,5 +1,7 @@
 {
   "template":"form","style":"ocean","product":"晶圆工艺","nav":["工艺配方","配方配置","变更审批"],"active":1,"title":"涂胶配方配置","action":"提交审批",
+  "breadcrumb":"工艺配方 / 配方配置",
+  "navGroup":"工作空间","navUser":"工艺工程师","navSite":"FAB 01",
   "sections":{
     "配方信息":{
       "申请人":{"value":"周舟","readonly":true},

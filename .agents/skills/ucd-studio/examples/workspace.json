@@ -4,6 +4,8 @@
   "artboards":[
     {
       "id":"list","template":"admin-list","title":"采购申请","action":"新建申请",
+      "breadcrumb":"工作空间 / 采购管理",
+      "navGroup":"工作空间","navUser":"设备工程师","navSite":"FAB 01",
       "product":"晶圆厂采购","style":"ocean","nav":["待我审批","采购申请","审批指派"],"active":1,
       "overrides":{
         "nav":{"events":[
@@ -11,7 +13,9 @@
           {"on":"click","part":3,"action":"navigate","target":"assign"}
         ]},
         "action":{"events":[{"on":"click","action":"navigate","target":"create"}]},
-        "stat-1":{"events":[{"on":"click","action":"navigate","target":"approve"}]},
+        "stat-1":{"delta":"12/25 +4","events":[{"on":"click","action":"navigate","target":"approve"}]},
+        "list":{"padding":16,"gap":12},
+        "search":{"width":320},"filter-1":{"width":160},"filter-2":{"width":176},
         "table":{"events":[{"on":"click","part":11,"action":"navigate","target":"detail"}]}
       },
       "stats":{"待我审批":12,"本月已通过":86,"本月核准金额":"¥ 126,800"},
@@ -35,6 +39,8 @@
     },
     {
       "id":"detail","template":"detail","title":"申请详情","action":"审批","style":"ocean",
+      "breadcrumb":"采购申请 / PO-128",
+      "navGroup":"工作空间","navUser":"设备工程师","navSite":"FAB 01",
       "product":"晶圆厂采购","nav":["待我审批","采购申请","审批指派"],"active":1,
       "overrides":{
         "nav":{"events":[
@@ -73,6 +79,8 @@
     },
     {
       "id":"create","template":"form","title":"新建采购申请","action":"提交审批",
+      "breadcrumb":"采购管理 / 采购申请",
+      "navGroup":"工作空间","navUser":"设备工程师","navSite":"FAB 01",
       "product":"晶圆厂采购","style":"ocean","nav":["待我审批","采购申请","审批指派"],"active":1,
       "overrides":{
         "nav":{"events":[
@@ -96,12 +104,15 @@
     },
     {
       "id":"approve","template":"admin-list","title":"待我审批","action":false,
+      "breadcrumb":"工作空间 / 采购审批",
+      "navGroup":"工作空间","navUser":"设备工程师","navSite":"FAB 01",
       "product":"晶圆厂采购","style":"ocean","nav":["待我审批","采购申请","审批指派"],"active":0,
       "overrides":{
         "nav":{"events":[
           {"on":"click","part":2,"action":"navigate","target":"list"},
           {"on":"click","part":3,"action":"navigate","target":"assign"}
         ]},
+        "list":{"padding":16,"gap":12},"search":{"width":320},
         "table":{"events":[{"on":"click","part":9,"action":"open","target":"approval"}]}
       },
       "search":"搜索单号或采购内容","columns":["申请单号","采购内容","申请人","申请金额","操作"],
@@ -137,6 +148,8 @@
     },
     {
       "id":"assign","template":"detail","title":"审批指派","action":"指派审批人",
+      "breadcrumb":"采购审批 / PO-128",
+      "navGroup":"工作空间","navUser":"设备工程师","navSite":"FAB 01",
       "product":"晶圆厂采购","style":"ocean","nav":["待我审批","采购申请","审批指派"],"active":2,
       "overrides":{
         "nav":{"events":[

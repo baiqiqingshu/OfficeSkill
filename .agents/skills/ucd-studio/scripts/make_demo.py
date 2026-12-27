@@ -1,4 +1,4 @@
-"""Rebuild the bundled SVG workspaces using only the Python standard library."""
+"""Rebuild the bundled SVG workspaces and standalone demos using only the Python standard library."""
 import argparse
 import json
 import sys
@@ -17,6 +17,7 @@ DEMOS = {
     'engineering': 'engineering',
     'operations': 'operations',
 }
+STANDALONE = {'admin-list', 'operations'}
 
 
 def make(out):
@@ -26,14 +27,21 @@ def make(out):
     for name, example in DEMOS.items():
         source = canvas.ROOT / 'examples' / f'{example}.json'
         design = json.loads(source.read_text(encoding='utf-8'))
-        canvas.boards(design, themes)
+        boards = canvas.boards(design, themes)
         target = local_root(out / f'{name}.html')
         require(not target.exists() or canvas.extract(target) == design,
                 f'目标包含不同的设计，请使用新的 --out 目录：{target}')
-        pages[target] = canvas.document(design, themes)
-    for target, html in pages.items():
-        atomic_write(target, html.encode('utf-8'))
-    print(f'Generated {len(pages)} SVG workspaces: {out}')
+        pages[target] = canvas.document(design, themes).encode('utf-8')
+        if name in STANDALONE:
+            target = local_root(out / f'{name}-demo.html')
+            index = canvas.select(design, boards, None)
+            demo = canvas.document(design, themes, demo_pages=boards, index=index).encode('utf-8')
+            require(not target.exists() or target.read_bytes() == demo,
+                    f'目标演示文件内容不同，请使用新的 --out 目录：{target}')
+            pages[target] = demo
+    for target, data in pages.items():
+        atomic_write(target, data)
+    print(f'Generated {len(DEMOS)} SVG workspaces and {len(STANDALONE)} standalone demos: {out}')
 
 
 if __name__ == '__main__':

@@ -141,8 +141,9 @@ function layout(spec, theme, parent=null) {
     const count = n.items?.length ?? 0;
     const listTop = listHeader(n);
     const defaults = {
-      text: [Math.min(space, Math.max(160, (n.text?.length ?? 0)*size+12)), size + 14, theme.bg, theme.ink],
-      button: [108, 34, theme.primary, theme['primary-ink']],
+      text: [Math.min(space, Math.max(160, (n.text?.length ?? 0)*size+12)), size + 14, theme.bg,
+        n.role === 'breadcrumb' ? theme.muted : theme.ink],
+      button: [108, 34, theme.action ?? theme.primary, theme['primary-ink']],
       input: [240, 34, theme.surface, theme.muted],
       rect: [space, 100, theme.surface, theme.ink],
       stat: [224, 82, theme.surface, theme.ink],
@@ -159,12 +160,12 @@ function layout(spec, theme, parent=null) {
       'person-picker': [space, 0, theme.surface, theme.ink],
       upload: [space, 78+size+(n.value ? size+6 : 0), theme.surface, theme.ink],
       table: [space, (n.rowHeight ?? 32)*(1+tableBodyCount(n)), theme.surface, theme.ink],
-      sidebar: [196, 98+count*40, theme.surface, theme.muted],
-      tabs: [Math.min(space, count*104), 36, theme['surface-2'], theme.muted],
+      sidebar: [196, 84+count*42+(n.navGroup ? 30 : 0)+(n.navUser || n.navSite ? 68 : 0), theme.surface, theme.ink],
+      tabs: [Math.min(space, count*104), 36, parent?.fill ?? theme.surface, theme.muted],
       search: [260, 34, theme.surface, theme.muted],
       select: [156, 34, theme.surface, theme.ink],
       date: [156, 34, theme.surface, theme.ink],
-      badge: [100, 28, theme.soft, theme.primary],
+      badge: [100, 28, theme.soft, theme.link ?? theme.primary],
       switch: [148, 34, theme.surface, theme.ink],
       progress: [space, 54, theme.surface, theme.ink],
       pagination: [space, 36, parent?.fill ?? theme.bg, theme.muted],
@@ -293,6 +294,25 @@ const canvasGlyphs = {
   list:'M-7 -8H7V8H-7Z M-3 -4H3 M-3 0H3 M-3 4H1',
   cube:'M0 -9L8 -5V5L0 9L-8 5V-5Z M-8 -5L0 -1L8 -5 M0 -1V9',
   bars:'M-8 8H8 M-6 4V-2 M0 4V-8 M6 4V-5',
+  throughput:'M-4 -3V-8H4V-5 M-4 3V8H4V5 M-9 0H8 M5 -3L8 0L5 3',
+  target:'M8 0A8 8 0 1 1 0 -8 M4 0A4 4 0 1 1 0 -4 M0 0L8 -8 M4 -8V-4H8',
+  gauge:'M-7 6A8.5 8.5 0 1 1 7 6H-7Z M-5 0H-4 M0 -4V-3 M-1 3L4 -2',
+  machine:'M-8 -8H8V7H-8Z M-5 -5H1V1H-5Z M5 -5V-4 M5 0V1 M-8 4H8 M-5 7V9 M5 7V9',
+  queue:'M-8 -6H8 M-8 0H-3 M-8 6H-4 M0 3a4.5 4.5 0 1 0 9 0a4.5 4.5 0 1 0 -9 0 M4.5 1V3L6 4',
+  batch:'M0 -8L9 -4L0 0L-9 -4Z M-9 0L0 4L9 0 M-9 4L0 8L9 4',
+  wafer:'M-4 7A8.1 8.1 0 1 1 4 7Z M-3 -7V7 M3 -7V7 M-7 -3H7 M-7 2H7',
+  chip:'M-6 -6H6V6H-6Z M-2 -2H2V2H-2Z M-3 -9V-6 M3 -9V-6 M-3 6V9 M3 6V9 M-9 -3H-6 M-9 3H-6 M6 -3H9 M6 3H9',
+  qualified:'M0 -9L7 -6V0Q7 5 0 9Q-7 5 -7 0V-6Z M-3 0L-1 2L3 -2',
+  percent:'M-6 7L6 -7 M-8 -5a3 3 0 1 0 6 0a3 3 0 1 0 -6 0 M2 5a3 3 0 1 0 6 0a3 3 0 1 0 -6 0',
+  warning:'M-1.5 -7Q0 -9.5 1.5 -7L8.5 5Q10 8 7 8H-7Q-10 8 -8.5 5Z M0 -2V1 M0 4V4.3',
+  pie:'M-2 -8A8 8 0 1 0 8 2H-2Z M2 -8A8 8 0 0 1 8 -2H2Z',
+  bolt:'M2 -9L-7 1H-1L-2 9L7 -1H1Z',
+  timer:'M-7 2a7 7 0 1 0 14 0a7 7 0 1 0 -14 0 M-3 -9H3 M0 -9V-5 M5 -3L7 -5 M0 2L3 -1',
+  catalog:'M-8 -8H-2V-2H-8Z M2 -8H8V-2H2Z M-8 2H-2V8H-8Z M2 2H8V8H2Z',
+  cart:'M-9 -8H-6L-3 3H6L9 -5H-5 M-4 7a1 1 0 1 0 2 0a1 1 0 1 0 -2 0 M4 7a1 1 0 1 0 2 0a1 1 0 1 0 -2 0',
+  receiptCheck:'M-8 -2L-5 -8H5L8 -2V8H-8Z M-8 -2H8 M-3 3L-1 5L3 1',
+  supplier:'M-9 8H9 M-7 8V-8H3V8 M3 -2H7V8 M-4 -4H0 M-4 0H0 M-2 4V8',
+  wallet:'M7 -4V-8L-6 -5Q-8 -4.5 -8 -3V6Q-8 8 -6 8H8V-4H-6 M8 0H4a2 2 0 0 0 0 4H8',
   tune:'M-8 -5H-4M0 -5H8M-8 5H0M4 5H8 M-4 -5a2 2 0 1 0 4 0a2 2 0 1 0 -4 0 M0 5a2 2 0 1 0 4 0a2 2 0 1 0 -4 0',
   person:'M-4 -4a4 4 0 1 0 8 0a4 4 0 1 0 -8 0 M-8 8Q-7 2 0 2T8 8',
   clock:'M-8 0a8 8 0 1 0 16 0a8 8 0 1 0 -16 0 M0 -4V0L3 2',
@@ -307,6 +327,25 @@ const canvasGlyphs = {
 function canvasSymbol(label, fallback) {
   if (/首页|工作台|概览|主页/.test(label)) return 'home';
   if (/配置|管理设置|设置|偏好/.test(label)) return 'tune';
+  if (/预警|良率低于|良率异常/.test(label)) return 'warning';
+  if (/过站量|片次/.test(label)) return 'throughput';
+  if (/达成/.test(label)) return 'target';
+  if (/机台效率|OEE/i.test(label)) return 'gauge';
+  if (/排队/.test(label)) return 'queue';
+  if (/机台/.test(label)) return 'machine';
+  if (/合格/.test(label)) return 'qualified';
+  if (/良率/.test(label)) return 'percent';
+  if (/批次/.test(label)) return 'batch';
+  if (/芯粒/.test(label)) return 'chip';
+  if (/晶圆/.test(label)) return 'wafer';
+  if (/预算使用率/.test(label)) return 'pie';
+  if (/预算管理/.test(label)) return 'wallet';
+  if (/加急/.test(label)) return 'bolt';
+  if (/审批时长/.test(label)) return 'timer';
+  if (/物料目录/.test(label)) return 'catalog';
+  if (/采购订单/.test(label)) return 'cart';
+  if (/到货验收/.test(label)) return 'receiptCheck';
+  if (/供应商/.test(label)) return 'supplier';
   if (/金额|预算|成本|收入|支出/.test(label)) return 'money';
   if (/待办|待审|待我|时间|耗时|延迟/.test(label)) return 'clock';
   if (/通过|成功|完成/.test(label)) return 'check';
@@ -345,9 +384,17 @@ function draw(n, cursor, theme, clipId) {
   const field = ['input','search','date','select'].includes(type);
   const dialog = dialogLayer(n);
   const card = panelLayer(n) || ['stat','line-chart','bar-chart','tree','steps','timeline'].includes(type);
-  const framed = card || dialog || type === 'table' || type === 'sidebar';
+  const framed = card || dialog || type === 'table';
+  const linkInk = theme.link ?? theme.primary;
+  // Layered SVG shadows also work in exports without CSS filters.
+  if ((card || type === 'button') && w > 8 && h > 8) {
+    const tint = type === 'button' ? n.fill : theme.ink;
+    box(0,2,w,h,tint,n.radius,{opacity:.035,'pointer-events':'none'});
+    box(-1,1,w+2,h+2,tint,n.radius+1,{opacity:.02,'pointer-events':'none'});
+  }
   svg(g, 'rect', {width:w, height:h, rx:Math.min(n.radius,h/2), fill:type === 'text' ? 'transparent' : n.fill,
     stroke:field || type === 'upload' ? theme['line-strong'] : framed ? theme.border : 'none',
+    ...(card ? {'stroke-opacity':.72} : {}),
     ...(type === 'upload' ? {'stroke-dasharray':'6 5'} : {})});
   // Inset highlights keep selection bounds and exported dimensions identical.
   if ((type === 'button' || card || dialog) && h > 6 && w > 6) {
@@ -383,7 +430,7 @@ function draw(n, cursor, theme, clipId) {
         const action = {'data-action':primary ? 'confirm' : 'cancel'};
         const x = w-inset-width-(primary ? 0 : width+gap);
         svg(g,'rect',{x,y:bodyEnd+16*scale,width,height:(footer-32)*scale,rx:5,'data-part':part,...action,
-          fill:primary ? theme.primary : n.fill,stroke:primary ? 'none' : theme['line-strong']});
+          fill:primary ? (theme.action ?? theme.primary) : n.fill,stroke:primary ? 'none' : theme['line-strong']});
         text(part,x+width/2,(h+bodyEnd)/2,width-16,font,600,primary ? theme['primary-ink'] : n.color,'middle',part,false,action);
       }
     } else if (panelLayer(n) && n.text) {
@@ -498,25 +545,35 @@ function draw(n, cursor, theme, clipId) {
     } else if (h >= 56) path(`M0 ${h-1}H${w}`,theme.border,1);
     text(1,n.readonly ? 0 : 13,n.readonly ? 37 : (h+26)/2,w-(n.readonly ? 0 : 26),size,n.readonly ? 600 : 400);
   } else if (type === 'sidebar') {
-    const top = Math.min(86,h*.4), scale = Math.min(top/86,w/104);
-    box(20*scale,26*scale,34*scale,34*scale,theme.primary,6*scale);
-    icon('M-10 -4L0 -9L10 -4L0 1Z M-10 1L0 6L10 1 M-7 7L0 10L7 7',
-      37*scale,43*scale,theme['primary-ink'],scale);
-    text(0,65*scale,top/2,w-76*scale,Math.min(size+2,top*.35),700,theme.ink);
-    path(`M${18*scale} ${top*.9}H${w-18*scale}`,theme.border,1);
+    const identity = n.navUser || n.navSite;
+    const header = n.navGroup ? 102 : 72, footer = identity ? 68 : 0;
+    const scale = Math.min(1,w/120,h/(header+footer+count*34+12));
+    const top = header*scale;
+    path(`M${w-.5} 0V${h}`,theme.border,1);
+    box(18*scale,19*scale,32*scale,32*scale,theme.primary,8*scale);
+    icon('M-9 -4L0 -9L9 -4L0 1Z M-9 1L0 6L9 1 M-6 6L0 9L6 6',
+      34*scale,35*scale,theme['primary-ink'],scale);
+    text(0,60*scale,35*scale,w-74*scale,Math.min(size+3,20)*scale,700,theme.ink);
+    path(`M${18*scale} ${67*scale}H${w-18*scale}`,theme.border,1);
+    if (n.navGroup) text(String(n.navGroup),22*scale,87*scale,w-40*scale,12*scale,500,theme.muted);
+    if (identity) {
+      const y = h-34*scale, both = n.navUser && n.navSite;
+      path(`M${18*scale} ${h-footer*scale}H${w-18*scale}`,theme.border,1);
+      svg(g,'circle',{cx:34*scale,cy:y,r:17*scale,fill:theme.soft});
+      icon(canvasGlyphs.person,34*scale,y,linkInk,.88*scale);
+      text(String(identity),62*scale,y-(both ? 10*scale : 0),w-78*scale,14*scale,600);
+      if (both) text(String(n.navSite),62*scale,y+11*scale,w-78*scale,12*scale,500,theme.muted);
+    }
     const icons = ['home','list','cube','bars','person','tune'];
-    const pitch = Math.min(48,(h-top)/count), unit = Math.min(1,pitch/38,w/95);
+    const pitch = Math.min(44,(h-top-(footer+12)*scale)/count), unit = Math.min(scale,pitch/38);
     n.items.forEach((label,i) => {
       const y = top+(i+.5)*pitch, selected = i === active;
-      const ink = selected ? theme.primary : n.color;
+      const ink = selected ? linkInk : n.color;
       const attrs = {'data-part':i+1};
       box(0,y-pitch/2,w,pitch,'transparent',0,attrs);
-      if (selected) {
-        box(12*unit,y-pitch*.42,w-24*unit,pitch*.84,theme.soft,4,attrs);
-        box(12*unit,y-9*unit,3*unit,18*unit,ink,2,attrs);
-      }
-      icon(canvasGlyphs[canvasSymbol(label,icons[i%icons.length])],36*unit,y,ink,unit,i+1);
-      text(i+1,56*unit,y,w-74*unit,Math.min(size,pitch*.65),selected ? 650 : 500,ink);
+      if (selected) box(10*unit,y-pitch*.44,w-20*unit,pitch*.88,theme.soft,6*unit,attrs);
+      icon(canvasGlyphs[canvasSymbol(label,icons[i%icons.length])],33*unit,y,ink,.94*unit,i+1);
+      text(i+1,54*unit,y,w-72*unit,Math.min(size,pitch*.65),selected ? 650 : 500,ink);
     });
   } else if (n._tableControl) {
     // The preview mounts a native control over this background.
@@ -525,17 +582,19 @@ function draw(n, cursor, theme, clipId) {
     const cell = pages ? Math.min(40,w/(count+2)) : w/count;
     const start = pages ? w-count*cell : 0;
     if (pages) text(0,0,h/2,start-12);
-    n.items?.forEach((_, i) => {
+    else path(`M0 ${h-.5}H${w}`,theme.border,1);
+    n.items?.forEach((label, i) => {
       const x = start+i*cell;
       const part = i+(pages ? 1 : 0), attrs = {'data-part':part};
       box(x,0,cell,h,'transparent',0,attrs);
       if (i === active) {
-        box(x+3,3,cell-6,h-6,pages ? theme.primary : theme.soft,4,attrs);
-        if (!pages) box(x+6,h-2,cell-12,2,theme.primary,1,attrs);
-      } else if (!pages && i && i-1 !== active) {
-        path(`M${x} ${h*.32}V${h*.68}`,theme['line-strong'],1,attrs);
+        if (pages) box(x+3,3,cell-6,h-6,theme.action ?? theme.primary,4,attrs);
+        else {
+          const rule = Math.min(cell*.9,labelWidth(label,size)+16);
+          box(x+(cell-rule)/2,h-2,rule,2,theme.primary,1,attrs);
+        }
       }
-      const ink = i !== active ? n.color : pages ? theme['primary-ink'] : theme.primary;
+      const ink = i !== active ? n.color : pages ? theme['primary-ink'] : linkInk;
       text(part,x+cell/2,h/2,cell-14,size,i === active ? 650 : 500,ink,'middle');
     });
   } else if (field) {
@@ -555,47 +614,65 @@ function draw(n, cursor, theme, clipId) {
     svg(g,'circle',{cx,cy:h/2,r:8.5,fill:n.checked ? theme['primary-ink'] : theme.surface});
     if (n.checked) icon(canvasGlyphs.check,cx,h/2,theme.primary,.54);
   } else if (type === 'progress') {
-    text(0,20,h*.29,w-88);
-    text(`${n.value}%`,w-20,h*.29,54,size,600,theme.primary,'end',0,true);
-    box(20,h*.66-4,w-40,8,theme['surface-2']);
-    box(20,h*.66-4,(w-40)*n.value/100,8,theme.primary);
+    text(0,20,h*.29,w-102,size,500);
+    text(`${n.value}%`,w-20,h*.29,54,size,600,theme.link ?? theme.primary,'end',0,true);
+    box(20,h*.7-4,w-40,8,theme['surface-2'],4);
+    box(20,h*.7-4,(w-40)*n.value/100,8,accent,4);
   } else if (type === 'bar-chart' || type === 'line-chart') {
     const bars = type === 'bar-chart';
     icon(bars ? canvasGlyphs.bars : 'M-8 5L-3 -2L2 2L8 -6 M3 -6H8V-1',28,24,accent);
     text(0,46,24,w-66,size+2,650);
     if (w > 40 && h >= 100) path(`M20 44.5H${w-20}`,theme.border,1);
     const max = Math.max(...n.values) || 1;
-    if (type === 'bar-chart') {
+    if (bars) {
       const step = (h-56)/count;
       const left = Math.min(w*.34,120), right = Math.min(w*.3,Math.max(78,labelWidth(max.toLocaleString('en-US'),size)+32));
       const thick = Math.max(1,Math.min(10,step*.36));
+      for (let i=1;i<4;i++) {
+        path(`M${left+(w-left-right)*i/4} 54V${h-14}`,theme.border,1,{'stroke-dasharray':'2 4'});
+      }
       n.values.forEach((v,i) => {
         const y = 48+(i+.5)*step, attrs = {'data-part':i+1};
-        text(i+1,20,y,left-28,size,500,theme.muted);
-        box(left,y-thick/2,w-left-right,thick,theme['surface-2'],2,attrs);
-        box(left,y-thick/2,(w-left-right)*(v/max),thick,accent,2,{...attrs,opacity:v === max ? 1 : .76});
+        text(i+1,20,y,left-28,size,500,n.color);
+        box(left,y-thick/2,w-left-right,thick,theme['surface-2'],thick/2,attrs);
+        box(left,y-thick/2,(w-left-right)*(v/max),thick,accent,thick/2,{...attrs,opacity:v === max ? 1 : .82});
         text(v.toLocaleString('en-US',{maximumSignificantDigits:15}),w-20,y,right-28,size,600,n.color,'end',i+1,true);
       });
     } else {
       const left = Math.min(w*.28,64), right = Math.min(36,w*.14);
-      const dx = (w-left-right)/(count-1);
+      const dx = (w-left-right)/Math.max(1,count-1);
       const magnitude = 10**Math.floor(Math.log10(max/4)) || 1;
-      const top = Math.ceil(max/4/magnitude)*magnitude*4 || max;
+      let bottom = 0, span = Math.ceil(max/4/magnitude)*magnitude*4 || max;
+      const min = Math.min(...n.values);
+      // Only zoom variable, tightly clustered series. Keep at least 8% of peak in view.
+      if (min >= max*.75 && min < max) {
+        const target = Math.max((max-min)/3,max*.02);
+        const unit = 10**Math.floor(Math.log10(target));
+        const interval = ([1,2,2.5,5,10].find(k => k*unit >= target) ?? 10)*unit;
+        const center = Math.round((min+(max-min)/2)/interval);
+        bottom = (center-2)*interval;
+        span = interval*4;
+      }
       for (let i=0;i<=4;i++) {
         const y = h-40-(h-98)*i/4;
-        path(`M${left} ${y}H${w-right}`,theme.border,1,i ? {'stroke-dasharray':'4 4'} : {});
-        const tick = Number((top*i/4).toPrecision(6));
+        path(`M${left} ${y}H${w-right}`,theme.border,1,i ? {'stroke-dasharray':'2 4'} : {});
+        const tick = Number((bottom+span*i/4).toPrecision(6));
         text(String(tick),left-10,y,left-20,12,400,theme.muted,'end');
       }
-      const points = n.values.map((v,i) => [left+i*dx,h-40-(h-98)*(v/top)]);
-      svg(g,'path',{d:`M${points.join('L')}V${h-40}H${left}Z`,fill:accent,'fill-opacity':.06});
-      path('M'+points.join('L'),accent,2);
+      const points = n.values.map((v,i) => [left+i*dx,h-40-(h-98)*((v-bottom)/span)]);
+      const fade = `ucd-area-${index}`;
+      g.push(`<defs><linearGradient id="${fade}" x1="0%" y1="0%" x2="0%" y2="100%">`);
+      svg(g,'stop',{offset:'0%','stop-color':accent,'stop-opacity':.2});
+      svg(g,'stop',{offset:'100%','stop-color':accent,'stop-opacity':0});
+      g.push('</linearGradient></defs>');
+      svg(g,'path',{d:`M${points.join('L')}V${h-40}H${left}Z`,fill:`url(#${fade})`});
+      path('M'+points.join('L'),accent,2.4);
       points.forEach(([x,y],i) => {
         const last = i === count-1;
-        if (last) svg(g,'circle',{cx:x,cy:y,r:8,fill:accent,opacity:.14,'data-part':i+1});
-        svg(g,'circle',{cx:x,cy:y,r:Math.min(last ? 4 : 2.5,dx*.35),stroke:accent,'stroke-width':1.5,
+        if (last) svg(g,'circle',{cx:x,cy:y,r:9,fill:accent,opacity:.18,'data-part':i+1});
+        svg(g,'circle',{cx:x,cy:y,r:Math.min(last ? 5 : 2.5,dx*.35),stroke:last ? n.fill : accent,'stroke-width':last ? 2 : 1.5,
           fill:last ? accent : n.fill,'data-part':i+1});
-        text(i+1,x,h-18,Math.min(dx-4,2*right-4),12,last ? 600 : 400,last ? accent : theme.muted,'middle');
+        text(i+1,x,h-18,Math.min(dx-4,2*right-4),12,last ? 600 : 400,last ? (theme.link ?? theme.primary) : theme.muted,'middle');
       });
     }
   } else if (type === 'table') {
@@ -615,16 +692,22 @@ function draw(n, cursor, theme, clipId) {
       }
       return detected;
     });
-    box(0,0,w,rh,theme['surface-2'],n.radius);
-    if (bodyCount) box(0,rh/2,w,rh/2,theme['surface-2'],0);
+    const headerFill = theme.scheme === 'dark' ? theme['surface-2'] : '#F8F9FB';
+    box(0,0,w,rh,headerFill,n.radius);
+    if (bodyCount) box(0,rh/2,w,rh/2,headerFill,0);
     if (bodyCount && !rows.length) {
       path(`M0 ${rh}H${w}`,theme.border,1);
       text('没有匹配记录',w/2,rh*1.5,w-2*pad,size,400,theme.muted,'middle');
     }
     parts.forEach(({part}, i) => {
       const r = Math.floor(i/n.columns.length), c = i%n.columns.length;
-      if (!c && r) path(`M0 ${Math.floor(r*rh)+.5}H${w}`,r === 1 ? theme['line-strong'] : theme.border,1);
-      if (!r && c) path(`M${c*cw} ${rh*.36}V${rh*.64}`,theme['line-strong'],1);
+      if (!c && r) {
+        if (n._tableView) {
+          g.push('<g class="table-row">');
+          box(1,r*rh+1,w-2,rh-2,theme.soft,5,{opacity:0,'pointer-events':'none'});
+        }
+        path(`M0 ${Math.floor(r*rh)+.5}H${w}`,theme.border,1,{opacity:r === 1 ? .72 : .48});
+      }
       let x = c*cw+pad, available = cw-2*pad;
       const y = (r+.5)*rh;
       box(c*cw,r*rh,cw,rh,'transparent',0,{'data-part':part});
@@ -648,32 +731,37 @@ function draw(n, cursor, theme, clipId) {
         const height = Math.min(rh*.7,size+7), font = Math.min(size*.92,height*.75);
         const width = Math.min(available,labelWidth(rows[r-1][c],font)+24), dot = width >= 42;
         if (numeric[c]) x += available-width;
-        box(x,y-height/2,width,height,theme[tone+'-soft'],3,{'data-part':part});
+        box(x,y-height/2,width,height,theme[tone+'-soft'],height/2,{'data-part':part});
         if (dot) svg(g,'circle',{cx:x+9,cy:y,r:2.5,fill:theme[tone],'data-part':part});
-        text(i,x+width/2+(dot ? 5 : 0),y,width-(dot ? 22 : 10),font,600,theme[tone],'middle');
+        text(i,x+width/2+(dot ? 5 : 0),y,width-(dot ? 22 : 10),font,500,theme[tone],'middle');
       } else {
         const link = r && c === n.linkColumn;
         text(i,numeric[c] ? x+available : x,y,available,r ? size : size*.94,
-          !r || link ? 600 : !c || numeric[c] ? 500 : 400,link ? theme.primary : n.color,
+          link ? 600 : !r || !c || numeric[c] ? 500 : 400,
+          link ? (theme.link ?? theme.primary) : !r && n.color === theme.ink ? theme.muted : n.color,
           numeric[c] ? 'end' : 'start');
       }
+      if (n._tableView && r && c === n.columns.length-1) g.push('</g>');
     });
   } else if (type === 'stat') {
     const delta = typeof n.delta === 'string' && n.delta.length <= 32 ? n.delta.trim() : '';
     const points = Array.isArray(n.sparkline) ? n.sparkline.slice(-96).filter(Number.isFinite) : [];
-    const font = Math.min(size*2,h*.31);
-    const right = w-20;
+    const font = Math.min(size*2,h*.34);
+    const pad = Math.min(18,w*.07), right = w-pad;
+    const radius = w >= 164 && h >= 54 ? Math.min(23,w*.09,h*.29) : 0;
+    const start = pad+(radius ? radius*2+Math.min(14,w*.05) : 0);
+    const room = right-start;
+    const titleFont = Math.min(size, h*.21);
     const deltaFont = Math.min(13,size,h*.2);
-    const deltaWidth = delta && h >= 48 && w >= 120 ? Math.min(w*.38,labelWidth(delta,deltaFont)+4) : 0;
+    const deltaWidth = delta && h >= 48 && w >= 120 ? Math.min(room*.44,labelWidth(delta,deltaFont)+4) : 0;
     const chartWidth = points.length >= 2 && w >= 144 && h >= 56 ?
-      Math.min(108,w*.34,w-52-Math.min(w*.45,labelWidth(n.value,font)+4)) : 0;
+      Math.min(120,room*.46,room-10-Math.min(room*.55,labelWidth(n.value,font)+4)) : 0;
     const chart = chartWidth >= 32;
-    const emblem = !chart && !deltaWidth && w >= labelWidth(n.text,size)+80 && h >= 80;
-    if (emblem) {
-      box(w-48,h*.29-15,30,30,theme.soft,5,{'data-part':0});
-      icon(canvasGlyphs[canvasSymbol(n.text,'bars')],w-33,h*.29,accent,.88);
+    if (radius) {
+      svg(g,'circle',{cx:pad+radius,cy:h/2,r:radius,fill:accent,'fill-opacity':.11,'data-part':0});
+      icon(canvasGlyphs[canvasSymbol(n.text,'bars')],pad+radius,h/2,accent,radius/20);
     }
-    if (deltaWidth) text(delta,right,h*.29,deltaWidth,deltaFont,600,accent,'end');
+    if (deltaWidth) text(delta,right,h*.3,deltaWidth,deltaFont,600,n.accent ? accent : linkInk,'end');
     if (chart) {
       const left = right-chartWidth, bottom = h*.86;
       const low = Math.min(...points), high = Math.max(...points);
@@ -690,8 +778,8 @@ function draw(n, cursor, theme, clipId) {
       svg(g,'path',{d:`${line}V${bottom}H${left}Z`,fill:`url(#${id})`});
       path(line,accent,1.75);
     }
-    text(0,20,h*.29,w-40-(emblem ? 38 : deltaWidth ? deltaWidth+12 : 0),size,500,n.color === theme.ink ? theme.muted : n.color);
-    text(1,20,h*.68,w-40-(chart ? chartWidth+12 : 0),font,700);
+    text(0,start,h*.3,room-(deltaWidth ? deltaWidth+8 : 0),titleFont,500,n.color === theme.ink ? theme.muted : n.color);
+    text(1,start,h*.66,room-(chart ? chartWidth+10 : 0),font,700);
   } else if (type === 'button') {
     const glyph = /^(新增|新建|添加|创建)/.test(n.text) ? 'add' : /^编辑/.test(n.text) ? 'edit' :
       /^(提交|发送)/.test(n.text) ? 'send' : /^(导出|下载)/.test(n.text) ? 'download' : /^(保存|确认|确定)/.test(n.text) ? 'check' : null;
@@ -699,6 +787,8 @@ function draw(n, cursor, theme, clipId) {
     const show = glyph && w >= width+46 && h >= 28;
     if (show) icon(canvasGlyphs[glyph],(w-width)/2-4,h/2,n.color,.92);
     text(0,w/2+(show ? 12 : 0),h/2,w-(show ? 44 : 20),size,600,n.color,'middle');
+  } else if (type === 'text' && n.role === 'breadcrumb') {
+    text(0,0,h/2,w,size,400);
   } else if (type !== 'rect') {
     const center = type !== 'text';
     text(0,center ? w/2 : 0,h/2,center ? w-20 : w,size,600,n.color,center ? 'middle' : 'start');

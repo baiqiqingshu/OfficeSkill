@@ -2,7 +2,8 @@
   "title":"晶圆厂 · 厂务监控与机台服务门户","style":"plum","activeArtboard":"overview",
   "artboards":[
     {
-      "id":"overview","template":"dashboard","style":"plum","title":"厂务监控　/　FAB 01 · 洁净厂房",
+      "id":"overview","template":"dashboard","style":"plum","title":"厂务监控","breadcrumb":"FAB 01 / 洁净厂房",
+      "navGroup":"工作空间","navUser":"设备工程师","navSite":"FAB 01",
       "width":1920,"layout":{"padding":18,"gap":12},
       "product":"晶圆厂务中心","nav":["厂务监控","机台管理","机台配置","网站门户"],"active":0,
       "action":"查看机台",
@@ -41,7 +42,8 @@
       ]
     },
     {
-      "id":"devices","template":"admin-list","style":"ocean","title":"机台管理　/　FAB 01 · 厂务台账",
+      "id":"devices","template":"admin-list","style":"ocean","title":"机台管理","breadcrumb":"FAB 01 / 厂务台账",
+      "navGroup":"工作空间","navUser":"设备工程师","navSite":"FAB 01",
       "width":1920,"layout":{"padding":18,"gap":12},
       "product":"晶圆厂务中心","nav":["厂务监控","机台管理","机台配置","网站门户"],"active":1,
       "action":"机台配置",
@@ -71,11 +73,13 @@
           {"on":"click","part":4,"action":"navigate","target":"site"}
         ]},
         "heading":{"size":22},"list":{"padding":16,"gap":12},
+        "search":{"width":320},"filter-1":{"width":176},"filter-2":{"width":176},
         "action":{"events":[{"on":"click","action":"navigate","target":"settings"}]}
       }
     },
     {
-      "id":"settings","template":"form","style":"ocean","title":"机台配置　/　FAB 01 · 采集与预警",
+      "id":"settings","template":"form","style":"ocean","title":"机台配置","breadcrumb":"FAB 01 / 采集与预警",
+      "navGroup":"工作空间","navUser":"设备工程师","navSite":"FAB 01",
       "width":1920,"layout":{"padding":18,"gap":12},
       "product":"晶圆厂务中心","nav":["厂务监控","机台管理","机台配置","网站门户"],"active":2,
       "action":"下发配置","formColumns":3,
@@ -109,7 +113,7 @@
       ]
     },
     {
-      "id":"site","template":"dashboard","title":"晶圆厂网站门户　/　厂务服务与公告","style":"ocean",
+      "id":"site","template":"dashboard","title":"厂务服务与公告","breadcrumb":"晶圆厂网站门户 / FAB 01","style":"ocean",
       "width":1920,"layout":{"padding":18,"gap":12},"action":"厂务监控",
       "charts":[{"title":"超纯水供应（m³/h）","data":{"06时":142,"07时":161,"08时":198,"09时":172,"10时":154,"11时":166,"12时":186}},
         {"title":"冷站负荷（%）","data":{"06时":48,"07时":56,"08时":71,"09时":68,"10时":62,"11时":65,"12时":72}}],

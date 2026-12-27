@@ -1,6 +1,12 @@
 {
   "template":"admin-list","style":"ocean","title":"机台资产树","action":false,"width":1920,
   "product":"晶圆厂运维","nav":["生产看板","机台资产树","巡检计划","维修工单","稼动分析"],"active":1,
+  "breadcrumb":"设备运维 / 资产管理",
+  "navGroup":"工作空间","navUser":"设备工程师","navSite":"全部厂区",
+  "overrides":{
+    "list":{"padding":16,"gap":12},
+    "search":{"width":400},"filter-1":{"width":156},"filter-2":{"width":156},"filter-3":{"width":168}
+  },
   "stats":{"晶圆厂":2,"工艺区":4,"机群":8,"机台":16,"告警机台":2,"离线机台":2},
   "search":"搜索晶圆厂、工艺区、机群、机台名称或编号",
   "filters":[{"text":"全部状态","column":3},{"text":"全部类型","column":2},{"text":"全部负责人","column":7}],

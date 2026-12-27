@@ -10,6 +10,8 @@ TITLES = {'admin-list': '记录管理', 'dashboard': '数据概览', 'form': '�
 def bindings(source):
     """Keep direct business data in one place, including large editable tables."""
     fields = {'heading': {'text': 'title'}, 'action': {'text': 'action'}}
+    if source.get('breadcrumb'):
+        fields['breadcrumb'] = {'text': 'breadcrumb'}
     if 'nav' in source:
         fields['nav'] = {'items': 'nav', 'active': 'active', 'text': 'product'}
     if source['template'] == 'admin-list':
@@ -115,10 +117,16 @@ def expand(source):
     check(isinstance(kind, str) and kind in TITLES, 'template 可选：' + ', '.join(TITLES))
     title = source.get('title', TITLES[kind])
     nodes = []
+    for key in ('navGroup', 'navUser', 'navSite', 'breadcrumb'):
+        check(isinstance(source.get(key, ''), str), f'{key} 应为字符串')
     if 'nav' in source:
         nodes.append(node('nav', 'sidebar', text=source.get('product', title), items=source['nav'],
-                          active=source.get('active', 0)))
-    nodes.append(node('heading', 'text', text=title, row='header', size=26))
+                          active=source.get('active', 0),
+                          **{k: source[k] for k in ('navGroup', 'navUser', 'navSite') if source.get(k)}))
+    if source.get('breadcrumb'):
+        nodes.append(node('breadcrumb', 'text', text=source['breadcrumb'], role='breadcrumb',
+                          size=12, height=16, row='breadcrumb'))
+    nodes.append(node('heading', 'text', text=title, row='header', size=24))
     action = source.get('action', {'admin-list': '新增', 'form': '提交', 'detail': '编辑'}.get(kind))
     if action is not False and action is not None:
         nodes.append(node('action', 'button', text=action, row='header', width=116,

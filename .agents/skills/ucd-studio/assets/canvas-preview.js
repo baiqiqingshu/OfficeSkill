@@ -149,7 +149,8 @@ function installPrototype() {
     const {data, nodes, stack, boardPage} = current;
     const theme = themes[boardPage.style], frame = {...data};
     // Scope native controls (including table filters) to the visited board.
-    const colors = {blue:theme.primary, paper:theme.surface, line:theme.border};
+    const colors = {blue:theme.primary, paper:theme.surface, line:theme.border,
+      link:theme.link ?? theme.primary, action:theme.action ?? theme.primary};
     for (const key of ['primary-ink','ink','muted','soft','bg','line-strong','ring'])
       colors[key] = theme[key];
     for (const [name, value] of Object.entries(colors)) dialog.style.setProperty(`--${name}`, value);

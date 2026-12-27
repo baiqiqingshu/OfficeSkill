@@ -1,8 +1,17 @@
 {
   "template":"admin-list","style":"ocean","title":"采购申请","action":"新建申请",
-  "product":"晶圆厂采购","nav":["工作台","采购申请","物料目录","设备备件"],"active":1,
+  "breadcrumb":"工作台 / 采购管理","layout":{"padding":20,"gap":14},
+  "product":"晶圆厂采购","nav":["工作台","采购申请","物料目录","设备备件","采购订单","到货验收","供应商","预算管理"],"active":1,
+  "navGroup":"工作空间","navUser":"设备工程师","navSite":"FAB 01",
   "stats":{"待我审批":12,"本月已通过":86,"本月核准金额":"¥ 126,800","加急待办":3,"预算使用率":"72%","平均审批时长":"4.6 h"},
   "search":"搜索单号、采购内容或申请人","filters":[{"text":"全部部门","column":3},{"text":"全部审批环节","column":8},{"text":"全部类别","column":4}],
+  "pageSize":20,"rowHeight":34,
+  "overrides":{
+    "nav":{"width":200},"heading":{"size":24},"metrics":{"gap":12},
+    "stat-1":{"delta":"12/25 +4"},"stat-4":{"delta":"12/25 +1"},"stat-5":{"delta":"剩余 28%"},
+    "list":{"padding":16,"gap":12},
+    "search":{"width":340},"filter-1":{"width":156},"filter-2":{"width":176},"filter-3":{"width":156}
+  },
   "columns":["申请单号","采购内容","申请人","申请部门","类别","数量","申请金额","提交日期","当前环节","处理人","操作"],
   "rows":[
     ["PO-128","刻蚀机真空泵","周舟","设备部","设备",1,"¥ 18,600","12-25","加急审批","程悦","查看申请"],
