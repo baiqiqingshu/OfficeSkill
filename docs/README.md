@@ -11,3 +11,4 @@
 
 - UML Studio：[工作台设计规范](../.agents/skills/uml-studio/DESIGN.md) · [编辑保存与手动布局](../.agents/skills/uml-studio/SKILL.md)
 - 项目看板：[使用说明](../.agents/skills/project-board/SKILL.md) · [透明加密环境文件读取与排障](项目看板透明加密文件读取转接层.md)
+- AI 伴学：[使用说明](../.agents/skills/ai-study/SKILL.md) · [透明加密文件读取转接层](AI伴学透明加密文件读取转接层.md)

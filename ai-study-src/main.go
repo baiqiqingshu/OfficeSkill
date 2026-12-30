@@ -25,6 +25,7 @@ const usage = `用法:
   ai-study.exe --root DIR migrate                     备份 v1/v2 并迁移到 v3 Markdown
   ai-study.exe --root DIR apply [UTF8文件]
   ai-study.exe --root DIR search [--topic ID] 关键词
+  ai-study.exe --root DIR doctor                      只读检查透明加密与 Python 读取桥
 
 已有知识库请用 --root DIR 指向包含 knowledge/ 的目录，也可紧跟在命令后。
 所有启动方式均后台启动或复用当前用户的服务（默认 127.0.0.1:47863）。
@@ -157,7 +158,7 @@ func run(args []string) error {
 		command = args[2]
 	}
 	switch command {
-	case "state", "migrate", "apply", "search":
+	case "state", "migrate", "apply", "search", "doctor":
 	default:
 		return runService(args)
 	}
@@ -183,10 +184,12 @@ func run(args []string) error {
 		result, err = p.state()
 	case args[0] == "migrate" && len(args) == 1:
 		result, err = p.migrate()
+	case args[0] == "doctor" && len(args) == 1:
+		result, err = p.doctor()
 	case args[0] == "apply" && len(args) <= 2:
 		var data []byte
 		if len(args) == 2 {
-			data, err = os.ReadFile(args[1])
+			data, err = readFile(args[1])
 		} else {
 			data, err = io.ReadAll(os.Stdin)
 		}

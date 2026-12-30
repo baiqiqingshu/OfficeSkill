@@ -31,6 +31,16 @@ $root = 'D:\项目\后端 示例\knowledge-base'
 
 `state`、`search`、`apply` 是离线命令，在程序名后先传 `--root $root`，不依赖服务或网页当前选中的库。升级已有库时直接用新版技能程序加 `--root` 指向原根目录，无需初始化、复制程序或清理旧文件。
 
+### 透明加密读取桥
+
+内网透明加密（DLP）下，`ai-study.exe` 直接读到的可能是密文。程序默认开启读取桥，用本机 Python 3 读取知识记录、服务配置、`apply` 输入文件和附件图片；写入仍由程序完成，Python 不可用或读取失败时回退直接读取。
+
+- `AI_STUDY_FILE_BRIDGE=off`（或 `0`、`false`）关闭读取桥。
+- `AI_STUDY_PYTHON` 指定解释器；未指定或不可用时依次尝试 `python`、`python3`、`py -3`。
+- `& $exe --root $root doctor | Out-Host` 只读比对直接读取与 Python 读取，输出开关 `bridge`（`on/off/unavailable`）、解释器、错误、检查数 `checked` 和内容不一致（疑似加密）的文件 `encrypted`，每个目录最多检查 200 个文件。
+
+默认保持开启。仅当 `doctor` 的 `checked` 大于 0、`error` 为空且 `encrypted` 为空时，Agent 才可按需关闭。环境变量对离线命令立即生效，后台服务只在启动时读取，修改后需 `stop` 再 `start`；这会影响所有知识库，未经用户要求不要执行。
+
 ### 全局服务与知识库管理（Windows x64）
 
 **Agent 一律用 `start` 启动或复用后台服务。** 每个 Windows 用户只有一个后台进程，所有知识库共用它。首次启动默认监听 `127.0.0.1:47863`，服务已运行时复用实际端口，不按项目分配端口。端口冲突时不得终止其他进程。按需选择一条命令：

@@ -56,7 +56,7 @@ func readJSON(path string, dst any) error {
 	if err := checkFile(path); err != nil {
 		return err
 	}
-	data, err := os.ReadFile(path)
+	data, err := readFile(path)
 	if err != nil {
 		return err
 	}
@@ -177,7 +177,7 @@ func (p project) save(before map[string]any, s *State, initialize bool) (err err
 					return e
 				}
 				if initialize {
-					prev, e := os.ReadFile(path)
+					prev, e := readFile(path)
 					if e != nil {
 						return e
 					}

@@ -1,7 +1,7 @@
 package main
 
 import (
-	"io"
+	"bytes"
 	"io/fs"
 	"net/http"
 	"os"
@@ -91,13 +91,14 @@ func (p project) serveImage(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
-	var header [512]byte
-	n, err := f.ReadAt(header[:], 0)
-	if (err != nil && err != io.EOF) || http.DetectContentType(header[:n]) != contentType {
+	// The path is confined above; read the content through the bridge so that
+	// transparently encrypted images are served and sniffed as plaintext.
+	data, err := readFile(filepath.Join(string(p), filepath.FromSlash(prefix+dir), filepath.FromSlash(file)))
+	if err != nil || http.DetectContentType(data) != contentType {
 		http.NotFound(w, r)
 		return
 	}
 	w.Header().Set("Content-Type", contentType)
 	w.Header().Set("X-Content-Type-Options", "nosniff")
-	http.ServeContent(w, r, path.Base(file), info.ModTime(), f)
+	http.ServeContent(w, r, path.Base(file), info.ModTime(), bytes.NewReader(data))
 }
