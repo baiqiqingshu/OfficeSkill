@@ -31,7 +31,7 @@
 1. **设计**：通过画板标签切页。在本地组件库搜「按钮」，点击新增或拖到指定位置；先选容器再点组件可加入子层。选中图层后，在属性面板修改文字、尺寸、样式并查看交互配置。重叠时从图层列表选取。
 2. **预览**：打开审批工作区，切到预览，点首行「查看申请」→「审批记录」→「审批」→ 首行「审批」→「通过审批」返回列表。Tab 自带点击切换，不改设计初值。表格 `part` 从表头起逐行编号，行列从 0 起，首条「查看申请」是 `1 × 6 + 5 = 11`。
 3. **检查数据交互**：在设备树中搜索、筛选后翻页，结果以实际数据为准。在[表单示例配置](SKILL.md#列表联动与表单校验)中试填空值、超出范围的值和有效值，点击保存检查校验。预览不会实际提交。
-4. **保存与交付**：刷新前保存可编辑 HTML，保留全部画板和交互，供后续修改。评审时可在浏览器另导出纯演示 HTML，或用下方 `--demo` 命令。**去掉编辑器不会移除数据，外发前先脱敏。** 导出 JSON 保留模板和局部覆盖；SVG/PNG 只得到当前画板的静态图片。
+4. **保存与交付**：刷新前在浏览器保存可编辑 HTML，保留当前工作区内的画板和交互。另导出纯演示 HTML 供评审。**去掉编辑器不会移除数据，外发前先脱敏。** JSON 保留模板和局部覆盖；SVG/PNG 只得到当前画板的静态图片。
 
 ### 编辑快捷操作
 
@@ -41,7 +41,71 @@
 
 ## 命令行生成与修改
 
-以下命令在 `ucd-studio` 的上级目录运行，需要 Python 3.10+。命令行导出 SVG 另需 Node.js 18+，浏览器导出不需要。
+以下命令在 `ucd-studio` 的上级目录运行，需要 Python 3.10+。`--deliver`、`--check` 和命令行 SVG 另需 Node.js 18+，浏览器导出不需要。`--from-spec` 接受文件、内联 JSON 或 `-`（标准输入）；`--html` 读取可编辑 HTML，不读纯演示版。
+
+### 整套交付与单板导出
+
+```text
+python ucd-studio/scripts/ucd.py canvas --from-spec ucd-studio/examples/workspace.json --board list --deliver package
+python ucd-studio/scripts/ucd.py canvas --html package/workspace.html --board approve --out approve.html
+python ucd-studio/scripts/ucd.py canvas --html package/workspace.html --board approve --set number=A1 --single --demo --out one.html
+python ucd-studio/scripts/ucd.py canvas --html package/workspace.html --board approve --workspace --demo --out flow.html
+```
+
+`--deliver` 只写新目录或空目录，不能与 `--out` 同用。打开 `package/index.html` 浏览缩略图，进入 `workspace.html` 编辑或 `demo.html` 演示。另含 `source.json`、`manifest.json`（画板信息、链接和检查提示）、`svg/01.svg` 等按顺序编号的静态图。移动时保留目录结构。
+
+- `--board`（兼容 `--borad`）按 ID 选板，默认 `activeArtboard` 或首板。多板转 HTML 时，指定板且没有修改默认只出该板；否则默认全板。`--batch` 也算修改。`--single` 强制单板，`--workspace` 强制全板；二者互斥，仅用于 `--out 文件.html`，均可加 `--demo` 导出纯演示。
+- 单板保留主题、编号、板内交互及合并的 `meta`（画板同名键优先），移除 `navigate/back`。全板输出以所选板起始。JSON 和交付包始终包含全板，SVG 仅当前板。
+- 工作区与演示均可用 `#board=approve` 直达画板，未知 ID 回退到初始板。纯演示用 `demo.html#board=approve&clean=1` 隐藏工具栏、按宽度显示；这不是单板导出。
+
+### 检查、比较和覆盖
+
+```text
+python ucd-studio/scripts/ucd.py canvas --html package/workspace.html --check --diff ucd-studio/examples/workspace.json
+python ucd-studio/scripts/ucd.py canvas --html approve.html --set title=待办 --out approve.html --overwrite
+```
+
+- `--check` 默认检查全部画板，与单板 HTML 导出同用时只检查导出板的布局。`issues` 按 `board/node/code/message` 报告空板、越界、重叠、潜在截断；提示不阻止交付，配置错误会中止。
+- `--diff 旧JSON或可编辑HTML` 比较展开片段后的配置，单板 HTML 导出时以裁剪后的配置为新版。按键和数组下标返回 `added/removed/changed`（JSON Pointer 路径），不是截图对比。
+- `--out` 默认拒绝覆盖。获准后加 `--overwrite`，先在同目录备份已有文件，再替换，返回 `backup` 路径。不能用它覆盖交付目录。
+
+### 批量编辑
+
+把以下数组存为 UTF-8 的 `edits.json`，配合[审批工作区](examples/workspace.json)运行。先改两板，再复制临时提示，把副本移入列表容器后删除原件。
+
+```json
+[
+  {"board":"approve","set":{"number":"A2","meta":{"owner":"E1024"}}},
+  {"op":"update","board":"list","node":"action","set":{"text":"创建申请"}},
+  {"op":"insert","board":"list","value":{"id":"draft","type":"text","text":"金额含税"}},
+  {"op":"copy","board":"list","node":"draft","newId":"notice"},
+  {"op":"move","board":"list","node":"notice","parent":"list","index":0},
+  {"op":"delete","board":"list","node":"draft"}
+]
+```
+
+```text
+python ucd-studio/scripts/ucd.py canvas --from-spec ucd-studio/examples/workspace.json --batch edits.json --out revised-workspace.html
+python ucd-studio/scripts/ucd.py canvas --html revised-workspace.html --board list --node notice
+```
+
+- 逐项顺序执行，`board` 省略时用当前板，不继承命令行 `--board`。单次操作不跨板。先执行批次，再应用命令行修改；需 `--out` 或 `--deliver`。操作报错看从 0 起的 `operations[i]`；最终引用须有效，校验失败不写结果。
+- 默认 `op` 为 `update`，省略 `node` 修改该板而非工作区根。按 `set`、`append`、`remove` 顺序处理，至少一项。前两者是点路径到 JSON 值的映射，后者是路径数组，如 `{"append":{"meta.tags":"复核"},"remove":["meta.owner"]}`（删除项须存在）。数组下标从 0 起，追加一次加一个元素。
+- `insert.value` 用完整节点；`copy.newId` 指定副本根 ID，后代加前缀并重写内部引用。`insert/copy/move` 的 `parent` 只接受同板容器 ID，省略或 `null` 表示顶层。`index` 为目标可编辑数组中的位置（0 到数组长度，默认末尾），模板容器只计 `insertions`。
+- 不得重复 ID、移入自身或后代、移动模板生成层。模板生成层可 `delete`，不能通过单层更新改 `id/type/children`。删除后同步修复外部引用。
+
+### 主题、树表与片段复用
+
+```text
+python ucd-studio/scripts/ucd.py canvas --from-spec ucd-studio/examples/tree-table.json --out ledger.html
+python ucd-studio/scripts/ucd.py canvas --from-spec ucd-studio/examples/reuse.json --out regions.html
+```
+
+- 工作区和画板可附 `meta` 对象；画板 `number` 为非空字符串或整数，默认 `01`、`02`，不代替 `id`。工作区或独立单页根可写 `"customStyles":{"fab":{"base":"ocean","primary":"#006699","radius":"6px"}},"style":"fab"`。只能继承内置主题，默认 `ocean`；颜色用 `#rrggbb`，圆角用一至两位数字加 `px`，`scheme` 为 `light/dark`，`summaryBand` 为布尔值。
+- [设备台账](examples/tree-table.json)：`tree-table` 需要与 `rows` 等长的 `levels`，从 0 开始，每次最多加深一级。它与 `admin-list`、自由 `table` 均支持逐列 `columnWidths`（与列数等长，每列 1–16384 整数像素）、`actionColumn`（从 0 起，居中、搜索跳过，另配点击事件）、`readonly:true`（禁用表格文字原位编辑，不锁定配置）。
+- [区域采购](examples/reuse.json)：`fragments` 将名称映射到单根节点树，画板同名定义优先于工作区。`nodes`、`children` 或 `insertions` 中的实例只写 `{"use":"region","id":"east","overrides":{"name":{"text":"一厂"}}}`。按片段内 ID 覆盖属性，不改 `id/type/children/use`。根变为 `east`，子层如 `east-name`；内部 `tableId`、`visibleWhen.target`、`open/close/setTab` 目标随之更新。禁止循环，片段嵌套最多 32 层、展开最多 10000 层节点，容器深度仍限 12。片段先于编辑展开，导出不会保留定义，另存原稿。
+
+### 组件与普通修改
 
 本地组件库有 58 个组件。可用「膜厚」跨组检索，按「树表」分组筛选，或用 `--key spc-monitor` 精确查找「SPC 膜厚监控」：
 

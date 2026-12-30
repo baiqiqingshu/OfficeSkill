@@ -4,7 +4,9 @@ from copy import deepcopy
 from canvas_io import require as check
 
 CONTAINERS = {'panel', 'grid', 'split', 'form-group', 'modal', 'drawer'}
-TITLES = {'admin-list': '记录管理', 'dashboard': '数据概览', 'form': '信息填报', 'detail': '记录详情'}
+TITLES = {'admin-list': '记录管理', 'tree-table': '层级管理', 'dashboard': '数据概览', 'form': '信息填报', 'detail': '记录详情'}
+LIST_TEMPLATES = {'admin-list', 'tree-table'}
+TABLE_OPTIONS = ('linkColumn', 'levels', 'columnWidths', 'actionColumn', 'readonly')
 
 
 def bindings(source):
@@ -14,8 +16,8 @@ def bindings(source):
         fields['breadcrumb'] = {'text': 'breadcrumb'}
     if 'nav' in source:
         fields['nav'] = {'items': 'nav', 'active': 'active', 'text': 'product'}
-    if source['template'] == 'admin-list':
-        fields['table'] = {key: key for key in ('columns', 'rows', 'badges', 'linkColumn', 'levels', 'pageSize', 'rowHeight')}
+    if source['template'] in LIST_TEMPLATES:
+        fields['table'] = {key: key for key in ('columns', 'rows', 'badges', 'pageSize', 'rowHeight', *TABLE_OPTIONS)}
         if not isinstance(source.get('search'), bool):
             fields['search'] = {'text': 'search'}
     return {name: {key: path for key, path in props.items()
@@ -48,7 +50,10 @@ def node(name, kind, **props):
 def listing(source):
     columns = source.get('columns')
     rows = source.get('rows', [])
-    check(isinstance(columns, list) and columns and isinstance(rows, list), 'admin-list 需要 columns，rows 应为数组')
+    tree = source.get('template') == 'tree-table'
+    check(isinstance(columns, list) and columns and isinstance(rows, list), '列表需要 columns，rows 应为数组')
+    if tree:
+        check('levels' in source, 'tree-table 需要与 rows 等长的 levels')
     filters = source.get('filters', [])
     check(isinstance(filters, list), 'filters 应为数组')
     page_size = source.get('pageSize', 20)
@@ -71,8 +76,10 @@ def listing(source):
         children.append(node(f'filter-{i+1}', 'select', text=name, row='filters', minWidth=144,
                              tableId='table', filterColumn=column))
     table = node('table', 'table', columns=columns, rows=rows, badges=source.get('badges', {}),
-                 pageSize=page_size, rowHeight=source.get('rowHeight', 32))
-    for key in ('linkColumn', 'levels'):
+                 pageSize=page_size, rowHeight=source.get('rowHeight', 28 if tree else 32))
+    if tree:
+        table['size'] = 13
+    for key in TABLE_OPTIONS:
         if key in source:
             table[key] = source[key]
     children.append(table)
@@ -137,7 +144,7 @@ def expand(source):
         cards = [node(f'stat-{i}', 'stat', text=k, value=v) for i, (k, v) in enumerate(stats.items(), 1)]
         nodes.append(node('metrics', 'grid', role='metrics', columns=min(len(cards), 6),
                           gap=10, minCell=180, children=cards))
-    if kind == 'admin-list':
+    if kind in LIST_TEMPLATES:
         nodes.append(listing(source))
     elif kind == 'dashboard':
         charts = source.get('charts', [])

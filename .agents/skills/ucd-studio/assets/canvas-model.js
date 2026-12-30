@@ -5,13 +5,14 @@ const ucdPageContexts = new WeakMap();
 
 function createWorkspace(source, models) {
   const context = {reserved:new Set()}, templates = new Map();
-  const settings = ['title', 'style', 'width', 'height', 'layout', 'fill'];
+  const settings = ['id', 'title', 'style', 'width', 'height', 'layout', 'fill', 'meta', 'number'];
   const own = (obj, key) => obj && Object.hasOwn(obj, key) ? obj[key] : undefined;
   const differs = (a, b) => JSON.stringify(a) !== JSON.stringify(b);
 
   function open(input, model, index) {
     const page = {
       id:input.id || `artboard-${index+1}`,
+      get number() { return this.data.number; },
       get title() {
         const edited = model?.bindings?.heading?.text === 'title'
           ? this.data?.nodes.find(n => n.id === 'heading')?.text : undefined;
@@ -123,9 +124,18 @@ function createWorkspace(source, models) {
     return boards.push(context.current)-1;
   }
   function compact(index=boards.indexOf(context.current)) {
-    if (!source.artboards && boards.length === 1) return structuredClone(serialize(boards[0]));
+    if (!source.artboards && boards.length === 1) {
+      const single = structuredClone(serialize(boards[0]));
+      if (templates.has(boards[0]) && Object.hasOwn(source, 'id')) single.id = boards[0].id;
+      return single;
+    }
     const artboards = boards.map(page => ({...serialize(page), id:page.id}));
     const root = source.artboards ? source : {title:artboards[0].title || boards[0].title};
+    if (!source.artboards && Object.hasOwn(source, 'meta')) root.meta = source.meta;
+    if (!source.artboards && Object.hasOwn(source, 'customStyles')) {
+      root.customStyles = artboards[0].customStyles;
+      delete artboards[0].customStyles;
+    }
     context.current = boards[index] ?? boards[0];
     return structuredClone({...root, activeArtboard:context.current.id, artboards});
   }

@@ -19,7 +19,8 @@ function prepareTables(frame, current) {
     const tests = predicates.get(table.id) ?? [];
     if (box.type === 'search') {
       const query = value.trim().toLowerCase();
-      if (query) tests.push(row => row.some(cell => String(cell).toLowerCase().includes(query)));
+      if (query) tests.push(row => row.some((cell,c) =>
+        c !== table.actionColumn && String(cell).toLowerCase().includes(query)));
     } else {
       tests.push(row => String(row[box.filterColumn ?? 0]) === value);
     }

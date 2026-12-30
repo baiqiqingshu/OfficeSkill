@@ -74,6 +74,25 @@ function tableRows(n) {
   return n._tableView?.indices.map(i => n.rows[i]) ?? n.rows.slice(0,tablePageSize(n));
 }
 
+function tablePixelWidth(n) {
+  return n.type === 'table' ? n.columnWidths?.reduce((a,b) => a+b,0) : undefined;
+}
+
+// Local design pixels, shared by headers, text, hit targets and layout inspection.
+function tableColumns(n) {
+  const widths = n.columnWidths;
+  const total = tablePixelWidth(n) ?? n.columns.length;
+  const scale = widths ? Math.min(1,n.width/total) : n.width/total;
+  let offset = 0;
+  return n.columns.map((_,c) => {
+    const x = offset*scale;
+    offset += widths?.[c] ?? 1;
+    const right = c === n.columns.length-1 ? n.width : offset*scale;
+    const width = right-x;
+    return {x,width,pad:Math.min(12,width*.1)};
+  });
+}
+
 // All computed properties belong to the editor's detached render copy.
 function layout(spec, theme, parent=null) {
   if (!parent) {
@@ -176,7 +195,7 @@ function layout(spec, theme, parent=null) {
       timeline: [space, listTop+count*(size+26)+12, theme.surface, theme.ink],
       'person-picker': [space, 0, theme.surface, theme.ink],
       upload: [space, 78+size+(n.value ? size+6 : 0), theme.surface, theme.ink],
-      table: [space, (n.rowHeight ?? 32)*(1+tableBodyCount(n)), theme.surface, theme.ink],
+      table: [tablePixelWidth(n) ?? space, (n.rowHeight ?? 32)*(1+tableBodyCount(n)), theme.surface, theme.ink],
       sidebar: [196, 84+count*42+(n.navGroup ? 30 : 0)+(n.navUser || n.navSite ? 68 : 0), theme.sidebar ?? theme.surface, theme.ink],
       tabs: [Math.min(space, count*104), 36, parent?.fill ?? theme.surface, theme.muted],
       search: [260, 34, theme.surface, theme.muted],
@@ -277,8 +296,9 @@ function layout(spec, theme, parent=null) {
 }
 
 // Each visible label points directly at its source, including individual table cells.
-function labels(n) {
+function labels(n, painting=false) {
   if (['rect','grid','split'].includes(n.type)) return [];
+  if (n.type === 'table' && n.readonly && !painting) return [];
   if (n.type === 'table') return [n.columns, ...tableRows(n)].flatMap((row, r) => {
     const source = r ? (n._tableView?.indices[r-1] ?? r-1)+1 : 0;
     return row.map((_, c) => ({obj:row, key:c, part:source*n.columns.length+c,
@@ -378,14 +398,15 @@ function draw(n, cursor, theme, clipId) {
   const {width:w, height:h, size, type} = n;
   const accent = typeof n.accent === 'string' && /^#[0-9a-f]{6}$/i.test(n.accent) ? n.accent : n._summaryAccent ?? theme.primary;
   const g = [];
-  const parts = labels(n);
+  const parts = labels(n,true);
+  const editable = cursor.editable && !(type === 'table' && n.readonly);
   function text(i, x, y, width, font=size, weight=400, color=n.color, anchor='start', bind, numeric=false, attrs={}) {
     const part = typeof i === 'number' ? parts[i] : null;
     const value = String(part ? part.obj[part.key] ?? '' : i);
     const fit = labelWidth(value,font) > width ? {textLength:Math.max(1,width), lengthAdjust:'spacingAndGlyphs'} : {};
     svg(g, 'text', {x, y, fill:color, 'font-size':font, 'font-weight':weight, ...fit, ...attrs,
       'data-part':bind ?? part?.part ?? (part ? i : 0), 'dominant-baseline':'central', 'text-anchor':anchor,
-      ...(cursor.editable && (part || numeric) ? {'data-edit':numeric ? 'number' : 'text'} : {})}, value);
+      ...(editable && (part || numeric) ? {'data-edit':numeric ? 'number' : 'text'} : {})}, value);
   }
   function box(x, y, width, height, fill, rx=6, attrs={}) {
     svg(g, 'rect', {x,y,width:Math.max(0,width),height:Math.max(0,height),fill,rx,...attrs});
@@ -722,11 +743,10 @@ function draw(n, cursor, theme, clipId) {
   } else if (type === 'table') {
     const rows = tableRows(n);
     const bodyCount = tableBodyCount(n);
-    const cw = w/n.columns.length, rh = h/(bodyCount+1);
-    const pad = Math.min(12,cw*.1);
+    const columns = tableColumns(n), rh = h/(bodyCount+1);
     const measurement = /^[¥￥$€]?\s*[+−-]?\d[\d,]*(?:\.\d+)?\s*(?:%|‰|ppm|nm|[μµu]m|mm|℃|°C|ms|s|min|h|片|批)?$/i;
     const numeric = n.columns.map((_,c) => {
-      if (c === n.linkColumn || (!c && n.levels)) return false;
+      if (c === n.linkColumn || c === n.actionColumn || (!c && n.levels)) return false;
       let detected = false;
       for (const row of rows) {
         const value = row[c];
@@ -741,7 +761,7 @@ function draw(n, cursor, theme, clipId) {
     if (bodyCount) box(0,rh/2,w,rh/2,headerFill,0);
     if (bodyCount && !rows.length) {
       path(`M0 ${rh}H${w}`,theme.border,1);
-      text('没有匹配记录',w/2,rh*1.5,w-2*pad,size,400,theme.muted,'middle');
+      text('没有匹配记录',w/2,rh*1.5,w-2*columns[0].pad,size,400,theme.muted,'middle');
     }
     parts.forEach(({part}, i) => {
       const r = Math.floor(i/n.columns.length), c = i%n.columns.length;
@@ -752,9 +772,10 @@ function draw(n, cursor, theme, clipId) {
         }
         path(`M0 ${Math.floor(r*rh)+.5}H${w}`,theme.border,1,{opacity:r === 1 ? .72 : .48});
       }
-      let x = c*cw+pad, available = cw-2*pad;
+      const {x:left,width:cw,pad} = columns[c];
+      let x = left+pad, available = cw-2*pad;
       const y = (r+.5)*rh;
-      box(c*cw,r*rh,cw,rh,'transparent',0,{'data-part':part});
+      box(left,r*rh,cw,rh,'transparent',0,{'data-part':part});
       if (r && !c && n.levels) {
         const index = n._tableView?.indices[r-1] ?? r-1;
         const level = n.levels[index];
@@ -770,7 +791,8 @@ function draw(n, cursor, theme, clipId) {
         x += inset+slot;
         available -= inset+slot;
       }
-      const tone = r && n.badges?.[rows[r-1][c]];
+      const action = c === n.actionColumn;
+      const tone = r && !action && n.badges?.[rows[r-1][c]];
       if (['success','warning','danger'].includes(tone)) {
         const height = Math.min(rh*.7,size+7), font = Math.min(size*.92,height*.75);
         const width = Math.min(available,labelWidth(rows[r-1][c],font)+24), dot = width >= 42;
@@ -779,11 +801,11 @@ function draw(n, cursor, theme, clipId) {
         if (dot) svg(g,'circle',{cx:x+9,cy:y,r:2.5,fill:theme[tone],'data-part':part});
         text(i,x+width/2+(dot ? 5 : 0),y,width-(dot ? 22 : 10),font,500,theme[tone],'middle');
       } else {
-        const link = r && c === n.linkColumn;
-        text(i,numeric[c] ? x+available : x,y,available,r ? size : size*.94,
+        const link = r && (action || c === n.linkColumn);
+        text(i,action ? x+available/2 : numeric[c] ? x+available : x,y,available,r ? size : size*.94,
           link ? 600 : !r || !c || numeric[c] ? 500 : 400,
           link ? (theme.link ?? theme.primary) : !r && n.color === theme.ink ? theme.muted : n.color,
-          numeric[c] ? 'end' : 'start');
+          action ? 'middle' : numeric[c] ? 'end' : 'start');
       }
       if (n._tableView && r && c === n.columns.length-1) g.push('</g>');
     });

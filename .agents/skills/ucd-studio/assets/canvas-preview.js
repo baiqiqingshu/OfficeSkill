@@ -1,8 +1,30 @@
+function boardLabel(board, index) {
+  const number = board.number ?? String(index+1).padStart(2, '0');
+  return `${number} · ${board.title}`;
+}
+function linkedBoardIndex() {
+  const id = new URLSearchParams(location.hash.slice(1)).get('board');
+  const index = workspace.boards.findIndex(p => p.id === id);
+  return index < 0 ? workspace.initialIndex : index;
+}
+function syncBoardHash(board) {
+  const params = new URLSearchParams(location.hash.slice(1));
+  params.delete('board');
+  const hash = `#board=${encodeURIComponent(board.id)}` + (params.size ? `&${params}` : '');
+  if (location.hash === hash) return;
+  try {
+    window.history.replaceState(null, '', hash);
+  } catch {
+    // Local files and sandboxed frames may forbid URL updates. Keep rendering.
+  }
+}
+
 // The native modal makes the editor inert. Each visit owns its own layer tree,
 // tab state and overlay stack; neither navigation nor clicks call editor APIs.
 function installPrototype() {
   const dialog = $('prototype'), viewport = $('preview-stage'), canvas = $('preview-svg');
   const picker = $('preview-board'), history = [];
+  const standalone = !!$('ucd-demo');
   let current, visibleDialogs = [];
   // SVG foreignObject controls cannot reliably anchor their top-layer picker.
   if (CSS.supports('(appearance:base-select) and selector(select::picker(select))')) {
@@ -180,7 +202,8 @@ function installPrototype() {
     if (!dialog.open) return;
     clearNotice();
     const {width, height} = canvas.viewBox.baseVal;
-    const scale = Math.max(.8, Math.min(2, viewport.clientWidth/width, viewport.clientHeight/height));
+    const scale = dialog.classList.contains('clean') ? viewport.clientWidth/width
+      : Math.max(.8, Math.min(2, viewport.clientWidth/width, viewport.clientHeight/height));
     canvas.setAttribute('width', width*scale);
     canvas.setAttribute('height', height*scale);
   }
@@ -371,6 +394,8 @@ function installPrototype() {
     }
     $('preview-back').disabled = !history.length;
     picker.value = boardPage.id;
+    if (standalone) document.title = boardPage.title;
+    syncBoardHash(boardPage);
     resize();
     if (scroll) viewport.scrollTo(0, 0);
   }
@@ -425,14 +450,22 @@ function installPrototype() {
     paint();
   };
   dialog.onclose = () => {
+    if (!standalone) syncBoardHash(page);
     clearNotice();
     history.length = 0;
     current = null;
     canvas.replaceChildren();
   };
   new ResizeObserver(resize).observe(viewport);
+  window.addEventListener('hashchange', () => {
+    if (!dialog.open) return;
+    const target = workspace.boards[linkedBoardIndex()];
+    if (target !== current.boardPage) return navigate(target.id);
+    syncBoardHash(target);
+    resize();
+  });
   bind('preview', () => {
-    picker.replaceChildren(...workspace.boards.map(p => new Option(p.title, p.id)));
+    picker.replaceChildren(...workspace.boards.map((p, i) => new Option(boardLabel(p, i), p.id)));
     dialog.showModal();
     reset();
   });
@@ -445,7 +478,7 @@ function interactionPanel(node, box) {
   const list = $('event-list'), visibility = $('visibility');
   list.replaceChildren();
   visibility.replaceChildren();
-  const boards = workspace.boards.map(p => [p.id, `${p.title} · ${p.id}`]);
+  const boards = workspace.boards.map((p, i) => [p.id, `${boardLabel(p, i)} · ${p.id}`]);
   const tabs = [], dialogs = [];
   for (const [id, {box:n}] of entries) {
     const targets = dialogLayer(n) ? dialogs : n.type === 'tabs' ? tabs : null;
@@ -500,7 +533,7 @@ function interactionPanel(node, box) {
     heading.append(`点击 ${i+1}`, remove);
     card.append(heading);
     list.append(card);
-    const parts = labels(box).map(({title,obj,key}, j) => [j, `${title} · ${obj[key] ?? ''}`]);
+    const parts = labels(box,true).map(({title,obj,key}, j) => [j, `${title} · ${obj[key] ?? ''}`]);
     if (dialogLayer(node)) parts.splice(3, 1); // Cancel always dismisses.
     if (event.part != null && !parts.some(([part]) => part === event.part))
       parts.push([event.part, `区域 ${event.part}`]);

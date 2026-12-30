@@ -1,0 +1,54 @@
+{
+  "title": "区域采购进度",
+  "width": 1200,
+  "layout": {"padding": 24, "gap": 16},
+  "fragments": {
+    "orders": {
+      "id": "list", "type": "panel", "padding": 12, "gap": 10,
+      "children": [
+        {"id": "query", "type": "search", "text": "搜索物料", "tableId": "items"},
+        {
+          "id": "items", "type": "table", "columns": ["物料", "数量", "状态"],
+          "rows": [["电机", 16, "待发货"], ["轴承", 120, "已发货"]],
+          "badges": {"已发货": "success", "待发货": "warning"}
+        }
+      ]
+    },
+    "region": {
+      "id": "card", "type": "panel", "padding": 16, "gap": 12,
+      "children": [
+        {"id": "name", "type": "text", "size": 20, "text": "华东仓"},
+        {"id": "tabs", "type": "tabs", "items": ["订单", "交付说明"]},
+        {
+          "id": "orders", "use": "orders",
+          "overrides": {"list": {"visibleWhen": {"target": "tabs", "index": 0}}}
+        },
+        {
+          "id": "note", "type": "text", "text": "周一至周五上午收货。",
+          "visibleWhen": {"target": "tabs", "index": 1}
+        },
+        {
+          "id": "help", "type": "button", "text": "查看交付说明",
+          "events": [{"on": "click", "action": "setTab", "target": "tabs", "index": 1}]
+        }
+      ]
+    }
+  },
+  "nodes": [
+    {"id": "heading", "type": "text", "text": "区域采购进度", "size": 26},
+    {
+      "id": "regions", "type": "grid", "columns": 2, "gap": 16,
+      "children": [
+        {"id": "east", "use": "region"},
+        {
+          "id": "south", "use": "region",
+          "overrides": {
+            "name": {"text": "华南仓"},
+            "orders-items": {"rows": [["传感器", 60, "已发货"], ["控制器", 20, "待发货"]]},
+            "note": {"text": "到货前一天预约卸货时段。"}
+          }
+        }
+      ]
+    }
+  ]
+}

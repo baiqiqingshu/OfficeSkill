@@ -57,6 +57,10 @@ nav{display:flex;align-items:center;gap:6px}
 #preview-exit{margin-left:auto;background:var(--action);color:var(--primary-ink)}
 #preview-stage{display:flex;overflow:auto;background:var(--bg);overscroll-behavior:contain}
 #preview-stage svg{margin:auto;flex:none;user-select:none}
+#prototype.clean[open]{grid-template-rows:minmax(0,1fr)}
+#prototype.clean nav{display:none}
+#prototype.clean #preview-stage{scrollbar-width:none}
+#prototype.clean #preview-svg{margin:0}
 #preview-stage .clickable{cursor:pointer}
 
 </style></head><body>
@@ -71,7 +75,7 @@ nav{display:flex;align-items:center;gap:6px}
   <div id="preview-stage"><svg id="preview-svg" aria-label="预览画布"></svg></div>
 </dialog>
 
-<script type="application/json" id="ucd-demo">{"boards": [{"id": "artboard-1", "title": "采购申请", "style": "ocean", "data": {"title": "采购申请", "width": 1920, "nodes": [{"id": "nav", "type": "sidebar", "text": "晶圆厂采购", "items": ["工作台", "采购申请", "物料目录", "设备备件", "采购订单", "到货验收", "供应商", "预算管理"], "active": 1, "navGroup": "工作空间", "navUser": "设备工程师", "navSite": "FAB 01", "width": 200}, {"id": "breadcrumb", "type": "text", "text": "工作台 / 采购管理", "role": "breadcrumb", "size": 12, "height": 16, "row": "breadcrumb"}, {"id": "heading", "type": "text", "text": "采购申请", "row": "header", "size": 24}, {"id": "action", "type": "button", "text": "新建申请", "row": "header", "width": 116}, {"id": "metrics", "type": "grid", "role": "metrics", "columns": 6, "gap": 12, "minCell": 180, "children": [{"id": "stat-1", "type": "stat", "text": "待我审批", "value": 12, "delta": "12/25 +4"}, {"id": "stat-2", "type": "stat", "text": "本月已通过", "value": 86}, {"id": "stat-3", "type": "stat", "text": "本月核准金额", "value": "¥ 126,800"}, {"id": "stat-4", "type": "stat", "text": "加急待办", "value": 3, "delta": "12/25 +1"}, {"id": "stat-5", "type": "stat", "text": "预算使用率", "value": "72%", "delta": "剩余 28%"}, {"id": "stat-6", "type": "stat", "text": "平均审批时长", "value": "4.6 h"}]}, {"id": "list", "type": "panel", "padding": 16, "gap": 12, "children": [{"id": "search", "type": "search", "text": "搜索单号、采购内容或申请人", "tableId": "table", "row": "filters", "minWidth": 200, "grow": 2, "width": 340}, {"id": "filter-1", "type": "select", "text": "全部部门", "row": "filters", "minWidth": 144, "tableId": "table", "filterColumn": 3, "width": 156}, {"id": "filter-2", "type": "select", "text": "全部审批环节", "row": "filters", "minWidth": 144, "tableId": "table", "filterColumn": 8, "width": 176}, {"id": "filter-3", "type": "select", "text": "全部类别", "row": "filters", "minWidth": 144, "tableId": "table", "filterColumn": 4, "width": 156}, {"id": "table", "type": "table", "columns": ["申请单号", "采购内容", "申请人", "申请部门", "类别", "数量", "申请金额", "提交日期", "当前环节", "处理人", "操作"], "rows": [["PO-128", "刻蚀机真空泵", "周舟", "设备部", "设备", 1, "¥ 18,600", "12-25", "加急审批", "程悦", "查看申请"], ["PO-127", "光刻胶", "李欣", "光刻组", "化学品", 2, "¥ 4,200", "12-25", "财务复核", "许然", "查看申请"], ["PO-126", "腔体密封圈", "许文", "设备部", "备件", 4, "¥ 1,280", "12-25", "部门审批", "林青", "查看申请"], ["PO-125", "晶圆载具", "陈晓", "量测组", "耗材", 7, "¥ 980", "12-25", "部门审批", "陆遥", "查看申请"], ["PO-124", "超纯水滤芯", "郑宁", "厂务部", "耗材", 1, "¥ 2,350", "12-24", "财务复核", "程悦", "查看申请"], ["PO-123", "射频匹配器", "韩松", "设备部", "设备", 1, "¥ 6,800", "12-24", "加急审批", "林青", "查看申请"], ["PO-122", "防静电手套", "肖洋", "量测组", "耗材", 60, "¥ 720", "12-24", "部门审批", "陆遥", "查看申请"], ["PO-121", "抛光垫", "方芷", "研磨组", "耗材", 3, "¥ 1,890", "12-24", "财务复核", "许然", "查看申请"], ["PO-120", "高纯氩气", "郑宁", "厂务部", "气体", 6, "¥ 2,280", "12-23", "加急审批", "吴桐", "查看申请"], ["PO-119", "真空卡箍", "许文", "设备部", "备件", 10, "¥ 460", "12-23", "部门审批", "林青", "查看申请"], ["PO-118", "显影液", "李欣", "光刻组", "化学品", 2, "¥ 390", "12-23", "财务复核", "程悦", "查看申请"], ["PO-117", "晶圆吸笔", "陈晓", "量测组", "工具", 3, "¥ 1,260", "12-23", "部门审批", "陆遥", "查看申请"], ["PO-116", "真空规", "周舟", "设备部", "设备", 1, "¥ 3,600", "12-22", "采购执行", "赵清", "查看申请"], ["PO-115", "研磨液滤芯", "方芷", "研磨组", "耗材", 1, "¥ 860", "12-22", "采购执行", "赵清", "查看申请"], ["PO-114", "无尘擦拭布", "韩松", "设备部", "耗材", 40, "¥ 480", "12-22", "验收入库", "宋扬", "查看申请"], ["PO-113", "防静电样品袋", "肖洋", "量测组", "耗材", 500, "¥ 350", "12-21", "验收入库", "宋扬", "查看申请"], ["PO-112", "气路减压阀", "郑宁", "厂务部", "备件", 4, "¥ 3,680", "12-21", "采购执行", "赵清", "查看申请"], ["PO-111", "光刻胶滤芯", "李欣", "光刻组", "耗材", 10, "¥ 4,900", "12-21", "验收入库", "宋扬", "查看申请"], ["PO-110", "石英观察窗", "许文", "设备部", "备件", 5, "¥ 2,750", "12-20", "验收入库", "宋扬", "查看申请"], ["PO-109", "晶圆镊子", "陈晓", "量测组", "工具", 2, "¥ 860", "12-20", "验收入库", "宋扬", "查看申请"], ["PO-108", "真空波纹管", "周舟", "设备部", "备件", 4, "¥ 1,840", "12-19", "采购执行", "赵清", "查看申请"], ["PO-107", "洁净管堵头", "郑宁", "厂务部", "耗材", 80, "¥ 960", "12-19", "验收入库", "宋扬", "查看申请"], ["PO-106", "掩模版盒", "李欣", "光刻组", "耗材", 2, "¥ 1,980", "12-18", "验收入库", "宋扬", "查看申请"], ["PO-105", "膜厚校准片", "肖洋", "量测组", "工具", 1, "¥ 640", "12-18", "验收入库", "宋扬", "查看申请"]], "badges": {"部门审批": "warning", "财务复核": "success", "加急审批": "danger", "验收入库": "success"}, "pageSize": 20, "rowHeight": 34, "linkColumn": 10}, {"id": "pages", "type": "pagination", "tableId": "table", "text": "共 24 条，每页 20 条", "items": [1, 2], "size": 13}]}], "layout": {"padding": 20, "gap": 14}, "style": "ocean"}}], "initialIndex": 0}</script>
+<script type="application/json" id="ucd-demo">{"boards": [{"id": "artboard-1", "number": "01", "title": "采购申请", "style": "ocean", "data": {"title": "采购申请", "width": 1920, "nodes": [{"id": "nav", "type": "sidebar", "text": "晶圆厂采购", "items": ["工作台", "采购申请", "物料目录", "设备备件", "采购订单", "到货验收", "供应商", "预算管理"], "active": 1, "navGroup": "工作空间", "navUser": "设备工程师", "navSite": "FAB 01", "width": 200}, {"id": "breadcrumb", "type": "text", "text": "工作台 / 采购管理", "role": "breadcrumb", "size": 12, "height": 16, "row": "breadcrumb"}, {"id": "heading", "type": "text", "text": "采购申请", "row": "header", "size": 24}, {"id": "action", "type": "button", "text": "新建申请", "row": "header", "width": 116}, {"id": "metrics", "type": "grid", "role": "metrics", "columns": 6, "gap": 12, "minCell": 180, "children": [{"id": "stat-1", "type": "stat", "text": "待我审批", "value": 12, "delta": "12/25 +4"}, {"id": "stat-2", "type": "stat", "text": "本月已通过", "value": 86}, {"id": "stat-3", "type": "stat", "text": "本月核准金额", "value": "¥ 126,800"}, {"id": "stat-4", "type": "stat", "text": "加急待办", "value": 3, "delta": "12/25 +1"}, {"id": "stat-5", "type": "stat", "text": "预算使用率", "value": "72%", "delta": "剩余 28%"}, {"id": "stat-6", "type": "stat", "text": "平均审批时长", "value": "4.6 h"}]}, {"id": "list", "type": "panel", "padding": 16, "gap": 12, "children": [{"id": "search", "type": "search", "text": "搜索单号、采购内容或申请人", "tableId": "table", "row": "filters", "minWidth": 200, "grow": 2, "width": 340}, {"id": "filter-1", "type": "select", "text": "全部部门", "row": "filters", "minWidth": 144, "tableId": "table", "filterColumn": 3, "width": 156}, {"id": "filter-2", "type": "select", "text": "全部审批环节", "row": "filters", "minWidth": 144, "tableId": "table", "filterColumn": 8, "width": 176}, {"id": "filter-3", "type": "select", "text": "全部类别", "row": "filters", "minWidth": 144, "tableId": "table", "filterColumn": 4, "width": 156}, {"id": "table", "type": "table", "columns": ["申请单号", "采购内容", "申请人", "申请部门", "类别", "数量", "申请金额", "提交日期", "当前环节", "处理人", "操作"], "rows": [["PO-128", "刻蚀机真空泵", "周舟", "设备部", "设备", 1, "¥ 18,600", "12-25", "加急审批", "程悦", "查看申请"], ["PO-127", "光刻胶", "李欣", "光刻组", "化学品", 2, "¥ 4,200", "12-25", "财务复核", "许然", "查看申请"], ["PO-126", "腔体密封圈", "许文", "设备部", "备件", 4, "¥ 1,280", "12-25", "部门审批", "林青", "查看申请"], ["PO-125", "晶圆载具", "陈晓", "量测组", "耗材", 7, "¥ 980", "12-25", "部门审批", "陆遥", "查看申请"], ["PO-124", "超纯水滤芯", "郑宁", "厂务部", "耗材", 1, "¥ 2,350", "12-24", "财务复核", "程悦", "查看申请"], ["PO-123", "射频匹配器", "韩松", "设备部", "设备", 1, "¥ 6,800", "12-24", "加急审批", "林青", "查看申请"], ["PO-122", "防静电手套", "肖洋", "量测组", "耗材", 60, "¥ 720", "12-24", "部门审批", "陆遥", "查看申请"], ["PO-121", "抛光垫", "方芷", "研磨组", "耗材", 3, "¥ 1,890", "12-24", "财务复核", "许然", "查看申请"], ["PO-120", "高纯氩气", "郑宁", "厂务部", "气体", 6, "¥ 2,280", "12-23", "加急审批", "吴桐", "查看申请"], ["PO-119", "真空卡箍", "许文", "设备部", "备件", 10, "¥ 460", "12-23", "部门审批", "林青", "查看申请"], ["PO-118", "显影液", "李欣", "光刻组", "化学品", 2, "¥ 390", "12-23", "财务复核", "程悦", "查看申请"], ["PO-117", "晶圆吸笔", "陈晓", "量测组", "工具", 3, "¥ 1,260", "12-23", "部门审批", "陆遥", "查看申请"], ["PO-116", "真空规", "周舟", "设备部", "设备", 1, "¥ 3,600", "12-22", "采购执行", "赵清", "查看申请"], ["PO-115", "研磨液滤芯", "方芷", "研磨组", "耗材", 1, "¥ 860", "12-22", "采购执行", "赵清", "查看申请"], ["PO-114", "无尘擦拭布", "韩松", "设备部", "耗材", 40, "¥ 480", "12-22", "验收入库", "宋扬", "查看申请"], ["PO-113", "防静电样品袋", "肖洋", "量测组", "耗材", 500, "¥ 350", "12-21", "验收入库", "宋扬", "查看申请"], ["PO-112", "气路减压阀", "郑宁", "厂务部", "备件", 4, "¥ 3,680", "12-21", "采购执行", "赵清", "查看申请"], ["PO-111", "光刻胶滤芯", "李欣", "光刻组", "耗材", 10, "¥ 4,900", "12-21", "验收入库", "宋扬", "查看申请"], ["PO-110", "石英观察窗", "许文", "设备部", "备件", 5, "¥ 2,750", "12-20", "验收入库", "宋扬", "查看申请"], ["PO-109", "晶圆镊子", "陈晓", "量测组", "工具", 2, "¥ 860", "12-20", "验收入库", "宋扬", "查看申请"], ["PO-108", "真空波纹管", "周舟", "设备部", "备件", 4, "¥ 1,840", "12-19", "采购执行", "赵清", "查看申请"], ["PO-107", "洁净管堵头", "郑宁", "厂务部", "耗材", 80, "¥ 960", "12-19", "验收入库", "宋扬", "查看申请"], ["PO-106", "掩模版盒", "李欣", "光刻组", "耗材", 2, "¥ 1,980", "12-18", "验收入库", "宋扬", "查看申请"], ["PO-105", "膜厚校准片", "肖洋", "量测组", "工具", 1, "¥ 640", "12-18", "验收入库", "宋扬", "查看申请"]], "badges": {"部门审批": "warning", "财务复核": "success", "加急审批": "danger", "验收入库": "success"}, "pageSize": 20, "rowHeight": 34, "linkColumn": 10}, {"id": "pages", "type": "pagination", "tableId": "table", "text": "共 24 条，每页 20 条", "items": [1, 2], "size": 13}]}], "layout": {"padding": 20, "gap": 14}, "style": "ocean"}}], "initialIndex": 0}</script>
 <script>
 'use strict';
 
@@ -94,7 +98,8 @@ function prepareTables(frame, current) {
     const tests = predicates.get(table.id) ?? [];
     if (box.type === 'search') {
       const query = value.trim().toLowerCase();
-      if (query) tests.push(row => row.some(cell => String(cell).toLowerCase().includes(query)));
+      if (query) tests.push(row => row.some((cell,c) =>
+        c !== table.actionColumn && String(cell).toLowerCase().includes(query)));
     } else {
       tests.push(row => String(row[box.filterColumn ?? 0]) === value);
     }
@@ -385,6 +390,25 @@ function tableRows(n) {
   return n._tableView?.indices.map(i => n.rows[i]) ?? n.rows.slice(0,tablePageSize(n));
 }
 
+function tablePixelWidth(n) {
+  return n.type === 'table' ? n.columnWidths?.reduce((a,b) => a+b,0) : undefined;
+}
+
+// Local design pixels, shared by headers, text, hit targets and layout inspection.
+function tableColumns(n) {
+  const widths = n.columnWidths;
+  const total = tablePixelWidth(n) ?? n.columns.length;
+  const scale = widths ? Math.min(1,n.width/total) : n.width/total;
+  let offset = 0;
+  return n.columns.map((_,c) => {
+    const x = offset*scale;
+    offset += widths?.[c] ?? 1;
+    const right = c === n.columns.length-1 ? n.width : offset*scale;
+    const width = right-x;
+    return {x,width,pad:Math.min(12,width*.1)};
+  });
+}
+
 // All computed properties belong to the editor's detached render copy.
 function layout(spec, theme, parent=null) {
   if (!parent) {
@@ -487,7 +511,7 @@ function layout(spec, theme, parent=null) {
       timeline: [space, listTop+count*(size+26)+12, theme.surface, theme.ink],
       'person-picker': [space, 0, theme.surface, theme.ink],
       upload: [space, 78+size+(n.value ? size+6 : 0), theme.surface, theme.ink],
-      table: [space, (n.rowHeight ?? 32)*(1+tableBodyCount(n)), theme.surface, theme.ink],
+      table: [tablePixelWidth(n) ?? space, (n.rowHeight ?? 32)*(1+tableBodyCount(n)), theme.surface, theme.ink],
       sidebar: [196, 84+count*42+(n.navGroup ? 30 : 0)+(n.navUser || n.navSite ? 68 : 0), theme.sidebar ?? theme.surface, theme.ink],
       tabs: [Math.min(space, count*104), 36, parent?.fill ?? theme.surface, theme.muted],
       search: [260, 34, theme.surface, theme.muted],
@@ -588,8 +612,9 @@ function layout(spec, theme, parent=null) {
 }
 
 // Each visible label points directly at its source, including individual table cells.
-function labels(n) {
+function labels(n, painting=false) {
   if (['rect','grid','split'].includes(n.type)) return [];
+  if (n.type === 'table' && n.readonly && !painting) return [];
   if (n.type === 'table') return [n.columns, ...tableRows(n)].flatMap((row, r) => {
     const source = r ? (n._tableView?.indices[r-1] ?? r-1)+1 : 0;
     return row.map((_, c) => ({obj:row, key:c, part:source*n.columns.length+c,
@@ -689,14 +714,15 @@ function draw(n, cursor, theme, clipId) {
   const {width:w, height:h, size, type} = n;
   const accent = typeof n.accent === 'string' && /^#[0-9a-f]{6}$/i.test(n.accent) ? n.accent : n._summaryAccent ?? theme.primary;
   const g = [];
-  const parts = labels(n);
+  const parts = labels(n,true);
+  const editable = cursor.editable && !(type === 'table' && n.readonly);
   function text(i, x, y, width, font=size, weight=400, color=n.color, anchor='start', bind, numeric=false, attrs={}) {
     const part = typeof i === 'number' ? parts[i] : null;
     const value = String(part ? part.obj[part.key] ?? '' : i);
     const fit = labelWidth(value,font) > width ? {textLength:Math.max(1,width), lengthAdjust:'spacingAndGlyphs'} : {};
     svg(g, 'text', {x, y, fill:color, 'font-size':font, 'font-weight':weight, ...fit, ...attrs,
       'data-part':bind ?? part?.part ?? (part ? i : 0), 'dominant-baseline':'central', 'text-anchor':anchor,
-      ...(cursor.editable && (part || numeric) ? {'data-edit':numeric ? 'number' : 'text'} : {})}, value);
+      ...(editable && (part || numeric) ? {'data-edit':numeric ? 'number' : 'text'} : {})}, value);
   }
   function box(x, y, width, height, fill, rx=6, attrs={}) {
     svg(g, 'rect', {x,y,width:Math.max(0,width),height:Math.max(0,height),fill,rx,...attrs});
@@ -1033,11 +1059,10 @@ function draw(n, cursor, theme, clipId) {
   } else if (type === 'table') {
     const rows = tableRows(n);
     const bodyCount = tableBodyCount(n);
-    const cw = w/n.columns.length, rh = h/(bodyCount+1);
-    const pad = Math.min(12,cw*.1);
+    const columns = tableColumns(n), rh = h/(bodyCount+1);
     const measurement = /^[¥￥$€]?\s*[+−-]?\d[\d,]*(?:\.\d+)?\s*(?:%|‰|ppm|nm|[μµu]m|mm|℃|°C|ms|s|min|h|片|批)?$/i;
     const numeric = n.columns.map((_,c) => {
-      if (c === n.linkColumn || (!c && n.levels)) return false;
+      if (c === n.linkColumn || c === n.actionColumn || (!c && n.levels)) return false;
       let detected = false;
       for (const row of rows) {
         const value = row[c];
@@ -1052,7 +1077,7 @@ function draw(n, cursor, theme, clipId) {
     if (bodyCount) box(0,rh/2,w,rh/2,headerFill,0);
     if (bodyCount && !rows.length) {
       path(`M0 ${rh}H${w}`,theme.border,1);
-      text('没有匹配记录',w/2,rh*1.5,w-2*pad,size,400,theme.muted,'middle');
+      text('没有匹配记录',w/2,rh*1.5,w-2*columns[0].pad,size,400,theme.muted,'middle');
     }
     parts.forEach(({part}, i) => {
       const r = Math.floor(i/n.columns.length), c = i%n.columns.length;
@@ -1063,9 +1088,10 @@ function draw(n, cursor, theme, clipId) {
         }
         path(`M0 ${Math.floor(r*rh)+.5}H${w}`,theme.border,1,{opacity:r === 1 ? .72 : .48});
       }
-      let x = c*cw+pad, available = cw-2*pad;
+      const {x:left,width:cw,pad} = columns[c];
+      let x = left+pad, available = cw-2*pad;
       const y = (r+.5)*rh;
-      box(c*cw,r*rh,cw,rh,'transparent',0,{'data-part':part});
+      box(left,r*rh,cw,rh,'transparent',0,{'data-part':part});
       if (r && !c && n.levels) {
         const index = n._tableView?.indices[r-1] ?? r-1;
         const level = n.levels[index];
@@ -1081,7 +1107,8 @@ function draw(n, cursor, theme, clipId) {
         x += inset+slot;
         available -= inset+slot;
       }
-      const tone = r && n.badges?.[rows[r-1][c]];
+      const action = c === n.actionColumn;
+      const tone = r && !action && n.badges?.[rows[r-1][c]];
       if (['success','warning','danger'].includes(tone)) {
         const height = Math.min(rh*.7,size+7), font = Math.min(size*.92,height*.75);
         const width = Math.min(available,labelWidth(rows[r-1][c],font)+24), dot = width >= 42;
@@ -1090,11 +1117,11 @@ function draw(n, cursor, theme, clipId) {
         if (dot) svg(g,'circle',{cx:x+9,cy:y,r:2.5,fill:theme[tone],'data-part':part});
         text(i,x+width/2+(dot ? 5 : 0),y,width-(dot ? 22 : 10),font,500,theme[tone],'middle');
       } else {
-        const link = r && c === n.linkColumn;
-        text(i,numeric[c] ? x+available : x,y,available,r ? size : size*.94,
+        const link = r && (action || c === n.linkColumn);
+        text(i,action ? x+available/2 : numeric[c] ? x+available : x,y,available,r ? size : size*.94,
           link ? 600 : !r || !c || numeric[c] ? 500 : 400,
           link ? (theme.link ?? theme.primary) : !r && n.color === theme.ink ? theme.muted : n.color,
-          numeric[c] ? 'end' : 'start');
+          action ? 'middle' : numeric[c] ? 'end' : 'start');
       }
       if (n._tableView && r && c === n.columns.length-1) g.push('</g>');
     });
@@ -1225,19 +1252,46 @@ if (typeof document === 'undefined') {
 const $ = id => document.getElementById(id);
 const themes = {"ocean": {"primary": "#2761F5", "link": "#2355D6", "action": "#285FF3", "primary-ink": "#ffffff", "soft": "#EBF1FF", "bg": "#F7F8FA", "sidebar": "#F9F9FB", "navActive": "#2761F5", "summaryBand": true, "surface": "#FFFFFF", "ink": "#1D1F2A", "muted": "#656979", "border": "#E9ECF2", "radius": "14px", "surface-2": "#F7F8FA", "line-strong": "#DCE1EB", "shadow": "0 2px 10px rgb(32 54 96/.05)", "shadow-pop": "0 6px 24px rgb(32 54 96/.10)", "ring": "rgb(39 97 245/.18)", "scheme": "light", "success": "#17724f", "success-soft": "#e3f5ec", "warning": "#8a5a10", "warning-soft": "#fff2d7", "danger": "#b03846", "danger-soft": "#ffebee"}, "slate": {"primary": "#475569", "primary-ink": "#ffffff", "soft": "#e9edf3", "bg": "#f4f5f7", "surface": "#ffffff", "ink": "#1a212c", "muted": "#5b6472", "border": "#e3e6eb", "radius": "14px", "surface-2": "#eceff3", "line-strong": "#c1c8d2", "shadow": "0 1px 2px rgb(26 33 44/.04),0 16px 40px -16px rgb(26 33 44/.12)", "shadow-pop": "0 4px 14px -4px rgb(26 33 44/.10),0 28px 56px -18px rgb(26 33 44/.20)", "ring": "rgb(71 85 105/.26)", "scheme": "light", "success": "#17724f", "success-soft": "#e7f3ec", "warning": "#8a5a10", "warning-soft": "#f7eeda", "danger": "#b03846", "danger-soft": "#fae9eb"}, "jade": {"primary": "#0e7358", "primary-ink": "#ffffff", "soft": "#e4f1ea", "bg": "#f3f7f5", "surface": "#ffffff", "ink": "#14241e", "muted": "#52665d", "border": "#dfe8e2", "radius": "14px", "surface-2": "#e9f1ec", "line-strong": "#b6c9bf", "shadow": "0 1px 2px rgb(20 36 30/.04),0 16px 40px -16px rgb(20 36 30/.12)", "shadow-pop": "0 4px 14px -4px rgb(20 36 30/.10),0 28px 56px -18px rgb(20 36 30/.20)", "ring": "rgb(14 115 88/.26)", "scheme": "light", "success": "#146c46", "success-soft": "#e4f1e9", "warning": "#85560f", "warning-soft": "#f7eeda", "danger": "#ad3442", "danger-soft": "#f9e8ea"}, "plum": {"primary": "#7950ED", "link": "#6941C6", "action": "#7045DB", "primary-ink": "#ffffff", "soft": "#F3EFFF", "bg": "#F5F7FA", "surface": "#ffffff", "ink": "#303133", "muted": "#606266", "border": "#EBEEF5", "radius": "14px", "surface-2": "#F5F7FA", "line-strong": "#DCDFE6", "shadow": "0 1px 4px rgb(0 0 0/.05)", "shadow-pop": "0 4px 16px rgb(0 0 0/.10)", "ring": "rgb(121 80 237/.20)", "scheme": "light", "success": "#16724e", "success-soft": "#e7f3ec", "warning": "#8a5a10", "warning-soft": "#f7eeda", "danger": "#b03846", "danger-soft": "#fae9eb"}, "warm": {"primary": "#96481e", "primary-ink": "#ffffff", "soft": "#f7ecdf", "bg": "#f7f5f0", "surface": "#fffdf9", "ink": "#2a2118", "muted": "#6e6252", "border": "#e7dfd2", "radius": "14px", "surface-2": "#f0ebe1", "line-strong": "#ccbda5", "shadow": "0 1px 2px rgb(42 33 24/.04),0 16px 40px -16px rgb(42 33 24/.12)", "shadow-pop": "0 4px 14px -4px rgb(42 33 24/.10),0 28px 56px -18px rgb(42 33 24/.20)", "ring": "rgb(150 72 30/.26)", "scheme": "light", "success": "#1c6e47", "success-soft": "#e9f2ea", "warning": "#8a5a10", "warning-soft": "#f7edda", "danger": "#ae3440", "danger-soft": "#f9e8e9"}, "rose": {"primary": "#a23c5b", "primary-ink": "#ffffff", "soft": "#f8eaf0", "bg": "#f7f4f6", "surface": "#ffffff", "ink": "#291b22", "muted": "#6e5c67", "border": "#e8dce2", "radius": "14px", "surface-2": "#f1e9ee", "line-strong": "#ccb5c1", "shadow": "0 1px 2px rgb(41 27 34/.04),0 16px 40px -16px rgb(41 27 34/.12)", "shadow-pop": "0 4px 14px -4px rgb(41 27 34/.10),0 28px 56px -18px rgb(41 27 34/.20)", "ring": "rgb(162 60 91/.26)", "scheme": "light", "success": "#17724f", "success-soft": "#e8f3ec", "warning": "#8a5a10", "warning-soft": "#f8efdc", "danger": "#b03245", "danger-soft": "#f9e8ea"}, "midnight": {"primary": "#8fb2fa", "primary-ink": "#0d1830", "soft": "#22395c", "bg": "#0d1421", "surface": "#182335", "ink": "#e8eef7", "muted": "#afbed3", "border": "#30415b", "radius": "14px", "surface-2": "#111c2e", "line-strong": "#516888", "shadow": "0 1px 2px rgb(0 0 0/.45),0 16px 40px -16px rgb(0 0 0/.55)", "shadow-pop": "0 4px 14px -4px rgb(0 0 0/.55),0 28px 56px -18px rgb(0 0 0/.65)", "ring": "rgb(143 178 250/.35)", "scheme": "dark", "success": "#7fd3a6", "success-soft": "#16352b", "warning": "#e6bd77", "warning-soft": "#3b3019", "danger": "#f0a0ac", "danger-soft": "#422630"}, "contrast": {"primary": "#0f3ba8", "primary-ink": "#ffffff", "soft": "#dfe7f8", "bg": "#f0f2f5", "surface": "#ffffff", "ink": "#0d1420", "muted": "#424c5e", "border": "#8892a2", "radius": "14px", "surface-2": "#e7ebf1", "line-strong": "#6e7889", "shadow": "0 1px 2px rgb(13 20 32/.05),0 16px 40px -16px rgb(13 20 32/.14)", "shadow-pop": "0 4px 14px -4px rgb(13 20 32/.12),0 28px 56px -18px rgb(13 20 32/.22)", "ring": "rgb(15 59 168/.32)", "scheme": "light", "success": "#0d5c3a", "success-soft": "#dff0e6", "warning": "#6e4708", "warning-soft": "#f6ecd2", "danger": "#8f2434", "danger-soft": "#f7e3e6"}, "indigo": {"primary": "#4338ca", "primary-ink": "#ffffff", "soft": "#e8e9fc", "bg": "#f5f6fb", "surface": "#ffffff", "ink": "#11162b", "muted": "#525b78", "border": "#e1e4f0", "radius": "14px", "surface-2": "#ecedf6", "line-strong": "#bfc6dd", "shadow": "0 1px 2px rgb(17 22 43/.04),0 16px 40px -16px rgb(17 22 43/.12)", "shadow-pop": "0 4px 14px -4px rgb(17 22 43/.10),0 28px 56px -18px rgb(17 22 43/.20)", "ring": "rgb(67 56 202/.26)", "scheme": "light", "success": "#17724f", "success-soft": "#e7f3ec", "warning": "#8a5a10", "warning-soft": "#f7eeda", "danger": "#b03846", "danger-soft": "#fae9eb"}, "nordic": {"primary": "#0f62fe", "primary-ink": "#ffffff", "soft": "#e8f0fe", "bg": "#f8fafc", "surface": "#ffffff", "ink": "#0f172a", "muted": "#475569", "border": "#e2e8f0", "radius": "12px", "surface-2": "#f1f5f9", "line-strong": "#cbd5e1", "shadow": "0 1px 3px rgb(15 23 42/.05),0 12px 32px -16px rgb(15 23 42/.10)", "shadow-pop": "0 4px 14px -4px rgb(15 23 42/.10),0 24px 48px -16px rgb(15 23 42/.18)", "ring": "rgb(15 98 254/.26)", "scheme": "light", "success": "#157347", "success-soft": "#e6f4ed", "warning": "#8a5a10", "warning-soft": "#f7eeda", "danger": "#b03846", "danger-soft": "#fae9eb"}};
 const workspace = JSON.parse($('ucd-demo').textContent);
-const page = workspace.boards[workspace.initialIndex];
-document.title = page.title;
+const page = workspace.boards[linkedBoardIndex()];
+function updateDemoMode() {
+  const clean = new URLSearchParams(location.hash.slice(1)).get('clean') === '1';
+  $('prototype').classList.toggle('clean', clean);
+}
+updateDemoMode();
+window.addEventListener('hashchange', updateDemoMode);
 function bind(id, action) {
   $(id).onclick = action;
 }
 // Escape may dismiss overlays, but must never dismiss the standalone player.
 $('prototype').addEventListener('cancel', event => event.preventDefault());
 
+function boardLabel(board, index) {
+  const number = board.number ?? String(index+1).padStart(2, '0');
+  return `${number} · ${board.title}`;
+}
+function linkedBoardIndex() {
+  const id = new URLSearchParams(location.hash.slice(1)).get('board');
+  const index = workspace.boards.findIndex(p => p.id === id);
+  return index < 0 ? workspace.initialIndex : index;
+}
+function syncBoardHash(board) {
+  const params = new URLSearchParams(location.hash.slice(1));
+  params.delete('board');
+  const hash = `#board=${encodeURIComponent(board.id)}` + (params.size ? `&${params}` : '');
+  if (location.hash === hash) return;
+  try {
+    window.history.replaceState(null, '', hash);
+  } catch {
+    // Local files and sandboxed frames may forbid URL updates. Keep rendering.
+  }
+}
+
 // The native modal makes the editor inert. Each visit owns its own layer tree,
 // tab state and overlay stack; neither navigation nor clicks call editor APIs.
 function installPrototype() {
   const dialog = $('prototype'), viewport = $('preview-stage'), canvas = $('preview-svg');
   const picker = $('preview-board'), history = [];
+  const standalone = !!$('ucd-demo');
   let current, visibleDialogs = [];
   // SVG foreignObject controls cannot reliably anchor their top-layer picker.
   if (CSS.supports('(appearance:base-select) and selector(select::picker(select))')) {
@@ -1415,7 +1469,8 @@ function installPrototype() {
     if (!dialog.open) return;
     clearNotice();
     const {width, height} = canvas.viewBox.baseVal;
-    const scale = Math.max(.8, Math.min(2, viewport.clientWidth/width, viewport.clientHeight/height));
+    const scale = dialog.classList.contains('clean') ? viewport.clientWidth/width
+      : Math.max(.8, Math.min(2, viewport.clientWidth/width, viewport.clientHeight/height));
     canvas.setAttribute('width', width*scale);
     canvas.setAttribute('height', height*scale);
   }
@@ -1606,6 +1661,8 @@ function installPrototype() {
     }
     $('preview-back').disabled = !history.length;
     picker.value = boardPage.id;
+    if (standalone) document.title = boardPage.title;
+    syncBoardHash(boardPage);
     resize();
     if (scroll) viewport.scrollTo(0, 0);
   }
@@ -1660,14 +1717,22 @@ function installPrototype() {
     paint();
   };
   dialog.onclose = () => {
+    if (!standalone) syncBoardHash(page);
     clearNotice();
     history.length = 0;
     current = null;
     canvas.replaceChildren();
   };
   new ResizeObserver(resize).observe(viewport);
+  window.addEventListener('hashchange', () => {
+    if (!dialog.open) return;
+    const target = workspace.boards[linkedBoardIndex()];
+    if (target !== current.boardPage) return navigate(target.id);
+    syncBoardHash(target);
+    resize();
+  });
   bind('preview', () => {
-    picker.replaceChildren(...workspace.boards.map(p => new Option(p.title, p.id)));
+    picker.replaceChildren(...workspace.boards.map((p, i) => new Option(boardLabel(p, i), p.id)));
     dialog.showModal();
     reset();
   });

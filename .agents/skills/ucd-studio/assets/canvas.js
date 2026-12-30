@@ -3,7 +3,7 @@ const themes = /*theme*/;
 const models = /*model*/;
 const source = JSON.parse($('ucd-canvas').textContent);
 const workspace = createWorkspace(source, models);
-let boardIndex = workspace.initialIndex;
+let boardIndex = linkedBoardIndex();
 // Capture the untouched shell once: saved copies must not accumulate rendered SVG or editor state.
 const shell = '<!doctype html>\n' + document.documentElement.outerHTML;
 const board = $('board'), stage = $('stage');
@@ -116,7 +116,8 @@ function select(ids, part=0) {
 }
 function render() {
   const tab = $('boards').children[boardIndex];
-  if (tab.textContent !== page.title) tab.textContent = tab.title = page.title;
+  const label = boardLabel(page, boardIndex);
+  if (tab.textContent !== label) tab.textContent = tab.title = label;
   const title = source.artboards ? source.title || page.title : workspace.boards[0].title;
   if ($('name').textContent !== title) document.title = $('name').textContent = title;
   // Layout is derived: only hand edits enter history and the saved JSON.
@@ -199,6 +200,7 @@ bind('redo', () => restore(state.future, state.past));
 function openBoard(index) {
   boardIndex = index;
   page = workspace.boards[boardIndex];
+  syncBoardHash(page);
   if (!states.has(page)) {
     states.set(page, {ids:[], part:0, past:[], future:[]});
   }
@@ -208,7 +210,7 @@ function openBoard(index) {
     let tab = tabs.children[i];
     if (!tab) {
       tab = document.createElement('button');
-      tab.textContent = tab.title = item.title;
+      tab.textContent = tab.title = boardLabel(item, i);
       tab.onclick = () => perform(() => openBoard(i));
       tabs.append(tab);
     }
@@ -575,8 +577,11 @@ function download(blob, ext, title=document.title) {
 bind('json', () => download(new Blob([JSON.stringify(workspace.compact(boardIndex),null,2)], {type:'application/json'}), 'json'));
 bind('demo', () => {
   const template = '/*demo*/';
-  const boards = workspace.boards.map(({id, title, style, data}) => ({id, title, style, data}));
-  const payload = JSON.stringify({boards, initialIndex:boardIndex}).replaceAll('<', '\\u003c');
+  const boards = workspace.boards.map(({id, number, title, style, data}, index) => ({
+    id, number:number == null ? String(index + 1).padStart(2, '0') : String(number),
+    title, style, meta:data.meta, data
+  }));
+  const payload = JSON.stringify({boards, initialIndex:boardIndex, meta:source.meta}).replaceAll('<', '\\u003c');
   const html = template.replace('<!--demo-data-->', () => payload);
   download(new Blob([html], {type:'text/html;charset=utf-8'}), 'html', `${page.title}-演示`);
 });
@@ -647,4 +652,10 @@ bind('png', () => outputPng(false));
 bind('copy-png', () => outputPng(true));
 
 openBoard(boardIndex);
+window.addEventListener('hashchange', () => {
+  if ($('prototype').open) return;
+  const index = linkedBoardIndex();
+  if (index !== boardIndex) perform(() => openBoard(index));
+  else syncBoardHash(page);
+});
 new ResizeObserver(() => zoom()).observe(stage);

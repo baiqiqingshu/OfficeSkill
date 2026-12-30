@@ -2,11 +2,10 @@
 import json
 import math
 import re
-import subprocess
 from pathlib import Path
 
 from canvas_templates import CONTAINERS, bindings, compose, expand, layers
-from canvas_io import apply_mutations, atomic_write, local_root, require
+from canvas_io import apply_mutations, local_root, require
 
 ROOT = Path(__file__).resolve().parents[1]
 MARKER = '<script type="application/json" id="ucd-canvas">'
@@ -15,6 +14,12 @@ ITEM_TYPES = {'tabs', 'sidebar', 'pagination', 'line-chart', 'bar-chart', 'tree'
               'person-picker'}
 TYPES = ITEM_TYPES | CONTAINERS | {'text', 'rect', 'button', 'input', 'stat', 'table', 'badge', 'field',
                       'switch', 'progress', 'date', 'select', 'search', 'upload'}
+
+
+def read_json(value):
+    path = local_root(value)
+    require(path.stat().st_size <= 32 * 1024 * 1024, 'JSON 超过 32 MB')
+    return json.loads(path.read_text(encoding='utf-8-sig'))
 
 
 def extract(path):
@@ -158,8 +163,15 @@ def validate(spec, themes, board_ids=()):
             badges = node.get('badges', {})
             check(isinstance(badges, dict) and all(v in ('success', 'warning', 'danger') for v in badges.values()),
                   f'{name}: badges 应为状态到 success/warning/danger 的映射')
-            if 'linkColumn' in node:
-                check(type(node['linkColumn']) is int and 0 <= node['linkColumn'] < len(columns), f'{name}: linkColumn 越界')
+            for key in ('linkColumn', 'actionColumn'):
+                if key in node:
+                    check(type(node[key]) is int and 0 <= node[key] < len(columns), f'{name}: {key} 越界')
+            check(isinstance(node.get('readonly', False), bool), f'{name}: readonly 应为布尔值')
+            if 'columnWidths' in node:
+                widths = node['columnWidths']
+                check(isinstance(widths, list) and len(widths) == len(columns)
+                      and all(type(w) is int and 1 <= w <= 16384 for w in widths),
+                      f'{name}: columnWidths 需与 columns 等长，每列为 1 到 16384 的整数像素')
             for key, low, high in (('pageSize', 1, 200), ('rowHeight', 26, 60)):
                 if key in node:
                     check(type(node[key]) is int and low <= node[key] <= high,
@@ -230,8 +242,55 @@ def board_style(page, source):
     return page.get('style', source.get('style', default))
 
 
+COLOR_TOKENS = {
+    'primary', 'primary-ink', 'link', 'action', 'soft', 'bg', 'sidebar', 'navActive',
+    'surface', 'surface-2', 'ink', 'muted', 'border', 'line-strong', 'ring',
+    'success', 'success-soft', 'warning', 'warning-soft', 'danger', 'danger-soft',
+}
+
+
+def merge_themes(source, themes):
+    """Rebuild custom entries after edits without modifying the shared built-ins."""
+    require(isinstance(source, dict), '画布配置应为对象')
+    custom = source.get('customStyles', {})
+    require(isinstance(custom, dict), 'customStyles 应为对象')
+    builtin = {k: v for k, v in themes.items() if not v.get('custom')}
+    result = builtin.copy()
+    for name, definition in custom.items():
+        require(isinstance(name, str) and re.fullmatch(r'[A-Za-z][A-Za-z0-9_-]{0,63}', name)
+                and name not in builtin and name not in {'constructor', 'prototype', 'toString', 'valueOf'},
+                f'自定义主题名无效或重复：{name}')
+        require(isinstance(definition, dict), f'customStyles.{name} 应为对象')
+        base = definition.get('base', 'ocean')
+        require(isinstance(base, str) and base in builtin, f'{name}.base 需为内置主题')
+        tokens = builtin[base]['tokens'].copy()
+        for key, value in definition.items():
+            if key == 'base':
+                continue
+            valid = (key in COLOR_TOKENS and isinstance(value, str) and re.fullmatch(r'#[0-9a-fA-F]{6}', value)
+                     or key == 'radius' and isinstance(value, str) and re.fullmatch(r'[0-9]{1,2}px', value)
+                     or key == 'scheme' and value in ('light', 'dark')
+                     or key == 'summaryBand' and isinstance(value, bool))
+            require(valid, f'customStyles.{name}.{key} 不支持或值无效')
+            tokens[key] = value
+        # Ocean has separate accents; a brand primary should also recolor its controls.
+        if 'primary' in definition:
+            for key in ('action', 'link', 'navActive'):
+                if key in tokens and key not in definition:
+                    tokens[key] = definition['primary']
+        result[name] = {'title': name, 'tokens': tokens, 'custom': True}
+    return result
+
+
+def board_number(page, index):
+    value = page.get('number', f'{index+1:02d}')
+    require(type(value) in (str, int) and str(value).strip(), 'number 应为非空字符串或整数')
+    return value
+
+
 def document(source, themes, demo_pages=None, index=0):
     pages = source.get('artboards', [source])
+    themes = merge_themes(source, themes)
     palette = {name: entry['tokens'] for name, entry in themes.items()}
     shell = asset('canvas.html')
     renderer = asset('canvas-table.js') + '\n' + asset('canvas-render.js')
@@ -239,10 +298,15 @@ def document(source, themes, demo_pages=None, index=0):
     demo = demo_template(shell, renderer, preview, palette)
     if demo_pages is not None:
         data = [{'id': page.get('id') or f'artboard-{i}',
+                 'number': board_number(page, i-1),
                  'title': spec.get('title') or f'画板 {i}',
-                 'style': board_style(page, source), 'data': spec}
+                 'style': board_style(page, source), 'data': spec,
+                 **({'meta': page['meta']} if 'meta' in page else {})}
                 for i, (page, spec) in enumerate(demo_pages, 1)]
-        return demo.replace('<!--demo-data-->', raw({'boards': data, 'initialIndex': index}), 1)
+        payload = {'boards': data, 'initialIndex': index}
+        if 'meta' in source:
+            payload['meta'] = source['meta']
+        return demo.replace('<!--demo-data-->', raw(payload), 1)
     inserts = {'/*theme*/': raw(palette), "'/*demo*/'": raw(demo),
                '/*model*/': 'JSON.parse(' + raw(raw([model(p) for p in pages])) + ')'}
     editor = re.sub('|'.join(map(re.escape, inserts)), lambda m: inserts[m[0]], asset('canvas.js'))
@@ -259,7 +323,8 @@ def prepare(source, themes, board_ids=()):
 
 
 def boards(source, themes):
-    require(isinstance(source, dict), '画布配置应为对象')
+    themes = merge_themes(source, themes)
+    require(isinstance(source.get('meta', {}), dict), 'meta 应为对象')
     multiple = 'artboards' in source
     pages = source.get('artboards', [source])
     require(isinstance(pages, list) and pages, 'artboards 应为非空数组')
@@ -269,11 +334,15 @@ def boards(source, themes):
         require(isinstance(source.get('title', ''), str) and source.get('style', 'ocean') in themes, '标题或主题不正确')
         for page in pages:
             require(isinstance(page, dict) and 'artboards' not in page, '画板应为单页对象')
+            require('customStyles' not in page, 'customStyles 只能配置在工作区根对象')
+            require(isinstance(page.get('meta', {}), dict), '画板 meta 应为对象')
             key = page.get('id')
             require(isinstance(key, str) and key.strip() and key not in names, '画板 id 缺失或重复')
             names.add(key)
         active = source.get('activeArtboard', pages[0]['id'])
         require(isinstance(active, str) and active in names, 'activeArtboard 指向的画板不存在')
+    for i, page in enumerate(pages):
+        board_number(page, i)
     return [(page, prepare(page, themes, names)) for page in pages]
 
 
@@ -315,9 +384,33 @@ def edit_node(page, target, args):
 
 
 def run(source, args):
+    from canvas_edit import expand_fragments
+
     demo = getattr(args, 'demo', False)
-    require(not demo or (args.out and Path(args.out).suffix.lower() == '.html'), '--demo 需指定 --out 新文件.html')
-    themes = json.loads((ROOT / 'data/styles.json').read_text(encoding='utf-8'))
+    batch = getattr(args, 'batch', None)
+    delivery = getattr(args, 'deliver', None)
+    diff = getattr(args, 'diff', None)
+    single = getattr(args, 'single', False)
+    workspace = getattr(args, 'workspace', False)
+    overwrite = getattr(args, 'overwrite', False)
+    edits = args.set or args.append or args.remove
+    modified = bool(edits) or batch is not None
+    html_output = args.out and Path(args.out).suffix.lower() == '.html'
+    require(not (single and workspace), '--single 与 --workspace 不能同时使用')
+    require(not (single or workspace) or (html_output and delivery is None),
+            '--single 或 --workspace 需指定 --out 文件.html，不能与 --deliver 同用')
+    require(not demo or html_output, '--demo 需指定 --out 文件.html')
+    require(not overwrite or args.out, '--overwrite 需指定 --out')
+    require(not modified or args.out or delivery, '修改画布需指定 --out 或 --deliver')
+    builtin = json.loads((ROOT / 'data/styles.json').read_text(encoding='utf-8'))
+    source = expand_fragments(source)
+    themes = merge_themes(source, builtin)
+    if batch is not None:
+        from canvas_edit import batch_edit
+        operations = read_json(batch)
+        require(isinstance(operations, list), '--batch 需要 JSON 数组')
+        source = batch_edit(source, operations, themes)
+        themes = merge_themes(source, builtin)
     pages = boards(source, themes)
     index = select(source, pages, args.board)
     page, spec = pages[index]
@@ -325,30 +418,57 @@ def run(source, args):
     if args.node is not None:
         target = next((n for n in layers(spec['nodes']) if n['id'] == args.node), None)
         require(target is not None, f'未找到图层：{args.node}')
-    if args.set or args.append or args.remove:
-        require(args.out, '修改画布需指定 --out 新文件')
+    if edits:
         if args.node is not None:
             edit_node(page, target, args)
         elif args.board is not None and 'artboards' in source:
             source['artboards'][index] = apply_mutations(page, args.set, args.append, args.remove)
         else:
             source = apply_mutations(source, args.set, args.append, args.remove)
+        themes = merge_themes(source, builtin)
         pages = boards(source, themes)
         index = select(source, pages, None) if args.board is None else min(index, len(pages)-1)
         page, spec = pages[index]
     multiple = 'artboards' in source
+    # Validate the entire workspace above, then report on the exact document being exported.
+    if multiple and html_output and (single or (args.board is not None and not modified and not workspace)):
+        from canvas_delivery import single_board
+        source = single_board(source, pages, index)
+        pages = boards(source, themes)
+        index = 0
+        page, spec = pages[index]
+    elif multiple and args.board is not None and (args.out or delivery):
+        source['activeArtboard'] = page['id']
     nodes = list(layers(spec['nodes']))
+    report = {}
+    if diff is not None:
+        from canvas_history import diff_sources
+        old_path = local_root(diff)
+        old = extract(old_path) if old_path.suffix.lower() in ('.html', '.htm') else read_json(old_path)
+        report['diff'] = diff_sources(expand_fragments(old), source)
+    if getattr(args, 'check', False) or delivery:
+        from canvas_check import check_pages
+        report['issues'] = check_pages(source, pages, themes)
+    if delivery:
+        from canvas_delivery import deliver
+        return {**deliver(local_root(delivery), source, pages, themes, index, report['issues']), **report}
     if not args.out:
+        if report:
+            return {'ok': True, **report}
         start = args.offset
         require(start >= 0, '--offset 不能为负')
         if args.node is None:
             result = {'title': spec.get('title', page['id'] if multiple else None),
+                      'number': board_number(page, index),
+                      'meta': (source if args.board is None else page).get('meta', {}),
                       'total': len(nodes), 'offset': start,
                       'nodes': [{k: n[k] for k in ('id', 'type', 'text') if k in n}
                                 for n in nodes[start:start+30]]}
             if multiple and args.board is None:
                 result['artboards'] = [{'id': p['id'], 'title': s.get('title', p['id']),
-                                        'total': sum(1 for _ in layers(s['nodes']))} for p, s in pages]
+                                        'number': board_number(p, i), 'meta': p.get('meta', {}),
+                                        'total': sum(1 for _ in layers(s['nodes']))}
+                                       for i, (p, s) in enumerate(pages)]
                 result['activeArtboard'] = page['id']
             return result
         if target['type'] == 'table':
@@ -366,23 +486,15 @@ def run(source, args):
     path = local_root(args.out)
     suffix = path.suffix.lower()
     require(suffix in ('.html', '.json', '.svg'), '输出应为 .html、.json 或 .svg')
-    require(not path.exists(), '目标已存在，请改用新路径')
-    if multiple and args.board is not None:
-        source['activeArtboard'] = page['id']
     if suffix == '.html':
         data = document(source, themes, pages if demo else None, index)
     elif suffix == '.svg':
-        tokens = themes[board_style(page, source)]['tokens']
-        if multiple:
-            spec = {'title': page['id'], **spec}
-        try:
-            proc = subprocess.run(['node', str(ASSETS / 'canvas-render.js')],
-                                  input=json.dumps([spec, tokens], allow_nan=False), encoding='utf-8', capture_output=True)
-        except FileNotFoundError:
-            raise ValueError('命令行 SVG 导出需 Node.js；也可生成 HTML 后在浏览器导出') from None
-        require(proc.returncode == 0, proc.stderr[:500])
-        data = proc.stdout
+        from canvas_delivery import render_svg
+        data = render_svg(source, page, spec, themes)
     else:
         data = json.dumps(source, ensure_ascii=False, indent=2, allow_nan=False)
-    atomic_write(path, data.encode('utf-8'))
-    return {'ok': True, 'out': str(path), 'nodes': len(nodes)}
+    from canvas_history import write_output
+    backup = write_output(path, data.encode('utf-8'), overwrite)
+    if backup:
+        report['backup'] = backup
+    return {'ok': True, 'out': str(path), 'nodes': len(nodes), **report}

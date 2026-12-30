@@ -5,9 +5,22 @@ description: 设计或修改半导体晶圆厂 UCD 界面、效果图和可点�
 
 # UCD Studio
 
-## 默认：可编辑的离线 HTML
+## 先选交付方式
 
 用户要原型、效果图、界面设计时用 `canvas`。只编写紧凑 JSON，**不要读取或改写大段 HTML、SVG、渲染库源码**。每屏一个画板，相关页面放进同一份 `artboards`。要演示操作就加点击事件，交付 HTML 并说明预览路径；不接后台、不真实提交数据。接手已有稿时直接看下方「接手用户保存的 HTML」。
+
+以下在 `ucd-studio` 上级目录执行。Python 3.10+；`--deliver`、`--check`、命令行 SVG 另需 Node.js 18+，无需 npm。无 Node 时生成 HTML，在浏览器导出 SVG/PNG。
+
+```text
+python ucd-studio/scripts/ucd.py canvas --from-spec ucd-studio/examples/workspace.json --deliver review
+python ucd-studio/scripts/ucd.py canvas --html review/workspace.html --board approve --out approve.html
+python ucd-studio/scripts/ucd.py canvas --html review/workspace.html --board approve --set title=待办 --single --demo --out todo.html
+python ucd-studio/scripts/ucd.py canvas --html review/workspace.html --board approve --workspace --out all.html
+```
+
+- **整套交付**：`--deliver` 指向新目录或空目录，自动检查全板。给用户 `review/index.html`，说明 `workspace.html` 可编辑、`demo.html#board=approve&clean=1` 可纯净演示；另含源 JSON、清单和逐板 SVG。复核 `issues`，外发前脱敏。
+- **只要 HTML**：`--out 文件.html` 默认可编辑，加 `--demo` 去掉编辑器。多板输入指定 `--board` 且无修改时默认只出该板；未选板或带修改（含 `--batch`）默认保留全板。互斥的 `--single` / `--workspace` 强制单板 / 全板。单板移除 `navigate/back`，保留板内交互；要跨页演示用全板。
+- **其他输出**：`--out 文件.svg` 只出当前板，`.json` 和 `--deliver` 保留全板。`--board` 用 ID 选板（兼容 `--borad`），全板输出时设为起始页。`--deliver` 与 `--out` 二选一。
 
 ### 晶圆厂默认设计
 
@@ -24,8 +37,6 @@ python <skill>/scripts/ucd.py canvas --html design.html --demo --out review.html
 python <skill>/scripts/ucd.py canvas --html design.html --out design.svg
 ```
 
-只要图片时直接 `--from-spec design.json --out design.svg`。生成 HTML、查询与修改只需 Python 3.10+；命令行出 SVG 另需 Node.js 18+，不需 npm 安装。无 Node 时打开 HTML 导出 SVG/PNG。
-
 ### 首选页面模板，先写业务数据
 
 ```json
@@ -40,6 +51,7 @@ python <skill>/scripts/ucd.py canvas --html design.html --out design.svg
 | template | 业务字段 | 源配置 |
 |---|---|---|
 | `admin-list` | `columns`、`rows`，可选 `search`（文字或 false）、`filters`（字符串数组或按列配置）、`total`、`badges`、`linkColumn`、`pageSize`、`rowHeight`、`levels` | [列表](examples/admin-list.json) |
+| `tree-table` | 同列表，必填 `levels`，默认行高 28、字号 13，无默认主按钮 | [设备台账](examples/tree-table.json) |
 | `dashboard` | `stats` 或 `charts:[{"title":"趋势","type":"line","data":{"周一":8,"周二":12}}]`；`bar` 横向柱图 | [晶圆测试良率仪表盘](examples/dashboard-template.json) |
 | `form` | `fields:{"配方编号":"PR-300-A"}` 或 `sections:{"配方信息":{"配方编号":"PR-300-A"}}`；`formColumns` 默认 4 | [涂胶配方配置](examples/form-template.json) |
 | `detail` | 同表单，生成只读字段，可追加 `nodes` | [工艺变更详情](examples/detail-template.json) |
@@ -50,6 +62,7 @@ python <skill>/scripts/ucd.py canvas --html design.html --out design.svg
 
 - `admin-list` 每页 `pageSize` 默认 20（1–200），行高 `rowHeight` 默认 32px（26–60）。`"filters":[{"text":"全部状态","column":1}]` 筛选第二列。搜索、筛选、分页只用实际 `rows`，`total` 不会补数据。树表 `levels` 与行一一对应，规则同 `tree`。见[工厂设备树](demo/factory-tree.html)和[配置](examples/factory-tree.json)。
 - 自由层 `search`、`select`、`pagination` 用 `tableId` 指向本板表格；`select` 再用 `filterColumn` 指定列（从 0 起）。
+- 列表模板与 `table` 均可设 `columnWidths`（逐列整数像素）、`actionColumn`（从 0 起，居中链接样式，不参与关键词搜索，点击另配事件）、`readonly:true`（禁用表格文字原位编辑）。
 - `form` 的 `fields` 和 `sections` 内字段值可沿用字符串，也可用对象。`options` 为字符串数组，`inputType` 可选 `text/number/email/date`。表单 `action` 自动启用 `validate:true`；自由层 `button` 可显式开启。预览只校验，不实际提交。
 
 ```json
@@ -86,7 +99,9 @@ python <skill>/scripts/ucd.py canvas --html workspace.html --board list --node t
 python <skill>/scripts/ucd.py canvas --html revised.html --board approve --out approve.svg
 ```
 
-`--board` 选画板，`--node` 选其中的图层。未选画板时，查层、改层和导出 SVG 默认使用当前画板；不带 `--node` 的修改作用于 `--board` 指定的页面，未指定则修改整个输入对象。HTML/JSON 总是保留所有页面。
+`--node` 选板内图层，默认在当前板查找。命令行 `--set/--append/--remove` 不带 `--node` 时修改指定板，连 `--board` 也省略则修改输入根对象。
+
+工作区或单页根可用 `customStyles` 派生主题，用 `style` 引用；工作区和画板可附 `meta` 对象，板上用 `number` 设置展示编号。重复区域用 `fragments` 定义节点树，通过 `use`、`id`、`overrides` 实例化，见[复用示例](examples/reuse.json)。输出已展开，保留原始片段稿。
 
 ### 按需添加点击交互
 
@@ -155,7 +170,7 @@ python <skill>/scripts/ucd.py components --key spc-monitor
 
 ### 接手用户保存的 HTML
 
-先查摘要，仅在需要时取单层，直接改到新文件。**以用户最新保存的 HTML 为准**，不要用旧 JSON 覆盖手工调整。以下以 `admin-list` 申请列表示例为例。
+先查摘要，仅在需要时取单层，直接改到新文件。**以用户最新保存的 HTML 为准**，不要用旧 JSON 覆盖手工调整。以下 `design.html` 来自 [admin-list](examples/admin-list.json)。
 
 ```text
 python <skill>/scripts/ucd.py canvas --html design.html
@@ -163,8 +178,9 @@ python <skill>/scripts/ucd.py canvas --html design.html --node action
 python <skill>/scripts/ucd.py canvas --html design.html --node action --set text=创建申请 --set width=128 --out v2.html
 python <skill>/scripts/ucd.py canvas --html v2.html --node table --set rows.0.2=E1032 --out v3.html
 python <skill>/scripts/ucd.py canvas --html v3.html --out v3.json
+python <skill>/scripts/ucd.py canvas --html v3.html --diff design.html --check
 ```
 
 摘要每次 30 层，单表每次 10 行，`--offset` 从 0 起。可重复 `--set`、`--append`、`--remove`，未指定 `--node` 则修改根对象（如 `--set style=jade`）。输出用新文件名。需要图片时从修改后的 HTML 导出。
 
-设计模式下检索本地组件库、选层并用属性面板编辑；预览模式只演示，跳转、浮层和标签状态不写回设计。交付前走一遍关键路径。保存可编辑 HTML 保留全部画板和交互配置；只需评审时用浏览器或 `--demo` 另导出无编辑器的纯演示 HTML。**纯演示仍含数据，外发前先脱敏。** SVG/PNG 仅为当前画板静态图。详见[离线操作](USAGE.md)与[设计规范](DESIGN.md)。
+多处改动用 `--batch edits.json --out v4.html`（[五种操作与限制](USAGE.md#批量编辑)）。`--diff 旧文件` 比较源结构，`--check` 检查全部画板。仅获准覆盖时加 `--overwrite`，记录返回的 `backup` 路径。交付前走一遍关键路径；预览状态不写回设计。**纯演示仍含数据，外发前先脱敏。** 详见[设计规范](DESIGN.md)。

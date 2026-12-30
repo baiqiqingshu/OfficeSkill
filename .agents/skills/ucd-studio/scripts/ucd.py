@@ -6,7 +6,7 @@ import sys
 
 sys.dont_write_bytecode = True
 import canvas
-from canvas_io import local_root, require
+from canvas_io import local_root
 from registry import search_components
 
 
@@ -15,9 +15,7 @@ def load_spec(source):
         return json.loads(sys.stdin.buffer.read().decode('utf-8-sig'))
     if source.lstrip().startswith('{'):
         return json.loads(source)
-    path = local_root(source)
-    require(path.stat().st_size <= 32 * 1024 * 1024, 'JSON 超过 32 MB')
-    return json.loads(path.read_text(encoding='utf-8-sig'))
+    return canvas.read_json(source)
 
 
 def main():
@@ -35,10 +33,19 @@ def main():
     source = p.add_mutually_exclusive_group(required=True)
     source.add_argument('--from-spec',help='画布 JSON 文件、内联 JSON 或 -')
     source.add_argument('--html',help='从画布 HTML 提取配置')
-    p.add_argument('--out',help='新文件 .html / .json / .svg；省略时查看摘要或指定图层')
-    p.add_argument('--demo', action='store_true', help='导出离线交互演示，不含编辑器（需 --out 新文件.html）')
+    output = p.add_mutually_exclusive_group()
+    output.add_argument('--out', help='输出 .html / .json / .svg；省略时查看摘要或指定图层')
+    output.add_argument('--deliver', metavar='DIR', help='检查并生成离线交付目录（需 Node.js）')
+    p.add_argument('--overwrite', action='store_true', help='备份已有文件后覆盖 --out')
+    p.add_argument('--demo', action='store_true', help='导出离线交互演示，不含编辑器（需 --out 文件.html）')
     p.add_argument('--node',help='按 id 查看或修改图层')
-    p.add_argument('--board', help='按画板 id 查询、编辑或导出当前页')
+    p.add_argument('--board', '--borad', help='按画板 id 查询或编辑；未修改时 HTML 默认仅导出此板')
+    scope = p.add_mutually_exclusive_group()
+    scope.add_argument('--single', action='store_true', help='HTML 仅导出当前画板，即使有修改')
+    scope.add_argument('--workspace', action='store_true', help='HTML 保留全部画板')
+    p.add_argument('--batch', metavar='FILE', help='依次执行 JSON 数组中的编辑操作')
+    p.add_argument('--check', action='store_true', help='检查所有画板（需 Node.js）')
+    p.add_argument('--diff', metavar='FILE', help='与旧 JSON 或可编辑 HTML 比较')
     p.add_argument('--set',action='append',default=[],help='字段路径=值；可重复')
     p.add_argument('--append',action='append',default=[])
     p.add_argument('--remove',action='append',default=[])
