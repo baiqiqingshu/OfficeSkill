@@ -26,9 +26,9 @@ export function project(root, query, table) {
   const filtering = Boolean(search || query.verification || level || filters.length)
   const key = table && sort && (sort.startsWith(':') ? node => field(node, sort.slice(1)) : keys.get(sort))
   let matches = 0
+  const counts = filtering ? { total: 0, passed: 0 } : null
 
-  function match(node) {
-    if (query.verification && verification(node) !== query.verification) return false
+  function matchOtherFilters(node) {
     if (level && (node.type !== 'case' || (node.level || '未设置') !== level)) return false
     if (!filters.every(([name, value]) => field(node, name).toLowerCase().includes(value))) return false
     return !search || [node.title, node.description, tags(node), node.level, verification(node),
@@ -38,7 +38,13 @@ export function project(root, query, table) {
 
   function visit(node) {
     const children = node.children.map(visit).filter(Boolean)
-    if (match(node)) matches++
+    const eligible = matchOtherFilters(node)
+    // 同一次投影中先统计其他条件下的候选用例，再应用当前状态。
+    if (counts && eligible && node.type === 'case') {
+      counts.total++
+      if (node.checked) counts.passed++
+    }
+    if (eligible && (!query.verification || verification(node) === query.verification)) matches++
     else if (node !== root && !children.length) return null
     if (key && children.length > 1) {
       const values = new Map(children.map(child => [child, key(child)]))
@@ -46,7 +52,7 @@ export function project(root, query, table) {
     }
     return { ...node, children }
   }
-  return { root: filtering || key ? visit(root) : root, matches, filtering }
+  return { root: filtering || key ? visit(root) : root, matches, filtering, counts }
 }
 
 function cell(value) {

@@ -1,0 +1,95 @@
+/*
+Required Notice: Copyright 2026 清晨方白晓 (Fang Baixiao in the morning)
+DawnUI · Rapport / Filter Counts + Elastic / Stretch Toggle (2bfa5fd)，原生 CSS 适配
+PolyForm Noncommercial 1.0.0: https://polyformproject.org/licenses/noncommercial/1.0.0
+*/
+#statusChoices {
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  background: #f5f8f7;
+  border: 1px solid #cbdedb;
+  border-radius: 9px;
+}
+#statusChoices button {
+  min-height: 27px;
+  padding: 2px 7px;
+  gap: 4px;
+  color: #163638;
+  border-radius: 6px;
+}
+#statusChoices span {
+  padding: 0 5px;
+  font: 600 12px/18px system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  background: #e1ecea;
+  border-radius: 9px;
+}
+#statusChoices [value="待验"] span { background: #ffebbf; color: #794900 }
+#statusChoices button:hover { background: #dfefec; color: #075c56 }
+#statusChoices button[aria-pressed="true"] { color: white; background: #08766e }
+#statusChoices [aria-pressed="true"] span { color: inherit; background: #ffffff29 }
+#statusChoices button:focus-visible, #columnRows input[type=checkbox]:focus-visible {
+  outline: 2px solid #163638;
+  outline-offset: 1px;
+  z-index: 1;
+}
+#view[data-status-preview="通过"] .cv-item[data-kind="case"]:has(.cv-pending),
+#view[data-status-preview="待验"] .cv-item[data-kind="case"]:has(.cv-passed) {
+  opacity: .25;
+}
+#summary {
+  display: inline-flex;
+  flex-direction: column-reverse;
+  gap: 4px;
+  font-variant-numeric: tabular-nums;
+  color: #163638;
+}
+#summary progress {
+  appearance: none;
+  width: 100%;
+  height: 5px;
+  border: none;
+  border-radius: 6px;
+  overflow: hidden;
+  background: #dceae7;
+}
+#summary progress::-webkit-progress-bar { background: #dceae7 }
+#summary progress::-webkit-progress-value { background: #08766e }
+#summary progress::-moz-progress-bar { background: #08766e }
+
+@media (forced-colors: none) {
+  #columnRows input[type=checkbox] {
+    appearance: none;
+    position: relative;
+    width: 38px;
+    height: 20px;
+    border: none;
+    border-radius: 12px;
+    margin: 0 6px 0 0;
+    cursor: pointer;
+    background: #66817f;
+    box-shadow: inset 0 1px 3px #16363842;
+  }
+  #columnRows input:checked { background: #08766e }
+  #columnRows input[type=checkbox]::before {
+    content: "";
+    position: absolute;
+    inset: 2px 20px 2px 2px;
+    background: #fff;
+    border-radius: 10px;
+    box-shadow: 0 1px 3px #16363855;
+  }
+  #columnRows input[type=checkbox]:checked::before { left: 20px; right: 2px }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #statusChoices button { transition: background .15s, color .15s }
+  #view .cv-item[data-kind="case"] { transition: opacity .18s }
+  #columnRows input[type=checkbox] {
+    --lead: .3s cubic-bezier(.5,0,.2,1);
+    --trail: .55s cubic-bezier(.34,1.56,.64,1) .08s;
+    transition: background .35s;
+  }
+  #columnRows input[type=checkbox]::before { transition: left var(--lead), right var(--trail) }
+  #columnRows input[type=checkbox]:checked::before { transition: right var(--lead), left var(--trail) }
+}

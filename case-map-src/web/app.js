@@ -3,8 +3,12 @@ import { renderView } from './views.js'
 import { renderMarkdown, renderTags } from './rich.js'
 import { copyMap } from './png.js'
 import { newQuery, project, sortKeys, compare, toCSV } from './query.js'
+import { statusChoices, progressSummary } from './dawn.js'
 
 const $ = id => document.getElementById(id)
+const updateChoices = statusChoices($('filterStatus'), $('view'))
+const updateSummary = progressSummary($('summary'))
+const totals = { total: 0, passed: 0 }
 const paths = {
   map: 'M3 9h6v6H3z M15 3h6v6h-6z M15 15h6v6h-6z M9 12h3m3-6h-1q-2 0-2 2v8q0 2 2 2h1',
   table: 'M3 4h18v16H3z M3 9h18M3 14h18M10 9v11',
@@ -170,6 +174,10 @@ function status() {
 }
 
 function index(node, parent) {
+  if (node.type === 'case') {
+    totals.total++
+    if (node.checked) totals.passed++
+  }
   nodes.set(node.id, node)
   parents.set(node.id, parent)
   node.children.forEach(child => index(child, node))
@@ -202,7 +210,8 @@ function projection() {
 
 function drawView() {
   const { mode, selected, viewState } = active
-  const { root, matches, filtering } = projection()
+  const { root, matches, filtering, counts } = projection()
+  updateChoices(counts ?? totals)
   const collapsed = filtering ? active.filteredCollapsed : active.collapsed
   $('results').textContent = filtering ? `匹配 ${matches} 项` : ''
   const containsSelection = node => node.id === selected || node.children.some(containsSelection)
@@ -228,8 +237,11 @@ function drawView() {
 }
 
 function preview(tags) {
-  renderMarkdown($('titlePreview'), $('title').value)
-  renderMarkdown($('descriptionPreview'), $('description').value)
+  for (const id of ['title', 'description']) {
+    const target = $(id + 'Preview'), text = $(id).value
+    renderMarkdown(target, text)
+    if (!target.childElementCount && target.textContent === text) target.replaceChildren()
+  }
   renderTags($('tagPreview'), tags)
 }
 
@@ -297,9 +309,9 @@ function render(resuming = false) {
   }
   nodes.clear()
   parents.clear()
+  totals.total = totals.passed = 0
   index(root, null)
-  const cases = [...nodes.values()].filter(n => n.type === 'case')
-  $('summary').textContent = `通过 ${cases.filter(n => n.checked).length} / ${cases.length} 用例`
+  updateSummary(totals)
   renderQuery()
   details()
   if (resuming) {

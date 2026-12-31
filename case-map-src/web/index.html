@@ -6,15 +6,28 @@
   <title>用例脑图</title>
   <link rel="stylesheet" href="./app.css">
   <link rel="stylesheet" href="./select.css">
+  <link rel="stylesheet" href="./dawn.css">
   <link rel="stylesheet" href="./rich.css">
   <script type="module" src="./window.js"></script>
   <script type="module" src="./app.js"></script>
 </head>
 <body>
   <header class="bar chrome">
-    <h1><span class="brand" data-icon="map"></span>用例脑图</h1>
+    <h1>
+      <svg class="brand" aria-hidden="true" viewBox="0 0 32 32" fill="none">
+        <rect width="32" height="32" rx="9" fill="currentColor"/>
+        <path d="M9 16h4q3 0 3-3V11q0-3 3-3h4M13 16q3 0 3 3v2q0 3 3 3h4" stroke="white" stroke-width="2"/>
+        <circle cx="8" cy="16" r="3.5" fill="white"/>
+        <circle cx="24" cy="8" r="3" fill="white"/>
+        <circle cx="24" cy="24" r="3" fill="#91ead4"/>
+      </svg>用例脑图
+    </h1>
     <input type="file" id="files" accept=".md,text/markdown" multiple hidden>
     <button id="open" data-icon="open" title="选择一个或多个 Markdown 文件，也可直接拖入页面">打开文件</button>
+    <div class="documents">
+      <nav id="tabs" aria-label="已打开的脑图"></nav>
+      <button id="reopen" hidden>重新打开初始文档</button>
+    </div>
     <span id="hint" role="status">可拖入多个 .md 文件</span>
     <span id="status" role="status">正在读取…</span>
     <button id="download" data-icon="download" disabled>下载 Markdown</button>
@@ -31,10 +44,6 @@
       </button>
     </div>
   </header>
-  <div class="documents chrome">
-    <nav id="tabs" aria-label="已打开的脑图"></nav>
-    <button id="reopen" hidden>重新打开初始文档</button>
-  </div>
   <div class="notice chrome" id="importNotice" hidden>
     <span role="alert" id="importError"></span>
     <button id="dismiss" data-icon="close" aria-label="关闭导入提示"></button>
@@ -51,25 +60,34 @@
     </nav>
     <button id="undo" data-icon="undo" title="撤销 (Ctrl+Z)">撤销</button>
     <div id="actions">
-      <button id="expand" data-icon="expand">全部展开</button>
-      <button id="collapse" data-icon="fold">全部折叠</button>
-      <button id="group" data-icon="group">添加分组</button>
-      <button id="case" data-icon="case">添加用例</button>
-      <button id="copy" data-icon="copy">复制脑图</button>
-      <button id="csv" data-icon="download" title="按当前筛选和显示顺序导出全部用例（含折叠项）">导出 CSV</button>
+      <div class="toolset">
+        <button id="expand" data-icon="expand" title="全部展开">全部展开</button>
+        <button id="collapse" data-icon="fold" title="全部折叠">全部折叠</button>
+      </div>
+      <div class="toolset">
+        <button id="group" data-icon="group" title="添加分组">添加分组</button>
+        <button id="case" data-icon="case" title="添加用例">添加用例</button>
+      </div>
+      <div class="toolset">
+        <button id="copy" data-icon="copy" title="复制脑图">复制脑图</button>
+        <button id="csv" data-icon="download" title="按当前筛选和显示顺序导出全部用例（含折叠项）">导出 CSV</button>
+      </div>
     </div>
     <span id="summary"></span>
   </div>
   <div class="chrome toolbar" id="query" hidden>
-    <input id="search" type="search" placeholder="搜索标题、描述、标签、字段…" aria-label="搜索节点">
+    <label class="search-box">
+      <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+      <input id="search" type="search" placeholder="搜索标题、描述、标签、字段…" aria-label="搜索节点">
+    </label>
     <select id="filterStatus" aria-label="状态筛选">
       <option value="">全部状态</option><option>待验</option><option>通过</option>
     </select>
     <select id="filterLevel" aria-label="级别筛选"></select>
     <select id="sort" aria-label="同级排序" title="仅对树表的同级节点排序，不改变源码"></select>
     <button id="direction"></button>
-    <button id="columns">列管理</button>
-    <button id="clear">重置</button>
+    <button id="columns"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M15 4v16"/></svg>列管理</button>
+    <button id="clear"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg>重置</button>
     <span id="results" role="status"></span>
     <div id="columnFilters"></div>
   </div>
@@ -99,11 +117,13 @@
       <p id="outsideFilter" hidden>当前节点不在筛选结果中，仍可在此编辑。</p>
       <label>标题<input id="title" autocomplete="off" required></label>
       <div id="titlePreview"></div>
-      <label id="verification"><input type="checkbox" id="checked">验核通过</label>
-      <label id="levelLabel">级别<input id="level" placeholder="L0、L1、L2、LX 或留空" autocomplete="off"></label>
+      <div class="case-meta">
+        <label id="verification"><input type="checkbox" id="checked">验核通过</label>
+        <label id="levelLabel">级别<input id="level" placeholder="如 L0、LX" title="L0、L1、L2、LX 或留空" autocomplete="off"></label>
+      </div>
       <label>标签<input id="tags" placeholder="多个标签用空格分隔" autocomplete="off"></label>
       <div id="tagPreview"></div>
-      <label>描述<textarea id="description" rows="6" placeholder="补充操作步骤、预期结果或验核记录"></textarea></label>
+      <label>描述<textarea id="description" rows="4" placeholder="补充操作步骤、预期结果或验核记录"></textarea></label>
       <div id="descriptionPreview" aria-label="Markdown 预览"></div>
       <div id="customFields"></div>
       <section id="position">
@@ -117,7 +137,7 @@
     </aside>
     <div class="chrome" id="editor" hidden>
       <textarea id="source" spellcheck="false" wrap="off" aria-label="Markdown 源码"></textarea>
-      <footer>Markdown · 每层缩进两个空格，切换视图或保存时校验</footer>
+      <footer><strong data-icon="code">Markdown</strong>每层缩进两个空格，切换视图或保存时校验</footer>
     </div>
   </main>
   <div id="drop" class="chrome" hidden>松开以在新标签中打开文件</div>

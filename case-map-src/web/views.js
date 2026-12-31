@@ -8,9 +8,11 @@ document.head.append(stylesheet)
 
 const activeViews = new WeakMap()
 const paths = {
+  root: 'M3 9h6v6H3zM15 3h6v6h-6zM15 15h6v6h-6zM9 12h3M15 6h-3v12h3',
+  case: 'M14 3H5v18h14V8Zm0 0v5h5M9 12h6m-6 4h4',
   folder: 'M3 7V5a1 1 0 0 1 1-1h6l3 3h7a1 1 0 0 1 1 1v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Zm0 2h18',
-  pending: 'M5 3h14q2 0 2 2v14q0 2-2 2H5q-2 0-2-2V5q0-2 2-2Z',
-  passed: 'M5 3h14q2 0 2 2v14q0 2-2 2H5q-2 0-2-2V5q0-2 2-2ZM7 12l3 3 7-7',
+  pending: 'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0ZM12 7v5l3 2',
+  passed: 'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0ZM8 12l3 3 5-6',
   expand: 'M9 5l7 7-7 7',
   collapse: 'M5 9l7 7 7-7',
   addGroup: 'M3 9V5h7l3 3h8v5M3 9v10h9m6-5v8m-4-4h8',
@@ -72,7 +74,9 @@ export function renderView(container, {
   } else {
     const header = table.createTHead().insertRow()
     for (const title of ['分组与用例', '验核', '级别', '标签', '描述', ...columns, '添加']) {
-      header.append(el('th', '', title))
+      const th = el('th', '', title)
+      th.scope = 'col'
+      header.append(th)
     }
     view.append(table)
   }
@@ -92,9 +96,10 @@ export function renderView(container, {
     }
 
     const line = el('div', 'cv-line')
-    if (!map) line.style.paddingInlineStart = `${depth * 22}px`
+    if (!map) line.style.setProperty('--cv-depth', depth)
     if (children.length) {
-      const toggle = control(folded ? 'expand' : 'collapse', folded ? '展开' : '折叠', () => {
+      const symbol = map ? (folded ? 'plus' : 'minus') : (folded ? 'expand' : 'collapse')
+      const toggle = control(symbol, folded ? '展开' : '折叠', () => {
         if (map) state.anchor = { id, y: item.getBoundingClientRect().top }
         onToggle(id)
       })
@@ -109,14 +114,17 @@ export function renderView(container, {
     } else if (!map) {
       line.append(el('span', 'cv-space'))
     }
-    const status = checked ? '通过' : '待验'
+    let result
     if (group) {
-      line.append(icon('folder'))
+      line.append(icon(depth ? 'folder' : 'root'))
+      result = el('span', 'cv-type', depth ? '分组' : '根分组')
     } else {
-      const check = control(checked ? 'passed' : 'pending', checked ? '改为待验' : '标记通过', () => onCheck(id))
-      check.dataset.action = 'check'
-      check.setAttribute('aria-pressed', String(checked))
-      line.append(check)
+      if (!map || !node.level) line.append(icon('case'))
+      result = control(checked ? 'passed' : 'pending', checked ? '改为待验' : '标记通过', () => onCheck(id))
+      result.dataset.action = 'check'
+      result.setAttribute('aria-pressed', String(checked))
+      result.classList.add(checked ? 'cv-passed' : 'cv-pending')
+      result.append(checked ? '通过' : '待验')
     }
     const name = el('button', 'cv-title')
     renderMarkdown(name, title || '未命名')
@@ -133,11 +141,10 @@ export function renderView(container, {
     }
     if (group && folded && children.length) line.append(el('span', 'cv-count', children.length))
 
-    const result = el('span', group ? 'cv-type' : checked ? 'cv-passed' : 'cv-pending',
-      group ? (depth ? '分组' : '根分组') : status)
     const tags = el('div', 'cv-tags')
     renderTags(tags, node.tags)
     const level = el('span', 'cv-level', node.level)
+    if (node.level) level.dataset.level = node.level
     const actions = el('div', 'cv-actions')
     if (group) {
       actions.append(
@@ -319,6 +326,8 @@ function bindDrag(view, items, onMove, panBy) {
 
 function setupCanvas(view, world, state, items) {
   const tools = el('div', 'cv-tools')
+  tools.setAttribute('role', 'group')
+  tools.setAttribute('aria-label', '脑图缩放')
   const percent = el('button', 'cv-percent')
   percent.type = 'button'
   percent.title = '恢复原始大小'
@@ -339,12 +348,24 @@ function setupCanvas(view, world, state, items) {
     const w = view.clientWidth, h = view.clientHeight - 48
     const width = world.offsetWidth, height = world.offsetHeight
     if (!w || !width || !height || h <= 0) return
-    // 高树允许纵向平移，但不能用高度的可读性下限阻止窄屏适配宽度。
+    // 窄屏首次展示优先可读性，显式适应画布仍按全图宽高缩放。
+    const narrow = !all && w < 600
     const heightScale = Math.max(all ? min : .75, (h - 56) / height)
-    const scale = Math.max(min, Math.min(1, (w - 64) / width, heightScale))
+    const gutter = w < 600 ? 14 : 32
+    const scale = Math.max(narrow ? .75 : min, Math.min(1, (w - gutter * 2) / width, heightScale))
     state.camera = {
-      scale, x: Math.max(24, (w - width * scale) / 2),
+      scale, x: Math.max(gutter, (w - width * scale) / 2),
       y: (h - height * scale) / 2,
+    }
+    if (narrow) {
+      const root = world.firstElementChild
+      const first = world.querySelector(':scope > .cv-children > .cv-branch > .cv-item')
+      if (first) {
+        // 首分支可能高于视口，向下移时给根节点下方的缩放工具留空。
+        const rootLimit = h - gutter - (root.offsetTop + root.offsetHeight) * scale
+        const firstTop = first.offsetParent.offsetTop + first.offsetTop
+        state.camera.y = Math.max(state.camera.y, Math.min(rootLimit, gutter - firstTop * scale))
+      }
     }
     draw()
   }
