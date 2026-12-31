@@ -2,7 +2,8 @@
 async function renderPNG(world) {
   const href = new URL('./views.css', import.meta.url).href
   const rich = new URL('./rich.css', import.meta.url).href
-  const sheets = [...document.styleSheets].filter(item => item.href === href || item.href === rich)
+  const appearance = new URL('./appearance.css', import.meta.url).href
+  const sheets = [...document.styleSheets].filter(item => [href, rich, appearance].includes(item.href))
   if (!sheets.some(item => item.href === href) || !world.offsetWidth || !world.offsetHeight) {
     throw new Error('脑图尚未完成渲染，请稍后重试')
   }
@@ -14,7 +15,8 @@ async function renderPNG(world) {
   const scale = Math.min(2, 16384 / Math.max(width, height), Math.sqrt(24e6 / (width * height)))
   if (scale < 0.25) throw new Error('脑图过大，请折叠部分分支后再复制')
 
-  const view = document.createElement('div')
+  // 浅克隆保留主题、图案和画布色，不复制浮动工具栏。
+  const view = world.closest('.cv-map').cloneNode(false)
   view.className = 'cm-view cv-map'
   view.lang = 'zh-CN'
   const style = document.createElement('style')

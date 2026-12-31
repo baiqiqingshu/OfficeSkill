@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="./select.css">
   <link rel="stylesheet" href="./dawn.css">
   <link rel="stylesheet" href="./rich.css">
+  <link rel="stylesheet" href="./appearance.css">
   <script type="module" src="./window.js"></script>
   <script type="module" src="./app.js"></script>
 </head>
@@ -61,6 +62,7 @@
     <button id="undo" data-icon="undo" title="撤销 (Ctrl+Z)">撤销</button>
     <div id="actions">
       <div class="toolset">
+        <button id="appearance" data-icon="palette" aria-haspopup="dialog" aria-controls="appearancePanel" title="设置脑图主题与画布背景">外观</button>
         <button id="expand" data-icon="expand" title="全部展开">全部展开</button>
         <button id="collapse" data-icon="fold" title="全部折叠">全部折叠</button>
       </div>
@@ -91,17 +93,83 @@
     <span id="results" role="status"></span>
     <div id="columnFilters"></div>
   </div>
+  <dialog class="chrome" id="appearancePanel" aria-labelledby="appearanceTitle">
+    <form id="appearanceForm">
+      <div class="heading">
+        <h2 id="appearanceTitle">脑图外观</h2>
+        <span>实时预览</span>
+        <button type="button" id="closeAppearance" data-icon="close" aria-label="关闭并取消外观修改"></button>
+      </div>
+      <fieldset>
+        <legend>主题色板</legend>
+        <label><input type="radio" name="theme" value="teal"><span>墨青</span></label>
+        <label><input type="radio" name="theme" value="blue"><span>海蓝</span></label>
+        <label><input type="radio" name="theme" value="violet"><span>雾紫</span></label>
+        <label><input type="radio" name="theme" value="amber"><span>琥珀</span></label>
+      </fieldset>
+      <fieldset>
+        <legend>背景图案</legend>
+        <label><input type="radio" name="pattern" value="dots"><span>点阵</span></label>
+        <label><input type="radio" name="pattern" value="grid"><span>网格</span></label>
+        <label><input type="radio" name="pattern" value="plain"><span>纯色</span></label>
+        <label><input type="radio" name="pattern" value="lines"><span>横线</span></label>
+      </fieldset>
+      <div class="canvas-color">
+        <label for="canvasColor">画布底色</label>
+        <input type="color" id="canvasColor">
+        <output id="colorValue" for="canvasColor"></output>
+        <button type="button" id="clearColor" aria-label="清除自定义底色">清除</button>
+      </div>
+      <footer>
+        <button type="button" id="resetAppearance" data-icon="undo">恢复默认</button>
+        <button type="button" id="cancelAppearance">取消</button>
+        <button class="primary">应用</button>
+      </footer>
+    </form>
+  </dialog>
   <dialog class="chrome" id="manager" aria-labelledby="managerTitle">
     <div class="heading">
       <h2 id="managerTitle">自定义列</h2>
       <button id="closeManager" data-icon="close" aria-label="关闭列管理"></button>
     </div>
+    <p>勾选「开关列」可单击切换，取消后恢复文本编辑。更改设置不会改写已有值。</p>
+    <template id="columnRow">
+      <form autocomplete="off">
+        <input class="column-name" required>
+        <button>改名</button>
+        <button type="button" class="delete-column">删除</button>
+        <div class="column-options">
+          <label><input type="checkbox" class="map-column">脑图显示</label>
+          <label><input type="checkbox" class="toggle-column">开关列</label>
+        </div>
+        <div class="toggle-settings" hidden>
+          <label>关<input></label>
+          <label>开<input></label>
+          <button type="button" class="primary">应用文字</button>
+        </div>
+      </form>
+    </template>
     <div id="columnRows"></div>
     <form id="newColumn">
       <input id="columnName" placeholder="新列名" aria-label="新列名" required autocomplete="off">
       <button class="primary">添加列</button>
     </form>
     <div id="columnError" role="alert"></div>
+  </dialog>
+  <dialog class="chrome" id="closePrompt" aria-labelledby="closeTitle" aria-describedby="closeMessage">
+    <header>
+      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+        <path d="M10.3 4a2 2 0 0 1 3.4 0l8 14a2 2 0 0 1-1.7 3H4a2 2 0 0 1-1.7-3Z"/>
+        <path d="M12 9v4m0 4h.01"/>
+      </svg>
+      <h2 id="closeTitle">有未保存的更改</h2>
+    </header>
+    <p id="closeMessage">关闭后，未保存的更改将丢失。</p>
+    <ul id="closeFiles" aria-label="涉及的文件" tabindex="0"></ul>
+    <footer>
+      <button type="button" id="discardEdits">放弃更改并关闭</button>
+      <button type="button" id="keepEditing" class="primary" autofocus>返回编辑</button>
+    </footer>
   </dialog>
   <div id="feedback" role="status" hidden></div>
   <div id="empty" class="chrome" hidden>

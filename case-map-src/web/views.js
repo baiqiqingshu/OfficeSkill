@@ -1,5 +1,7 @@
 import { renderMarkdown, renderTags } from './rich.js'
 import { editable } from './table.js'
+import { applyAppearance } from './appearance.js'
+import { fieldValue, toggleLabels } from './toggle.js'
 
 const stylesheet = document.createElement('link')
 stylesheet.rel = 'stylesheet'
@@ -66,6 +68,7 @@ export function renderView(container, {
   const visibleColumns = new Set(root.mapColumns)
   const mapColumns = columns.filter(column => visibleColumns.has(column))
   const view = el('div', `cm-view cv-${mode}`)
+  if (map) applyAppearance(view, root.appearance)
   const items = new Map()
   const table = map ? null : el('table')
   const body = map ? el('div', 'cv-world') : table.createTBody()
@@ -91,9 +94,6 @@ export function renderView(container, {
     item.draggable = depth > 0
     if (selected === id) item.setAttribute('aria-current', 'true')
     items.set(id, { item, parent, group })
-    item.onclick = event => {
-      if (!event.target.closest('button,input,textarea,a')) onSelect(id)
-    }
 
     const line = el('div', 'cv-line')
     if (!map) line.style.setProperty('--cv-depth', depth)
@@ -128,9 +128,56 @@ export function renderView(container, {
     }
     const name = el('button', 'cv-title')
     renderMarkdown(name, title || '未命名')
-    name.type = 'button'
     name.dataset.action = 'select'
-    name.onclick = () => onSelect(id)
+    const rename = editable(name, node, 'title', '标题', onEdit, container, {
+      map, select: (map || selected !== id) && onSelect,
+    })
+    item.onclick = event => {
+      if (event.target.closest('button,.cv-editor,a')) return
+      if (map) name.focus({ preventScroll: true })
+      else if (event.detail === 2) return editCell(event.target)
+      onSelect(id)
+    }
+    item.ondblclick = event => {
+      if (event.target.closest('button,.cv-editor,a')) return
+      if (map) rename()
+      else editCell(event.target)
+    }
+    function editCell(target) {
+      target.closest('td')?.querySelector('.cv-editable:not(.cv-switch)')?.click()
+    }
+    function fieldButton(column, index) {
+      const value = fieldValue(root, node, column)
+      if (map && !value.trim()) return null
+      const button = el('button', map ? 'cv-field' : 'cv-cell-fields')
+      button.dataset.action = `field-${index}`
+      if (map) button.append(el('b', '', `${column}：`))
+      if (value) button.append(value)
+      const labels = toggleLabels(root, column)
+      if (!labels) {
+        editable(button, node, 'fields', column, onEdit, container, { map, select: onSelect })
+        return button
+      }
+      const [off, on] = labels
+      const next = value === on ? off : on
+      button.type = 'button'
+      button.classList.add('cv-switch')
+      if (!map) button.classList.add('cv-editable')
+      button.title = `单击切换为${next}`
+      button.setAttribute('aria-label', `${column}：${value || '空'}，${button.title}`)
+      button.setAttribute('aria-pressed', value === on ? 'true' : value === off ? 'false' : 'mixed')
+      button.onclick = event => {
+        event.stopPropagation()
+        if (event.detail > 1) return
+        onEdit(id, { fields: { ...node.fields, [column]: next } })
+      }
+      button.ondblclick = event => event.stopPropagation()
+      button.onkeydown = event => {
+        // 原生按钮负责 Enter / 空格激活，不触发节点快捷键。
+        if (event.key === 'Enter' || event.key === ' ') event.stopPropagation()
+      }
+      return button
+    }
     line.append(name)
     if (map && description) {
       const note = el('span', 'cv-note')
@@ -158,22 +205,17 @@ export function renderView(container, {
       else line.append(actions)
       item.append(line)
       if (node.tags.length) item.append(tags)
-      if (mapColumns.length && node.fields) {
+      if (mapColumns.length) {
         const badges = el('div', 'cv-fields')
-        for (const column of mapColumns) {
-          if (!Object.hasOwn(node.fields, column)) continue
-          const value = node.fields[column]
-          if (!value.trim()) continue
-          const badge = el('span', 'cv-field')
-          badge.append(el('b', '', `${column}：`), value)
-          badges.append(badge)
+        for (const [index, column] of mapColumns.entries()) {
+          const badge = fieldButton(column, index)
+          if (badge) badges.append(badge)
         }
         if (badges.childElementCount) item.append(badges)
       }
       branch.append(item)
     } else {
       item.insertCell().append(line)
-      editable(name, node, 'title', '标题', onEdit, container, selected !== id && onSelect)
       item.insertCell().append(result)
       function cell(key, label) {
         const button = el('button', `cv-cell-${key}`)
@@ -185,9 +227,8 @@ export function renderView(container, {
       else cell('level', '级别').append(level)
       cell('tags', '标签').append(tags)
       renderMarkdown(cell('description', '描述'), description)
-      for (const column of columns) {
-        const field = cell('fields', column)
-        if (Object.hasOwn(node.fields, column)) field.textContent = node.fields[column]
+      for (const [index, column] of columns.entries()) {
+        item.insertCell().append(fieldButton(column, index))
       }
       item.insertCell().append(actions)
       body.append(item)
@@ -428,7 +469,7 @@ function setupCanvas(view, world, state, items) {
   }
 
   view.onwheel = event => {
-    if (!state.camera) return
+    if (!state.camera || event.target.closest('.cv-editor')) return
     event.preventDefault()
     const bounds = view.getBoundingClientRect()
     const delta = event.deltaY * (event.deltaMode ? 16 : 1)
@@ -439,7 +480,7 @@ function setupCanvas(view, world, state, items) {
   view.onpointerdown = event => {
     if (!event.isPrimary || event.button !== 0) return
     moved = false
-    if (!state.camera || event.target.closest('.cv-tools,.cv-control')) return
+    if (!state.camera || event.target.closest('.cv-tools,.cv-control,.cv-editor,.cv-field,a')) return
     const item = event.target.closest('.cv-item')
     if (item && item.dataset.kind !== 'root') return
     // 保留标题或根节点作为点击目标，超过抖动阈值才开始平移。
@@ -464,6 +505,9 @@ function setupCanvas(view, world, state, items) {
   }
   view.addEventListener('click', event => {
     if (moved && event.detail) event.stopPropagation()
+  }, true)
+  view.addEventListener('dblclick', event => {
+    if (moved) event.stopPropagation()
   }, true)
   return { cleanup, panBy }
 }

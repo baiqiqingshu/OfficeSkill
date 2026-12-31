@@ -1,9 +1,12 @@
 import { parse, serialize, createNode, parseTags } from './model.js'
 import { renderView } from './views.js'
+import { commitInline } from './table.js'
+import { applyAppearance } from './appearance.js'
 import { renderMarkdown, renderTags } from './rich.js'
 import { copyMap } from './png.js'
 import { newQuery, project, sortKeys, compare, toCSV } from './query.js'
 import { statusChoices, progressSummary } from './dawn.js'
+import { toggleLabels, fieldValue } from './toggle.js'
 
 const $ = id => document.getElementById(id)
 const updateChoices = statusChoices($('filterStatus'), $('view'))
@@ -14,6 +17,7 @@ const paths = {
   table: 'M3 4h18v16H3z M3 9h18M3 14h18M10 9v11',
   code: 'm7 7-5 5 5 5m10-10 5 5-5 5M14 4l-4 16',
   undo: 'M9 4 3 10l6 6M3 10h11q7 0 7 7v2',
+  palette: 'M12 3a9 9 0 1 0 0 18c4 0-2-6 3-6h2a4 4 0 0 0 4-4c0-4-4-8-9-8ZM7 12h.5M10 8h.5M15 8h.5',
   open: 'M3 18V5h7l2 3h8v3M3 19l3-8h16l-3 8z',
   close: 'M6 6l12 12M6 18 18 6',
   download: 'M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5',
@@ -34,7 +38,7 @@ document.querySelectorAll('[data-icon]').forEach(el => el.insertAdjacentHTML('af
 
 const tabs = []
 const desktop = window.go?.main?.Desktop
-let quitting = false
+let closing = false
 let active = null, editing = null
 const nodes = new Map(), parents = new Map()
 const source = $('source')
@@ -69,7 +73,8 @@ function createTab(file, imported = false) {
   close.innerHTML = icon('close')
   close.title = `关闭 ${label(tab)}`
   close.setAttribute('aria-label', close.title)
-  close.onclick = () => closeTab(tab)
+  close.onmousedown = event => event.preventDefault()
+  close.onclick = () => requestClose(tab)
   item.append(select, close)
   tab.item = item
   return tab
@@ -79,7 +84,7 @@ function updateTab(tab) {
   const changed = dirty(tab)
   const select = tab.item.firstChild
   select.setAttribute('aria-pressed', tab === active)
-  select.title = [label(tab), tab.imported ? '下载副本' : '', tab.conflict ? '保存冲突' : changed ? '未保存' : ''].filter(Boolean).join(' · ')
+  select.title = [(desktop && tab.file.path) || label(tab), tab.imported ? '下载副本' : '', tab.conflict ? '保存冲突' : changed ? '未保存' : ''].filter(Boolean).join(' · ')
   select.setAttribute('aria-label', select.title)
   tab.item.classList.toggle('changed', changed || tab.conflict)
   tab.item.lastChild.disabled = tab.busy || Boolean(tab.closing)
@@ -87,7 +92,9 @@ function updateTab(tab) {
 
 function activate(tab) {
   if (tab && active === tab) return
+  if (desktop && active && !commitInline($('view'))) return
   $('manager').close()
+  $('appearancePanel').close()
   $('feedback').hidden = true
   $('query').hidden = true
   const previous = active
@@ -109,13 +116,14 @@ function activate(tab) {
   if (previous) updateTab(previous)
   $('empty').hidden = Boolean(tab)
   $('workspace').hidden = $('tools').hidden = !tab
-  $('workspace').inert = $('tools').inert = $('query').inert = Boolean(tab?.loading)
+  $('workspace').inert = $('tools').inert = $('query').inert = Boolean(tab?.loading || tab?.closing)
   document.title = tab ? `${label(tab)} · 用例脑图` : '用例脑图'
   if (!tab) {
     $('view').replaceChildren()
     nodes.clear()
     parents.clear()
     $('status').textContent = ''
+    if (desktop) $('status').title = ''
     $('save').hidden = $('download').disabled = true
     return notice()
   }
@@ -123,17 +131,7 @@ function activate(tab) {
   tab.item.scrollIntoView({ block: 'nearest', inline: 'nearest' })
 }
 
-async function closeTab(tab) {
-  if (tab.busy || tab.closing || quitting) return
-  if (desktop) {
-    tab.closing = true
-    updateTab(tab)
-    await flush(tab)
-    tab.closing = false
-    refresh(tab)
-  }
-  const warning = desktop ? tab.message || (tab.conflict ? '保存冲突' : '') : ''
-  if (dirty(tab) && !confirm(`${warning}\n“${label(tab)}”有未保存的修改。放弃修改并关闭？`.trim())) return
+async function removeTab(tab) {
   const index = tabs.indexOf(tab)
   if (index < 0) return
   tabs.splice(index, 1)
@@ -156,7 +154,10 @@ function notice(message = '') {
   if (active) active.message = message
   const conflict = active?.conflict
   $('notice').hidden = !message && !conflict
-  $('error').textContent = message || (conflict ? `文件已被其他程序修改。请先${desktop ? '另存' : '下载'}当前副本，再重新读取磁盘文件。` : '')
+  const conflictMessage = desktop
+    ? '磁盘文件已被修改，已暂停自动保存，未覆盖磁盘内容。重新读取将放弃本地修改；如需保留，可先导出 Markdown。'
+    : '文件已被其他程序修改。请先下载当前副本，再重新读取磁盘文件。'
+  $('error').textContent = message || (conflict ? conflictMessage : '')
   $('reload').hidden = Boolean(active) && !conflict
 }
 
@@ -164,12 +165,17 @@ function status() {
   const { busy, conflict, history, draftError, sourceDraft, text } = active
   updateTab(active)
   $('save').hidden = !writable(active)
-  $('download').classList.toggle('primary', !writable(active))
+  $('download').classList.toggle('primary', !desktop && !writable(active))
   $('save').disabled = busy || conflict || Boolean(active.saving || active.closing)
   $('download').disabled = busy || Boolean(active.closing)
   $('csv').disabled = busy || Boolean(active.closing)
   $('undo').disabled = !history.length && !draftError && (sourceDraft ?? text) === text
-  $('status').textContent = busy ? '处理中…' : active.saving ? '保存中…' : conflict ? '保存冲突' : dirty(active) ? '未保存' : active.imported ? '仅下载副本' : writable(active) ? '已同步' : '示例沙盒'
+  const synced = desktop ? '已开启自动保存' : '已同步'
+  const pendingSave = desktop && writable(active) && !draftError && !active.message
+  $('status').textContent = busy ? '处理中…' : active.saving ? '保存中…' : conflict ? '保存冲突'
+    : dirty(active) ? (pendingSave ? '等待自动保存' : '未保存')
+    : active.imported ? '仅下载副本' : writable(active) ? synced : '示例沙盒'
+  if (desktop) $('status').title = active.file.path || label(active)
   $('status').classList.toggle('changed', dirty(active) || conflict)
 }
 
@@ -219,10 +225,26 @@ function drawView() {
   renderView($('view'), {
     mode, root, selected, collapsed, viewState,
     onSelect(id) {
-      if (!active.draftError && nodes.has(id)) {
+      if (active.draftError || !nodes.has(id)) return false
+      if (mode !== 'map') {
         active.selected = id
         render()
+        selectedTitle()?.focus({ preventScroll: true })
+        return true
       }
+      // 保留两次点击之间的节点和焦点，避免打断双击编辑。
+      if (active.selected === id) return true
+      const item = $('view').querySelector(`.cv-item[data-id="${CSS.escape(id)}"]`)
+      if (!item) return false
+      $('view').querySelector('.cv-item[aria-current]')?.removeAttribute('aria-current')
+      item.setAttribute('aria-current', 'true')
+      active.selected = id
+      active.form = null
+      editing = null
+      $('outsideFilter').hidden = true
+      details()
+      preview(nodes.get(id).tags)
+      return true
     },
     onToggle(id) {
       collapsed.has(id) ? collapsed.delete(id) : collapsed.add(id)
@@ -255,6 +277,21 @@ function details() {
   $('description').value = node.description
   $('customFields').replaceChildren(...active.root.columns.map(name => {
     const label = document.createElement('label')
+    const labels = toggleLabels(active.root, name)
+    if (labels) {
+      const value = fieldValue(active.root, node, name)
+      const checkbox = document.createElement('input')
+      checkbox.type = 'checkbox'
+      checkbox.dataset.column = name
+      checkbox.checked = value === labels[1]
+      checkbox.onchange = edit
+      const state = document.createElement('span')
+      state.textContent = value
+      label.className = 'toggle-field'
+      label.title = `${labels[0]} ⇄ ${labels[1]}`
+      label.append(checkbox, name, state)
+      return label
+    }
     const input = document.createElement('textarea')
     input.rows = 1
     input.dataset.column = name
@@ -295,7 +332,7 @@ function render(resuming = false) {
   status()
   const raw = mode === 'source'
   $('view').hidden = $('details').hidden = $('actions').hidden = $('summary').hidden = $('query').hidden = raw
-  $('copy').hidden = mode !== 'map'
+  $('appearance').hidden = $('copy').hidden = mode !== 'map'
   $('editor').hidden = !raw
   document.querySelectorAll('[data-mode]').forEach(btn => btn.setAttribute('aria-pressed', btn.dataset.mode === mode))
   if (raw) {
@@ -353,18 +390,29 @@ function change(action) {
   return true
 }
 
-function add(parentId, type) {
+function selectedTitle() {
+  return $('view').querySelector('.cv-item[aria-current="true"] .cv-title')
+}
+
+function add(parentId, type, { after, inline = false } = {}) {
   const parent = nodes.get(parentId)
   if (parent?.type !== 'group' || active.draftError) return
-  change(() => {
+  const added = change(() => {
     const node = createNode(type, type === 'group' ? '新分组' : '新用例')
-    parent.children.push(node)
+    if (after) parent.children.splice(parent.children.indexOf(after) + 1, 0, node)
+    else parent.children.push(node)
     for (let p = parent; p; p = parents.get(p.id)) {
       active.collapsed.delete(p.id)
       active.filteredCollapsed.delete(p.id)
     }
     active.selected = node.id
   })
+  if (!added) return
+  const title = inline && selectedTitle()
+  if (title) {
+    title.dispatchEvent(new KeyboardEvent('keydown', { key: 'F2', cancelable: true }))
+    return
+  }
   $('title').focus()
   $('title').select()
 }
@@ -395,6 +443,15 @@ function check(id) {
 
 function edit(event) {
   const node = nodes.get(active.selected)
+  const target = event.target
+  if (target.type === 'checkbox') {
+    const name = target.dataset.column
+    const labels = toggleLabels(active.root, name)
+    if (!change(() => {
+      node.fields = { ...node.fields, [name]: labels[Number(target.checked)] }
+    })) target.checked = fieldValue(active.root, node, name) === labels[1]
+    return
+  }
   const old = Object.fromEntries([...fields, 'fields'].map(key => [key, node[key]]))
   const first = editing !== event.target
   if (first) remember()
@@ -464,7 +521,8 @@ function undo() {
 
 document.querySelectorAll('[data-mode]').forEach(btn => {
   btn.onclick = () => {
-    if (btn.dataset.mode === active.mode || !validate()) return
+    if (btn.dataset.mode === active.mode || (desktop && !commitInline($('view'))) || !validate()) return
+    if (desktop) flush(active)
     active.mode = btn.dataset.mode
     render()
   }
@@ -597,7 +655,7 @@ $('clear').onclick = () => {
 }
 
 function updateColumn(oldName, name) {
-  const { columns, mapColumns } = active.root
+  const { columns, mapColumns, columnToggles } = active.root
   const { filters, sort } = active.query
   const value = filters.get(oldName)
   if (oldName === name) return
@@ -618,6 +676,11 @@ function updateColumn(oldName, name) {
     columns.splice(columns.indexOf(oldName), 1, ...(name === null ? [] : [name]))
     const index = mapColumns.indexOf(oldName)
     if (index !== -1) mapColumns.splice(index, 1, ...(name === null ? [] : [name]))
+    const labels = toggleLabels(active.root, oldName)
+    if (labels) {
+      delete columnToggles[oldName]
+      if (name !== null) active.root.columnToggles = { ...columnToggles, [name]: labels }
+    }
     for (const node of nodes.values()) {
       if (!Object.hasOwn(node.fields, oldName)) continue
       if (name !== null) node.fields = { ...node.fields, [name]: node.fields[oldName] }
@@ -641,14 +704,11 @@ function updateColumn(oldName, name) {
 function renderColumns() {
   $('columnError').textContent = ''
   $('columnRows').replaceChildren(...active.root.columns.map(name => {
-    const row = document.createElement('form')
-    const input = document.createElement('input')
+    const row = $('columnRow').content.firstElementChild.cloneNode(true)
+    const input = row.querySelector('.column-name')
     input.value = name
-    input.required = true
     input.setAttribute('aria-label', `列名：${name}`)
-    const label = document.createElement('label')
-    const checkbox = document.createElement('input')
-    checkbox.type = 'checkbox'
+    const checkbox = row.querySelector('.map-column')
     checkbox.checked = active.root.mapColumns.includes(name)
     checkbox.setAttribute('aria-label', `脑图显示：${name}`)
     checkbox.onchange = () => {
@@ -661,17 +721,53 @@ function renderColumns() {
       if (!changed) checkbox.checked = active.root.mapColumns.includes(name)
       $('columnError').textContent = changed ? '' : active.message
     }
-    label.append(checkbox, '脑图显示')
-    const rename = document.createElement('button'), remove = document.createElement('button')
-    rename.textContent = '改名'
-    remove.textContent = '删除'
-    remove.type = 'button'
-    remove.onclick = () => updateColumn(name, null)
+    const toggle = row.querySelector('.toggle-column')
+    const settings = row.querySelector('.toggle-settings')
+    const [off, on] = settings.querySelectorAll('input')
+    toggle.setAttribute('aria-label', `开关列：${name}`)
+    off.setAttribute('aria-label', `关文字：${name}`)
+    on.setAttribute('aria-label', `开文字：${name}`)
+    function syncToggle() {
+      const labels = toggleLabels(active.root, name)
+      toggle.checked = Boolean(labels)
+      settings.hidden = !labels
+      if (labels) [off.value, on.value] = labels
+      checkbox.checked = active.root.mapColumns.includes(name)
+    }
+    syncToggle()
+    toggle.onchange = () => {
+      const changed = change(() => {
+        const root = active.root
+        if (toggle.checked) {
+          root.columnToggles = { ...root.columnToggles, [name]: ['未完成', '已完成'] }
+          if (!root.mapColumns.includes(name)) root.mapColumns.push(name)
+        } else {
+          delete root.columnToggles[name]
+        }
+      })
+      syncToggle()
+      $('columnError').textContent = changed ? '' : active.message
+    }
+    settings.querySelector('button').onclick = () => {
+      const labels = [off.value.trim(), on.value.trim()]
+      if (!labels[0] || !labels[1] || labels[0] === labels[1]) {
+        $('columnError').textContent = '关、开文字不能为空或相同。'
+        return
+      }
+      const current = toggleLabels(active.root, name)
+      const unchanged = labels.every((value, i) => current[i] === value)
+      const changed = unchanged || change(() => {
+        active.root.columnToggles = { ...active.root.columnToggles, [name]: labels }
+      })
+      if (changed) syncToggle()
+      $('columnError').textContent = changed ? '' : active.message
+    }
+    row.querySelector('.delete-column').onclick = () => updateColumn(name, null)
     row.onsubmit = event => {
       event.preventDefault()
+      if (settings.contains(document.activeElement)) return settings.querySelector('button').click()
       updateColumn(name, input.value.trim())
     }
-    row.append(input, label, rename, remove)
     return row
   }))
 }
@@ -688,6 +784,72 @@ $('newColumn').onsubmit = event => {
   updateColumn(null, $('columnName').value.trim())
 }
 $('closeManager').onclick = () => $('manager').close()
+
+const appearancePanel = $('appearancePanel')
+const appearanceForm = $('appearanceForm')
+const canvasColor = $('canvasColor')
+let customColor
+
+function setAppearanceForm({ theme = 'teal', pattern = 'dots', color } = {}) {
+  appearanceForm.elements.theme.value = theme
+  appearanceForm.elements.pattern.value = pattern
+  customColor = color
+  if (color) canvasColor.value = color
+  previewAppearance()
+}
+
+function appearanceSettings() {
+  const { theme, pattern } = appearanceForm.elements
+  const settings = {}
+  if (theme.value !== 'teal') settings.theme = theme.value
+  if (pattern.value !== 'dots') settings.pattern = pattern.value
+  if (customColor) settings.color = customColor
+  return settings
+}
+
+function previewAppearance() {
+  const map = document.querySelector('.cv-map')
+  applyAppearance(map, appearanceSettings())
+  if (!customColor) canvasColor.value = getComputedStyle(map).getPropertyValue('--cv-paper').trim() || '#f5f8f7'
+  $('colorValue').value = customColor || '跟随主题'
+  $('clearColor').disabled = !customColor
+}
+
+$('appearance').onclick = () => {
+  if (active.draftError) return notice(active.draftError)
+  setAppearanceForm(active.root.appearance)
+  appearancePanel.showModal()
+  appearanceForm.querySelector('input:checked').focus()
+}
+appearanceForm.oninput = event => {
+  if (event.target === canvasColor) customColor = canvasColor.value
+  previewAppearance()
+}
+$('clearColor').onclick = () => {
+  customColor = undefined
+  canvasColor.focus()
+  previewAppearance()
+}
+$('resetAppearance').onclick = () => setAppearanceForm()
+$('cancelAppearance').onclick = $('closeAppearance').onclick = () => appearancePanel.close()
+appearancePanel.onclose = () => {
+  if (!appearancePanel.open && active?.mode === 'map') {
+    applyAppearance(document.querySelector('.cv-map'), active.root.appearance || {})
+  }
+}
+appearanceForm.onsubmit = event => {
+  event.preventDefault()
+  const settings = appearanceSettings()
+  const previous = active.root.appearance
+  appearancePanel.close()
+  const customized = Object.keys(settings).length > 0
+  if (customized === Boolean(previous) &&
+      ['theme', 'pattern', 'color'].every(key => settings[key] === previous?.[key])) return
+  change(() => {
+    if (customized) active.root.appearance = settings
+    else delete active.root.appearance
+  })
+}
 
 async function request(path = 'document', options) {
   const response = await fetch(`./api/${path}`, { cache: 'no-store', ...options })
@@ -720,8 +882,11 @@ function openDocuments(files) {
       append(next)
     }
   }
-  if (next) activate(next)
-  else if (!active) activate(null)
+  // 拖入的文件仍加入标签栏，但不要在等待关闭时切换编辑器或关掉已有对话框。
+  if (!closing) {
+    if (next) activate(next)
+    else if (!active) activate(null)
+  }
   $('reopen').hidden = Boolean(active)
   $('importError').textContent = failures.join('\n')
   $('importNotice').hidden = !failures.length
@@ -757,7 +922,7 @@ async function load() {
       tab.item.replaceWith(next.item)
       updateTab(next)
     } else append(next)
-    if (active === start || !active) activate(next)
+    if ((!closing || tab) && (active === start || !active)) activate(next)
     if (!desktop) $('reopen').hidden = true
   } catch (err) {
     const message = `读取失败：${errorText(err)}` + (desktop ? '' : '。请检查本地服务后重试。')
@@ -778,7 +943,7 @@ async function load() {
 }
 
 async function download() {
-  if (!active || active.busy || !validate()) return
+  if (!active || active.busy || (desktop && !commitInline($('view'))) || !validate()) return
   const tab = active
   const { text, file } = tab
   if (desktop) {
@@ -787,7 +952,7 @@ async function download() {
     try {
       return await desktop.Export(file.name || '用例脑图.md', text)
     } catch (err) {
-      tab.message = `另存副本失败：${errorText(err)}`
+      tab.message = `导出 Markdown 失败：${errorText(err)}`
       if (active === tab) notice(tab.message)
     } finally {
       tab.busy = false
@@ -881,8 +1046,10 @@ async function writeChanges(tab) {
       tab.conflict = message.includes('冲突')
       if (tab.conflict || currentText(tab) === text) {
         tab.message = tab.conflict ? '' : `未保存：${message}`
+        break
       }
-      break
+      // 在途写入失败时，关闭流程已取消定时器，仍需尝试保存后续编辑。
+      if (!closing) break
     }
   }
 }
@@ -900,29 +1067,108 @@ function flush(tab) {
   return tab.saving
 }
 
-async function closeDesktop() {
-  if (quitting) return
-  if (tabs.some(tab => tab.busy || tab.closing)) return alert('正在处理文件，请稍后再关闭。')
-  quitting = document.body.inert = true
-  try {
-    await Promise.all(tabs.map(flush))
-    const unsaved = tabs.filter(dirty)
-    if (unsaved.length) {
-      const list = unsaved.map(tab => `${label(tab)}：${tab.conflict ? '保存冲突' : tab.message || '未保存'}`)
-      if (!confirm(`${list.join('\n')}\n放弃以上未保存的修改并退出？`)) return
+function unsavedReason(tab) {
+  if (tab.draftError) return tab.draftError
+  if (tab.conflict) return '保存冲突：磁盘文件已被修改。'
+  if (!writable(tab)) return desktop ? '当前文件不可写。' : '请下载副本以保留更改。'
+  return tab.message || '更改尚未保存。'
+}
+
+function promptClose(title, message, unsaved = [], exiting = false) {
+  const dialog = $('closePrompt'), keep = $('keepEditing'), discard = $('discardEdits')
+  $('closeTitle').textContent = title
+  $('closeMessage').textContent = message
+  $('closeFiles').replaceChildren(...unsaved.map(tab => {
+    const item = document.createElement('li'), name = document.createElement('strong'), reason = document.createElement('span')
+    name.textContent = label(tab)
+    reason.textContent = unsavedReason(tab)
+    item.append(name, reason)
+    return item
+  }))
+  discard.hidden = !unsaved.length
+  discard.textContent = exiting ? '放弃更改并退出' : '放弃更改并关闭'
+  return new Promise(resolve => {
+    // 仅显式点击放弃才确认；Esc、返回及其他关闭方式都取消。
+    let confirmed = false
+    function finish(event) {
+      event.preventDefault()
+      confirmed = event.currentTarget === discard && !discard.hidden
+      document.body.inert = true
+      dialog.close()
     }
+    keep.onclick = discard.onclick = dialog.oncancel = finish
+    dialog.onclose = () => {
+      keep.onclick = discard.onclick = dialog.oncancel = dialog.onclose = null
+      resolve(confirmed)
+    }
+    document.body.inert = false
+    dialog.showModal()
+    $('closeFiles').scrollTop = 0
+    keep.focus({ preventScroll: true })
+  })
+}
+
+// 原生窗口关闭、标签关闭共用一把锁，直到取消恢复、释放标签或退出完成。
+async function requestClose(tab = null) {
+  if (closing || $('closePrompt').open || (tab && !tabs.includes(tab))) return
+  const targets = tab ? [tab] : [...tabs]
+  const focus = document.activeElement
+  const panel = document.querySelector('dialog[open]:not([inert])')
+  const preventBlurCommit = event => event.stopImmediatePropagation()
+  const inline = $('view').querySelector('.cv-editor :is(input,textarea)')
+  closing = true
+  let exiting = false
+  try {
+    // 忙碌提示或关闭后台标签时，失焦也不能让未通过校验的行内输入消失。
+    inline?.addEventListener('blur', preventBlurCommit, true)
+    if (targets.some(target => target.busy)) {
+      await promptClose('正在处理文件', '请稍后再关闭。')
+      return
+    }
+    if (targets.includes(active) && !commitInline($('view'))) return
+    // 已打开的模态框不继承 body 的 inert，写入期间需单独冻结。
+    if (panel) panel.inert = true
+    document.body.inert = true
+    if (tab) {
+      tab.closing = true
+      updateTab(tab)
+    }
+    if (desktop) await Promise.all(targets.map(flush))
+    const unsaved = targets.filter(dirty)
+    if (unsaved.length) {
+      const message = tab ? '关闭此标签后，未保存的更改将丢失。' : '退出后，以下文件中未保存的更改将丢失。'
+      if (!await promptClose('有未保存的更改', message, unsaved, !tab)) return
+    }
+    if (tab) return await removeTab(tab)
     await desktop.FinishClose()
+    exiting = true
   } catch (err) {
-    alert(`退出失败：${errorText(err)}`)
+    await promptClose(tab ? '关闭失败' : '退出失败', errorText(err))
   } finally {
-    quitting = document.body.inert = false
+    inline?.removeEventListener('blur', preventBlurCommit, true)
+    if (!exiting) {
+      closing = document.body.inert = false
+      if (panel) panel.inert = false
+      if (tab?.closing && tabs.includes(tab)) {
+        tab.closing = false
+        refresh(tab)
+      }
+      if (!active && tabs.length) activate(tabs[0])
+      if (focus?.isConnected && focus !== document.body) focus.focus({ preventScroll: true })
+      if (document.activeElement === document.body) {
+        const editor = active?.mode === 'source' ? source : selectedTitle()
+        const fallback = editor || active?.item.firstChild || $('open')
+        fallback.focus({ preventScroll: true })
+      }
+    }
   }
 }
 
 async function save() {
   const tab = active
   if (!tab || tab.busy || tab.closing) return
-  if (!writable(tab)) return download()
+  if (desktop && !commitInline($('view'))) return
+  if (!writable(tab)) return desktop ? notice('当前文件不可写，无法自动保存。') : download()
   if (tab.conflict || !validate()) return
   if (desktop) return flush(tab)
   tab.busy = true
@@ -963,7 +1209,7 @@ async function importFiles(files) {
       })
       const tab = createTab(result, true)
       append(tab)
-      activate(tab)
+      if (!closing) activate(tab)
     } catch (err) {
       failures.push(`${file.name}：${err.message}`)
       $('importError').textContent = failures.join('\n')
@@ -988,7 +1234,10 @@ if (!desktop) for (const type of ['dragenter', 'dragover', 'dragleave', 'drop'])
     if (!transfer?.types.includes('Files')) return
     event.preventDefault()
     event.stopPropagation()
-    if (type === 'dragleave') {
+    if (closing) {
+      $('drop').hidden = true
+      transfer.dropEffect = 'none'
+    } else if (type === 'dragleave') {
       if (!event.relatedTarget) $('drop').hidden = true
     } else if (type === 'drop') {
       $('drop').hidden = true
@@ -1004,9 +1253,41 @@ $('reopen').onclick = desktop ? () => openDesktop(true) : load
 $('reload').onclick = load
 $('save').onclick = save
 $('download').onclick = download
+
+function addByKey(event) {
+  if (event.key !== 'Tab' && event.key !== 'Enter') return
+  if (!active || active.loading || active.closing || active.draftError || active.mode === 'source') return
+  if (event.defaultPrevented || event.altKey || event.repeat || event.keyCode === 229) return
+  // 编辑提交可能已重绘并将焦点移回标题，只认按键最初的目标。
+  const target = event.target
+  if (!$('view').contains(target) || target.isContentEditable || !target.matches('.cv-title,.cv-item')) return
+  const id = target.closest('.cv-item').dataset.id
+  const node = nodes.get(id)
+  if (!node) return
+  if (event.key === 'Tab') {
+    if (node.type !== 'group') return
+    event.preventDefault()
+    add(id, 'group', { inline: true })
+  } else {
+    const parent = parents.get(id)
+    if (!parent) return
+    event.preventDefault()
+    add(parent.id, node.type, { after: node, inline: true })
+  }
+}
+
+// 写入时也拦住窗口级快捷键（包括 Esc 退出全屏），弹框内保留原生键盘操作。
 window.addEventListener('keydown', event => {
-  if ($('manager').open) return
-  if (quitting || !(event.ctrlKey || event.metaKey) || event.isComposing || event.shiftKey) return
+  if (!closing) return
+  if (document.body.inert || ((event.ctrlKey || event.metaKey) && /^[sz]$/i.test(event.key))) {
+    event.preventDefault()
+    event.stopImmediatePropagation()
+  }
+}, true)
+
+window.addEventListener('keydown', event => {
+  if (closing || document.querySelector('dialog[open]') || event.isComposing || event.shiftKey) return
+  if (!(event.ctrlKey || event.metaKey)) return addByKey(event)
   const key = event.key.toLowerCase()
   if (key === 's') {
     event.preventDefault()
@@ -1017,10 +1298,13 @@ window.addEventListener('keydown', event => {
   }
 })
 if (desktop) {
-  $('download').innerHTML = icon('download') + '另存副本'
+  $('download').innerHTML = icon('download') + '导出 Markdown'
+  $('download').title = '导出 Markdown'
+  $('save').title = '立即保存到当前文件（Ctrl+S）'
+  $('window-close').addEventListener('mousedown', event => event.preventDefault())
   activate(null)
   window.runtime.EventsOn('desktop:files', openDocuments)
-  window.runtime.EventsOn('desktop:close', closeDesktop)
+  window.runtime.EventsOn('desktop:close', () => requestClose())
   openDesktop(true)
 } else {
   window.addEventListener('beforeunload', event => {

@@ -20,10 +20,15 @@ import (
 type desktopDocument struct {
 	document
 	ID    string `json:"id"`
+	Path  string `json:"path"`
 	Error string `json:"error"`
 }
 
-// 绑定只接受会话 ID。文件路径仅来自启动参数、系统对话框或原生拖放。
+func (s *store) desktopDocument(id string, doc document) desktopDocument {
+	return desktopDocument{document: doc, ID: id, Path: filepath.Join(s.dir.Name(), s.name)}
+}
+
+// 绑定只接受会话 ID。文件路径仅来自默认位置、启动参数、系统对话框或原生拖放。
 type Desktop struct {
 	ctx     context.Context
 	initial []string
@@ -77,10 +82,39 @@ func (d *Desktop) FinishClose() {
 }
 
 func (d *Desktop) Initial() []desktopDocument {
-	if len(d.initial) == 0 {
-		return []desktopDocument{{document: snapshot("", example)}}
+	if len(d.initial) != 0 {
+		return d.load(d.initial)
 	}
-	return d.load(d.initial)
+	const name = "用例脑图.md"
+	config, err := os.UserConfigDir()
+	if err != nil {
+		return []desktopDocument{{document: document{Name: name}, Error: "无法获取用户配置目录：" + err.Error()}}
+	}
+	path := filepath.Join(config, "case-map", name)
+	if err := ensureDefaultDocument(path); err != nil {
+		return []desktopDocument{{document: document{Name: name}, Path: path, Error: "无法初始化默认文件 " + path + "：" + err.Error()}}
+	}
+	return d.load([]string{path})
+}
+
+func ensureDefaultDocument(path string) error {
+	if err := os.MkdirAll(filepath.Dir(path), 0700); err != nil {
+		return err
+	}
+	s, err := openStore(path)
+	if err != nil {
+		return err
+	}
+	defer s.dir.Close()
+	if _, err := s.dir.Lstat(s.name); !errors.Is(err, os.ErrNotExist) {
+		return err
+	}
+	// 空版本只允许原子新建；若其他实例抢先创建，交给 load 读取并校验。
+	_, err = s.write(example, "")
+	if errors.Is(err, errConflict) {
+		return nil
+	}
+	return err
 }
 
 var markdownFilter = []runtime.FileFilter{{DisplayName: "Markdown (*.md)", Pattern: "*.md"}}
@@ -103,6 +137,7 @@ func (d *Desktop) load(paths []string) []desktopDocument {
 		item, err := d.open(path)
 		if err != nil {
 			item.Name = filepath.Base(path)
+			item.Path, _ = filepath.Abs(path)
 			item.Error = err.Error()
 		}
 		result = append(result, item)
@@ -124,20 +159,17 @@ func (d *Desktop) open(path string) (desktopDocument, error) {
 		if strings.EqualFold(old.dir.Name(), s.dir.Name()) && strings.EqualFold(old.name, s.name) {
 			old.dir.Close()
 			d.files[id] = s
-			return desktopDocument{document: doc, ID: id}, nil
+			return s.desktopDocument(id, doc), nil
 		}
 	}
 	id := rand.Text()
 	d.files[id] = s
-	return desktopDocument{document: doc, ID: id}, nil
+	return s.desktopDocument(id, doc), nil
 }
 
 var errUnknown = errors.New("文件未打开，请重新选择")
 
 func (d *Desktop) Read(id string) (desktopDocument, error) {
-	if id == "" {
-		return desktopDocument{document: snapshot("", example)}, nil
-	}
 	d.mu.Lock()
 	defer d.mu.Unlock()
 	s := d.files[id]
@@ -145,7 +177,7 @@ func (d *Desktop) Read(id string) (desktopDocument, error) {
 		return desktopDocument{}, errUnknown
 	}
 	doc, err := s.read()
-	return desktopDocument{document: doc, ID: id}, err
+	return s.desktopDocument(id, doc), err
 }
 
 func (d *Desktop) Save(id, text, revision string) (desktopDocument, error) {
@@ -156,7 +188,7 @@ func (d *Desktop) Save(id, text, revision string) (desktopDocument, error) {
 		return desktopDocument{}, errUnknown
 	}
 	doc, err := s.save(text, revision)
-	return desktopDocument{document: doc, ID: id}, err
+	return s.desktopDocument(id, doc), err
 }
 
 func (d *Desktop) Release(id string) error {
@@ -175,7 +207,7 @@ func (d *Desktop) Release(id string) error {
 
 func (d *Desktop) Export(name, text string) (bool, error) {
 	return d.exportFile(name, text, ".md", runtime.SaveDialogOptions{
-		Title: "另存 Markdown 副本", Filters: markdownFilter,
+		Title: "导出 Markdown", Filters: markdownFilter,
 	})
 }
 

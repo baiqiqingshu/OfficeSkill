@@ -1,5 +1,12 @@
 import { parseTags } from './model.js'
 
+// 原生窗口关闭和外部打开文件不一定触发 blur，只提交仍在当前视图中的编辑器。
+const commits = new WeakMap()
+export function commitInline(container) {
+  const commit = commits.get(container.querySelector('.cv-editor'))
+  return !commit || commit()
+}
+
 function read(node, key, label) {
   if (key === 'fields') return Object.hasOwn(node.fields, label) ? node.fields[label] : ''
   if (key === 'tags') return node.tags.map(tag => `#${tag}`).join(' ')
@@ -18,32 +25,39 @@ function patch(node, key, label, value) {
 }
 
 function findButton(container, id, action) {
-  const row = container.querySelector(`.cv-table tr[data-id="${CSS.escape(id)}"]`)
+  const row = container.querySelector(`.cv-item[data-id="${CSS.escape(id)}"]`)
   return row?.querySelector(`button[data-action="${action}"]`)
 }
 
-export function editable(button, node, key, label, onEdit, container, select) {
+export function editable(button, node, key, label, onEdit, container, { select, map = false } = {}) {
   button.type = 'button'
-  button.classList.add('cv-editable')
+  if (!map) button.classList.add('cv-editable')
   button.dataset.action ??= `edit-${button.closest('td').cellIndex}`
-  button.title = select ? '单击选中，再次单击或按 F2 编辑标题' : `编辑${label}（F2）`
+  button.title = map || key === 'fields' ? `双击或按 F2 编辑${label}` :
+    select ? '单击选中，再次单击或按 F2 编辑标题' : `编辑${label}（F2）`
   button.setAttribute('aria-label', `${label}：${read(node, key, label) || '空'}，按 F2 编辑`)
   button.onclick = event => {
     if (event.target.closest('a')) return
-    if (select && event.detail) select(node.id)
+    if (map || (select && event.detail === 1)) select(node.id)
     else start()
   }
+  button.ondblclick = event => {
+    if (!event.target.closest('a')) start()
+  }
   button.onkeydown = event => {
-    if (event.key !== 'F2') return
+    if (event.key !== 'F2' || event.isComposing) return
     event.preventDefault()
     start()
   }
+  return start
 
   function start() {
-    const row = button.closest('tr')
-    const table = row.closest('table')
+    if (!button.isConnected || (map && select(node.id) === false)) return
+    const row = button.closest('.cv-item')
+    const view = row.closest('.cm-view')
     const value = read(node, key, label)
-    const multiline = key === 'description' || (key === 'fields' && /[\r\n]/.test(value))
+    const multiline = key === 'description' || key === 'fields'
+    const enterNewline = !map && (key === 'description' || (key === 'fields' && /[\r\n]/.test(value)))
     const box = document.createElement('div')
     box.className = 'cv-editor'
     const input = document.createElement(multiline ? 'textarea' : 'input')
@@ -54,7 +68,8 @@ export function editable(button, node, key, label, onEdit, container, select) {
     if (multiline) {
       input.cols = 1
       input.rows = Math.min(10, Math.max(3, original.split('\n').length))
-      input.placeholder = 'Enter 换行，Ctrl + Enter 保存'
+      input.title = input.placeholder = enterNewline
+        ? 'Enter 换行，Ctrl + Enter 提交' : 'Enter 提交，Shift + Enter 换行'
     } else input.size = 1
     if (key === 'level') input.placeholder = 'L0 / L1 / LX'
     if (key === 'tags') input.placeholder = '#标签 #标签'
@@ -78,38 +93,43 @@ export function editable(button, node, key, label, onEdit, container, select) {
         error.textContent = err.message
       }
     }
-    function finish(save, focus = false) {
+    function finish(save, focus = false, explicit = false) {
       let update
       if (save && input.value !== original) {
         update = validate()
-        if (!update && focus) return false
+        if (!update && (focus || explicit)) return false
       }
       input.onblur = null
-      table.removeEventListener('mousedown', keepFocus)
-      table.removeEventListener('click', handoff, true)
+      view.removeEventListener('mousedown', keepFocus)
+      view.removeEventListener('click', handoff, true)
       row.draggable = draggable
       box.replaceWith(button)
       if (focus) button.focus({ preventScroll: true })
-      if (update) onEdit(node.id, update)
+      if (update && onEdit(node.id, update) === false && explicit) return false
       return true
     }
 
-    // 失焦提交会同步重绘。表内点击先保留焦点，提交后按节点及列定位新按钮。
+    // 失焦提交会同步重绘。先保留焦点，提交后按节点和操作定位新按钮。
     function keepFocus(event) {
-      if (event.target.closest('button')) event.preventDefault()
+      if (event.target.closest('.cv-item button')) event.preventDefault()
     }
     function handoff(event) {
-      const next = event.target.closest('button')
+      const next = event.target.closest('.cv-item button')
       if (!next) return
-      const id = next.closest('tr').dataset.id
+      const id = next.closest('.cv-item').dataset.id
       finish(true)
       if (!next.isConnected) {
         event.stopPropagation()
-        findButton(container, id, next.dataset.action)?.click()
+        const target = findButton(container, id, next.dataset.action)
+        target?.focus({ preventScroll: true })
+        target?.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: event.detail }))
+      } else {
+        next.focus({ preventScroll: true })
       }
     }
-    table.addEventListener('mousedown', keepFocus)
-    table.addEventListener('click', handoff, true)
+    view.addEventListener('mousedown', keepFocus)
+    view.addEventListener('click', handoff, true)
+    commits.set(box, () => finish(true, false, true))
     input.oninput = validate
     input.onblur = () => finish(true)
     input.onkeydown = event => {
@@ -118,7 +138,7 @@ export function editable(button, node, key, label, onEdit, container, select) {
       if (event.key === 'Escape') {
         event.preventDefault()
         finish(false, true)
-      } else if (event.key === 'Enter' && (!multiline || mod)) {
+      } else if (event.key === 'Enter' && (!multiline || mod || (!enterNewline && !event.shiftKey))) {
         event.preventDefault()
         finish(true, true)
       } else if (mod && event.key.toLowerCase() === 's') {
@@ -126,8 +146,8 @@ export function editable(button, node, key, label, onEdit, container, select) {
           event.preventDefault()
           event.stopPropagation()
         }
-      } else if (event.key === 'Tab') {
-        const cells = [...table.querySelectorAll('.cv-editable,.cv-editor')]
+      } else if (event.key === 'Tab' && !map) {
+        const cells = [...view.querySelectorAll('.cv-editable,.cv-editor')]
         const next = cells[cells.indexOf(box) + (event.shiftKey ? -1 : 1)]
         if (!next) return
         event.preventDefault()

@@ -1,0 +1,95 @@
+/* views.css 由模块稍后注入；用属性提高优先级，默认主题沿用原样式。 */
+.cm-view.cv-map[data-cv-theme="blue"] {
+  --cv-ink: #193960;
+  --cv-green: #245eb6;
+  --cv-muted: #506786;
+  --cv-wire: #8baedb;
+  --cv-wash: #e5efff;
+  --cv-paper: #f4f7fc;
+}
+.cm-view.cv-map[data-cv-theme="violet"] {
+  --cv-ink: #39285d;
+  --cv-green: #7040ae;
+  --cv-muted: #695986;
+  --cv-wire: #b09aca;
+  --cv-wash: #f0e9ff;
+  --cv-paper: #f8f6fc;
+}
+.cm-view.cv-map[data-cv-theme="amber"] {
+  --cv-ink: #563618;
+  --cv-green: #995007;
+  --cv-muted: #796247;
+  --cv-wire: #d2a568;
+  --cv-wash: #fff0ce;
+  --cv-paper: #fcf9f2;
+}
+.cm-view.cv-map[data-cv-theme] {
+  --cv-drop: var(--cv-green);
+  --cv-line: color-mix(in srgb, var(--cv-green) 24%, white);
+  --cv-mark: color-mix(in srgb, var(--cv-green) 18%, var(--cv-paper));
+  --cv-halo: color-mix(in srgb, var(--cv-green) 14%, transparent);
+}
+.cm-view.cv-map[data-cv-theme] .cv-item { border-color: var(--cv-line); }
+.cm-view.cv-map[data-cv-theme] .cv-item[data-kind="group"] {
+  color: var(--cv-ink);
+  background: var(--cv-wash);
+  box-shadow: inset 3px 0 var(--cv-green), 0 2px 4px #00000008;
+}
+.cm-view.cv-map[data-cv-theme] .cv-item[data-kind="root"] { border-color: var(--cv-ink); }
+.cm-view.cv-map[data-cv-theme] [data-kind="root"] :is(.cv-line > svg,.cv-note,.cv-line .cv-control,.cv-field b) {
+  color: var(--cv-wash);
+}
+.cm-view.cv-map[data-cv-theme] [data-kind="root"] .cv-line button:focus-visible {
+  outline-color: var(--cv-wash);
+}
+.cm-view.cv-map[data-cv-theme] [data-kind="case"] .cv-line > svg { color: var(--cv-muted); }
+.cm-view.cv-map[data-cv-theme] [data-kind="case"] .rich-tag,
+.cm-view.cv-map[data-cv-theme] .cv-passed { color: var(--cv-green); background: var(--cv-wash); }
+.cm-view.cv-map[data-cv-theme] [data-kind="group"] .rich-tag,
+.cm-view.cv-map[data-cv-theme] .cv-field { color: var(--cv-ink); }
+.cm-view.cv-map[data-cv-theme] .cv-actions { border-color: var(--cv-line); }
+.cm-view.cv-map[data-cv-theme] .cv-count,
+.cm-view.cv-map[data-cv-theme] .cv-control:not([data-action="check"], [data-kind="root"] .cv-line *):enabled:hover,
+.cm-view.cv-map[data-cv-theme] .cv-percent:hover {
+  color: var(--cv-green);
+  background: var(--cv-halo);
+}
+.cm-view.cv-map[data-cv-theme] .cv-item:hover { border-color: var(--cv-green); }
+.cm-view.cv-map[data-cv-theme] .cv-item[aria-current] {
+  border-color: var(--cv-green);
+  box-shadow: 0 0 0 5px var(--cv-halo), 0 4px 12px #00000010;
+}
+.cm-view.cv-map[data-cv-theme] .cv-item[data-drop="inside"] { background: var(--cv-wash); }
+.cm-view.cv-map[data-cv-theme] .cv-item[data-kind="root"][data-drop="inside"] {
+  background: var(--cv-green);
+  outline-color: var(--cv-wash);
+}
+
+/* 自定义色仅用于画布，避免改变字段等浅色卡片的底色。 */
+.cm-view.cv-map[data-cv-contrast="black"] {
+  --cv-wire: color-mix(in srgb, var(--cv-ink) 45%, black);
+  --cv-mark: #00000026;
+}
+.cm-view.cv-map[data-cv-contrast="white"] {
+  --cv-wire: var(--cv-wash);
+  --cv-mark: #ffffff33;
+}
+.cm-view.cv-map[data-cv-contrast] .cv-item[data-kind="root"] { border-color: var(--cv-wire); }
+.cm-view.cv-map[data-cv-contrast] .cv-item[aria-current]:not([data-drop="inside"]) {
+  outline: 2px solid var(--cv-wire);
+  outline-offset: 2px;
+}
+.cm-view.cv-map:is([data-cv-theme],[data-cv-contrast],[data-cv-pattern]) {
+  background-color: var(--cv-canvas, var(--cv-paper));
+  background-image: radial-gradient(circle, var(--cv-mark, #cbdcda) .75px, transparent 1.1px);
+}
+.cm-view.cv-map[data-cv-pattern="plain"] { background-image: none; }
+.cm-view.cv-map[data-cv-pattern="grid"] {
+  background-image:
+    linear-gradient(var(--cv-mark, #cbdcda) 1px, transparent 1px),
+    linear-gradient(90deg, var(--cv-mark, #cbdcda) 1px, transparent 1px);
+}
+.cm-view.cv-map[data-cv-pattern="lines"] {
+  background-image: linear-gradient(var(--cv-mark, #cbdcda) 1px, transparent 1px);
+  background-size: 100% 28px;
+}

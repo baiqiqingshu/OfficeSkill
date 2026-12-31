@@ -69,6 +69,10 @@ function isRecord(value) {
   return value !== null && typeof value === "object" && Object.getPrototypeOf(value) === Object.prototype;
 }
 
+function isToggleLabel(label) {
+  return typeof label === "string" && label.trim() !== "" && !/[\r\n\u2028\u2029]/.test(label);
+}
+
 function metadata(node, depth, line) {
   const { level = "", fields = {}, columns = [], mapColumns = [] } = node;
   if (typeof level !== "string" || (level && (node.type !== "case" || !/^L(?:\d+|X)$/.test(level)))) {
@@ -91,6 +95,29 @@ function metadata(node, depth, line) {
   const data = {};
   if (columns.length) data.columns = columns;
   if (mapColumns.length) data.mapColumns = mapColumns;
+  if (Object.hasOwn(node, "columnToggles")) {
+    const { columnToggles } = node;
+    if (depth || !isRecord(columnToggles)) fail(line, "columnToggles 仅可在根设置，须为对象");
+    for (const [name, labels] of Object.entries(columnToggles)) {
+      if (!names.has(name)) fail(line, "columnToggles 的列名须在 columns 中声明");
+      if (!Array.isArray(labels) || labels.length !== 2 || labels[0] === labels[1]
+          || !isToggleLabel(labels[0]) || !isToggleLabel(labels[1])) {
+        fail(line, "columnToggles 的关、开文字须为两个不重复的非空单行字符串");
+      }
+    }
+    if (Object.keys(columnToggles).length) data.columnToggles = columnToggles;
+  }
+  if (Object.hasOwn(node, "appearance")) {
+    const { appearance } = node;
+    if (depth || !isRecord(appearance)) fail(line, "appearance 仅可在根设置，须为对象");
+    for (const [key, value] of Object.entries(appearance)) {
+      if (key === "theme" && ["teal", "blue", "violet", "amber"].includes(value)) continue;
+      if (key === "pattern" && ["dots", "grid", "plain", "lines"].includes(value)) continue;
+      if (key === "color" && typeof value === "string" && /^#[\da-f]{6}$/i.test(value)) continue;
+      fail(line, `appearance.${key} 无效`);
+    }
+    data.appearance = appearance;
+  }
   if (level) data.level = level;
   if (Object.keys(fields).length) data.fields = fields;
   return data;
@@ -117,7 +144,7 @@ export function parse(text) {
       let data;
       try { data = JSON.parse(match[1]); }
       catch { fail(line, "元数据不是有效 JSON"); }
-      if (!isRecord(data) || Object.keys(data).some(key => !["level", "fields", "columns", "mapColumns"].includes(key))
+      if (!isRecord(data) || Object.keys(data).some(key => !["level", "fields", "columns", "mapColumns", "columnToggles", "appearance"].includes(key))
           || (path.length > 1 && Object.hasOwn(data, "columns"))) fail(line, "元数据字段无效");
       const node = path.at(-1);
       Object.assign(node, data);
@@ -140,6 +167,7 @@ export function parse(text) {
       const root = createNode("group", "");
       root.columns = [];
       root.mapColumns = [];
+      root.columnToggles = {};
       readHeading(root, body.slice(2), line);
       path.push(root);
       continue;

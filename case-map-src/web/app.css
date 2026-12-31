@@ -182,6 +182,18 @@ body { margin: 0; height: 100vh; height: 100dvh; display: flex; flex-direction: 
 #details textarea { resize: vertical; min-height: 82px; line-height: 1.65 }
 #customFields { overflow-wrap: anywhere }
 #customFields textarea { min-height: 36px }
+#details .toggle-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  padding: 7px 9px;
+  border-radius: 6px;
+  background: var(--paper);
+}
+.toggle-field input { flex: none; width: 16px; height: 16px; margin: 0; cursor: pointer }
+.toggle-field span { margin-left: auto; white-space: pre-wrap; font-weight: 400 }
+#details .toggle-field:has(:checked) { background: var(--tint); color: var(--accent) }
 .case-meta { display: flex; gap: 12px; align-items: center }
 #details :is(#verification, #levelLabel) { display: flex; align-items: center; gap: 7px; white-space: nowrap }
 #details #verification { cursor: pointer; color: #92510b; background: #fff5df; padding: 7px 9px; border-radius: 6px }
@@ -201,8 +213,8 @@ body { margin: 0; height: 100vh; height: 100dvh; display: flex; flex-direction: 
 #position { padding-top: 13px; border-top: 1px solid var(--line) }
 .moves button:not(#remove) { border: 1px solid var(--line) }
 #remove { margin-left: auto }
-#remove, #manager button[type=button], #columnError { color: #b23c34 }
-#remove:hover, #manager button[type=button]:hover { background: #fff0ed }
+#remove, #manager .delete-column, #columnError { color: #b23c34 }
+#remove:hover, #manager .delete-column:hover { background: #fff0ed }
 
 /* 源码、列管理与反馈 */
 #editor { display: flex; flex-direction: column; flex: 1; min-width: 0 }
@@ -216,7 +228,7 @@ body { margin: 0; height: 100vh; height: 100dvh; display: flex; flex-direction: 
 }
 #editor footer { padding: 0 var(--gutter) 10px; font-size: 12px; color: var(--muted) }
 #editor strong { color: var(--accent); gap: 5px; padding-right: 10px; border-right: 1px solid #cddcd9 }
-#manager {
+#manager, #appearancePanel, #closePrompt {
   width: min(480px, 94vw);
   max-height: 80vh;
   padding: 6px 20px 20px;
@@ -225,8 +237,137 @@ body { margin: 0; height: 100vh; height: 100dvh; display: flex; flex-direction: 
   color: var(--ink);
   box-shadow: 0 18px 64px #0b342f33;
 }
-#manager::backdrop { background: #112e3059 }
-#manager form + form { margin-top: 10px }
+#manager::backdrop, #closePrompt::backdrop { background: #112e3059 }
+
+#closePrompt {
+  padding: clamp(16px, 5vw, 24px);
+  max-height: calc(100dvh - 32px);
+  overflow-wrap: anywhere;
+}
+#closePrompt header, #closePrompt footer { display: flex; align-items: center; gap: 10px }
+#closePrompt header svg {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  padding: 7px;
+  border-radius: 50%;
+  color: #995007;
+  background: #fff0ce;
+}
+#closeTitle { margin: 0; font-size: 18px }
+#closeMessage { margin: 12px 0 0; line-height: 1.65; white-space: pre-line }
+#closeFiles {
+  margin: 14px 0 0;
+  padding: 0 14px;
+  list-style: none;
+  max-height: min(240px, 36dvh);
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+#closeFiles:empty, #closeFiles span:empty { display: none }
+#closeFiles li { padding-block: 10px }
+#closeFiles li + li { border-top: 1px solid var(--line) }
+#closeFiles span { display: block; margin-top: 2px; color: #4c6667; font-size: 13px }
+#closePrompt footer { justify-content: flex-end; margin-top: 20px }
+#closePrompt button { min-height: 36px; padding-inline: 16px; white-space: normal }
+#discardEdits { color: #922f20; border: 1px solid #e5c3bc }
+#discardEdits:hover:enabled { background: #fff2eb; border-color: #bd6857; color: #802519 }
+#closePrompt :focus-visible { outline: 2px solid var(--ink); outline-offset: 3px }
+@media (max-width: 380px) {
+  #closePrompt footer { flex-direction: column; align-items: stretch }
+  #closePrompt button { min-height: 40px }
+}
+
+/* 将设置放在详情一侧，预览时保留画布原色。 */
+#appearance { color: var(--accent); font-weight: 600; background: var(--tint) }
+#appearance:hover { background: #cceee6 }
+#appearancePanel {
+  width: min(364px, 96vw);
+  max-width: 96vw;
+  margin: auto var(--gutter) auto auto;
+  padding: 6px 18px 16px;
+  border: 1px solid var(--line);
+}
+#appearancePanel::backdrop { background: linear-gradient(90deg, transparent 55%, #112e301a) }
+#appearanceForm .heading span {
+  margin-right: auto;
+  font-size: 12px;
+  border-radius: 5px;
+  background: var(--tint);
+  color: var(--accent);
+  padding: 2px 6px;
+}
+#appearanceForm fieldset {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  min-width: 0;
+  padding: 0;
+  margin: 0 0 16px;
+  border: 0;
+}
+#appearanceForm legend, .canvas-color label { padding: 0; font-weight: 600; font-size: 13px }
+#appearanceForm legend { margin-bottom: 8px }
+#appearanceForm fieldset label { position: relative; cursor: pointer }
+#appearanceForm input[type=radio] { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer }
+#appearanceForm fieldset span {
+  display: grid;
+  gap: 5px;
+  padding: 7px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font-size: 12px;
+  text-align: center;
+}
+#appearanceForm label:hover span { background: var(--paper); border-color: #89aaa6 }
+#appearanceForm :checked + span {
+  background: var(--tint);
+  border-color: var(--accent);
+  color: var(--accent);
+  font-weight: 700;
+}
+#appearanceForm :focus-visible + span { outline: 2px solid var(--ink); outline-offset: 2px }
+#appearanceForm fieldset span::before {
+  content: "";
+  height: 24px;
+  border-radius: 4px;
+  background: #f5f8f7;
+  box-shadow: inset 0 0 0 1px #16363814;
+}
+#appearanceForm [name=theme] + span::before {
+  background: linear-gradient(110deg, var(--deep) 44%, var(--mid) 45% 72%, var(--pale) 73%);
+}
+#appearanceForm [value=teal] + span { --deep: #08766e; --mid: #42b6a1; --pale: #c0eee3 }
+#appearanceForm [value=blue] + span { --deep: #245eb6; --mid: #8baedb; --pale: #e5efff }
+#appearanceForm [value=violet] + span { --deep: #7040ae; --mid: #b09aca; --pale: #f0e9ff }
+#appearanceForm [value=amber] + span { --deep: #995007; --mid: #d2a568; --pale: #fff0ce }
+#appearanceForm [value=dots] + span::before {
+  background: radial-gradient(#82a6a2 1px, transparent 1.3px) center / 7px 7px #f5f8f7;
+}
+#appearanceForm [value=lines] + span::before, #appearanceForm [value=grid] + span::before {
+  background: repeating-linear-gradient(#afc9c6 0 1px, transparent 1px 7px) center / 100% 7px #f5f8f7;
+}
+#appearanceForm [value=grid] + span::before {
+  background-image: linear-gradient(#afc9c6 1px, transparent 1px), linear-gradient(90deg, #afc9c6 1px, transparent 1px);
+  background-size: 7px 7px;
+}
+.canvas-color, #appearanceForm footer { display: flex; align-items: center; gap: 8px }
+#canvasColor { padding: 2px; width: 42px; height: 31px; cursor: pointer }
+#canvasColor::-webkit-color-swatch-wrapper { padding: 0 }
+#canvasColor::-webkit-color-swatch { border: 0; border-radius: 4px }
+#colorValue { color: var(--muted); font-size: 12px }
+#clearColor { margin-left: auto }
+#appearanceForm footer { border-top: 1px solid var(--line); margin-top: 14px; padding-top: 12px }
+#resetAppearance { margin-right: auto; padding-inline: 4px }
+#manager p { color: var(--muted); font-size: 13px; line-height: 1.6 }
+#columnRows form { flex-wrap: wrap }
+#manager form + form { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line) }
+.column-options, .toggle-settings { flex-basis: 100%; display: flex; align-items: center; gap: 12px }
+.toggle-settings { flex-wrap: wrap }
+.toggle-settings label { flex: 1 1 105px; min-width: 0 }
 #manager input:not([type=checkbox]) { flex: 1 }
 #manager label { font-size: 13px; cursor: pointer; white-space: nowrap }
 #columnRows:not(:empty) + #newColumn { padding-top: 14px; margin-top: 14px; border-top: 1px solid var(--line) }
@@ -261,7 +402,7 @@ body { margin: 0; height: 100vh; height: 100dvh; display: flex; flex-direction: 
   #hint { flex-basis: 32px }
 }
 @media (max-width: 1040px) {
-  #actions button { width: 34px; font-size: 0; gap: 0 }
+  #actions button:not(#appearance) { width: 34px; font-size: 0; gap: 0 }
   .search-box { width: 150px }
 }
 @media (max-width: 900px) {
@@ -286,6 +427,8 @@ body { margin: 0; height: 100vh; height: 100dvh; display: flex; flex-direction: 
   #summary { grid-column: 3; grid-row: 1 }
   #tools:has(#actions:not([hidden])) #undo { grid-column: 1; grid-row: 2 }
   #actions { grid-column: 2 / 4; justify-content: space-around }
+  #appearancePanel { margin: auto auto 6px; max-height: 64dvh; padding: 4px 12px 12px }
+  #appearanceForm fieldset { margin-bottom: 10px }
   #workspace { flex-direction: column }
   #view { width: 100%; height: 0; min-height: 0 }
   #details { width: 100%; height: 39%; border: 0; border-top: 1px solid var(--line) }
@@ -296,6 +439,9 @@ body { margin: 0; height: 100vh; height: 100dvh; display: flex; flex-direction: 
   #source { padding: 10px }
 }
 @media (max-width: 475px) {
+  #actions, .toolset { gap: 0 }
+  .toolset::before { margin-right: 2px }
+  #actions button:not(#appearance) { width: 30px }
   .desktop h1 { font-size: 0; gap: 0 }
   .desktop #status { overflow: hidden; text-overflow: ellipsis }
 }
