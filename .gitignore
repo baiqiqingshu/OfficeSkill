@@ -33,3 +33,5 @@ project-board-src/web/dist/
 
 # AI Study 演示项目：忽略运行时数据和本地知识库
 .agents/skills/ai-study/demo/
+
+/WincRename/WincRename.exe
