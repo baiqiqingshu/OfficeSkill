@@ -70,21 +70,27 @@ function isRecord(value) {
 }
 
 function metadata(node, depth, line) {
-  const { level = "", fields = {}, columns = [] } = node;
+  const { level = "", fields = {}, columns = [], mapColumns = [] } = node;
   if (typeof level !== "string" || (level && (node.type !== "case" || !/^L(?:\d+|X)$/.test(level)))) {
     fail(line, "仅用例可设置级别，格式为 L数字 或 LX");
   }
   if (!isRecord(fields) || Object.entries(fields).some(([name, value]) => !name.trim() || typeof value !== "string")) {
     fail(line, "fields 须为非空列名到字符串的对象");
   }
-  if (!Array.isArray(columns) || (depth && columns.length) || new Set(columns).size !== columns.length) {
+  const names = Array.isArray(columns) && new Set(columns);
+  if (!names || (depth && columns.length) || names.size !== columns.length) {
     fail(line, "columns 仅可在根设置，须为不重复的列名数组");
   }
   for (const name of columns) {
     if (typeof name !== "string" || !name.trim()) fail(line, "列名须为非空字符串");
   }
+  if ((depth && Object.hasOwn(node, "mapColumns")) || !Array.isArray(mapColumns)
+      || new Set(mapColumns).size !== mapColumns.length || mapColumns.some(name => !names.has(name))) {
+    fail(line, "mapColumns 仅可在根设置，须为 columns 中不重复的列名数组");
+  }
   const data = {};
   if (columns.length) data.columns = columns;
+  if (mapColumns.length) data.mapColumns = mapColumns;
   if (level) data.level = level;
   if (Object.keys(fields).length) data.fields = fields;
   return data;
@@ -111,7 +117,7 @@ export function parse(text) {
       let data;
       try { data = JSON.parse(match[1]); }
       catch { fail(line, "元数据不是有效 JSON"); }
-      if (!isRecord(data) || Object.keys(data).some(key => !["level", "fields", "columns"].includes(key))
+      if (!isRecord(data) || Object.keys(data).some(key => !["level", "fields", "columns", "mapColumns"].includes(key))
           || (path.length > 1 && Object.hasOwn(data, "columns"))) fail(line, "元数据字段无效");
       const node = path.at(-1);
       Object.assign(node, data);
@@ -133,6 +139,7 @@ export function parse(text) {
       if (spaces || !body.startsWith("# ")) fail(line, "首行应为 # 标题");
       const root = createNode("group", "");
       root.columns = [];
+      root.mapColumns = [];
       readHeading(root, body.slice(2), line);
       path.push(root);
       continue;

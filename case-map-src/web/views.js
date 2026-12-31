@@ -61,6 +61,8 @@ export function renderView(container, {
   const focusId = active?.closest('[data-id]')?.dataset.id
   const map = mode === 'map'
   const columns = root.columns ?? []
+  const visibleColumns = new Set(root.mapColumns)
+  const mapColumns = columns.filter(column => visibleColumns.has(column))
   const view = el('div', `cm-view cv-${mode}`)
   const items = new Map()
   const table = map ? null : el('table')
@@ -149,6 +151,18 @@ export function renderView(container, {
       else line.append(actions)
       item.append(line)
       if (node.tags.length) item.append(tags)
+      if (mapColumns.length && node.fields) {
+        const badges = el('div', 'cv-fields')
+        for (const column of mapColumns) {
+          if (!Object.hasOwn(node.fields, column)) continue
+          const value = node.fields[column]
+          if (!value.trim()) continue
+          const badge = el('span', 'cv-field')
+          badge.append(el('b', '', `${column}：`), value)
+          badges.append(badge)
+        }
+        if (badges.childElementCount) item.append(badges)
+      }
       branch.append(item)
     } else {
       item.insertCell().append(line)

@@ -42,12 +42,14 @@ export function editable(button, node, key, label, onEdit, container, select) {
   function start() {
     const row = button.closest('tr')
     const table = row.closest('table')
-    const multiline = key === 'description'
+    const value = read(node, key, label)
+    const multiline = key === 'description' || (key === 'fields' && /[\r\n]/.test(value))
     const box = document.createElement('div')
     box.className = 'cv-editor'
     const input = document.createElement(multiline ? 'textarea' : 'input')
-    const original = read(node, key, label)
-    input.value = original
+    input.value = value
+    // textarea 会将 CRLF 规范为 LF，以控件初值判断是否修改。
+    const original = input.value
     input.setAttribute('aria-label', label)
     if (multiline) {
       input.cols = 1

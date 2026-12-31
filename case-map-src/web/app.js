@@ -35,6 +35,8 @@ let active = null, editing = null
 const nodes = new Map(), parents = new Map()
 const source = $('source')
 const fields = ['title', 'tags', 'description', 'level']
+const customInputs = () => $('customFields').querySelectorAll('textarea')
+const detailInputs = () => [...fields.map($), ...customInputs()]
 const currentText = tab => tab.sourceDraft ?? tab.text
 const normalize = value => value.replace(/\r\n?/g, '\n')
 const dirty = tab => Boolean(tab.draftError || currentText(tab) !== tab.baseline)
@@ -91,13 +93,14 @@ function activate(tab) {
       previous.cursor = [source.selectionStart, source.selectionEnd]
       previous.scroll = [source.scrollLeft, source.scrollTop]
     } else {
-      previous.form = fields.map(id => $(id).value)
+      previous.form = detailInputs().map(input => input.value)
       previous.detailsTop = $('details').scrollTop
     }
   }
   // 不让同名、同内容的文档复用输入框里的原生撤销记录。
   source.value = ''
   for (const id of fields) $(id).value = ''
+  $('customFields').replaceChildren()
   active = tab
   if (previous) updateTab(previous)
   $('empty').hidden = Boolean(tab)
@@ -238,6 +241,16 @@ function details() {
   $('title').value = node.title
   $('tags').value = node.tags.map(tag => '#' + tag).join(' ')
   $('description').value = node.description
+  $('customFields').replaceChildren(...active.root.columns.map(name => {
+    const label = document.createElement('label')
+    const input = document.createElement('textarea')
+    input.rows = 1
+    input.dataset.column = name
+    input.value = Object.hasOwn(node.fields, name) ? node.fields[name] : ''
+    bindEdit(input)
+    label.append(name, input)
+    return label
+  }))
   $('level').value = node.level
   $('levelLabel').hidden = !isCase
   $('verification').hidden = !isCase
@@ -290,7 +303,7 @@ function render(resuming = false) {
   renderQuery()
   details()
   if (resuming) {
-    if (form) fields.forEach((id, i) => { $(id).value = form[i] })
+    if (form) detailInputs().forEach((input, i) => { input.value = form[i] })
     $('details').scrollTop = active.detailsTop || 0
   }
   preview(nodes.get(active.selected).tags)
@@ -370,7 +383,7 @@ function check(id) {
 
 function edit(event) {
   const node = nodes.get(active.selected)
-  const old = Object.fromEntries(fields.map(key => [key, node[key]]))
+  const old = Object.fromEntries([...fields, 'fields'].map(key => [key, node[key]]))
   const first = editing !== event.target
   if (first) remember()
   try {
@@ -380,6 +393,14 @@ function edit(event) {
     node.level = $('level').value.trim().toUpperCase()
     if (!node.title.trim()) throw new Error('请填写标题。')
     if (node.level && !/^L(?:\d+|X)$/.test(node.level)) throw new Error('级别请填写 L 加数字、LX 或留空。')
+    // 只合并有改动的值，保留源码中的未声明字段、空值和原始换行。
+    const changes = []
+    for (const input of customInputs()) {
+      const name = input.dataset.column
+      const value = Object.hasOwn(node.fields, name) ? node.fields[name] : ''
+      if (input.value !== normalize(value)) changes.push([name, input.value])
+    }
+    if (changes.length) node.fields = { ...node.fields, ...Object.fromEntries(changes) }
     active.text = normalize(serialize(active.root))
     editing = event.target
     active.draftError = ''
@@ -437,10 +458,11 @@ document.querySelectorAll('[data-mode]').forEach(btn => {
   }
 })
 source.oninput = () => { active.sourceDraft = source.value; notice(); status(); scheduleSave() }
-for (const id of fields) {
-  $(id).oninput = edit
-  $(id).onblur = () => { editing = null }
+function bindEdit(input) {
+  input.oninput = edit
+  input.onblur = () => { editing = null }
 }
+for (const id of fields) bindEdit($(id))
 for (const type of ['group', 'case']) {
   $(type).onclick = () => {
     const { selected } = active
@@ -563,7 +585,7 @@ $('clear').onclick = () => {
 }
 
 function updateColumn(oldName, name) {
-  const { columns } = active.root
+  const { columns, mapColumns } = active.root
   const { filters, sort } = active.query
   const value = filters.get(oldName)
   if (oldName === name) return
@@ -582,6 +604,8 @@ function updateColumn(oldName, name) {
       return
     }
     columns.splice(columns.indexOf(oldName), 1, ...(name === null ? [] : [name]))
+    const index = mapColumns.indexOf(oldName)
+    if (index !== -1) mapColumns.splice(index, 1, ...(name === null ? [] : [name]))
     for (const node of nodes.values()) {
       if (!Object.hasOwn(node.fields, oldName)) continue
       if (name !== null) node.fields = { ...node.fields, [name]: node.fields[oldName] }
@@ -610,6 +634,22 @@ function renderColumns() {
     input.value = name
     input.required = true
     input.setAttribute('aria-label', `列名：${name}`)
+    const label = document.createElement('label')
+    const checkbox = document.createElement('input')
+    checkbox.type = 'checkbox'
+    checkbox.checked = active.root.mapColumns.includes(name)
+    checkbox.setAttribute('aria-label', `脑图显示：${name}`)
+    checkbox.onchange = () => {
+      const changed = change(() => {
+        const { mapColumns } = active.root
+        active.root.mapColumns = checkbox.checked
+          ? [...mapColumns, name]
+          : mapColumns.filter(column => column !== name)
+      })
+      if (!changed) checkbox.checked = active.root.mapColumns.includes(name)
+      $('columnError').textContent = changed ? '' : active.message
+    }
+    label.append(checkbox, '脑图显示')
     const rename = document.createElement('button'), remove = document.createElement('button')
     rename.textContent = '改名'
     remove.textContent = '删除'
@@ -619,7 +659,7 @@ function renderColumns() {
       event.preventDefault()
       updateColumn(name, input.value.trim())
     }
-    row.append(input, rename, remove)
+    row.append(input, label, rename, remove)
     return row
   }))
 }

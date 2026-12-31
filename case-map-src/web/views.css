@@ -196,6 +196,28 @@
 .cm-view.cv-map [data-kind="root"] .cv-line .cv-control:hover { background: #ffffff24; }
 .cm-view.cv-map [data-kind="root"] .cv-line button:focus-visible { outline-color: #c8f7df; }
 .cm-view.cv-map .cv-tags { margin: 3px 0 0 24px; }
+.cm-view.cv-map .cv-fields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 4px 6px;
+  margin: 5px 0 0 24px;
+}
+.cm-view.cv-map .cv-field {
+  max-width: 100%;
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: #eef0fa;
+  color: #424e78;
+  font-size: 12px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.cm-view.cv-map .cv-field b { font-weight: 600; }
+.cm-view.cv-map [data-kind="root"] .cv-field {
+  background: #ffffff24;
+  color: white;
+}
 .cm-view.cv-map .cv-actions { margin-right: -6px; }
 .cm-view.cv-map .cv-item:hover { border-color: #6d9f88; }
 .cm-view.cv-map .cv-item[aria-current] {
