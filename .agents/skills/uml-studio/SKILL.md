@@ -161,7 +161,7 @@ npm run demo:verify
 `type:"milestone"` 使用 `milestone:{asOfDate?,keyDates?:[{date,label,note?}],items:[{id,label,plannedDate,actualDate?,progress?,status?,owner?,deliverable?,priority?,phase?,note?}]}`。至少须有一个条目，`id`、`label` 和 `plannedDate` 必填，`id` 在同图内唯一。`deliverable` 是可选的交付内容文字；`priority` 可填 `normal`、`high` 或 `critical`，省略按 `normal`（普通）显示。所有日期（含可选的 `actualDate`、`asOfDate` 与 `keyDates[].date`）须为真实日历日期，格式严格为 `YYYY-MM-DD`，不接受时间戳或时区。`progress` 是 0–100 的数值，`status` 可填 `not-started`、`in-progress`、`blocked` 或 `completed`。
 
 - 计划节点按 `plannedDate` 定位于单条横向时间轴，交付卡片在轴的上下交错排列；拥挤时优先横向避让，空间不足时分层。落点标注 `MM-DD`（跨年或首个落点带年份，同日共用一个标签，过近时自动错行）。卡片依次显示优先级、计划日与状态、名称、交付内容、「责任人 · 实际日期 · 偏差」或「责任人 · 进度」、未完成时的进度条及备注；阶段与完整字段放在悬停提示中。`actualDate` 写在卡片上，不另设实际时间轴。轴上标记按状态区分：同日全部完成才实心、未完成空心、阻塞或逾期加粗描边并带中心点；轴线在基准日后变浅。
-- `keyDates` 是可选的命名关键时间点（如 `{"date":"2026-01-01","label":"PI01"}`、封版日、节假日），`date`、`label`（非空）必填，`note` 可选并作为悬停提示。关键时间点在轴上使用「名称 + MM-DD」旗标，辅助虚线避开日期文字。时间轴范围同时覆盖计划日、`asOfDate` 与 `keyDates`。关键时间点只作标注，不计入统计、不判定逾期，可为空数组。
+- `keyDates` 是可选的命名关键时间点（如 `{"date":"2026-01-01","label":"PI01"}`、封版日、节假日），`date`、`label`（非空）必填，`note` 可选并作为悬停提示。关键时间点和基准日均使用「名称 + MM-DD」旗标，以短线连接时间轴，不绘制贯穿画布的背景虚线。时间轴范围同时覆盖计划日、`asOfDate` 与 `keyDates`。关键时间点只作标注，不计入统计、不判定逾期，可为空数组。
 - 顶部进度条显示已完成项数占总项数的比例。云龙和暖纸的里程碑图使用冷白底，青绿表示完成、蓝色表示进行中、红色提示阻塞或逾期、灰色表示未开始。责任人显示为文字，不再按人分配颜色。优先级用形状区分：普通（`normal`）为圆点，高（`high`）为菱形，关键（`critical`）为星形。
 
 - 填写实际日或进度为 100 时视为完成；否则优先采用显式状态，再按进度推断（大于 0 为进行中，否则未开始）。完成的条目按 100% 计，但卡片不再显示占满的进度条；没有实际日不计算计划偏差。

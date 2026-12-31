@@ -102643,7 +102643,7 @@ function renderMilestone(spec, theme) {
   const track = mix(theme.border, surfaceColor, 0.4);
   const ring = theme.background !== "transparent" ? theme.background : surfaceColor !== "transparent" ? surfaceColor : void 0;
   const hollow = esc(surfaceColor !== "transparent" ? surfaceColor : "none");
-  const line2 = (x1, y1, x2, y2, color2, lineWidth = stroke, dash = false, extra = "") => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${color2}" stroke-width="${lineWidth}" stroke-linecap="round"${dash ? ` stroke-dasharray="${4 * u} ${4 * u}"` : ""}${extra}/>`;
+  const line2 = (x1, y1, x2, y2, color2, lineWidth = stroke, extra = "") => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${color2}" stroke-width="${lineWidth}" stroke-linecap="round"${extra}/>`;
   const label2 = (x, y, value, size, weight = 400, fill = theme.text, anchor = "start") => textBlock(x, y, value, theme, { anchor, size, weight, fill });
   const mmdd = (day) => formatDay(day).slice(5);
   const above = [], below = [];
@@ -102823,14 +102823,14 @@ function renderMilestone(spec, theme) {
   const extent = (cards, minimum) => cards.reduce((depth, card) => Math.max(depth, card.depth + card.card.height), minimum);
   const axisY = top + extent(upper, upperFirst);
   const bottom = axisY + extent(lower, lowerFirst);
-  const backdrop = [], guides = [], stems = [], flags = [], leads = [], tiles = [];
+  const guides = [], stems = [], flags = [], leads = [], tiles = [];
   for (const [layer2, side] of [[upper, -1], [lower, 1]]) {
     for (const { card, x, depth, leadX, leadDepth } of layer2) {
       const from = side === 1 ? dateBandEnd : pillExtent;
       const bendY = axisY + side * from;
       const startY = side === -1 ? axisY : axisY + dateEnds.get(card.anchor);
-      if (startY !== bendY) leads.push(line2(card.anchor, startY, card.anchor, bendY, card.accent, 1.3 * u, false, ' stroke-opacity="0.55"'));
-      leads.push(line2(card.anchor, bendY, leadX, axisY + side * leadDepth, card.accent, 1.3 * u, false, ' stroke-opacity="0.65"'));
+      if (startY !== bendY) leads.push(line2(card.anchor, startY, card.anchor, bendY, card.accent, 1.3 * u, ' stroke-opacity="0.55"'));
+      leads.push(line2(card.anchor, bendY, leadX, axisY + side * leadDepth, card.accent, 1.3 * u, ' stroke-opacity="0.65"'));
       tiles.push(card.render(x, side === -1 ? axisY - depth - card.height : axisY + depth));
     }
   }
@@ -102843,8 +102843,6 @@ function renderMilestone(spec, theme) {
     const x = xAt(pill.day), y = axisY - pillBottom - pillRows[index] * (pillHeight + pillGap) - pillHeight;
     const kind = pill.baseline ? "uml-milestone-baseline" : "uml-milestone-keydate";
     const hue = pill.baseline ? activeColor : theme.muted, color2 = esc(hue);
-    const guide = (from, to) => line2(x, from, x, to, color2, u, true, ` stroke-opacity="${pill.baseline ? 0.22 : 0.13}"`);
-    backdrop.push(`<g class="${kind}" pointer-events="none">${guide(top, y)}${guide(axisY + dateBandEnd, bottom)}</g>`);
     const textTop = y + (pillHeight - textLineHeight(pillLabel)) / 2, left = pill.left + 10 * u;
     const tint = mix(base2, hue, pill.baseline ? 0.12 : 0.08), ink = readableAccent(hue, tint);
     const tip = [`${pill.name} ${formatDay(pill.day)}`, pill.note].filter(Boolean).join("\n");
@@ -102864,7 +102862,7 @@ ${labels.join("\n")}`)}</title>${backing}${body}${dot}</g>`);
     const dateLabel = dateLabels[index], labelTop = axisY + dateLaneTops[dateRows[index]];
     guides.push(`<g class="uml-milestone-date">${label2(x, labelTop, dateLabel.text, dateSize, 650, readableAccent(hue, base2), "middle")}` + (dateLabel.year ? label2(x, labelTop + dateRowHeight, dateLabel.year, yearSize, 500, theme.muted, "middle") : "") + "</g>");
   }
-  return frame(spec, theme, width, bottom + pad, `<g data-layout-root="" class="uml-milestone-timeline" style="font-variant-numeric:tabular-nums">${report.join("")}${backdrop.join("")}<g class="uml-milestone-leaders" pointer-events="none">${leads.join("")}</g>${guides.join("")}${tiles.join("")}</g>`);
+  return frame(spec, theme, width, bottom + pad, `<g data-layout-root="" class="uml-milestone-timeline" style="font-variant-numeric:tabular-nums">${report.join("")}<g class="uml-milestone-leaders" pointer-events="none">${leads.join("")}</g>${guides.join("")}${tiles.join("")}</g>`);
 }
 
 // src/special.ts

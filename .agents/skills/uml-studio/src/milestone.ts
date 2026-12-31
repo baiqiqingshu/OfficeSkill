@@ -223,8 +223,8 @@ export function renderMilestone(spec: DiagramSpec, theme: Theme): RenderedDiagra
   // The ring separates axis glyphs from lines behind them; skipped on fully transparent output.
   const ring = theme.background !== 'transparent' ? theme.background : surfaceColor !== 'transparent' ? surfaceColor : undefined
   const hollow = esc(surfaceColor !== 'transparent' ? surfaceColor : 'none')
-  const line = (x1: number, y1: number, x2: number, y2: number, color: string, lineWidth = stroke, dash = false, extra = '') =>
-    `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${color}" stroke-width="${lineWidth}" stroke-linecap="round"${dash ? ` stroke-dasharray="${4 * u} ${4 * u}"` : ''}${extra}/>`
+  const line = (x1: number, y1: number, x2: number, y2: number, color: string, lineWidth = stroke, extra = '') =>
+    `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${color}" stroke-width="${lineWidth}" stroke-linecap="round"${extra}/>`
   const label = (x: number, y: number, value: string, size: number, weight = 400, fill = theme.text, anchor = 'start') =>
     textBlock(x, y, value, theme, { anchor, size, weight, fill })
   const mmdd = (day: number) => formatDay(day).slice(5)
@@ -422,7 +422,7 @@ export function renderMilestone(spec: DiagramSpec, theme: Theme): RenderedDiagra
   const extent = (cards: Placement[], minimum: number) => cards.reduce((depth, card) => Math.max(depth, card.depth + card.card.height), minimum)
   const axisY = top + extent(upper, upperFirst)
   const bottom = axisY + extent(lower, lowerFirst)
-  const backdrop: string[] = [], guides: string[] = [], stems: string[] = [], flags: string[] = [], leads: string[] = [], tiles: string[] = []
+  const guides: string[] = [], stems: string[] = [], flags: string[] = [], leads: string[] = [], tiles: string[] = []
   for (const [layer, side] of [[upper, -1], [lower, 1]] as const) {
     for (const { card, x, depth, leadX, leadDepth } of layer) {
       // Keep branches together until past the labels. A shared date then fans
@@ -430,8 +430,8 @@ export function renderMilestone(spec: DiagramSpec, theme: Theme): RenderedDiagra
       const from = side === 1 ? dateBandEnd : pillExtent
       const bendY = axisY + side * from
       const startY = side === -1 ? axisY : axisY + dateEnds.get(card.anchor)!
-      if (startY !== bendY) leads.push(line(card.anchor, startY, card.anchor, bendY, card.accent, 1.3 * u, false, ' stroke-opacity="0.55"'))
-      leads.push(line(card.anchor, bendY, leadX, axisY + side * leadDepth, card.accent, 1.3 * u, false, ' stroke-opacity="0.65"'))
+      if (startY !== bendY) leads.push(line(card.anchor, startY, card.anchor, bendY, card.accent, 1.3 * u, ' stroke-opacity="0.55"'))
+      leads.push(line(card.anchor, bendY, leadX, axisY + side * leadDepth, card.accent, 1.3 * u, ' stroke-opacity="0.65"'))
       tiles.push(card.render(x, side === -1 ? axisY - depth - card.height : axisY + depth))
     }
   }
@@ -445,13 +445,10 @@ export function renderMilestone(spec: DiagramSpec, theme: Theme): RenderedDiagra
     + (split < end ? line(split, axisY, end, axisY, tail, axisWidth) : '')
     + `<path d="M ${end - 9 * u} ${axisY - 5.5 * u} L ${end} ${axisY} L ${end - 9 * u} ${axisY + 5.5 * u}" fill="none" stroke="${tail}" stroke-width="${axisWidth}" stroke-linecap="round" stroke-linejoin="round"/></g>`)
 
-  // Split guides at the date band; no background paint is needed to protect the text.
   for (const [index, pill] of pills.entries()) {
     const x = xAt(pill.day), y = axisY - pillBottom - pillRows[index]! * (pillHeight + pillGap) - pillHeight
     const kind = pill.baseline ? 'uml-milestone-baseline' : 'uml-milestone-keydate'
     const hue = pill.baseline ? activeColor : theme.muted, color = esc(hue)
-    const guide = (from: number, to: number) => line(x, from, x, to, color, u, true, ` stroke-opacity="${pill.baseline ? 0.22 : 0.13}"`)
-    backdrop.push(`<g class="${kind}" pointer-events="none">${guide(top, y)}${guide(axisY + dateBandEnd, bottom)}</g>`)
     const textTop = y + (pillHeight - textLineHeight(pillLabel)) / 2, left = pill.left + 10 * u
     const tint = mix(base, hue, pill.baseline ? 0.12 : 0.08), ink = readableAccent(hue, tint)
     const tip = [`${pill.name} ${formatDay(pill.day)}`, pill.note].filter(Boolean).join('\n')
@@ -480,5 +477,5 @@ export function renderMilestone(spec: DiagramSpec, theme: Theme): RenderedDiagra
       + (dateLabel.year ? label(x, labelTop + dateRowHeight, dateLabel.year, yearSize, 500, theme.muted, 'middle') : '') + '</g>')
   }
   return frame(spec, theme, width, bottom + pad, `<g data-layout-root="" class="uml-milestone-timeline" style="font-variant-numeric:tabular-nums">`
-    + `${report.join('')}${backdrop.join('')}<g class="uml-milestone-leaders" pointer-events="none">${leads.join('')}</g>${guides.join('')}${tiles.join('')}</g>`)
+    + `${report.join('')}<g class="uml-milestone-leaders" pointer-events="none">${leads.join('')}</g>${guides.join('')}${tiles.join('')}</g>`)
 }
