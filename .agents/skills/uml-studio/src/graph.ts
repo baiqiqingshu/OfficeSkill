@@ -1126,15 +1126,28 @@ function simplify(points: Point[]): Point[] {
   return result;
 }
 
-function directEndpoint(box: NodeBox, other: NodeBox): Point {
+function anchorPoint(box: Rect, anchor: Point): Point {
+  return { x: box.x + box.width * anchor.x, y: box.y + box.height * anchor.y };
+}
+
+function attachmentSides(preferred: Side, anchor?: Point): Side[] {
+  const sides: Side[] = [preferred, ...(['left', 'right', 'top', 'bottom'] as Side[]).filter(side => side !== preferred)];
+  if (!anchor) return sides;
+  // Exit through the nearest side; a corner allows either outward direction.
+  const distances = { left: anchor.x, right: 1 - anchor.x, top: anchor.y, bottom: 1 - anchor.y };
+  const closest = Math.min(...Object.values(distances));
+  return sides.filter(side => distances[side] <= closest + Number.EPSILON);
+}
+
+function directEndpoint(box: NodeBox, other: NodeBox, toward?: Point): Point {
   const cx = box.x + box.width / 2, cy = box.y + box.height / 2;
   if (box.ref.kind === 'actor') {
-    const dx = other.x + other.width / 2 - cx, dy = other.y + other.height / 2 - cy;
+    const dx = (toward?.x ?? other.x + other.width / 2) - cx, dy = (toward?.y ?? other.y + other.height / 2) - cy;
     if (Math.abs(dx) < box.width / 2 && Math.abs(dy) > box.height / 2)
       return { x: cx, y: dy > 0 ? box.y + box.height : box.y };
     return { x: cx + (dx >= 0 ? 25 : -25) * box.width / box.ref.renderWidth, y: box.y + 35 * box.height / box.ref.renderHeight };
   }
-  const destination = other.ref.kind === 'actor' ? directEndpoint(other, box) : { x: other.x + other.width / 2, y: other.y + other.height / 2 };
+  const destination = toward ?? (other.ref.kind === 'actor' ? directEndpoint(other, box) : { x: other.x + other.width / 2, y: other.y + other.height / 2 });
   const dx = destination.x - cx, dy = destination.y - cy;
   if (Math.abs(dx) < 0.001 && Math.abs(dy) < 0.001) return { x: cx, y: cy };
   if (box.ref.kind === 'decision') {
@@ -1406,7 +1419,8 @@ function routeEdges(edges: EdgeRef[], result: LayoutResult, direction: 'TB' | 'L
       : Math.abs(gapX) > Math.abs(gapY) ? (gapX > 0 ? 'right' : 'left') : (gapY > 0 ? 'bottom' : 'top');
     else side = Math.abs(targetX - sourceX) > Math.abs(targetY - sourceY) ? (sourceX < targetX ? 'right' : 'left') : (sourceY < targetY ? 'bottom' : 'top');
     const targetSide: Side = source === target ? 'top' : target.ref.kind === 'end' ? (direction === 'TB' ? 'top' : 'left') : opposite(side);
-    return { ref, source, target, side, targetSide, forwardFlow };
+    const { sourceAnchor, targetAnchor, waypoints = [] } = adjustments?.edges?.[ref.key] ?? {};
+    return { ref, source, target, side, targetSide, forwardFlow, sourceAnchor, targetAnchor, waypoints };
   });
   const used = result.routes.flatMap(route => route.paths);
   const routed: { path: Point[]; exitKey: string; entryKey: string; sourceStem: [Point, Point]; targetStem: [Point, Point]; edge?: DiagramEdge }[] =
@@ -1424,7 +1438,8 @@ function routeEdges(edges: EdgeRef[], result: LayoutResult, direction: 'TB' | 'L
     && ((a.from === b.from && quietHead(a) && quietHead(b)) || (a.to === b.to && quietTail(a) && quietTail(b)));
   const usedExits = new Set<string>();
   const usedEntries = new Set<string>();
-  const portOf = (box: NodeBox, attach: Side): Point => {
+  const portOf = (box: NodeBox, attach: Side, anchor?: Point): Point => {
+    if (anchor) return anchorPoint(box, anchor);
     const symbol = box.ref.symbol;
     const bounds = symbol ? { x: box.x + symbol.x * box.width / box.ref.renderWidth, y: box.y + symbol.y * box.height / box.ref.renderHeight,
       width: symbol.width * box.width / box.ref.renderWidth, height: symbol.height * box.height / box.ref.renderHeight } : box;
@@ -1432,8 +1447,8 @@ function routeEdges(edges: EdgeRef[], result: LayoutResult, direction: 'TB' | 'L
       y: attach === 'top' ? bounds.y : attach === 'bottom' ? bounds.y + bounds.height : bounds.y + bounds.height * 0.5 };
   };
   /** Stub length of a side, and the cap that a container border or a facing node puts on it. */
-  const rawStub = (box: NodeBox, attach: Side): [number, number] => {
-    const { x, y } = portOf(box, attach);
+  const rawStub = (box: NodeBox, attach: Side, port = portOf(box, attach)): [number, number] => {
+    const { x, y } = port;
     const c = nodeClearance.get(box) ?? baseClearance;
     let cap = Infinity;
     for (const container of result.containers) {
@@ -1463,8 +1478,8 @@ function routeEdges(edges: EdgeRef[], result: LayoutResult, direction: 'TB' | 'L
         : port.x > obstacle.x && port.x < obstacle.x + obstacle.width && Math.max(port.y, stub.y) > obstacle.y && Math.min(port.y, stub.y) < obstacle.y + obstacle.height;
     });
   };
-  const stubPoint = (box: NodeBox, attach: Side, distance: number): Point => {
-    const { x, y } = portOf(box, attach);
+  const stubPoint = (box: NodeBox, attach: Side, distance: number, port = portOf(box, attach)): Point => {
+    const { x, y } = port;
     return { x: attach === 'right' ? box.x + box.width + distance : attach === 'left' ? box.x - distance : x,
       y: attach === 'bottom' ? box.y + box.height + distance : attach === 'top' ? box.y - distance : y };
   };
@@ -1493,8 +1508,9 @@ function routeEdges(edges: EdgeRef[], result: LayoutResult, direction: 'TB' | 'L
   // Relationships whose ports face each other with nothing in between are routed first: they stay straight, and
   // their siblings bend around them instead of pushing them into a detour.
   const straight = (item: typeof assignments[number]): boolean => {
-    if (item.source === item.target || item.targetSide !== opposite(item.side) || adjustments?.edges?.[item.ref.key]?.waypoints?.length) return false;
-    const a = portOf(item.source, item.side), b = portOf(item.target, item.targetSide);
+    if (item.source === item.target || item.targetSide !== opposite(item.side) || item.waypoints.length) return false;
+    if (!attachmentSides(item.side, item.sourceAnchor).includes(item.side) || !attachmentSides(item.targetSide, item.targetAnchor).includes(item.targetSide)) return false;
+    const a = portOf(item.source, item.side, item.sourceAnchor), b = portOf(item.target, item.targetSide, item.targetAnchor);
     const horizontal = item.side === 'left' || item.side === 'right';
     if (Math.abs(horizontal ? a.y - b.y : a.x - b.x) > 0.5) return false;
     const out = outward(item.side);
@@ -1505,9 +1521,11 @@ function routeEdges(edges: EdgeRef[], result: LayoutResult, direction: 'TB' | 'L
   const routingOrder = [...assignments.filter(straight), ...assignments.filter(item => !straight(item))];
   const firstRouted = result.routes.length;
   for (const item of routingOrder) {
-    const waypoints = adjustments?.edges?.[item.ref.key]?.waypoints ?? [];
+    const { waypoints, sourceAnchor, targetAnchor } = item;
     if (type === 'usecase' && item.source !== item.target && !waypoints.length) {
-      const route = [directEndpoint(item.source, item.target), directEndpoint(item.target, item.source)];
+      const start = sourceAnchor && anchorPoint(item.source, sourceAnchor);
+      const end = targetAnchor && anchorPoint(item.target, targetAnchor);
+      const route = [start ?? directEndpoint(item.source, item.target, end), end ?? directEndpoint(item.target, item.source, start)];
       result.routes.push({ ref: item.ref, paths: [route] });
       used.push(route);
       routed.push({ path: route, exitKey: '', entryKey: '', sourceStem: [route[0], route[0]], targetStem: [route[1], route[1]] });
@@ -1517,46 +1535,47 @@ function routeEdges(edges: EdgeRef[], result: LayoutResult, direction: 'TB' | 'L
     const targetFanin = assignments.filter(candidate => candidate.target === item.target && candidate.targetSide === item.targetSide).length;
     // A decision offers all four vertices to its branches: leaving by another vertex beats detouring around its guard text.
     const sideSwitch = item.source.ref.kind === 'decision' ? 80 : 240;
-    const sides: Side[] = [item.side, ...(['left', 'right', 'top', 'bottom'] as Side[]).filter(side => side !== item.side)];
-    const targetSides: Side[] = [item.targetSide, ...(['left', 'right', 'top', 'bottom'] as Side[]).filter(side => side !== item.targetSide)];
+    const sides = attachmentSides(item.side, sourceAnchor);
+    const targetSides = attachmentSides(item.targetSide, targetAnchor);
     let best: { route: Point[]; exitKey: string; entryKey: string; sourceStem: [Point, Point]; targetStem: [Point, Point] } | undefined;
     let bestScore = Infinity;
-    const combos: { side: Side; targetSide: Side; anchors: { port: Point; stub: Point }[]; bound: number; order: number }[] = [];
+    const combos: { side: Side; targetSide: Side; anchors: { port: Point; stub: Point }[]; exitKey: string; entryKey: string; bound: number; order: number }[] = [];
     for (const side of sides) {
       for (const targetSide of targetSides) {
-        if (item.source === item.target && side === targetSide) continue;
-        const endpoints = [[item.source, side], [item.target, targetSide]] as const;
-        const anchors = endpoints.map(([box, attach]) => {
-          const { x, y } = portOf(box, attach);
-          const distance = stubLength(box, attach);
-          const stub = { x: attach === 'right' ? box.x + box.width + distance : attach === 'left' ? box.x - distance : x,
-            y: attach === 'bottom' ? box.y + box.height + distance : attach === 'top' ? box.y - distance : y };
-          return { port: { x, y }, stub };
+        const sameSideLoop = item.source === item.target && side === targetSide;
+        if (sameSideLoop && !sourceAnchor && !targetAnchor) continue;
+        const endpoints = [[item.source, side, sourceAnchor], [item.target, targetSide, targetAnchor]] as const;
+        const anchors = endpoints.map(([box, attach, anchor]) => {
+          const port = portOf(box, attach, anchor);
+          const distance = anchor ? rawStub(box, attach, port)[0] : stubLength(box, attach);
+          return { port, stub: stubPoint(box, attach, distance, port) };
         });
+        if (sameSideLoop && !waypoints.length && anchors[0].stub.x === anchors[1].stub.x && anchors[0].stub.y === anchors[1].stub.y) continue;
         const clear = anchors.every((anchor, index) => stubClear(index ? item.target : item.source, anchor.port, anchor.stub));
         if (!clear) continue;
         // Lower bound of the score below: any path is at least the ports' Manhattan distance, needs a bend
         // when they are offset on both axes, and pays the fixed side penalties. Candidates that cannot win are not routed.
         const portDx = Math.abs(anchors[0].port.x - anchors[1].port.x), portDy = Math.abs(anchors[0].port.y - anchors[1].port.y);
+        // Distinct anchors on one side must not share a trunk as if they were the same port.
+        const exitKey = `${item.source.ref.id}:${side}` + (sourceAnchor ? `@${sourceAnchor.x},${sourceAnchor.y}` : '');
+        const entryKey = `${item.target.ref.id}:${targetSide}` + (targetAnchor ? `@${targetAnchor.x},${targetAnchor.y}` : '');
         const bound = portDx + portDy + (portDx > 1 && portDy > 1 ? 28 : 0)
-          + (usedEntries.has(`${item.source.ref.id}:${side}`) ? 220 : 0)
-          + (usedExits.has(`${item.target.ref.id}:${targetSide}`) ? 220 : 0)
+          + (usedEntries.has(exitKey) ? 220 : 0)
+          + (usedExits.has(entryKey) ? 220 : 0)
           + (side === item.side ? 0 : sourceFanout > 1 ? sideSwitch : 32)
           + (targetSide === item.targetSide ? 0 : targetFanin > 1 ? 240 : (item.forwardFlow ? 96 : 32))
           + (item.target.ref.kind === 'end' && targetSide !== item.targetSide ? 200 : 0);
-        combos.push({ side, targetSide, anchors, bound, order: combos.length });
+        combos.push({ side, targetSide, anchors, exitKey, entryKey, bound, order: combos.length });
       }
     }
     // Most promising first; ties keep the original order, so the winner is still the first minimum in side order.
     combos.sort((first, second) => first.bound - second.bound);
     let bestOrder = Infinity;
-    for (const { side, targetSide, anchors, bound, order } of combos) {
+    for (const { side, targetSide, anchors, exitKey, entryKey, bound, order } of combos) {
       if (bound - 0.05 > bestScore) break;
       const stops = [anchors[0].stub, ...waypoints, anchors[1].stub];
       const middle: Point[] = [];
       let reachable = true;
-      const exitKey = `${item.source.ref.id}:${side}`;
-      const entryKey = `${item.target.ref.id}:${targetSide}`;
       const sharesWith = (prev: typeof routed[number]) => siblings(item.ref.edge, prev.edge)
         && ((prev.edge!.from === item.ref.edge.from && prev.exitKey === exitKey) || (prev.edge!.to === item.ref.edge.to && prev.entryKey === entryKey));
       const trunks = routed.filter(sharesWith).map(prev => prev.path);
@@ -1650,7 +1669,8 @@ function routeEdges(edges: EdgeRef[], result: LayoutResult, direction: 'TB' | 'L
   // arrowhead, so a merged branch can never be mistaken for a connection to another node.
   const faninGroups = new Map<string, number[]>();
   routed.forEach((item, index) => {
-    if (!item.entryKey) return;
+    const adjustment = adjustments?.edges?.[result.routes[index].ref.key];
+    if (!item.entryKey || adjustment?.sourceAnchor || adjustment?.targetAnchor) return;
     const edge = result.routes[index].ref.edge;
     if (!edgeEndMarker(edge, type)) return;
     const key = [item.entryKey, edgeKind(edge, type), edge.dashed ? 1 : 0, edge.arrow ?? '', edge.thick ? 1 : 0].join('|');
@@ -3255,10 +3275,11 @@ async function renderGraphWithSpacing(spec: DiagramSpec, suppliedTheme: Theme, l
     for (const route of result.routes) {
       const first = route.paths[0], last = route.paths[route.paths.length - 1];
       const source = nodeById.get(route.ref.edge.from), target = nodeById.get(route.ref.edge.to);
-      const direct = spec.type === 'usecase' && route.ref.edge.from !== route.ref.edge.to && !(adjustments?.edges?.[route.ref.key]?.waypoints?.length);
+      const adjustment = adjustments?.edges?.[route.ref.key];
+      const direct = spec.type === 'usecase' && route.ref.edge.from !== route.ref.edge.to && !adjustment?.waypoints.length;
       if (!direct) {
-        if (source && first.length > 1) clipEndpoint(first[0], first[1], source);
-        if (target && last.length > 1 && !route.merged) clipEndpoint(last[last.length - 1], last[last.length - 2], target);
+        if (source && first.length > 1 && !adjustment?.sourceAnchor) clipEndpoint(first[0], first[1], source);
+        if (target && last.length > 1 && !route.merged && !adjustment?.targetAnchor) clipEndpoint(last[last.length - 1], last[last.length - 2], target);
       }
     }
   };

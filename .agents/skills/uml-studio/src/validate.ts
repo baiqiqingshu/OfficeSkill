@@ -19,7 +19,8 @@ export function validateSpec(value: unknown): DiagramSpec {
     if (Object.values(adjustment).some(number => !Number.isFinite(number))) throw new Error(`元素调整 ${key} 必须使用有限坐标`)
   }
   for (const [key, adjustment] of Object.entries(spec.layout?.adjustments?.edges ?? {})) {
-    if (adjustment.waypoints.some(point => !Number.isFinite(point.x) || !Number.isFinite(point.y))) throw new Error(`连线调整 ${key} 必须使用有限坐标`)
+    const points = [adjustment.sourceAnchor, adjustment.targetAnchor, ...adjustment.waypoints]
+    if (points.some(point => point && (!Number.isFinite(point.x) || !Number.isFinite(point.y)))) throw new Error(`连线调整 ${key} 必须使用有限坐标`)
   }
   for (const group of spec.groups ?? []) {
     if (nodes.has(group.id) || lanes.has(group.id)) throw new Error(`分组 ID 与节点或泳道冲突：${group.id}`)

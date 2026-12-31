@@ -53,6 +53,15 @@ await mkdir(resolve(root, 'dist'), { recursive: true })
 await bundle({ entryPoints: [resolve(root, 'src/core.ts')], outfile: resolve(root, 'dist/core.mjs'), bundle: true, platform: 'node', format: 'esm', target: 'node20', banner: { js: "import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);" } })
 await bundle({ entryPoints: [resolve(root, 'src/export.ts')], outfile: resolve(root, 'dist/export.mjs'), bundle: true, platform: 'neutral', format: 'esm', target: 'es2022' })
 await bundle({ entryPoints: [resolve(root, 'src/native.ts')], outfile: resolve(root, 'dist/native.mjs'), bundle: true, packages: 'external', platform: 'node', format: 'esm', target: 'node22' })
+// Release archives contain the tracked skill files but no workspace node_modules.
+await bundle({
+  stdin: {
+    contents: `export { parseDrawio } from './drawio.mjs'; export { parseEddx } from './eddx.mjs'`,
+    resolveDir: resolve(root, 'scripts'),
+  },
+  outfile: resolve(root, 'dist/importers.mjs'), bundle: true, platform: 'node', format: 'esm', target: 'node20',
+  banner: { js: "import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);" },
+})
 await viteBuild({ configFile: false, root, cacheDir: cacheDirectory(root, 'vite'), plugins: [vue()], define: production,
   build: { outDir: resolve(root, 'dist'), emptyOutDir: false, lib: { entry: resolve(root, 'src/index.ts'), formats: ['es'], fileName: () => 'vue.mjs', cssFileName: 'diagram' }, rollupOptions: { external: ['vue'] }, minify: false },
 })
@@ -63,7 +72,7 @@ await mkdir(resolve(root, 'schemas'), { recursive: true })
 await writeFile(resolve(root, 'schemas/diagram.schema.json'), JSON.stringify(diagramSchema, null, 2) + '\n')
 await writeFile(resolve(root, 'schemas/document.schema.json'), JSON.stringify(documentSchema, null, 2) + '\n')
 await writeFile(resolve(root, 'THIRD_PARTY_NOTICES.txt'), notices)
-for (const target of ['assets/viewer.js', 'dist/core.mjs', 'dist/export.mjs', 'dist/vue.mjs', 'dist/native.mjs']) {
+for (const target of ['assets/viewer.js', 'dist/core.mjs', 'dist/export.mjs', 'dist/vue.mjs', 'dist/native.mjs', 'dist/importers.mjs']) {
   await appendFile(resolve(root, target), `\n/*\n${notices.replace(/\*\//g, '* /')}\n*/\n`)
 }
 const runtime = { js: await readFile(resolve(root, 'assets/viewer.js'), 'utf8'), css: await readFile(resolve(root, 'assets/viewer.css'), 'utf8') }

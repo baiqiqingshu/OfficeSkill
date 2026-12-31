@@ -1,6 +1,6 @@
 {
   "name": "@office/uml-studio",
-  "version": "2.5.0",
+  "version": "2.6.0",
   "private": true,
   "type": "module",
   "main": "./dist/core.mjs",
@@ -14,7 +14,10 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/vue.mjs"
     },
-    "./node": {"types":"./dist/native.d.ts","import":"./dist/native.mjs"},
+    "./node": {
+      "types": "./dist/native.d.ts",
+      "import": "./dist/native.mjs"
+    },
     "./style.css": "./dist/diagram.css"
   },
   "scripts": {
@@ -28,6 +31,7 @@
   },
   "dependencies": {
     "@resvg/resvg-js": "^2.6.2",
+    "@xmldom/xmldom": "^0.9.12",
     "ajv": "^8.17.1",
     "elkjs": "^0.10.0",
     "parse5": "^8.0.1",

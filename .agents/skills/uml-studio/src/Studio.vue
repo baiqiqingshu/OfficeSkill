@@ -18,7 +18,7 @@ import AddElementDialog from "./AddElementDialog.vue";
 import ContextMenu from "./ContextMenu.vue";
 import type { MenuEntry } from "./ContextMenu.vue";
 import type { AddElementPayload } from "./AddElementDialog.vue";
-import type { ElementMove, LayoutBox, LayoutItem, LayoutSnapshot } from "./DiagramCanvas.vue";
+import type { AnchorEdit, ElementMove, LayoutBox, LayoutItem, LayoutSnapshot } from "./DiagramCanvas.vue";
 import { createHtml, downloadBlob } from "./export";
 import type { StudioRuntime } from "./export";
 import {
@@ -742,11 +742,68 @@ function convertToCenters(keys: string[]): void {
   commitCollection({ ...collection.value, diagrams: collection.value.diagrams.map((value, position) => position === index ? spec : value) });
   if (sourceWasClean) sourceDrafts.value[index] = json(spec);
 }
+// Only replay endpoint edits on the exact revision they produced. Never undo over
+// another edit, a replaced document or a different diagram with the same edge IDs.
+type AnchorSnapshot = { index: number; edge: DiagramEdge; layout: DiagramSpec["layout"] };
+const anchorUndo = shallowRef<{ revision: DiagramSpec; edits: AnchorSnapshot[] }>();
+const canUndoAnchor = computed(() => anchorUndo.value?.revision === applied.value);
+async function adjustAnchor(change: AnchorEdit): Promise<void> {
+  const index = applied.value.edges?.findIndex((edge, i) => (edge.id ?? `edge-${i}`) === change.key) ?? -1;
+  const edge = applied.value.edges?.[index];
+  if (!edge || loading.value) return;
+  const layout = applied.value.layout;
+  const next = { ...edge };
+  const current = layout?.adjustments?.edges?.[change.key];
+  const updated = { waypoints: [], ...current };
+  if (change.end === "both") {
+    delete updated.sourceAnchor;
+    delete updated.targetAnchor;
+  } else {
+    if (change.nodeId) next[change.end === "sourceAnchor" ? "from" : "to"] = change.nodeId;
+    if (change.point) updated[change.end] = change.point;
+    else delete updated[change.end];
+  }
+  if (next.from === edge.from && next.to === edge.to &&
+      json(updated.sourceAnchor) === json(current?.sourceAnchor) &&
+      json(updated.targetAnchor) === json(current?.targetAnchor)) return;
+  const edits = canUndoAnchor.value ? anchorUndo.value!.edits : [];
+  if (await applyPositionChange(spec => {
+    spec.edges![index] = next;
+    const adjustments = spec.layout?.adjustments ?? {};
+    const edges = { ...adjustments.edges };
+    if (updated.sourceAnchor || updated.targetAnchor || updated.waypoints.length) edges[change.key] = updated;
+    else delete edges[change.key];
+    spec.layout = { ...spec.layout, adjustments: { ...adjustments, edges } };
+  })) {
+    anchorUndo.value = { revision: applied.value, edits: [...edits.slice(-49), { index, edge, layout }] };
+  }
+}
+async function undoAnchor(): Promise<void> {
+  if (!canUndoAnchor.value || loading.value) return;
+  const { edits } = anchorUndo.value!;
+  const { index, edge, layout } = edits[edits.length - 1]!;
+  if (await applyPositionChange(spec => {
+    spec.edges![index] = structuredClone(edge);
+    if (layout) spec.layout = structuredClone(layout);
+    else delete spec.layout;
+  })) {
+    anchorUndo.value = edits.length > 1 ? { revision: applied.value, edits: edits.slice(0, -1) } : undefined;
+  }
+}
+function anchorShortcut(event: KeyboardEvent): void {
+  if (!canUndoAnchor.value || event.defaultPrevented || event.shiftKey || event.altKey ||
+      !(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== "z") return;
+  if (!(event.target instanceof Element) || !event.target.closest(".diagram-canvas, .canvas-float-tools") ||
+      event.target.closest("input, textarea, select, [contenteditable]")) return;
+  event.preventDefault();
+  void undoAnchor();
+}
 function adjustWaypoints(change: { key: string; waypoints: { x: number; y: number }[] }): void {
   void applyPositionChange((spec) => {
     const adjustments = spec.layout?.adjustments ?? {};
     const edges = { ...adjustments.edges };
-    if (change.waypoints.length) edges[change.key] = { waypoints: change.waypoints };
+    if (change.waypoints.length || edges[change.key]?.sourceAnchor || edges[change.key]?.targetAnchor)
+      edges[change.key] = { ...edges[change.key], waypoints: change.waypoints };
     else delete edges[change.key];
     spec.layout = { ...spec.layout, adjustments: { ...adjustments, edges } };
   });
@@ -2381,7 +2438,7 @@ defineExpose({
         </div>
       </aside>
 
-      <main class="studio-main">
+      <main class="studio-main" @keydown="anchorShortcut">
         <div v-if="error" class="error-banner" role="alert">
           <svg
             class="error-icon"
@@ -2439,6 +2496,7 @@ defineExpose({
             :marquee-keys="marqueeKeys"
             @adjust-element="adjustElement"
             @adjust-waypoints="adjustWaypoints"
+            @adjust-anchor="adjustAnchor"
             @select-element="onSelectElement"
             @selection-change="onSelectionChange"
             @request-delete="onRequestDelete"
@@ -2489,6 +2547,11 @@ defineExpose({
                 @click="editorMode = 'form'; toggleEditor()"
               >
                 {{ selectedKeys.length ? "编辑所选" : "里程碑表单" }}
+              </button>
+              <button v-if="canUndoAnchor" class="float-button" type="button" :disabled="loading"
+                title="撤销连线端点调整（Ctrl+Z）" @click="undoAnchor">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 15 3 9m0 0 6-6M3 9h12a6 6 0 0 1 0 12h-3"/></svg>
+                撤销端点调整
               </button>
               <button
                 class="float-button danger"

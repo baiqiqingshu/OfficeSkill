@@ -287,6 +287,7 @@ var style = object({
 var edgeArrow = en("none", "arrow", "open", "triangle", "circle", "cross");
 var coordinate = num(-1e6, 1e6);
 var point = object({ x: coordinate, y: coordinate }, ["x", "y"]);
+var adjustmentAnchor = object({ x: num(0, 1), y: num(0, 1) }, ["x", "y"]);
 var adjustmentMap = (values) => ({
   type: "object",
   propertyNames: { type: "string", minLength: 1, pattern: "^[A-Za-z0-9_./:-]+$" },
@@ -301,7 +302,7 @@ var adjustments = object({
     ] }),
     description: "\u5143\u7D20\u4F4D\u7F6E\u8C03\u6574\uFF0C\u952E\u5982 nodes/<id>\u3001groups/<id>\u3001lanes/<id>\u3001edge-labels/<edgeKey>/<main|from|to>\u3001participants/<id>\u3001messages/<index>\u3001fragments/<index>\u3001fishbone/effect\u3001fishbone/categories/<id>\u3002"
   },
-  edges: adjustmentMap(object({ waypoints: array(point) }, ["waypoints"]))
+  edges: adjustmentMap(object({ waypoints: array(point), sourceAnchor: adjustmentAnchor, targetAnchor: adjustmentAnchor }, ["waypoints"]))
 });
 var layout = object({
   mode: { ...en(...layoutModes.map((mode) => mode.value)), default: "balanced" },
@@ -411,7 +412,8 @@ function validateSpec(value) {
     if (Object.values(adjustment).some((number2) => !Number.isFinite(number2))) throw new Error(`\u5143\u7D20\u8C03\u6574 ${key} \u5FC5\u987B\u4F7F\u7528\u6709\u9650\u5750\u6807`);
   }
   for (const [key, adjustment] of Object.entries(spec.layout?.adjustments?.edges ?? {})) {
-    if (adjustment.waypoints.some((point2) => !Number.isFinite(point2.x) || !Number.isFinite(point2.y))) throw new Error(`\u8FDE\u7EBF\u8C03\u6574 ${key} \u5FC5\u987B\u4F7F\u7528\u6709\u9650\u5750\u6807`);
+    const points = [adjustment.sourceAnchor, adjustment.targetAnchor, ...adjustment.waypoints];
+    if (points.some((point2) => point2 && (!Number.isFinite(point2.x) || !Number.isFinite(point2.y)))) throw new Error(`\u8FDE\u7EBF\u8C03\u6574 ${key} \u5FC5\u987B\u4F7F\u7528\u6709\u9650\u5750\u6807`);
   }
   for (const group of spec.groups ?? []) {
     if (nodes.has(group.id) || lanes.has(group.id)) throw new Error(`\u5206\u7EC4 ID \u4E0E\u8282\u70B9\u6216\u6CF3\u9053\u51B2\u7A81\uFF1A${group.id}`);
@@ -2184,15 +2186,25 @@ function simplify(points) {
   }
   return result;
 }
-function directEndpoint(box, other) {
+function anchorPoint(box, anchor) {
+  return { x: box.x + box.width * anchor.x, y: box.y + box.height * anchor.y };
+}
+function attachmentSides(preferred, anchor) {
+  const sides = [preferred, ...["left", "right", "top", "bottom"].filter((side) => side !== preferred)];
+  if (!anchor) return sides;
+  const distances = { left: anchor.x, right: 1 - anchor.x, top: anchor.y, bottom: 1 - anchor.y };
+  const closest = Math.min(...Object.values(distances));
+  return sides.filter((side) => distances[side] <= closest + Number.EPSILON);
+}
+function directEndpoint(box, other, toward) {
   const cx = box.x + box.width / 2, cy = box.y + box.height / 2;
   if (box.ref.kind === "actor") {
-    const dx2 = other.x + other.width / 2 - cx, dy2 = other.y + other.height / 2 - cy;
+    const dx2 = (toward?.x ?? other.x + other.width / 2) - cx, dy2 = (toward?.y ?? other.y + other.height / 2) - cy;
     if (Math.abs(dx2) < box.width / 2 && Math.abs(dy2) > box.height / 2)
       return { x: cx, y: dy2 > 0 ? box.y + box.height : box.y };
     return { x: cx + (dx2 >= 0 ? 25 : -25) * box.width / box.ref.renderWidth, y: box.y + 35 * box.height / box.ref.renderHeight };
   }
-  const destination = other.ref.kind === "actor" ? directEndpoint(other, box) : { x: other.x + other.width / 2, y: other.y + other.height / 2 };
+  const destination = toward ?? (other.ref.kind === "actor" ? directEndpoint(other, box) : { x: other.x + other.width / 2, y: other.y + other.height / 2 });
   const dx = destination.x - cx, dy = destination.y - cy;
   if (Math.abs(dx) < 1e-3 && Math.abs(dy) < 1e-3) return { x: cx, y: cy };
   if (box.ref.kind === "decision") {
@@ -2479,7 +2491,8 @@ function routeEdges(edges, result, direction, theme, type, adjustments2) {
     else if (gapX !== 0 && gapY !== 0) side = forwardFlow ? direction === "TB" ? "bottom" : "right" : Math.abs(gapX) > Math.abs(gapY) ? gapX > 0 ? "right" : "left" : gapY > 0 ? "bottom" : "top";
     else side = Math.abs(targetX - sourceX) > Math.abs(targetY - sourceY) ? sourceX < targetX ? "right" : "left" : sourceY < targetY ? "bottom" : "top";
     const targetSide = source === target ? "top" : target.ref.kind === "end" ? direction === "TB" ? "top" : "left" : opposite(side);
-    return { ref, source, target, side, targetSide, forwardFlow };
+    const { sourceAnchor, targetAnchor, waypoints = [] } = adjustments2?.edges?.[ref.key] ?? {};
+    return { ref, source, target, side, targetSide, forwardFlow, sourceAnchor, targetAnchor, waypoints };
   });
   const used = result.routes.flatMap((route) => route.paths);
   const routed = used.map((path) => ({ path, exitKey: "", entryKey: "", sourceStem: [path[0], path[0]], targetStem: [path[path.length - 1], path[path.length - 1]] }));
@@ -2490,7 +2503,8 @@ function routeEdges(edges, result, direction, theme, type, adjustments2) {
   const siblings = (a, b) => !!b && a !== b && a.from !== a.to && b.from !== b.to && lineStyle(a) === lineStyle(b) && (a.from === b.from && quietHead(a) && quietHead(b) || a.to === b.to && quietTail(a) && quietTail(b));
   const usedExits = /* @__PURE__ */ new Set();
   const usedEntries = /* @__PURE__ */ new Set();
-  const portOf = (box, attach) => {
+  const portOf = (box, attach, anchor) => {
+    if (anchor) return anchorPoint(box, anchor);
     const symbol = box.ref.symbol;
     const bounds = symbol ? {
       x: box.x + symbol.x * box.width / box.ref.renderWidth,
@@ -2503,8 +2517,8 @@ function routeEdges(edges, result, direction, theme, type, adjustments2) {
       y: attach === "top" ? bounds.y : attach === "bottom" ? bounds.y + bounds.height : bounds.y + bounds.height * 0.5
     };
   };
-  const rawStub = (box, attach) => {
-    const { x, y } = portOf(box, attach);
+  const rawStub = (box, attach, port = portOf(box, attach)) => {
+    const { x, y } = port;
     const c = nodeClearance.get(box) ?? baseClearance;
     let cap = Infinity;
     for (const container of result.containers) {
@@ -2528,8 +2542,8 @@ function routeEdges(edges, result, direction, theme, type, adjustments2) {
       return port.y === stub.y ? port.y > obstacle.y && port.y < obstacle.y + obstacle.height && Math.max(port.x, stub.x) > obstacle.x && Math.min(port.x, stub.x) < obstacle.x + obstacle.width : port.x > obstacle.x && port.x < obstacle.x + obstacle.width && Math.max(port.y, stub.y) > obstacle.y && Math.min(port.y, stub.y) < obstacle.y + obstacle.height;
     });
   };
-  const stubPoint = (box, attach, distance) => {
-    const { x, y } = portOf(box, attach);
+  const stubPoint = (box, attach, distance, port = portOf(box, attach)) => {
+    const { x, y } = port;
     return {
       x: attach === "right" ? box.x + box.width + distance : attach === "left" ? box.x - distance : x,
       y: attach === "bottom" ? box.y + box.height + distance : attach === "top" ? box.y - distance : y
@@ -2558,8 +2572,9 @@ function routeEdges(edges, result, direction, theme, type, adjustments2) {
     return level.get(box);
   };
   const straight = (item) => {
-    if (item.source === item.target || item.targetSide !== opposite(item.side) || adjustments2?.edges?.[item.ref.key]?.waypoints?.length) return false;
-    const a = portOf(item.source, item.side), b = portOf(item.target, item.targetSide);
+    if (item.source === item.target || item.targetSide !== opposite(item.side) || item.waypoints.length) return false;
+    if (!attachmentSides(item.side, item.sourceAnchor).includes(item.side) || !attachmentSides(item.targetSide, item.targetAnchor).includes(item.targetSide)) return false;
+    const a = portOf(item.source, item.side, item.sourceAnchor), b = portOf(item.target, item.targetSide, item.targetAnchor);
     const horizontal = item.side === "left" || item.side === "right";
     if (Math.abs(horizontal ? a.y - b.y : a.x - b.x) > 0.5) return false;
     const out = outward(item.side);
@@ -2570,9 +2585,11 @@ function routeEdges(edges, result, direction, theme, type, adjustments2) {
   const routingOrder = [...assignments.filter(straight), ...assignments.filter((item) => !straight(item))];
   const firstRouted = result.routes.length;
   for (const item of routingOrder) {
-    const waypoints = adjustments2?.edges?.[item.ref.key]?.waypoints ?? [];
+    const { waypoints, sourceAnchor, targetAnchor } = item;
     if (type === "usecase" && item.source !== item.target && !waypoints.length) {
-      const route = [directEndpoint(item.source, item.target), directEndpoint(item.target, item.source)];
+      const start = sourceAnchor && anchorPoint(item.source, sourceAnchor);
+      const end = targetAnchor && anchorPoint(item.target, targetAnchor);
+      const route = [start ?? directEndpoint(item.source, item.target, end), end ?? directEndpoint(item.target, item.source, start)];
       result.routes.push({ ref: item.ref, paths: [route] });
       used.push(route);
       routed.push({ path: route, exitKey: "", entryKey: "", sourceStem: [route[0], route[0]], targetStem: [route[1], route[1]] });
@@ -2581,40 +2598,38 @@ function routeEdges(edges, result, direction, theme, type, adjustments2) {
     const sourceFanout = assignments.filter((candidate) => candidate.source === item.source && candidate.side === item.side).length;
     const targetFanin = assignments.filter((candidate) => candidate.target === item.target && candidate.targetSide === item.targetSide).length;
     const sideSwitch = item.source.ref.kind === "decision" ? 80 : 240;
-    const sides = [item.side, ...["left", "right", "top", "bottom"].filter((side) => side !== item.side)];
-    const targetSides = [item.targetSide, ...["left", "right", "top", "bottom"].filter((side) => side !== item.targetSide)];
+    const sides = attachmentSides(item.side, sourceAnchor);
+    const targetSides = attachmentSides(item.targetSide, targetAnchor);
     let best;
     let bestScore = Infinity;
     const combos = [];
     for (const side of sides) {
       for (const targetSide of targetSides) {
-        if (item.source === item.target && side === targetSide) continue;
-        const endpoints = [[item.source, side], [item.target, targetSide]];
-        const anchors = endpoints.map(([box, attach]) => {
-          const { x, y } = portOf(box, attach);
-          const distance = stubLength(box, attach);
-          const stub = {
-            x: attach === "right" ? box.x + box.width + distance : attach === "left" ? box.x - distance : x,
-            y: attach === "bottom" ? box.y + box.height + distance : attach === "top" ? box.y - distance : y
-          };
-          return { port: { x, y }, stub };
+        const sameSideLoop = item.source === item.target && side === targetSide;
+        if (sameSideLoop && !sourceAnchor && !targetAnchor) continue;
+        const endpoints = [[item.source, side, sourceAnchor], [item.target, targetSide, targetAnchor]];
+        const anchors = endpoints.map(([box, attach, anchor]) => {
+          const port = portOf(box, attach, anchor);
+          const distance = anchor ? rawStub(box, attach, port)[0] : stubLength(box, attach);
+          return { port, stub: stubPoint(box, attach, distance, port) };
         });
+        if (sameSideLoop && !waypoints.length && anchors[0].stub.x === anchors[1].stub.x && anchors[0].stub.y === anchors[1].stub.y) continue;
         const clear = anchors.every((anchor, index) => stubClear(index ? item.target : item.source, anchor.port, anchor.stub));
         if (!clear) continue;
         const portDx = Math.abs(anchors[0].port.x - anchors[1].port.x), portDy = Math.abs(anchors[0].port.y - anchors[1].port.y);
-        const bound = portDx + portDy + (portDx > 1 && portDy > 1 ? 28 : 0) + (usedEntries.has(`${item.source.ref.id}:${side}`) ? 220 : 0) + (usedExits.has(`${item.target.ref.id}:${targetSide}`) ? 220 : 0) + (side === item.side ? 0 : sourceFanout > 1 ? sideSwitch : 32) + (targetSide === item.targetSide ? 0 : targetFanin > 1 ? 240 : item.forwardFlow ? 96 : 32) + (item.target.ref.kind === "end" && targetSide !== item.targetSide ? 200 : 0);
-        combos.push({ side, targetSide, anchors, bound, order: combos.length });
+        const exitKey = `${item.source.ref.id}:${side}` + (sourceAnchor ? `@${sourceAnchor.x},${sourceAnchor.y}` : "");
+        const entryKey = `${item.target.ref.id}:${targetSide}` + (targetAnchor ? `@${targetAnchor.x},${targetAnchor.y}` : "");
+        const bound = portDx + portDy + (portDx > 1 && portDy > 1 ? 28 : 0) + (usedEntries.has(exitKey) ? 220 : 0) + (usedExits.has(entryKey) ? 220 : 0) + (side === item.side ? 0 : sourceFanout > 1 ? sideSwitch : 32) + (targetSide === item.targetSide ? 0 : targetFanin > 1 ? 240 : item.forwardFlow ? 96 : 32) + (item.target.ref.kind === "end" && targetSide !== item.targetSide ? 200 : 0);
+        combos.push({ side, targetSide, anchors, exitKey, entryKey, bound, order: combos.length });
       }
     }
     combos.sort((first, second) => first.bound - second.bound);
     let bestOrder = Infinity;
-    for (const { side, targetSide, anchors, bound, order } of combos) {
+    for (const { side, targetSide, anchors, exitKey, entryKey, bound, order } of combos) {
       if (bound - 0.05 > bestScore) break;
       const stops = [anchors[0].stub, ...waypoints, anchors[1].stub];
       const middle = [];
       let reachable = true;
-      const exitKey = `${item.source.ref.id}:${side}`;
-      const entryKey = `${item.target.ref.id}:${targetSide}`;
       const sharesWith = (prev) => siblings(item.ref.edge, prev.edge) && (prev.edge.from === item.ref.edge.from && prev.exitKey === exitKey || prev.edge.to === item.ref.edge.to && prev.entryKey === entryKey);
       const trunks = routed.filter(sharesWith).map((prev) => prev.path);
       const arms = routed.filter(sharesWith).flatMap((prev) => {
@@ -2700,7 +2715,8 @@ function routeEdges(edges, result, direction, theme, type, adjustments2) {
   });
   const faninGroups = /* @__PURE__ */ new Map();
   routed.forEach((item, index) => {
-    if (!item.entryKey) return;
+    const adjustment = adjustments2?.edges?.[result.routes[index].ref.key];
+    if (!item.entryKey || adjustment?.sourceAnchor || adjustment?.targetAnchor) return;
     const edge = result.routes[index].ref.edge;
     if (!edgeEndMarker(edge, type)) return;
     const key = [item.entryKey, edgeKind(edge, type), edge.dashed ? 1 : 0, edge.arrow ?? "", edge.thick ? 1 : 0].join("|");
@@ -4263,10 +4279,11 @@ async function renderGraphWithSpacing(spec, suppliedTheme, labelPass, crowdingPa
     for (const route of result.routes) {
       const first = route.paths[0], last = route.paths[route.paths.length - 1];
       const source = nodeById.get(route.ref.edge.from), target = nodeById.get(route.ref.edge.to);
-      const direct = spec.type === "usecase" && route.ref.edge.from !== route.ref.edge.to && !adjustments2?.edges?.[route.ref.key]?.waypoints?.length;
+      const adjustment = adjustments2?.edges?.[route.ref.key];
+      const direct = spec.type === "usecase" && route.ref.edge.from !== route.ref.edge.to && !adjustment?.waypoints.length;
       if (!direct) {
-        if (source && first.length > 1) clipEndpoint(first[0], first[1], source);
-        if (target && last.length > 1 && !route.merged) clipEndpoint(last[last.length - 1], last[last.length - 2], target);
+        if (source && first.length > 1 && !adjustment?.sourceAnchor) clipEndpoint(first[0], first[1], source);
+        if (target && last.length > 1 && !route.merged && !adjustment?.targetAnchor) clipEndpoint(last[last.length - 1], last[last.length - 2], target);
       }
     }
   };
@@ -6285,6 +6302,20 @@ Exhibit B - "Incompatible With Secondary Licenses" Notice
 
   This Source Code Form is "Incompatible With Secondary Licenses", as
   defined by the Mozilla Public License, v. 2.0.
+
+========================================================================
+
+@xmldom/xmldom@0.9.12 — MIT
+Source: https://www.npmjs.com/package/@xmldom/xmldom/v/0.9.12
+Copyright 2019 - present Christopher J. Brody and other contributors, as listed in: https://github.com/xmldom/xmldom/graphs/contributors
+Copyright 2012 - 2017 @jindw <jindw@xidea.org> and other contributors, as listed in: https://github.com/jindw/xmldom/graphs/contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
 
 ========================================================================
 

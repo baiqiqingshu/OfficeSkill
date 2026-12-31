@@ -89,6 +89,15 @@ export interface LayoutSnapshot {
     bounds?: LayoutBox;
     viewport?: LayoutBox;
 }
+export interface AnchorEdit {
+    key: string;
+    end: 'sourceAnchor' | 'targetAnchor' | 'both';
+    nodeId?: string;
+    point?: {
+        x: number;
+        y: number;
+    };
+}
 export const _default: typeof __VLS_export;
 export const __VLS_export: import("vue").DefineComponent<{
     spec: DiagramSpec;
@@ -126,6 +135,7 @@ export const __VLS_export: import("vue").DefineComponent<{
             y: number;
         }[];
     }) => any;
+    adjustAnchor: (change: AnchorEdit) => any;
 }, string, import("vue").PublicProps, Readonly<{
     spec: DiagramSpec;
     runtime?: StudioRuntime;
@@ -153,6 +163,7 @@ export const __VLS_export: import("vue").DefineComponent<{
             y: number;
         }[];
     }) => any) | undefined;
+    onAdjustAnchor?: ((change: AnchorEdit) => any) | undefined;
 }>, {
     interactionMode: "select" | "connect";
 }, {}, {}, {}, string, import("vue").ComponentProvideOptions, false, {}, any>;

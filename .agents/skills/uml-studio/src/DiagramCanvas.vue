@@ -18,6 +18,12 @@ export interface LayoutItem { key: string; box: LayoutBox; center: { x: number; 
   /** Renderer's exact box top-left (data-layout-x/y), the `{x, y}` pin of this element. */
   origin?: { x: number; y: number } }
 export interface LayoutSnapshot { items: LayoutItem[]; bounds?: LayoutBox; viewport?: LayoutBox }
+export interface AnchorEdit {
+  key: string;
+  end: 'sourceAnchor' | 'targetAnchor' | 'both';
+  nodeId?: string;
+  point?: { x: number; y: number };
+}
 </script>
 
 <script setup lang="ts">
@@ -45,6 +51,7 @@ const emit = defineEmits<{
   connectNodes: [nodes: { from: string; to: string }];
   adjustElement: [change: ElementMove];
   adjustWaypoints: [change: { key: string; waypoints: { x: number; y: number }[] }];
+  adjustAnchor: [change: AnchorEdit];
 }>();
 const diagram = shallowRef<RenderedDiagram>();
 const applied = shallowRef<DiagramSpec>();
@@ -68,15 +75,19 @@ const selectedEdgeKey = ref('');
 const connectSource = ref('');
 const marqueeBox = ref<{ left: number; top: number; width: number; height: number }>();
 const selectedPoint = ref(-1);
-const selectedWaypoints = computed(() => applied.value?.layout?.adjustments?.edges?.[selectedEdge.value]?.waypoints ?? []);
+const selectedAdjustment = computed(() => applied.value?.layout?.adjustments?.edges?.[selectedEdge.value]);
+const selectedWaypoints = computed(() => selectedAdjustment.value?.waypoints ?? []);
 const supportsWaypoints = computed(() => activeType.value !== 'sequence' && activeType.value !== 'fishbone' && !isMilestone.value);
+const edgeHint = computed(() => supportsWaypoints.value
+  ? '拖动端点调整或改接，移到节点中心恢复自动。按住 Alt 取消吸附，双击连线添加途经点，Esc 取消。'
+  : '已选中连线：Delete 删除，Esc 取消。');
 const interactionHint = computed(() => isMilestone.value
   ? '单击选中里程碑 · 拖动平移画布 · 滚轮缩放'
   : connectMode.value
     ? '依次点击两个节点创建连线 · 左右键同按拖动平移 · 滚轮缩放'
     : '单击选中 · 拖动调整 · 右键拖动框选（或 Shift+左键） · 左右键同按拖动平移 · 滚轮缩放');
 type PositionPoint = { x: number; y: number };
-let positionDrag: { pointerId: number; origin: PositionPoint; clientX: number; clientY: number; moved: boolean; key: string; element?: SVGGraphicsElement; originalTransform?: string | null; pointIndex?: number; points?: PositionPoint[]; dx: number; dy: number; preview?: DragPreview; center?: PositionPoint } | undefined;
+let positionDrag: { pointerId: number; origin: PositionPoint; clientX: number; clientY: number; moved: boolean; key: string; element?: SVGGraphicsElement; originalTransform?: string | null; pointIndex?: number; points?: PositionPoint[]; dx: number; dy: number; preview?: DragPreview; center?: PositionPoint; anchor?: AnchorDrag } | undefined;
 let pan: { pointerId: number; x: number; y: number; left: number; top: number; target?: Element; moved: boolean; marquee?: Marquee } | undefined;
 type Corner = 'nw' | 'ne' | 'sw' | 'se';
 let resizeDrag: { pointerId: number; key: string; corner: Corner; start: PositionPoint; box: LayoutBox; current: LayoutBox; moved: boolean; element: SVGGraphicsElement; preview?: SVGRectElement } | undefined;
@@ -271,8 +282,30 @@ function refreshPositionHandles(): void {
     });
   });
   if (!selectedEdge.value) return;
+  const edge = root.querySelector<SVGGraphicsElement>('[data-selected-waypoint-edge]');
+  if (!edge) {
+    selectedEdge.value = selectedEdgeKey.value = '';
+    selectedPoint.value = -1;
+    return;
+  }
+  selectedEdgeKey.value = edge.getAttribute('data-editor-key') ?? '';
+  if (selectedPoint.value >= selectedWaypoints.value.length) selectedPoint.value = -1;
   const overlay = document.createElementNS(namespace, 'g');
   overlay.setAttribute('data-position-handles', '');
+  const paths = edgePaths(edge);
+  if (paths.length) {
+    for (const end of ['sourceAnchor', 'targetAnchor'] as const) {
+      const source = end === 'sourceAnchor';
+      const path = source ? paths[0] : paths[paths.length - 1];
+      const point = path.getPointAtLength(source ? 0 : path.getTotalLength());
+      const handle = anchorCircle(point, 7, 'canvas-anchor');
+      handle.setAttribute('data-edge-anchor', end);
+      const title = document.createElementNS(namespace, 'title');
+      title.textContent = `${source ? '起点' : '终点'}：拖动调整，移到节点中心恢复自动`;
+      handle.append(title);
+      overlay.append(handle);
+    }
+  }
   selectedWaypoints.value.forEach((point, index) => {
     const circle = document.createElementNS(namespace, 'circle');
     circle.setAttribute('cx', String(point.x));
@@ -290,7 +323,6 @@ function refreshPositionHandles(): void {
 }
 function selectWaypointEdge(key: string): void {
   selectedEdge.value = key;
-  selectedEdgeKey.value = artboard.value?.querySelector(`[data-waypoint-key="${key}"]`)?.getAttribute('data-editor-key') ?? '';
   selectedPoint.value = -1;
   refreshPositionHandles();
 }
@@ -486,6 +518,31 @@ function currentSelectionKeys(): string[] {
 type Box = LayoutBox;
 type Moved = { element: SVGGraphicsElement; transform: string | null; factor: number; box?: Box };
 type LiveEdge = { group: SVGGraphicsElement; originals: SVGPathElement[]; preview: SVGPathElement; start: PositionPoint; end: PositionPoint; startVertical: boolean; endVertical: boolean; moveStart: boolean; moveEnd: boolean };
+function edgePaths(group: SVGGraphicsElement): SVGPathElement[] {
+  return [...group.querySelectorAll<SVGPathElement>('path:not(.canvas-edge-hit):not(.canvas-live-edge)')];
+}
+function liveEdge(group: SVGGraphicsElement, moveStart: boolean, moveEnd: boolean): LiveEdge | undefined {
+  const originals = edgePaths(group);
+  const first = originals[0], last = originals[originals.length - 1];
+  if (!first || !last) return;
+  const firstLength = first.getTotalLength(), lastLength = last.getTotalLength();
+  const start = first.getPointAtLength(0), startNext = first.getPointAtLength(Math.min(8, firstLength));
+  const end = last.getPointAtLength(lastLength), endPrevious = last.getPointAtLength(Math.max(0, lastLength - 8));
+  const preview = last.cloneNode(false) as SVGPathElement;
+  preview.removeAttribute('mask');
+  preview.setAttribute('class', 'canvas-live-edge');
+  const markerStart = first.getAttribute('marker-start');
+  if (markerStart) preview.setAttribute('marker-start', markerStart);
+  group.append(preview);
+  for (const path of originals) path.setAttribute('visibility', 'hidden');
+  return { group, originals, preview, start, end,
+    startVertical: Math.abs(startNext.y - start.y) > Math.abs(startNext.x - start.x),
+    endVertical: Math.abs(end.y - endPrevious.y) > Math.abs(end.x - endPrevious.x), moveStart, moveEnd };
+}
+function restoreEdge(edge: LiveEdge): void {
+  edge.preview.remove();
+  for (const path of edge.originals) path.removeAttribute('visibility');
+}
 interface DropPreview { body: Box; regions: ContainerDropRegion[]; target: ContainerDropRegion | null; outline?: SVGRectElement }
 interface DragPreview { moved: Moved[]; edges: LiveEdge[]; box?: Box; candidates: Box[]; extent?: Box; threshold: number; guides?: SVGGElement; centers: Map<string, PositionPoint>; drop?: DropPreview }
 const svgNamespace = 'http://www.w3.org/2000/svg';
@@ -618,22 +675,8 @@ function createPreview(element: SVGGraphicsElement, key: string, clientX: number
       const moveStart = nodeIds.has(group.getAttribute('data-from') ?? ''), moveEnd = nodeIds.has(group.getAttribute('data-to') ?? '');
       if (!moveStart && !moveEnd) return;
       if (moveStart && moveEnd) { moved.push({ element: group, transform: group.getAttribute('transform'), factor: 1, box: layoutBox(group, inverse) }); return; }
-      const originals = [...group.querySelectorAll<SVGPathElement>('path:not(.canvas-edge-hit):not(.canvas-live-edge)')];
-      const first = originals[0], last = originals[originals.length - 1];
-      if (!first || !last) return;
-      const firstLength = first.getTotalLength(), lastLength = last.getTotalLength();
-      const start = first.getPointAtLength(0), startNext = first.getPointAtLength(Math.min(8, firstLength));
-      const end = last.getPointAtLength(lastLength), endPrevious = last.getPointAtLength(Math.max(0, lastLength - 8));
-      const preview = last.cloneNode(false) as SVGPathElement;
-      preview.removeAttribute('mask');
-      preview.setAttribute('class', 'canvas-live-edge');
-      const markerStart = first.getAttribute('marker-start');
-      if (markerStart) preview.setAttribute('marker-start', markerStart);
-      group.append(preview);
-      for (const path of originals) path.setAttribute('visibility', 'hidden');
-      edges.push({ group, originals, preview, start: { x: start.x, y: start.y }, end: { x: end.x, y: end.y },
-        startVertical: Math.abs(startNext.y - start.y) > Math.abs(startNext.x - start.x),
-        endVertical: Math.abs(end.y - endPrevious.y) > Math.abs(end.x - endPrevious.x), moveStart, moveEnd });
+      const edge = liveEdge(group, moveStart, moveEnd);
+      if (edge) edges.push(edge);
     });
     board.querySelectorAll<SVGGraphicsElement>('.uml-edge-label[data-adjustment-key]').forEach(label => {
       const a = nodeIds.has(label.getAttribute('data-from') ?? ''), b = nodeIds.has(label.getAttribute('data-to') ?? '');
@@ -723,10 +766,7 @@ function restorePreview(drag: NonNullable<typeof positionDrag>): void {
       if (item.transform === null) item.element.removeAttribute('transform');
       else item.element.setAttribute('transform', item.transform);
     }
-    for (const edge of preview.edges) {
-      edge.preview.remove();
-      for (const path of edge.originals) path.removeAttribute('visibility');
-    }
+    for (const edge of preview.edges) restoreEdge(edge);
   } else if (drag.element) {
     if (drag.originalTransform === null || drag.originalTransform === undefined) drag.element.removeAttribute('transform');
     else drag.element.setAttribute('transform', drag.originalTransform);
@@ -871,15 +911,163 @@ function updateGrow(drag: NonNullable<typeof positionDrag>): void {
     right: ceil(Math.max(corners[0]!.x, corners[1]!.x) - (x + w)), bottom: ceil(Math.max(corners[0]!.y, corners[1]!.y) - (y + h)),
   });
 }
+/* Endpoint gestures share pointer capture, cancellation and frame throttling with waypoints. */
+interface AnchorNode { id: string; node: SVGGraphicsElement; box: Box }
+interface AnchorDrag {
+  end: 'sourceAnchor' | 'targetAnchor';
+  group: SVGGraphicsElement;
+  handle: SVGCircleElement;
+  nodes: AnchorNode[];
+  original: AnchorNode;
+  target?: AnchorNode;
+  outline?: PositionPoint[];
+  stops?: PositionPoint[];
+  center?: PositionPoint;
+  guides?: SVGGElement;
+  live?: LiveEdge;
+  edit?: AnchorEdit;
+}
+function anchorCircle(point: PositionPoint, radius: number, cls: string): SVGCircleElement {
+  const circle = document.createElementNS(svgNamespace, 'circle');
+  circle.setAttribute('cx', String(point.x));
+  circle.setAttribute('cy', String(point.y));
+  circle.setAttribute('r', String(radius / zoomValue.value));
+  circle.setAttribute('class', cls);
+  circle.setAttribute('vector-effect', 'non-scaling-stroke');
+  return circle;
+}
+function prepareAnchor(handle: SVGCircleElement): AnchorDrag | undefined {
+  const root = layoutRoot(), inverse = root?.getScreenCTM()?.inverse();
+  const group = root?.querySelector<SVGGraphicsElement>('[data-selected-waypoint-edge]');
+  if (!root || !inverse || !group) return;
+  const end = handle.getAttribute('data-edge-anchor') === 'sourceAnchor' ? 'sourceAnchor' : 'targetAnchor';
+  const nodes: AnchorNode[] = [];
+  root.querySelectorAll<SVGGraphicsElement>('.uml-node[data-node-id]').forEach(node => {
+    const element = node.closest<SVGGraphicsElement>('[data-adjustment-key]') ?? node;
+    const box = geometryBox(element, inverse);
+    if (!box) return;
+    const { layoutX, layoutY, layoutCx, layoutCy } = element.dataset;
+    if (layoutX && layoutY) {
+      box.left = Number(layoutX);
+      box.top = Number(layoutY);
+      if (layoutCx && layoutCy) {
+        box.right = 2 * Number(layoutCx) - box.left;
+        box.bottom = 2 * Number(layoutCy) - box.top;
+      }
+    }
+    if (box.right > box.left && box.bottom > box.top) nodes.push({ id: node.dataset.nodeId!, node, box });
+  });
+  const original = nodes.find(node => node.id === (end === 'sourceAnchor' ? group.dataset.from : group.dataset.to));
+  if (original) return { end, group, handle, nodes, original };
+}
+const distance = (a: PositionPoint, b: PositionPoint) => Math.hypot(a.x - b.x, a.y - b.y);
+function nearestBoundary(point: PositionPoint, outline: PositionPoint[]): PositionPoint {
+  let best = outline[0], previous = outline[outline.length - 1];
+  for (const next of outline) {
+    const dx = next.x - previous.x, dy = next.y - previous.y;
+    const t = Math.max(0, Math.min(1, ((point.x - previous.x) * dx + (point.y - previous.y) * dy) / (dx * dx + dy * dy || 1)));
+    const candidate = { x: previous.x + t * dx, y: previous.y + t * dy };
+    if (distance(point, candidate) < distance(point, best)) best = candidate;
+    previous = next;
+  }
+  return best;
+}
+function showAnchorGuides(drag: AnchorDrag, target: AnchorNode): void {
+  const root = layoutRoot()!;
+  drag.target = target;
+  const { left, top, right, bottom } = target.box;
+  const center = drag.center = { x: (left + right) / 2, y: (top + bottom) / 2 };
+  const corners = [{ x: left, y: top }, { x: right, y: top }, { x: right, y: bottom }, { x: left, y: bottom }];
+  let outline = corners;
+  // Sample non-rectangular outlines once per target, in layout coordinates even for scaled nodes.
+  const shape = target.node.querySelector<SVGGeometryElement>(':scope > :is(path, ellipse, circle, polygon, rect)');
+  const inverse = root.getScreenCTM()?.inverse(), matrix = shape?.getScreenCTM();
+  if (shape && matrix && inverse && !shape.matches('rect') && !target.node.matches('.uml-node-image')) {
+    const local = inverse.multiply(matrix), length = shape.getTotalLength();
+    if (length) outline = Array.from({ length: 96 }, (_, i) => shape.getPointAtLength(i * length / 96).matrixTransform(local));
+  }
+  drag.outline = outline;
+  const guides = drag.guides ??= document.createElementNS(svgNamespace, 'g');
+  guides.setAttribute('class', 'canvas-anchor-guides');
+  guides.setAttribute('pointer-events', 'none');
+  guides.replaceChildren();
+  const stops: PositionPoint[] = [];
+  corners.forEach((corner, i) => {
+    const next = corners[(i + 1) % 4];
+    const stop = nearestBoundary({ x: (corner.x + next.x) / 2, y: (corner.y + next.y) / 2 }, outline);
+    if (stops.some(other => distance(stop, other) * zoomValue.value < 8)) return;
+    stops.push(stop);
+    guides.append(anchorCircle(stop, 4, 'canvas-anchor-stop'));
+  });
+  drag.stops = stops;
+  guides.append(anchorCircle(center, 6, 'canvas-anchor-center'));
+  drag.handle.before(guides);
+}
+// The stage owns pointer capture. Prefer the frontmost node on a tie; allow a
+// small screen-space miss outside its stroke, but never commit on empty canvas.
+function anchorTarget(nodes: AnchorNode[], point: PositionPoint): AnchorNode | undefined {
+  let nearest: AnchorNode | undefined;
+  let limit = 9 / zoomValue.value;
+  for (const node of nodes) {
+    const { left, top, right, bottom } = node.box;
+    const gap = Math.hypot(Math.max(left - point.x, point.x - right, 0), Math.max(top - point.y, point.y - bottom, 0));
+    if (gap <= limit) { nearest = node; limit = gap; }
+  }
+  return nearest;
+}
+function drawAnchorPreview(drag: AnchorDrag, edge: LiveEdge, pin: PositionPoint, vertical: boolean): void {
+  drag.handle.setAttribute('cx', String(pin.x));
+  drag.handle.setAttribute('cy', String(pin.y));
+  const source = drag.end === 'sourceAnchor';
+  const start = source ? pin : edge.start, end = source ? edge.end : pin;
+  const points = [start, ...selectedWaypoints.value, end];
+  edge.preview.setAttribute('d', selectedWaypoints.value.length || activeType.value === 'usecase'
+    ? `M${points.map(p => `${p.x} ${p.y}`).join(' L')}`
+    : orthogonal(start, end, source ? vertical : edge.startVertical, source ? edge.endVertical : vertical));
+}
+function previewAnchor(drag: AnchorDrag, point: PositionPoint, free: boolean): void {
+  const source = drag.end === 'sourceAnchor';
+  const edge = drag.live ??= liveEdge(drag.group, source, !source);
+  if (!edge) return;
+  const target = anchorTarget(drag.nodes, point);
+  if (!target) {
+    drag.edit = undefined;
+    drag.target = undefined;
+    drag.guides?.remove();
+    drag.handle.classList.remove('is-snapped', 'is-auto');
+    drawAnchorPreview(drag, edge, point, source ? edge.startVertical : edge.endVertical);
+    return;
+  }
+  if (target !== drag.target) showAnchorGuides(drag, target);
+  const { left, top, right, bottom } = target.box;
+  const auto = !free && distance(point, drag.center!) <= Math.min(12 / zoomValue.value, (right - left) / 4, (bottom - top) / 4);
+  const boundary = nearestBoundary(point, drag.outline!);
+  const stop = drag.stops!.reduce((best, p) => distance(boundary, p) < distance(boundary, best) ? p : best);
+  const snapped = !free && distance(boundary, stop) <= 8 / zoomValue.value;
+  const pin = auto ? drag.center! : snapped ? stop : boundary;
+  const unit = (n: number) => Math.min(1, Math.max(0, Math.round(n * 10000) / 10000));
+  drag.edit = { key: selectedEdge.value, end: drag.end, nodeId: target.id,
+    point: auto ? undefined : { x: unit((pin.x - left) / (right - left)), y: unit((pin.y - top) / (bottom - top)) } };
+  drag.handle.classList.toggle('is-snapped', snapped || auto);
+  drag.handle.classList.toggle('is-auto', auto);
+  const vertical = Math.min(Math.abs(pin.y - top), Math.abs(pin.y - bottom)) < Math.min(Math.abs(pin.x - left), Math.abs(pin.x - right));
+  drawAnchorPreview(drag, edge, pin, vertical);
+}
 function beginPositionDrag(event: PointerEvent): boolean {
   if (!editingEnabled.value || pending.value || !(event.target instanceof Element)) return false;
+  const endpoint = event.target.closest<SVGCircleElement>('[data-edge-anchor]');
+  const anchor = endpoint && prepareAnchor(endpoint);
   const handle = event.target.closest<SVGCircleElement>('[data-waypoint-index]');
   const element = event.target.closest<SVGGraphicsElement>('[data-adjustment-key]');
   const origin = layoutPoint(event.clientX, event.clientY);
-  if ((!handle && !element) || !origin) return false;
+  if ((!handle && !element && !anchor) || !origin) return false;
   stage.value?.focus({ preventScroll: true });
   stage.value?.setPointerCapture(event.pointerId);
-  if (handle) {
+  if (anchor) {
+    selectedPoint.value = -1;
+    positionDrag = { pointerId: event.pointerId, origin, clientX: event.clientX, clientY: event.clientY, moved: false, key: selectedEdge.value, anchor, dx: 0, dy: 0 };
+    showAnchorGuides(anchor, anchor.original);
+  } else if (handle) {
     const index = Number(handle.getAttribute('data-waypoint-index'));
     selectedPoint.value = index;
     positionDrag = { pointerId: event.pointerId, origin, clientX: event.clientX, clientY: event.clientY, moved: false, key: selectedEdge.value, pointIndex: index, points: selectedWaypoints.value.map(point => ({ ...point })), dx: 0, dy: 0 };
@@ -903,6 +1091,10 @@ function flushPositionDrag(): void {
   if (!point) return;
   if (Math.hypot(latest.clientX - drag.clientX, latest.clientY - drag.clientY) > 4) drag.moved = true;
   if (!drag.moved) return;
+  if (drag.anchor) {
+    previewAnchor(drag.anchor, point, latest.altKey);
+    return;
+  }
   let dx = point.x - drag.origin.x, dy = point.y - drag.origin.y;
   if (drag.element && !drag.preview) drag.preview = createPreview(drag.element, drag.key, drag.clientX, drag.clientY);
   const preview = drag.preview;
@@ -942,6 +1134,7 @@ function finishPositionDrag(event?: PointerEvent): boolean {
   const clicked = event?.type === 'pointerup' && !drag.moved;
   positionDrag = undefined;
   dragging.value = false;
+  if (drag.anchor?.live) restoreEdge(drag.anchor.live);
   drag.preview?.drop?.outline?.remove();
   // A committed move keeps its preview (and live canvas growth) until the new layout replaces the SVG, avoiding a snap-back.
   if (commit && drag.element) drag.preview?.guides?.remove();
@@ -953,7 +1146,14 @@ function finishPositionDrag(event?: PointerEvent): boolean {
     if (key) { emit('selectElement', key); emit('selectionChange', []); }
   }
   if (commit) {
-    if (drag.pointIndex !== undefined && drag.points) {
+    if (drag.anchor) {
+      const edit = drag.anchor.edit;
+      if (edit) {
+        const current = selectedAdjustment.value?.[drag.anchor.end];
+        if (edit.nodeId !== drag.anchor.original.id || current?.x !== edit.point?.x || current?.y !== edit.point?.y)
+          emit('adjustAnchor', edit);
+      }
+    } else if (drag.pointIndex !== undefined && drag.points) {
       const points = drag.points;
       points[drag.pointIndex] = { x: points[drag.pointIndex]!.x + drag.dx, y: points[drag.pointIndex]!.y + drag.dy };
       pendingAnchor = anchorFor(points[drag.pointIndex]!);
@@ -1066,10 +1266,11 @@ function addWaypoint(event: MouseEvent): void {
   const point = layoutPoint(event.clientX, event.clientY);
   if (!point) return;
   const points = (applied.value?.layout?.adjustments?.edges?.[key]?.waypoints ?? []).map(value => ({ ...value }));
-  const path = edge.querySelector<SVGPathElement>('path:not(.canvas-edge-hit)');
+  const paths = edgePaths(edge);
   let insertAt = points.length;
-  if (path) {
-    const first = path.getPointAtLength(0), last = path.getPointAtLength(path.getTotalLength());
+  if (paths.length) {
+    const tail = paths[paths.length - 1];
+    const first = paths[0].getPointAtLength(0), last = tail.getPointAtLength(tail.getTotalLength());
     const chain = [first, ...points, last];
     let closest = Infinity;
     for (let index = 0; index < chain.length - 1; index++) {
@@ -1106,6 +1307,7 @@ function positionKeydown(event: KeyboardEvent): void {
     return;
   }
   if (event.key !== 'Delete' && event.key !== 'Backspace') return;
+  if (positionDrag?.anchor) { event.preventDefault(); return; }
   if (editingEnabled.value && selectedPoint.value >= 0 && selectedEdge.value) {
     removeWaypoint(); event.preventDefault();
     return;
@@ -1283,9 +1485,19 @@ watch(() => props.spec, value => {
 watch(() => [props.positionEditing, props.interactionMode, isMilestone.value], () => {
   finishPositionDrag(); endPan(); clearWaypointEdge(); clearConnectSource();
 });
-watch(() => [props.selectedKeys, props.marqueeKeys], () => refreshSelectionOverlay(), { deep: true });
+watch(() => [props.selectedKeys, props.marqueeKeys], () => {
+  const key = props.selectedKeys?.length === 1 && !props.marqueeKeys?.length ? props.selectedKeys[0] : '';
+  if (editingEnabled.value && key?.startsWith('edges/') && key !== selectedEdgeKey.value) {
+    const group = layoutRoot()?.querySelector<SVGGraphicsElement>(`[data-waypoint-key][data-editor-key="${CSS.escape(key)}"]`);
+    if (group) selectWaypointEdge(group.dataset.waypointKey!);
+  } else if (selectedEdge.value && key !== selectedEdgeKey.value) clearWaypointEdge();
+  refreshSelectionOverlay();
+}, { deep: true });
 // Handles keep one on-screen size at every zoom level.
-watch(zoomValue, () => nextTick(refreshResizeHandles));
+watch(zoomValue, () => nextTick(() => {
+  refreshResizeHandles();
+  if (selectedEdge.value && !positionDrag) refreshPositionHandles();
+}));
 onMounted(() => {
   if (!stage.value) return;
   measureStage();
@@ -1360,9 +1572,10 @@ defineExpose({ ready, getSpec, setSpec, getSvg, exportImage, saveHtml, layoutSna
       </div>
     </div>
     <div v-if="selectedEdge || connectSource" class="canvas-position-tools" role="status">
-      <span v-if="connectSource">已选中源节点，点击目标节点完成连线；Esc 或切回选择模式取消。</span>
-      <span v-else>{{ supportsWaypoints ? '已选中连线：拖动途经点调整，双击连线添加途经点，Delete 删除选中点或连线，Esc 取消。' : '已选中连线：Delete 删除，Esc 取消。' }}</span>
-      <div v-if="selectedEdge && !connectSource" class="canvas-waypoint-actions">
+      <span v-if="connectSource">点击目标节点完成连线，Esc 取消。</span>
+      <span v-else class="canvas-edge-hint" :title="edgeHint">{{ edgeHint }}</span>
+      <div v-if="selectedEdge && !connectSource" class="canvas-waypoint-actions" :title="edgeHint">
+        <button type="button" :disabled="pending || !(selectedAdjustment?.sourceAnchor || selectedAdjustment?.targetAnchor)" @click="emit('adjustAnchor', { key: selectedEdge, end: 'both' })">恢复自动端点</button>
         <span>{{ selectedWaypoints.length }} 个途经点</span>
         <button type="button" :disabled="selectedPoint < 0 || pending" @click="removeWaypoint">删除选中点</button>
         <button type="button" :disabled="!selectedWaypoints.length || pending" @click="clearWaypoints">清空此连线途经点</button>
@@ -1461,6 +1674,7 @@ defineExpose({ ready, getSpec, setSpec, getSvg, exportImage, saveHtml, layoutSna
   box-shadow: 0 0 0 4px var(--ring);
 }
 .diagram-canvas {
+  position: relative;
   display: flex;
   flex-direction: column;
   min-width: 0;
@@ -1633,21 +1847,32 @@ defineExpose({ ready, getSpec, setSpec, getSvg, exportImage, saveHtml, layoutSna
 .canvas-stage.is-dragging.is-panning {
   cursor: grabbing;
 }
+/* Float over the footer, preserving its intrinsic height and the stage's fit/scroll geometry. */
+.canvas-position-tools ~ .canvas-footer { visibility: hidden; }
 .canvas-position-tools {
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 5;
+  container: edge-tools / inline-size;
+  box-sizing: border-box;
+  height: 38px;
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px 16px;
-  padding: 10px 16px;
+  gap: 12px;
+  padding: 0 10px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  white-space: nowrap;
   color: var(--accent-deep);
   background: var(--accent-soft);
   font-size: 12px;
   line-height: 1.6;
 }
-.canvas-waypoint-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.canvas-edge-hint { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.canvas-waypoint-actions { display: flex; flex: none; align-items: center; gap: 8px; }
 .canvas-waypoint-actions button {
-  padding: 5px 9px;
+  padding: 3px 9px;
   background: var(--paper);
   color: var(--accent-deep);
   border: 1px solid var(--accent-line);
@@ -1655,6 +1880,14 @@ defineExpose({ ready, getSpec, setSpec, getSvg, exportImage, saveHtml, layoutSna
   font-size: 12px;
 }
 .canvas-waypoint-actions button:hover:not(:disabled) { background: var(--accent-soft); }
+@container edge-tools (max-width: 560px) {
+  .canvas-edge-hint { display: none; }
+  .canvas-waypoint-actions { margin-inline: auto; gap: 4px; }
+  .canvas-waypoint-actions button { padding-inline: 5px; }
+}
+@container edge-tools (max-width: 360px) {
+  .canvas-waypoint-actions > span { display: none; }
+}
 .canvas-stage.is-position-editing [data-adjustment-key] { cursor: pointer; }
 .canvas-stage.is-position-editing [data-waypoint-key] { cursor: pointer; }
 .canvas-stage.is-position-editing [data-selected-waypoint-edge] > path:not(.canvas-edge-hit) { stroke: var(--accent); }
@@ -1670,6 +1903,21 @@ defineExpose({ ready, getSpec, setSpec, getSvg, exportImage, saveHtml, layoutSna
   pointer-events: none;
 }
 .canvas-live-edge { pointer-events: none; }
+.canvas-anchor, .canvas-anchor-stop, .canvas-anchor-center {
+  fill: var(--paper);
+  stroke: var(--accent);
+  stroke-width: 1.5;
+}
+.canvas-anchor {
+  fill: var(--accent);
+  stroke: var(--paper);
+  stroke-width: 2;
+  cursor: grab;
+  pointer-events: all;
+}
+.canvas-anchor:hover, .canvas-anchor.is-snapped { fill: var(--accent-deep); }
+.canvas-anchor-center, .canvas-anchor.is-auto { fill: var(--paper); stroke: var(--accent-deep); stroke-dasharray: 3 2; }
+.canvas-stage.is-dragging .canvas-anchor { cursor: grabbing; }
 .canvas-waypoint { fill: #ffffff; stroke: var(--accent); stroke-width: 2; cursor: move; }
 .canvas-waypoint.is-selected, .canvas-waypoint:focus-visible { fill: var(--accent); stroke: #ffffff; outline: none; }
 .canvas-stage.is-position-editing .canvas-artboard { overflow: visible; }

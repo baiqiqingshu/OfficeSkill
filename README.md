@@ -109,6 +109,10 @@ npm run dev
 ## Agent 生成文件
 
 ```bash
+# 从亿图图示或 draw.io 转为可继续编辑的 UML Studio 文档
+npm run diagram -- input.eddx --save-json temp/edraw.json --out temp/edraw.html
+npm run diagram -- input.drawio --save-json temp/drawio.json --out temp/drawio.html
+
 # 同时生成可编辑 HTML 和 PNG
 npm run diagram -- .agents/skills/uml-studio/examples/fishbone.json --out temp/fishbone.html --image temp/fishbone.png
 

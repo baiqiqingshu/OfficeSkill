@@ -71,7 +71,14 @@ export interface ElementCenter {
   width?: number; height?: number
 }
 export type ElementAdjustment = ElementCenter | { dx: number; dy: number } | DiagramPoint
-export interface EdgeAdjustment { waypoints: DiagramPoint[] }
+export interface EdgeAdjustment {
+  /** Absolute layout coordinates, empty for automatic routing between endpoints. */
+  waypoints: DiagramPoint[]
+  /** Fractions of the source node's bounding box from its top left; omitted for automatic attachment. */
+  sourceAnchor?: DiagramPoint
+  /** Fractions of the target node's bounding box from its top left; omitted for automatic attachment. */
+  targetAnchor?: DiagramPoint
+}
 export interface DiagramAdjustments {
   elements?: Record<string, ElementAdjustment>
   edges?: Record<string, EdgeAdjustment>

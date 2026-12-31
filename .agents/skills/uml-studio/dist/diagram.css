@@ -79,6 +79,7 @@
   box-shadow: 0 0 0 4px var(--ring);
 }
 .diagram-canvas {
+  position: relative;
   display: flex;
   flex-direction: column;
   min-width: 0;
@@ -251,22 +252,35 @@
 .canvas-stage.is-dragging.is-panning {
   cursor: grabbing;
 }
+/* Float over the footer, preserving its intrinsic height and the stage's fit/scroll geometry. */
+.canvas-position-tools ~ .canvas-footer { visibility: hidden;
+}
 .canvas-position-tools {
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 5;
+  container: edge-tools / inline-size;
+  box-sizing: border-box;
+  height: 38px;
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px 16px;
-  padding: 10px 16px;
+  gap: 12px;
+  padding: 0 10px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  white-space: nowrap;
   color: var(--accent-deep);
   background: var(--accent-soft);
   font-size: 12px;
   line-height: 1.6;
 }
-.canvas-waypoint-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+.canvas-edge-hint { min-width: 0; overflow: hidden; text-overflow: ellipsis;
+}
+.canvas-waypoint-actions { display: flex; flex: none; align-items: center; gap: 8px;
 }
 .canvas-waypoint-actions button {
-  padding: 5px 9px;
+  padding: 3px 9px;
   background: var(--paper);
   color: var(--accent-deep);
   border: 1px solid var(--accent-line);
@@ -274,6 +288,18 @@
   font-size: 12px;
 }
 .canvas-waypoint-actions button:hover:not(:disabled) { background: var(--accent-soft);
+}
+@container edge-tools (max-width: 560px) {
+.canvas-edge-hint { display: none;
+}
+.canvas-waypoint-actions { margin-inline: auto; gap: 4px;
+}
+.canvas-waypoint-actions button { padding-inline: 5px;
+}
+}
+@container edge-tools (max-width: 360px) {
+.canvas-waypoint-actions > span { display: none;
+}
 }
 .canvas-stage.is-position-editing [data-adjustment-key] { cursor: pointer;
 }
@@ -296,6 +322,24 @@
   pointer-events: none;
 }
 .canvas-live-edge { pointer-events: none;
+}
+.canvas-anchor, .canvas-anchor-stop, .canvas-anchor-center {
+  fill: var(--paper);
+  stroke: var(--accent);
+  stroke-width: 1.5;
+}
+.canvas-anchor {
+  fill: var(--accent);
+  stroke: var(--paper);
+  stroke-width: 2;
+  cursor: grab;
+  pointer-events: all;
+}
+.canvas-anchor:hover, .canvas-anchor.is-snapped { fill: var(--accent-deep);
+}
+.canvas-anchor-center, .canvas-anchor.is-auto { fill: var(--paper); stroke: var(--accent-deep); stroke-dasharray: 3 2;
+}
+.canvas-stage.is-dragging .canvas-anchor { cursor: grabbing;
 }
 .canvas-waypoint { fill: #ffffff; stroke: var(--accent); stroke-width: 2; cursor: move;
 }

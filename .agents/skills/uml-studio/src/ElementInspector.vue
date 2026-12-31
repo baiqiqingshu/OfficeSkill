@@ -364,7 +364,7 @@ function removeSelection(): void {
           </div>
           <label class="inspector-check"><input type="checkbox" :checked="edge.dashed === true" :disabled="loading" @change="check('dashed')($event)" /><span>虚线</span></label>
           <label class="inspector-check"><input type="checkbox" :checked="edge.thick === true" :disabled="loading" @change="check('thick')($event)" /><span>粗线</span></label>
-          <p class="inspector-hint">在画布上选中连线可拖动途经点、双击添加途经点，Esc 取消。</p>
+          <p class="inspector-hint">拖动端点可沿节点边界调整，拖到另一节点可改接，拖到节点中心恢复自动。双击连线添加途经点，Esc 取消。</p>
         </template>
 
         <!-- 分组 / 泳道 -->

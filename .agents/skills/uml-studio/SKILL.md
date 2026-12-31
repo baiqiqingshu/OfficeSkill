@@ -1,9 +1,9 @@
 ---
 name: uml-studio
-description: 用结构化 JSON 绘制 UML 各类图、系统架构、4+1 视图、鱼骨图与项目里程碑图，输出可编辑 HTML 及 SVG/PNG/JPEG/WebP 图片。支持 Mermaid 导入、多主题与多色渐变（默认云龙）；可先提供 ASCII 文字草稿。
+description: 用结构化 JSON 绘制 UML 各类图、系统架构、4+1 视图、鱼骨图与项目里程碑图，输出可编辑 HTML 及 SVG/PNG/JPEG/WebP 图片。支持亿图图示 EDDX、draw.io 和 Mermaid 导入、连线端点拖动吸附、多主题与多色渐变（默认云龙）；可先提供 ASCII 文字草稿。
 license: MIT
 metadata:
-  version: "2.5.0"
+  version: "2.6.0"
 ---
 
 # UML Studio
@@ -45,6 +45,17 @@ node scripts/diagram.mjs --example milestone
 node scripts/diagram.mjs local.mmd --out output.html --image output.png
 node scripts/diagram.mjs --mermaid 'sequenceDiagram\n A->>B: hi' --save-json out.json --validate
 ```
+
+### 亿图图示与 draw.io 迁移
+
+用户提供已有图示时，优先用内置 CLI 离线解析，不要把二进制文件当文本读取，也不要先截图再重画。以下命令在技能目录运行：
+
+```bash
+node scripts/diagram.mjs input.eddx --save-json edraw.json --out edraw.html
+node scripts/diagram.mjs input.drawio --save-json drawio.json --out drawio.html
+```
+
+也接受 draw.io 导出的 `.xml`。每页映射为本库可编辑的 `flowchart`，并非原软件样式或 UML 语义的无损还原。若无法布线，CLI 会逐步释放该页的途经点、位置尺寸及其余布局约束，直到可以渲染。核对各页文字、连线方向及转换警告。用输出的 JSON 继续修改，或在生成的 HTML 中编辑，不要覆盖原文件。
 
 ### Mermaid 迁移
 
@@ -181,7 +192,7 @@ node scripts/diagram.mjs --json '{"type":"milestone","title":"发布里程碑","
 
 可设置 `showTitle`、`maxWidth/maxHeight`（整图等比上限，不裁切）、`nodeMaxWidth/nodeMaxHeight`（节点换行后自适应缩放）、`elementGap`、`regionGap`、`maxPerColumn`。尺寸上限和显式每列数量为 0 表示不限；未设置每列数量仍允许上述不均衡区域自动折列。节点尺寸 / 每列数量只用于节点图，时序、鱼骨和里程碑使用专用布局。不要用缩小字号代替删减用户要求的内容；极小节点上限会缩小文字，应按可读性设置。
 
-### 手动位置与途经点
+### 手动位置、连接点与途经点
 
 `layout.horizontalStagger` 默认 `false` 保留跨列水平对齐；在流程图、活动图、泳道图中设为 `true` 可让横向相连元素沿流程主轴错开。手动调整在自动布局之后应用：
 
@@ -196,7 +207,11 @@ node scripts/diagram.mjs --json '{"type":"milestone","title":"发布里程碑","
         "edge-labels/review-approve/main": { "cx": 300, "cy": 120 }
       },
       "edges": {
-        "review-approve": { "waypoints": [{ "x": 300, "y": 140 }] }
+        "review-approve": {
+          "sourceAnchor": { "x": 1, "y": 0.5 },
+          "targetAnchor": { "x": 0, "y": 0.5 },
+          "waypoints": [{ "x": 300, "y": 140 }]
+        }
       }
     }
   }
@@ -211,6 +226,8 @@ node scripts/diagram.mjs --json '{"type":"milestone","title":"发布里程碑","
 中心定义：节点 / 分组 / 泳道 / 连线标注为其矩形中心；时序参与者为头部框中心，消息为连线中点（备注、分隔为其框中心），组合片段为外框中心；鱼骨鱼头、分类框为其中心，原因为文字行中心。
 兼容旧格式：`dx/dy` 为相对自动布局的偏移（随自动布局漂移，不推开其它元素）；`x/y` 为左上角（时序 / 鱼骨为渲染锚点）固定位置，同样视为固定。三种格式互斥。网页拖动统一写入 `cx/cy`。有调整的图在可调整元素上额外输出 `data-layout-cx/cy`（当前渲染中心）与固定时的 `data-pinned="true"`。
 图节点、分组、泳道键分别为 `nodes/<id>`、`groups/<id>`、`lanes/<id>`，连线标注为 `edge-labels/<连线键>/<main|from|to>`；连线键使用显式 `edge.id`，缺省为 `edge-<从0开始的序号>`。需要持久配置途经点时建议显式指定连线 id。网页可拖动调整、查看参数或清空恢复自动布局；HTML、JSON 与原生图片导出保留调整。字段约束见[图表 Schema](schemas/diagram.schema.json) 中的 `layout.adjustments`。
+
+选中节点间的连线，拖动起点或终点手柄，靠近吸附点后松开即可固定；拖回节点中心恢复自动连接。`sourceAnchor` 和 `targetAnchor` 分别相对起点、终点节点的包围盒，左上为 `(0,0)`，右下为 `(1,1)`。省略某端即自动选点。仅固定端点时写 `"waypoints": []`，不要把相对坐标写进途经点。
 
 文字使用 `style.fontFamily,fontSize,fontWeight,fontStyle,textDecoration`；字形为 `normal/italic`，装饰为 `none/underline`。可从字体预设选择，也可输入自定义回退列表。
 

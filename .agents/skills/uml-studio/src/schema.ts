@@ -23,6 +23,7 @@ const style = object({
 const edgeArrow = en('none', 'arrow', 'open', 'triangle', 'circle', 'cross')
 const coordinate = num(-1000000, 1000000)
 const point = object({ x: coordinate, y: coordinate }, ['x', 'y'])
+const adjustmentAnchor = object({ x: num(0, 1), y: num(0, 1) }, ['x', 'y'])
 const adjustmentMap = (values: unknown) => ({
   type: 'object', propertyNames: { type: 'string', minLength: 1, pattern: '^[A-Za-z0-9_./:-]+$' }, additionalProperties: values,
 })
@@ -35,7 +36,7 @@ const adjustments = object({
     ] }),
     description: '元素位置调整，键如 nodes/<id>、groups/<id>、lanes/<id>、edge-labels/<edgeKey>/<main|from|to>、participants/<id>、messages/<index>、fragments/<index>、fishbone/effect、fishbone/categories/<id>。',
   },
-  edges: adjustmentMap(object({ waypoints: array(point) }, ['waypoints'])),
+  edges: adjustmentMap(object({ waypoints: array(point), sourceAnchor: adjustmentAnchor, targetAnchor: adjustmentAnchor }, ['waypoints'])),
 })
 const layout = object({
   mode: { ...en(...layoutModes.map(mode => mode.value)), default: 'balanced' },

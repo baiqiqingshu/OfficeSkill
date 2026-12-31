@@ -1,16 +1,17 @@
 #!/usr/bin/env node
 import { readFile, writeFile, mkdir } from 'node:fs/promises'
 import { existsSync } from 'node:fs'
-import { dirname, resolve, extname } from 'node:path'
+import { basename, dirname, resolve, extname } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { diagramTypes, themes, normalizeDocument, mermaidToDocument, isMermaidSource } from '../dist/core.mjs'
-import { readDiagramFile, documentFromHtml, renderNativeImage } from '../dist/native.mjs'
+import { diagramTypes, themes, normalizeDocument, mermaidToDocument, isMermaidSource, renderDiagram } from '../dist/core.mjs'
 import { createHtml } from '../dist/export.mjs'
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
-const usage = `UML Studio — JSON / 已保存 HTML → 可编辑多图 HTML / 图片（无需浏览器）
+const usage = `UML Studio — JSON / 已保存 HTML / Mermaid / Draw.io / EDDX → JSON / 可编辑多图 HTML / 图片（无需浏览器）
 
 node scripts/diagram.mjs --json '{"type":"flowchart","title":"评审","nodes":[{"label":"提交"},{"label":"审批"}],"edges":[{"from":"提交","to":"审批"}]}' --out out.html --image out.png
 node scripts/diagram.mjs input.json --out output.html --image output.png --scale 2
+node scripts/diagram.mjs input.drawio --save-json output.json --out output.html  # 也支持 Draw.io .xml
+node scripts/diagram.mjs input.eddx --all --out-dir images --format svg
 node scripts/diagram.mjs saved.html --set theme=industrial --out saved.html --image updated.png
 node scripts/diagram.mjs saved.html --diagram 2 --image activity.png
 node scripts/diagram.mjs saved.html --all --out-dir images --format webp
@@ -20,6 +21,7 @@ node scripts/diagram.mjs --example milestone | node scripts/diagram.mjs - --out 
 node scripts/diagram.mjs local.mmd --out out.html --image out.png      # Mermaid / Markdown（含 mermaid 代码块）
 node scripts/diagram.mjs --mermaid 'sequenceDiagram\\n A->>B: hi' --out out.html
 
+--save-json 保存规范化的多图文档，可单独使用。
 --diagram 从 1 开始，或指定图形 id；多图图片导出必须明确选择或使用 --all。
 --scale 0.1..4（位图默认 2，SVG 默认 1） --quality 0..1 --theme yunlong（默认云龙）
 --json/-、--patch、--set 自动开启容错规范化；--tolerant 可显式开启。`
@@ -31,7 +33,7 @@ function parse(args) {
     if (arg === '--help' || arg === '-h') result.help = true
     else if (['--list', '--validate', '--all', '--presets', '--tolerant'].includes(arg)) result[arg.slice(2)] = true
     else if (arg === '-') {
-      if (result.input) throw new Error('只能指定一个 JSON 或 HTML 输入文件')
+      if (result.input) throw new Error('只能指定一个输入文件')
       result.input = '-'
     } else if (['--out', '--image', '--out-dir', '--format', '--scale', '--quality', '--theme', '--diagram', '--font-file', '--json', '--patch', '--set', '--example', '--save-json', '--mermaid'].includes(arg)) {
       if (!args[i + 1] || (args[i + 1].startsWith('--') && arg !== '--json' && arg !== '--patch' && arg !== '--mermaid')) throw new Error(`${arg} 缺少参数`)
@@ -40,7 +42,7 @@ function parse(args) {
       else if (arg === '--set') result.sets.push(value)
       else result[arg.slice(2)] = value
     } else if (arg.startsWith('-')) throw new Error(`未知参数：${arg}`)
-    else if (result.input) throw new Error('只能指定一个 JSON 或 HTML 输入文件')
+    else if (result.input) throw new Error('只能指定一个输入文件')
     else result.input = arg
   }
   return result
@@ -273,6 +275,70 @@ async function loadExample(name) {
   throw new Error(`未找到示例：${name}`)
 }
 
+async function importDiagramFile(path, extension) {
+  const eddx = extension === '.eddx'
+  const format = eddx ? 'EDDX' : 'Draw.io'
+  const parsers = existsSync(resolve(root, 'dist/importers.mjs'))
+    ? await import('../dist/importers.mjs')
+    : eddx ? await import('./eddx.mjs') : await import('./drawio.mjs')
+  const parseFile = eddx ? parsers.parseEddx : parsers.parseDrawio
+  const { diagrams, warnings } = parseFile(await readFile(resolve(path)))
+  for (const warning of warnings) console.error(`${format} 警告：${warning}`)
+  if (!diagrams.length) throw new Error(`没有可导入的 ${format} 图`)
+  const title = diagrams.length === 1 ? diagrams[0].title : basename(path, extname(path))
+  return { version: 1, title, diagrams }
+}
+
+// Relax only the failing page. Each retry removes one class of constraints.
+async function preflightImportedPage(spec, index) {
+  const page = `第 ${index + 1} 页「${spec.title}」`
+  const removed = []
+  let firstFailure
+  while (true) {
+    try {
+      await renderDiagram(spec)
+      break
+    } catch (error) {
+      firstFailure ??= error.message
+      const adjustments = spec.layout?.adjustments
+      const edges = adjustments?.edges ?? {}
+      if (Object.values(edges).some(edge => edge.waypoints.length)) {
+        for (const [id, edge] of Object.entries(edges)) {
+          if (edge.sourceAnchor || edge.targetAnchor) edge.waypoints = []
+          else delete edges[id]
+        }
+        removed.push('连线途经点')
+      } else if (adjustments?.elements && Object.keys(adjustments.elements).length) {
+        delete adjustments.elements
+        removed.push('元素位置和尺寸')
+      } else if (adjustments) {
+        delete spec.layout.adjustments
+        removed.push('剩余布局约束')
+      } else {
+        throw new Error(`${page} 无法渲染：${error.message}`, { cause: error })
+      }
+      if (adjustments && !Object.keys(edges).length && !Object.keys(adjustments.elements ?? {}).length) {
+        delete spec.layout.adjustments
+      }
+    }
+  }
+  if (removed.length) {
+    const layout = spec.layout.adjustments
+    const result = !layout ? '改用自动布局' : Object.keys(layout.edges ?? {}).length ? '保留连线锚点' : '保留元素位置'
+    console.error(`导入警告：${page} 原布局无法渲染（${firstFailure}）；已清除${removed.join('、')}，${result}。`)
+  }
+}
+
+// Keep native image dependencies optional for offline JSON, HTML and SVG output.
+async function renderImage(spec, options) {
+  if (options.format === 'svg' && options.scale === 1) {
+    const { svg, width, height } = await renderDiagram(spec)
+    return { data: Buffer.from(svg), width, height }
+  }
+  const { renderNativeImage } = await import('../dist/native.mjs')
+  return renderNativeImage(spec, options)
+}
+
 async function main() {
   const args = parse(process.argv.slice(2))
   if (args.help || !process.argv.slice(2).length) { console.log(usage); return }
@@ -281,6 +347,8 @@ async function main() {
   if (args.example) { console.log(JSON.stringify(await loadExample(args.example), null, 2)); return }
 
   const autoTolerant = Boolean(args.tolerant || args.json || args.input === '-' || args.patch || args.sets.length)
+  const inputExtension = extname(args.input ?? '').toLowerCase()
+  const external = !args.mermaid && ['.drawio', '.xml', '.eddx'].includes(inputExtension)
   let rawDoc
   const fromMermaid = (text) => {
     const { document, warnings } = mermaidToDocument(text)
@@ -289,22 +357,21 @@ async function main() {
   }
   if (args.mermaid) {
     rawDoc = fromMermaid(args.mermaid.replace(/\\n/g, '\n'))
-  } else if (args.input && args.input !== '-' && ['.mmd', '.mermaid', '.md', '.markdown'].includes(extname(args.input).toLowerCase())) {
+  } else if (external) {
+    rawDoc = await importDiagramFile(args.input, inputExtension)
+  } else if (['.mmd', '.mermaid', '.md', '.markdown'].includes(inputExtension)) {
     rawDoc = fromMermaid(await readFile(resolve(args.input), 'utf8'))
   } else if (args.json) {
     rawDoc = JSON.parse(args.json)
-  } else if (args.input === '-') {
-    const text = (await readStdin()).replace(/^\uFEFF/, '')
-    rawDoc = text.trimStart().startsWith('<') ? documentFromHtml(text) : isMermaidSource(text) ? fromMermaid(text) : JSON.parse(text)
   } else if (args.input) {
-    if (autoTolerant) {
-      const text = (await readFile(resolve(args.input), 'utf8')).replace(/^\uFEFF/, '')
-      rawDoc = text.trimStart().startsWith('<') ? documentFromHtml(text) : JSON.parse(text)
-    } else {
-      rawDoc = await readDiagramFile(resolve(args.input))
-    }
+    const stdin = args.input === '-'
+    const text = (stdin ? await readStdin() : await readFile(resolve(args.input), 'utf8')).replace(/^\uFEFF/, '')
+    if (text.trimStart().startsWith('<')) {
+      const { documentFromHtml } = await import('../dist/native.mjs')
+      rawDoc = documentFromHtml(text)
+    } else rawDoc = stdin && isMermaidSource(text) ? fromMermaid(text) : JSON.parse(text)
   } else {
-    throw new Error('缺少 input.json / saved.html 或 --json；使用 --help 查看用法')
+    throw new Error('缺少输入文件或 --json / --mermaid；使用 --help 查看用法')
   }
 
   if (args.patch) {
@@ -316,9 +383,12 @@ async function main() {
 
   const document = normalizeDocument(rawDoc)
   if (args.theme) { for (const spec of document.diagrams) { spec.theme = args.theme; delete spec.style } normalizeDocument(document) }
+  if (external) {
+    for (const [index, spec] of document.diagrams.entries()) await preflightImportedPage(spec, index)
+  }
   if (args['save-json']) await save(resolve(args['save-json']), JSON.stringify(document, null, 2) + '\n')
   if (args.validate) { console.log(JSON.stringify({ valid: true, title: document.title, diagramCount: document.diagrams.length })); return }
-  if (!args.out && !args.image && !args.all) throw new Error('至少指定 --out、--image 或 --all --out-dir')
+  if (!args.out && !args.image && !args.all && !args['save-json']) throw new Error('至少指定 --save-json、--out、--image 或 --all --out-dir')
   if (args.out && extname(args.out).toLowerCase() !== '.html') throw new Error('--out 必须使用 .html 扩展名')
   if (args.all && (args.image || args.diagram)) throw new Error('--all 不能与 --image / --diagram 同时使用')
   if (args.all && !args['out-dir']) throw new Error('--all 必须指定 --out-dir')
@@ -335,12 +405,12 @@ async function main() {
     selection = /^\d+$/.test(args.diagram) ? Number(args.diagram) - 1 : document.diagrams.findIndex(spec => spec.id === args.diagram)
     if (!Number.isInteger(selection) || selection < 0 || selection >= document.diagrams.length) throw new Error('--diagram 不存在：请使用从 1 开始的序号或已声明的 id')
   }
-  if (args.image && selection === undefined && document.diagrams.length > 1) throw new Error('多图 HTML / JSON 需要 --diagram 明确选择一张，或 --all 批量导出')
+  if (args.image && selection === undefined && document.diagrams.length > 1) throw new Error('多图文档需要 --diagram 明确选择一张，或 --all 批量导出')
   const selected = args.all ? document.diagrams.map((spec, index) => ({ spec, index })) : args.image ? [{ spec: document.diagrams[selection ?? 0], index: selection ?? 0 }] : []
   const images = []
   try {
     for (const { spec, index } of selected) {
-      const image = await renderNativeImage(spec, { format, scale, quality, fontFiles: args.fontFiles })
+      const image = await renderImage(spec, { format, scale, quality, fontFiles: args.fontFiles })
       const path = resolve(args.all ? resolve(args['out-dir'], `${String(index + 1).padStart(2, '0')}-${safeName(spec.title)}.${format}`) : args.image)
       await save(path, image.data)
       images.push({ index: index + 1, id: spec.id, title: spec.title, path, format, width: image.width, height: image.height, bytes: image.data.byteLength })
@@ -350,6 +420,6 @@ async function main() {
       await save(resolve(args.out), createHtml(document, runtime))
     }
   } catch (error) { throw new Error(`${error.message}${images.length ? `；已生成 ${images.length} 张图片，未完成整个批次` : ''}`) }
-  console.log(JSON.stringify({ title: document.title, diagramCount: document.diagrams.length, browser: false, html: args.out ? resolve(args.out) : undefined, images }, null, 2))
+  console.log(JSON.stringify({ title: document.title, diagramCount: document.diagrams.length, browser: false, json: args['save-json'] ? resolve(args['save-json']) : undefined, html: args.out ? resolve(args.out) : undefined, images }, null, 2))
 }
 main().catch(error => { console.error(`UML Studio: ${error.message}`); process.exitCode = 1 })

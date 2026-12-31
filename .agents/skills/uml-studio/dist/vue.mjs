@@ -7018,6 +7018,7 @@ const style = object({
 const edgeArrow = en("none", "arrow", "open", "triangle", "circle", "cross");
 const coordinate = num(-1e6, 1e6);
 const point = object({ x: coordinate, y: coordinate }, ["x", "y"]);
+const adjustmentAnchor = object({ x: num(0, 1), y: num(0, 1) }, ["x", "y"]);
 const adjustmentMap = (values) => ({
   type: "object",
   propertyNames: { type: "string", minLength: 1, pattern: "^[A-Za-z0-9_./:-]+$" },
@@ -7032,7 +7033,7 @@ const adjustments = object({
     ] }),
     description: "元素位置调整，键如 nodes/<id>、groups/<id>、lanes/<id>、edge-labels/<edgeKey>/<main|from|to>、participants/<id>、messages/<index>、fragments/<index>、fishbone/effect、fishbone/categories/<id>。"
   },
-  edges: adjustmentMap(object({ waypoints: array(point) }, ["waypoints"]))
+  edges: adjustmentMap(object({ waypoints: array(point), sourceAnchor: adjustmentAnchor, targetAnchor: adjustmentAnchor }, ["waypoints"]))
 });
 const layout = object({
   mode: { ...en(...layoutModes.map((mode) => mode.value)), default: "balanced" },
@@ -7139,7 +7140,8 @@ function validateSpec(value) {
     if (Object.values(adjustment).some((number2) => !Number.isFinite(number2))) throw new Error(`元素调整 ${key} 必须使用有限坐标`);
   }
   for (const [key, adjustment] of Object.entries(spec.layout?.adjustments?.edges ?? {})) {
-    if (adjustment.waypoints.some((point2) => !Number.isFinite(point2.x) || !Number.isFinite(point2.y))) throw new Error(`连线调整 ${key} 必须使用有限坐标`);
+    const points = [adjustment.sourceAnchor, adjustment.targetAnchor, ...adjustment.waypoints];
+    if (points.some((point2) => point2 && (!Number.isFinite(point2.x) || !Number.isFinite(point2.y)))) throw new Error(`连线调整 ${key} 必须使用有限坐标`);
   }
   for (const group of spec.groups ?? []) {
     if (nodes.has(group.id) || lanes.has(group.id)) throw new Error(`分组 ID 与节点或泳道冲突：${group.id}`);
@@ -99851,15 +99853,25 @@ function simplify(points) {
   }
   return result;
 }
-function directEndpoint(box, other) {
+function anchorPoint(box, anchor) {
+  return { x: box.x + box.width * anchor.x, y: box.y + box.height * anchor.y };
+}
+function attachmentSides(preferred, anchor) {
+  const sides = [preferred, ...["left", "right", "top", "bottom"].filter((side) => side !== preferred)];
+  if (!anchor) return sides;
+  const distances = { left: anchor.x, right: 1 - anchor.x, top: anchor.y, bottom: 1 - anchor.y };
+  const closest = Math.min(...Object.values(distances));
+  return sides.filter((side) => distances[side] <= closest + Number.EPSILON);
+}
+function directEndpoint(box, other, toward) {
   const cx = box.x + box.width / 2, cy = box.y + box.height / 2;
   if (box.ref.kind === "actor") {
-    const dx2 = other.x + other.width / 2 - cx, dy2 = other.y + other.height / 2 - cy;
+    const dx2 = (toward?.x ?? other.x + other.width / 2) - cx, dy2 = (toward?.y ?? other.y + other.height / 2) - cy;
     if (Math.abs(dx2) < box.width / 2 && Math.abs(dy2) > box.height / 2)
       return { x: cx, y: dy2 > 0 ? box.y + box.height : box.y };
     return { x: cx + (dx2 >= 0 ? 25 : -25) * box.width / box.ref.renderWidth, y: box.y + 35 * box.height / box.ref.renderHeight };
   }
-  const destination = other.ref.kind === "actor" ? directEndpoint(other, box) : { x: other.x + other.width / 2, y: other.y + other.height / 2 };
+  const destination = toward ?? (other.ref.kind === "actor" ? directEndpoint(other, box) : { x: other.x + other.width / 2, y: other.y + other.height / 2 });
   const dx = destination.x - cx, dy = destination.y - cy;
   if (Math.abs(dx) < 1e-3 && Math.abs(dy) < 1e-3) return { x: cx, y: cy };
   if (box.ref.kind === "decision") {
@@ -100146,7 +100158,8 @@ function routeEdges(edges, result, direction, theme, type2, adjustments2) {
     else if (gapX !== 0 && gapY !== 0) side = forwardFlow ? direction === "TB" ? "bottom" : "right" : Math.abs(gapX) > Math.abs(gapY) ? gapX > 0 ? "right" : "left" : gapY > 0 ? "bottom" : "top";
     else side = Math.abs(targetX - sourceX) > Math.abs(targetY - sourceY) ? sourceX < targetX ? "right" : "left" : sourceY < targetY ? "bottom" : "top";
     const targetSide = source === target ? "top" : target.ref.kind === "end" ? direction === "TB" ? "top" : "left" : opposite(side);
-    return { ref: ref2, source, target, side, targetSide, forwardFlow };
+    const { sourceAnchor, targetAnchor, waypoints = [] } = adjustments2?.edges?.[ref2.key] ?? {};
+    return { ref: ref2, source, target, side, targetSide, forwardFlow, sourceAnchor, targetAnchor, waypoints };
   });
   const used = result.routes.flatMap((route) => route.paths);
   const routed = used.map((path) => ({ path, exitKey: "", entryKey: "", sourceStem: [path[0], path[0]], targetStem: [path[path.length - 1], path[path.length - 1]] }));
@@ -100157,7 +100170,8 @@ function routeEdges(edges, result, direction, theme, type2, adjustments2) {
   const siblings = (a, b) => !!b && a !== b && a.from !== a.to && b.from !== b.to && lineStyle(a) === lineStyle(b) && (a.from === b.from && quietHead(a) && quietHead(b) || a.to === b.to && quietTail(a) && quietTail(b));
   const usedExits = /* @__PURE__ */ new Set();
   const usedEntries = /* @__PURE__ */ new Set();
-  const portOf = (box, attach) => {
+  const portOf = (box, attach, anchor) => {
+    if (anchor) return anchorPoint(box, anchor);
     const symbol = box.ref.symbol;
     const bounds = symbol ? {
       x: box.x + symbol.x * box.width / box.ref.renderWidth,
@@ -100170,8 +100184,8 @@ function routeEdges(edges, result, direction, theme, type2, adjustments2) {
       y: attach === "top" ? bounds.y : attach === "bottom" ? bounds.y + bounds.height : bounds.y + bounds.height * 0.5
     };
   };
-  const rawStub = (box, attach) => {
-    const { x, y } = portOf(box, attach);
+  const rawStub = (box, attach, port = portOf(box, attach)) => {
+    const { x, y } = port;
     const c = nodeClearance.get(box) ?? baseClearance;
     let cap = Infinity;
     for (const container of result.containers) {
@@ -100195,8 +100209,8 @@ function routeEdges(edges, result, direction, theme, type2, adjustments2) {
       return port.y === stub.y ? port.y > obstacle.y && port.y < obstacle.y + obstacle.height && Math.max(port.x, stub.x) > obstacle.x && Math.min(port.x, stub.x) < obstacle.x + obstacle.width : port.x > obstacle.x && port.x < obstacle.x + obstacle.width && Math.max(port.y, stub.y) > obstacle.y && Math.min(port.y, stub.y) < obstacle.y + obstacle.height;
     });
   };
-  const stubPoint = (box, attach, distance) => {
-    const { x, y } = portOf(box, attach);
+  const stubPoint = (box, attach, distance, port = portOf(box, attach)) => {
+    const { x, y } = port;
     return {
       x: attach === "right" ? box.x + box.width + distance : attach === "left" ? box.x - distance : x,
       y: attach === "bottom" ? box.y + box.height + distance : attach === "top" ? box.y - distance : y
@@ -100225,8 +100239,9 @@ function routeEdges(edges, result, direction, theme, type2, adjustments2) {
     return level.get(box);
   };
   const straight = (item) => {
-    if (item.source === item.target || item.targetSide !== opposite(item.side) || adjustments2?.edges?.[item.ref.key]?.waypoints?.length) return false;
-    const a = portOf(item.source, item.side), b = portOf(item.target, item.targetSide);
+    if (item.source === item.target || item.targetSide !== opposite(item.side) || item.waypoints.length) return false;
+    if (!attachmentSides(item.side, item.sourceAnchor).includes(item.side) || !attachmentSides(item.targetSide, item.targetAnchor).includes(item.targetSide)) return false;
+    const a = portOf(item.source, item.side, item.sourceAnchor), b = portOf(item.target, item.targetSide, item.targetAnchor);
     const horizontal = item.side === "left" || item.side === "right";
     if (Math.abs(horizontal ? a.y - b.y : a.x - b.x) > 0.5) return false;
     const out = outward(item.side);
@@ -100237,9 +100252,11 @@ function routeEdges(edges, result, direction, theme, type2, adjustments2) {
   const routingOrder = [...assignments.filter(straight), ...assignments.filter((item) => !straight(item))];
   const firstRouted = result.routes.length;
   for (const item of routingOrder) {
-    const waypoints = adjustments2?.edges?.[item.ref.key]?.waypoints ?? [];
+    const { waypoints, sourceAnchor, targetAnchor } = item;
     if (type2 === "usecase" && item.source !== item.target && !waypoints.length) {
-      const route = [directEndpoint(item.source, item.target), directEndpoint(item.target, item.source)];
+      const start = sourceAnchor && anchorPoint(item.source, sourceAnchor);
+      const end = targetAnchor && anchorPoint(item.target, targetAnchor);
+      const route = [start ?? directEndpoint(item.source, item.target, end), end ?? directEndpoint(item.target, item.source, start)];
       result.routes.push({ ref: item.ref, paths: [route] });
       used.push(route);
       routed.push({ path: route, exitKey: "", entryKey: "", sourceStem: [route[0], route[0]], targetStem: [route[1], route[1]] });
@@ -100248,40 +100265,38 @@ function routeEdges(edges, result, direction, theme, type2, adjustments2) {
     const sourceFanout = assignments.filter((candidate) => candidate.source === item.source && candidate.side === item.side).length;
     const targetFanin = assignments.filter((candidate) => candidate.target === item.target && candidate.targetSide === item.targetSide).length;
     const sideSwitch = item.source.ref.kind === "decision" ? 80 : 240;
-    const sides = [item.side, ...["left", "right", "top", "bottom"].filter((side) => side !== item.side)];
-    const targetSides = [item.targetSide, ...["left", "right", "top", "bottom"].filter((side) => side !== item.targetSide)];
+    const sides = attachmentSides(item.side, sourceAnchor);
+    const targetSides = attachmentSides(item.targetSide, targetAnchor);
     let best;
     let bestScore = Infinity;
     const combos = [];
     for (const side of sides) {
       for (const targetSide of targetSides) {
-        if (item.source === item.target && side === targetSide) continue;
-        const endpoints = [[item.source, side], [item.target, targetSide]];
-        const anchors = endpoints.map(([box, attach]) => {
-          const { x, y } = portOf(box, attach);
-          const distance = stubLength(box, attach);
-          const stub = {
-            x: attach === "right" ? box.x + box.width + distance : attach === "left" ? box.x - distance : x,
-            y: attach === "bottom" ? box.y + box.height + distance : attach === "top" ? box.y - distance : y
-          };
-          return { port: { x, y }, stub };
+        const sameSideLoop = item.source === item.target && side === targetSide;
+        if (sameSideLoop && !sourceAnchor && !targetAnchor) continue;
+        const endpoints = [[item.source, side, sourceAnchor], [item.target, targetSide, targetAnchor]];
+        const anchors = endpoints.map(([box, attach, anchor]) => {
+          const port = portOf(box, attach, anchor);
+          const distance = anchor ? rawStub(box, attach, port)[0] : stubLength(box, attach);
+          return { port, stub: stubPoint(box, attach, distance, port) };
         });
+        if (sameSideLoop && !waypoints.length && anchors[0].stub.x === anchors[1].stub.x && anchors[0].stub.y === anchors[1].stub.y) continue;
         const clear = anchors.every((anchor, index) => stubClear(index ? item.target : item.source, anchor.port, anchor.stub));
         if (!clear) continue;
         const portDx = Math.abs(anchors[0].port.x - anchors[1].port.x), portDy = Math.abs(anchors[0].port.y - anchors[1].port.y);
-        const bound = portDx + portDy + (portDx > 1 && portDy > 1 ? 28 : 0) + (usedEntries.has(`${item.source.ref.id}:${side}`) ? 220 : 0) + (usedExits.has(`${item.target.ref.id}:${targetSide}`) ? 220 : 0) + (side === item.side ? 0 : sourceFanout > 1 ? sideSwitch : 32) + (targetSide === item.targetSide ? 0 : targetFanin > 1 ? 240 : item.forwardFlow ? 96 : 32) + (item.target.ref.kind === "end" && targetSide !== item.targetSide ? 200 : 0);
-        combos.push({ side, targetSide, anchors, bound, order: combos.length });
+        const exitKey = `${item.source.ref.id}:${side}` + (sourceAnchor ? `@${sourceAnchor.x},${sourceAnchor.y}` : "");
+        const entryKey = `${item.target.ref.id}:${targetSide}` + (targetAnchor ? `@${targetAnchor.x},${targetAnchor.y}` : "");
+        const bound = portDx + portDy + (portDx > 1 && portDy > 1 ? 28 : 0) + (usedEntries.has(exitKey) ? 220 : 0) + (usedExits.has(entryKey) ? 220 : 0) + (side === item.side ? 0 : sourceFanout > 1 ? sideSwitch : 32) + (targetSide === item.targetSide ? 0 : targetFanin > 1 ? 240 : item.forwardFlow ? 96 : 32) + (item.target.ref.kind === "end" && targetSide !== item.targetSide ? 200 : 0);
+        combos.push({ side, targetSide, anchors, exitKey, entryKey, bound, order: combos.length });
       }
     }
     combos.sort((first, second) => first.bound - second.bound);
     let bestOrder = Infinity;
-    for (const { side, targetSide, anchors, bound, order } of combos) {
+    for (const { side, targetSide, anchors, exitKey, entryKey, bound, order } of combos) {
       if (bound - 0.05 > bestScore) break;
       const stops = [anchors[0].stub, ...waypoints, anchors[1].stub];
       const middle = [];
       let reachable = true;
-      const exitKey = `${item.source.ref.id}:${side}`;
-      const entryKey = `${item.target.ref.id}:${targetSide}`;
       const sharesWith = (prev) => siblings(item.ref.edge, prev.edge) && (prev.edge.from === item.ref.edge.from && prev.exitKey === exitKey || prev.edge.to === item.ref.edge.to && prev.entryKey === entryKey);
       const trunks = routed.filter(sharesWith).map((prev) => prev.path);
       const arms = routed.filter(sharesWith).flatMap((prev) => {
@@ -100367,7 +100382,8 @@ function routeEdges(edges, result, direction, theme, type2, adjustments2) {
   });
   const faninGroups = /* @__PURE__ */ new Map();
   routed.forEach((item, index) => {
-    if (!item.entryKey) return;
+    const adjustment = adjustments2?.edges?.[result.routes[index].ref.key];
+    if (!item.entryKey || adjustment?.sourceAnchor || adjustment?.targetAnchor) return;
     const edge = result.routes[index].ref.edge;
     if (!edgeEndMarker(edge, type2)) return;
     const key = [item.entryKey, edgeKind(edge, type2), edge.dashed ? 1 : 0, edge.arrow ?? "", edge.thick ? 1 : 0].join("|");
@@ -101930,10 +101946,11 @@ async function renderGraphWithSpacing(spec, suppliedTheme, labelPass, crowdingPa
     for (const route of result.routes) {
       const first = route.paths[0], last = route.paths[route.paths.length - 1];
       const source = nodeById.get(route.ref.edge.from), target = nodeById.get(route.ref.edge.to);
-      const direct = spec.type === "usecase" && route.ref.edge.from !== route.ref.edge.to && !adjustments2?.edges?.[route.ref.key]?.waypoints?.length;
+      const adjustment = adjustments2?.edges?.[route.ref.key];
+      const direct = spec.type === "usecase" && route.ref.edge.from !== route.ref.edge.to && !adjustment?.waypoints.length;
       if (!direct) {
-        if (source && first.length > 1) clipEndpoint(first[0], first[1], source);
-        if (target && last.length > 1 && !route.merged) clipEndpoint(last[last.length - 1], last[last.length - 2], target);
+        if (source && first.length > 1 && !adjustment?.sourceAnchor) clipEndpoint(first[0], first[1], source);
+        if (target && last.length > 1 && !route.merged && !adjustment?.targetAnchor) clipEndpoint(last[last.length - 1], last[last.length - 2], target);
       }
     }
   };
@@ -103686,25 +103703,23 @@ const _hoisted_11 = {
   role: "status"
 };
 const _hoisted_12 = { key: 0 };
-const _hoisted_13 = { key: 1 };
-const _hoisted_14 = {
-  key: 2,
-  class: "canvas-waypoint-actions"
-};
+const _hoisted_13 = ["title"];
+const _hoisted_14 = ["title"];
 const _hoisted_15 = ["disabled"];
 const _hoisted_16 = ["disabled"];
-const _hoisted_17 = ["aria-label"];
-const _hoisted_18 = ["innerHTML"];
-const _hoisted_19 = {
+const _hoisted_17 = ["disabled"];
+const _hoisted_18 = ["aria-label"];
+const _hoisted_19 = ["innerHTML"];
+const _hoisted_20 = {
   key: 1,
   class: "canvas-empty"
 };
-const _hoisted_20 = {
+const _hoisted_21 = {
   key: 1,
   class: "canvas-error",
   role: "status"
 };
-const _hoisted_21 = { class: "canvas-footer" };
+const _hoisted_22 = { class: "canvas-footer" };
 const _sfc_main = /* @__PURE__ */ defineComponent({
   __name: "DiagramCanvas",
   props: {
@@ -103716,7 +103731,7 @@ const _sfc_main = /* @__PURE__ */ defineComponent({
     selectedKeys: {},
     marqueeKeys: {}
   },
-  emits: ["rendered", "error", "loading", "selectElement", "selectionChange", "requestDelete", "connectNodes", "adjustElement", "adjustWaypoints"],
+  emits: ["rendered", "error", "loading", "selectElement", "selectionChange", "requestDelete", "connectNodes", "adjustElement", "adjustWaypoints", "adjustAnchor"],
   setup(__props, { expose: __expose, emit: __emit }) {
     const props = __props;
     const emit = __emit;
@@ -103742,8 +103757,10 @@ const _sfc_main = /* @__PURE__ */ defineComponent({
     const connectSource = ref$1("");
     const marqueeBox = ref$1();
     const selectedPoint = ref$1(-1);
-    const selectedWaypoints = computed(() => applied.value?.layout?.adjustments?.edges?.[selectedEdge.value]?.waypoints ?? []);
+    const selectedAdjustment = computed(() => applied.value?.layout?.adjustments?.edges?.[selectedEdge.value]);
+    const selectedWaypoints = computed(() => selectedAdjustment.value?.waypoints ?? []);
     const supportsWaypoints = computed(() => activeType.value !== "sequence" && activeType.value !== "fishbone" && !isMilestone.value);
+    const edgeHint = computed(() => supportsWaypoints.value ? "拖动端点调整或改接，移到节点中心恢复自动。按住 Alt 取消吸附，双击连线添加途经点，Esc 取消。" : "已选中连线：Delete 删除，Esc 取消。");
     const interactionHint = computed(() => isMilestone.value ? "单击选中里程碑 · 拖动平移画布 · 滚轮缩放" : connectMode.value ? "依次点击两个节点创建连线 · 左右键同按拖动平移 · 滚轮缩放" : "单击选中 · 拖动调整 · 右键拖动框选（或 Shift+左键） · 左右键同按拖动平移 · 滚轮缩放");
     let positionDrag;
     let pan;
@@ -103934,10 +103951,10 @@ const _sfc_main = /* @__PURE__ */ defineComponent({
         return;
       }
       const namespace = "http://www.w3.org/2000/svg";
-      artboard.value?.querySelectorAll("[data-waypoint-key]").forEach((edge) => {
-        if (edge.getAttribute("data-waypoint-key") === selectedEdge.value) edge.setAttribute("data-selected-waypoint-edge", "");
-        if (edge.querySelector(".canvas-edge-hit")) return;
-        edge.querySelectorAll("path").forEach((path) => {
+      artboard.value?.querySelectorAll("[data-waypoint-key]").forEach((edge2) => {
+        if (edge2.getAttribute("data-waypoint-key") === selectedEdge.value) edge2.setAttribute("data-selected-waypoint-edge", "");
+        if (edge2.querySelector(".canvas-edge-hit")) return;
+        edge2.querySelectorAll("path").forEach((path) => {
           const hit = document.createElementNS(namespace, "path");
           hit.setAttribute("d", path.getAttribute("d") ?? "");
           hit.setAttribute("class", "canvas-edge-hit");
@@ -103949,8 +103966,30 @@ const _sfc_main = /* @__PURE__ */ defineComponent({
         });
       });
       if (!selectedEdge.value) return;
+      const edge = root.querySelector("[data-selected-waypoint-edge]");
+      if (!edge) {
+        selectedEdge.value = selectedEdgeKey.value = "";
+        selectedPoint.value = -1;
+        return;
+      }
+      selectedEdgeKey.value = edge.getAttribute("data-editor-key") ?? "";
+      if (selectedPoint.value >= selectedWaypoints.value.length) selectedPoint.value = -1;
       const overlay = document.createElementNS(namespace, "g");
       overlay.setAttribute("data-position-handles", "");
+      const paths = edgePaths(edge);
+      if (paths.length) {
+        for (const end of ["sourceAnchor", "targetAnchor"]) {
+          const source = end === "sourceAnchor";
+          const path = source ? paths[0] : paths[paths.length - 1];
+          const point2 = path.getPointAtLength(source ? 0 : path.getTotalLength());
+          const handle = anchorCircle(point2, 7, "canvas-anchor");
+          handle.setAttribute("data-edge-anchor", end);
+          const title2 = document.createElementNS(namespace, "title");
+          title2.textContent = `${source ? "起点" : "终点"}：拖动调整，移到节点中心恢复自动`;
+          handle.append(title2);
+          overlay.append(handle);
+        }
+      }
       selectedWaypoints.value.forEach((point2, index) => {
         const circle = document.createElementNS(namespace, "circle");
         circle.setAttribute("cx", String(point2.x));
@@ -103968,7 +104007,6 @@ const _sfc_main = /* @__PURE__ */ defineComponent({
     }
     function selectWaypointEdge(key) {
       selectedEdge.value = key;
-      selectedEdgeKey.value = artboard.value?.querySelector(`[data-waypoint-key="${key}"]`)?.getAttribute("data-editor-key") ?? "";
       selectedPoint.value = -1;
       refreshPositionHandles();
     }
@@ -104162,6 +104200,39 @@ const _sfc_main = /* @__PURE__ */ defineComponent({
       if (selectedEdge.value && selectedEdgeKey.value) return [selectedEdgeKey.value];
       return [...props.selectedKeys ?? []];
     }
+    function edgePaths(group) {
+      return [...group.querySelectorAll("path:not(.canvas-edge-hit):not(.canvas-live-edge)")];
+    }
+    function liveEdge(group, moveStart, moveEnd) {
+      const originals = edgePaths(group);
+      const first = originals[0], last = originals[originals.length - 1];
+      if (!first || !last) return;
+      const firstLength = first.getTotalLength(), lastLength = last.getTotalLength();
+      const start = first.getPointAtLength(0), startNext = first.getPointAtLength(Math.min(8, firstLength));
+      const end = last.getPointAtLength(lastLength), endPrevious = last.getPointAtLength(Math.max(0, lastLength - 8));
+      const preview = last.cloneNode(false);
+      preview.removeAttribute("mask");
+      preview.setAttribute("class", "canvas-live-edge");
+      const markerStart = first.getAttribute("marker-start");
+      if (markerStart) preview.setAttribute("marker-start", markerStart);
+      group.append(preview);
+      for (const path of originals) path.setAttribute("visibility", "hidden");
+      return {
+        group,
+        originals,
+        preview,
+        start,
+        end,
+        startVertical: Math.abs(startNext.y - start.y) > Math.abs(startNext.x - start.x),
+        endVertical: Math.abs(end.y - endPrevious.y) > Math.abs(end.x - endPrevious.x),
+        moveStart,
+        moveEnd
+      };
+    }
+    function restoreEdge(edge) {
+      edge.preview.remove();
+      for (const path of edge.originals) path.removeAttribute("visibility");
+    }
     const svgNamespace = "http://www.w3.org/2000/svg";
     function layoutBox(element, inverse = layoutRoot()?.getScreenCTM()?.inverse()) {
       if (!inverse) return;
@@ -104293,30 +104364,8 @@ const _sfc_main = /* @__PURE__ */ defineComponent({
             moved.push({ element: group, transform: group.getAttribute("transform"), factor: 1, box: layoutBox(group, inverse) });
             return;
           }
-          const originals = [...group.querySelectorAll("path:not(.canvas-edge-hit):not(.canvas-live-edge)")];
-          const first = originals[0], last = originals[originals.length - 1];
-          if (!first || !last) return;
-          const firstLength = first.getTotalLength(), lastLength = last.getTotalLength();
-          const start = first.getPointAtLength(0), startNext = first.getPointAtLength(Math.min(8, firstLength));
-          const end = last.getPointAtLength(lastLength), endPrevious = last.getPointAtLength(Math.max(0, lastLength - 8));
-          const preview = last.cloneNode(false);
-          preview.removeAttribute("mask");
-          preview.setAttribute("class", "canvas-live-edge");
-          const markerStart = first.getAttribute("marker-start");
-          if (markerStart) preview.setAttribute("marker-start", markerStart);
-          group.append(preview);
-          for (const path of originals) path.setAttribute("visibility", "hidden");
-          edges.push({
-            group,
-            originals,
-            preview,
-            start: { x: start.x, y: start.y },
-            end: { x: end.x, y: end.y },
-            startVertical: Math.abs(startNext.y - start.y) > Math.abs(startNext.x - start.x),
-            endVertical: Math.abs(end.y - endPrevious.y) > Math.abs(end.x - endPrevious.x),
-            moveStart,
-            moveEnd
-          });
+          const edge = liveEdge(group, moveStart, moveEnd);
+          if (edge) edges.push(edge);
         });
         board.querySelectorAll(".uml-edge-label[data-adjustment-key]").forEach((label2) => {
           const a2 = nodeIds.has(label2.getAttribute("data-from") ?? ""), b2 = nodeIds.has(label2.getAttribute("data-to") ?? "");
@@ -104412,10 +104461,7 @@ const _sfc_main = /* @__PURE__ */ defineComponent({
           if (item.transform === null) item.element.removeAttribute("transform");
           else item.element.setAttribute("transform", item.transform);
         }
-        for (const edge of preview.edges) {
-          edge.preview.remove();
-          for (const path of edge.originals) path.removeAttribute("visibility");
-        }
+        for (const edge of preview.edges) restoreEdge(edge);
       } else if (drag.element) {
         if (drag.originalTransform === null || drag.originalTransform === void 0) drag.element.removeAttribute("transform");
         else drag.element.setAttribute("transform", drag.originalTransform);
@@ -104552,15 +104598,149 @@ const _sfc_main = /* @__PURE__ */ defineComponent({
         bottom: ceil(Math.max(corners[0].y, corners[1].y) - (y + h))
       });
     }
+    function anchorCircle(point2, radius, cls) {
+      const circle = document.createElementNS(svgNamespace, "circle");
+      circle.setAttribute("cx", String(point2.x));
+      circle.setAttribute("cy", String(point2.y));
+      circle.setAttribute("r", String(radius / zoomValue.value));
+      circle.setAttribute("class", cls);
+      circle.setAttribute("vector-effect", "non-scaling-stroke");
+      return circle;
+    }
+    function prepareAnchor(handle) {
+      const root = layoutRoot(), inverse = root?.getScreenCTM()?.inverse();
+      const group = root?.querySelector("[data-selected-waypoint-edge]");
+      if (!root || !inverse || !group) return;
+      const end = handle.getAttribute("data-edge-anchor") === "sourceAnchor" ? "sourceAnchor" : "targetAnchor";
+      const nodes = [];
+      root.querySelectorAll(".uml-node[data-node-id]").forEach((node) => {
+        const element = node.closest("[data-adjustment-key]") ?? node;
+        const box = geometryBox(element, inverse);
+        if (!box) return;
+        const { layoutX, layoutY, layoutCx, layoutCy } = element.dataset;
+        if (layoutX && layoutY) {
+          box.left = Number(layoutX);
+          box.top = Number(layoutY);
+          if (layoutCx && layoutCy) {
+            box.right = 2 * Number(layoutCx) - box.left;
+            box.bottom = 2 * Number(layoutCy) - box.top;
+          }
+        }
+        if (box.right > box.left && box.bottom > box.top) nodes.push({ id: node.dataset.nodeId, node, box });
+      });
+      const original = nodes.find((node) => node.id === (end === "sourceAnchor" ? group.dataset.from : group.dataset.to));
+      if (original) return { end, group, handle, nodes, original };
+    }
+    const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+    function nearestBoundary(point2, outline) {
+      let best = outline[0], previous = outline[outline.length - 1];
+      for (const next of outline) {
+        const dx = next.x - previous.x, dy = next.y - previous.y;
+        const t = Math.max(0, Math.min(1, ((point2.x - previous.x) * dx + (point2.y - previous.y) * dy) / (dx * dx + dy * dy || 1)));
+        const candidate = { x: previous.x + t * dx, y: previous.y + t * dy };
+        if (distance(point2, candidate) < distance(point2, best)) best = candidate;
+        previous = next;
+      }
+      return best;
+    }
+    function showAnchorGuides(drag, target) {
+      const root = layoutRoot();
+      drag.target = target;
+      const { left, top, right, bottom } = target.box;
+      const center = drag.center = { x: (left + right) / 2, y: (top + bottom) / 2 };
+      const corners = [{ x: left, y: top }, { x: right, y: top }, { x: right, y: bottom }, { x: left, y: bottom }];
+      let outline = corners;
+      const shape = target.node.querySelector(":scope > :is(path, ellipse, circle, polygon, rect)");
+      const inverse = root.getScreenCTM()?.inverse(), matrix = shape?.getScreenCTM();
+      if (shape && matrix && inverse && !shape.matches("rect") && !target.node.matches(".uml-node-image")) {
+        const local = inverse.multiply(matrix), length = shape.getTotalLength();
+        if (length) outline = Array.from({ length: 96 }, (_, i) => shape.getPointAtLength(i * length / 96).matrixTransform(local));
+      }
+      drag.outline = outline;
+      const guides = drag.guides ??= document.createElementNS(svgNamespace, "g");
+      guides.setAttribute("class", "canvas-anchor-guides");
+      guides.setAttribute("pointer-events", "none");
+      guides.replaceChildren();
+      const stops = [];
+      corners.forEach((corner, i) => {
+        const next = corners[(i + 1) % 4];
+        const stop = nearestBoundary({ x: (corner.x + next.x) / 2, y: (corner.y + next.y) / 2 }, outline);
+        if (stops.some((other) => distance(stop, other) * zoomValue.value < 8)) return;
+        stops.push(stop);
+        guides.append(anchorCircle(stop, 4, "canvas-anchor-stop"));
+      });
+      drag.stops = stops;
+      guides.append(anchorCircle(center, 6, "canvas-anchor-center"));
+      drag.handle.before(guides);
+    }
+    function anchorTarget(nodes, point2) {
+      let nearest;
+      let limit = 9 / zoomValue.value;
+      for (const node of nodes) {
+        const { left, top, right, bottom } = node.box;
+        const gap = Math.hypot(Math.max(left - point2.x, point2.x - right, 0), Math.max(top - point2.y, point2.y - bottom, 0));
+        if (gap <= limit) {
+          nearest = node;
+          limit = gap;
+        }
+      }
+      return nearest;
+    }
+    function drawAnchorPreview(drag, edge, pin, vertical) {
+      drag.handle.setAttribute("cx", String(pin.x));
+      drag.handle.setAttribute("cy", String(pin.y));
+      const source = drag.end === "sourceAnchor";
+      const start = source ? pin : edge.start, end = source ? edge.end : pin;
+      const points = [start, ...selectedWaypoints.value, end];
+      edge.preview.setAttribute("d", selectedWaypoints.value.length || activeType.value === "usecase" ? `M${points.map((p) => `${p.x} ${p.y}`).join(" L")}` : orthogonal(start, end, source ? vertical : edge.startVertical, source ? edge.endVertical : vertical));
+    }
+    function previewAnchor(drag, point2, free) {
+      const source = drag.end === "sourceAnchor";
+      const edge = drag.live ??= liveEdge(drag.group, source, !source);
+      if (!edge) return;
+      const target = anchorTarget(drag.nodes, point2);
+      if (!target) {
+        drag.edit = void 0;
+        drag.target = void 0;
+        drag.guides?.remove();
+        drag.handle.classList.remove("is-snapped", "is-auto");
+        drawAnchorPreview(drag, edge, point2, source ? edge.startVertical : edge.endVertical);
+        return;
+      }
+      if (target !== drag.target) showAnchorGuides(drag, target);
+      const { left, top, right, bottom } = target.box;
+      const auto = !free && distance(point2, drag.center) <= Math.min(12 / zoomValue.value, (right - left) / 4, (bottom - top) / 4);
+      const boundary = nearestBoundary(point2, drag.outline);
+      const stop = drag.stops.reduce((best, p) => distance(boundary, p) < distance(boundary, best) ? p : best);
+      const snapped = !free && distance(boundary, stop) <= 8 / zoomValue.value;
+      const pin = auto ? drag.center : snapped ? stop : boundary;
+      const unit = (n2) => Math.min(1, Math.max(0, Math.round(n2 * 1e4) / 1e4));
+      drag.edit = {
+        key: selectedEdge.value,
+        end: drag.end,
+        nodeId: target.id,
+        point: auto ? void 0 : { x: unit((pin.x - left) / (right - left)), y: unit((pin.y - top) / (bottom - top)) }
+      };
+      drag.handle.classList.toggle("is-snapped", snapped || auto);
+      drag.handle.classList.toggle("is-auto", auto);
+      const vertical = Math.min(Math.abs(pin.y - top), Math.abs(pin.y - bottom)) < Math.min(Math.abs(pin.x - left), Math.abs(pin.x - right));
+      drawAnchorPreview(drag, edge, pin, vertical);
+    }
     function beginPositionDrag(event) {
       if (!editingEnabled.value || pending.value || !(event.target instanceof Element)) return false;
+      const endpoint = event.target.closest("[data-edge-anchor]");
+      const anchor = endpoint && prepareAnchor(endpoint);
       const handle = event.target.closest("[data-waypoint-index]");
       const element = event.target.closest("[data-adjustment-key]");
       const origin = layoutPoint(event.clientX, event.clientY);
-      if (!handle && !element || !origin) return false;
+      if (!handle && !element && !anchor || !origin) return false;
       stage.value?.focus({ preventScroll: true });
       stage.value?.setPointerCapture(event.pointerId);
-      if (handle) {
+      if (anchor) {
+        selectedPoint.value = -1;
+        positionDrag = { pointerId: event.pointerId, origin, clientX: event.clientX, clientY: event.clientY, moved: false, key: selectedEdge.value, anchor, dx: 0, dy: 0 };
+        showAnchorGuides(anchor, anchor.original);
+      } else if (handle) {
         const index = Number(handle.getAttribute("data-waypoint-index"));
         selectedPoint.value = index;
         positionDrag = { pointerId: event.pointerId, origin, clientX: event.clientX, clientY: event.clientY, moved: false, key: selectedEdge.value, pointIndex: index, points: selectedWaypoints.value.map((point2) => ({ ...point2 })), dx: 0, dy: 0 };
@@ -104584,6 +104764,10 @@ const _sfc_main = /* @__PURE__ */ defineComponent({
       if (!point2) return;
       if (Math.hypot(latest.clientX - drag.clientX, latest.clientY - drag.clientY) > 4) drag.moved = true;
       if (!drag.moved) return;
+      if (drag.anchor) {
+        previewAnchor(drag.anchor, point2, latest.altKey);
+        return;
+      }
       let dx = point2.x - drag.origin.x, dy = point2.y - drag.origin.y;
       if (drag.element && !drag.preview) drag.preview = createPreview(drag.element, drag.key, drag.clientX, drag.clientY);
       const preview = drag.preview;
@@ -104632,6 +104816,7 @@ const _sfc_main = /* @__PURE__ */ defineComponent({
       const clicked = event?.type === "pointerup" && !drag.moved;
       positionDrag = void 0;
       dragging.value = false;
+      if (drag.anchor?.live) restoreEdge(drag.anchor.live);
       drag.preview?.drop?.outline?.remove();
       if (commit && drag.element) drag.preview?.guides?.remove();
       else restorePreview(drag);
@@ -104645,7 +104830,14 @@ const _sfc_main = /* @__PURE__ */ defineComponent({
         }
       }
       if (commit) {
-        if (drag.pointIndex !== void 0 && drag.points) {
+        if (drag.anchor) {
+          const edit = drag.anchor.edit;
+          if (edit) {
+            const current = selectedAdjustment.value?.[drag.anchor.end];
+            if (edit.nodeId !== drag.anchor.original.id || current?.x !== edit.point?.x || current?.y !== edit.point?.y)
+              emit("adjustAnchor", edit);
+          }
+        } else if (drag.pointIndex !== void 0 && drag.points) {
           const points = drag.points;
           points[drag.pointIndex] = { x: points[drag.pointIndex].x + drag.dx, y: points[drag.pointIndex].y + drag.dy };
           pendingAnchor = anchorFor(points[drag.pointIndex]);
@@ -104712,16 +104904,16 @@ const _sfc_main = /* @__PURE__ */ defineComponent({
         ];
         let best;
         for (const dir of clearances) {
-          let dx = drag.dx, dy = drag.dy, distance = 0;
+          let dx = drag.dx, dy = drag.dy, distance2 = 0;
           for (let i = 0; i <= obstacles.length; i++) {
             const blocker = obstacles.find((other) => collides(other, dx, dy));
             if (!blocker) {
-              if ((!best || distance < best.distance) && pickContainerDrop(drop.body, drop.regions, dx, dy) === drop.target)
-                best = { dx, dy, distance };
+              if ((!best || distance2 < best.distance) && pickContainerDrop(drop.body, drop.regions, dx, dy) === drop.target)
+                best = { dx, dy, distance: distance2 };
               break;
             }
             const step = dir.step(blocker, dx, dy) + 0.02;
-            distance += step;
+            distance2 += step;
             dx += dir.x * step;
             dy += dir.y * step;
           }
@@ -104760,19 +104952,20 @@ const _sfc_main = /* @__PURE__ */ defineComponent({
       const point2 = layoutPoint(event.clientX, event.clientY);
       if (!point2) return;
       const points = (applied.value?.layout?.adjustments?.edges?.[key]?.waypoints ?? []).map((value) => ({ ...value }));
-      const path = edge.querySelector("path:not(.canvas-edge-hit)");
+      const paths = edgePaths(edge);
       let insertAt = points.length;
-      if (path) {
-        const first = path.getPointAtLength(0), last = path.getPointAtLength(path.getTotalLength());
+      if (paths.length) {
+        const tail = paths[paths.length - 1];
+        const first = paths[0].getPointAtLength(0), last = tail.getPointAtLength(tail.getTotalLength());
         const chain = [first, ...points, last];
         let closest = Infinity;
         for (let index = 0; index < chain.length - 1; index++) {
           const start = chain[index], end = chain[index + 1];
           const vx = end.x - start.x, vy = end.y - start.y;
           const t = Math.max(0, Math.min(1, ((point2.x - start.x) * vx + (point2.y - start.y) * vy) / (vx * vx + vy * vy || 1)));
-          const distance = Math.hypot(point2.x - start.x - t * vx, point2.y - start.y - t * vy);
-          if (distance < closest) {
-            closest = distance;
+          const distance2 = Math.hypot(point2.x - start.x - t * vx, point2.y - start.y - t * vy);
+          if (distance2 < closest) {
+            closest = distance2;
             insertAt = index;
           }
         }
@@ -104807,6 +105000,10 @@ const _sfc_main = /* @__PURE__ */ defineComponent({
         return;
       }
       if (event.key !== "Delete" && event.key !== "Backspace") return;
+      if (positionDrag?.anchor) {
+        event.preventDefault();
+        return;
+      }
       if (editingEnabled.value && selectedPoint.value >= 0 && selectedEdge.value) {
         removeWaypoint();
         event.preventDefault();
@@ -105010,8 +105207,18 @@ const _sfc_main = /* @__PURE__ */ defineComponent({
       clearWaypointEdge();
       clearConnectSource();
     });
-    watch(() => [props.selectedKeys, props.marqueeKeys], () => refreshSelectionOverlay(), { deep: true });
-    watch(zoomValue, () => nextTick(refreshResizeHandles));
+    watch(() => [props.selectedKeys, props.marqueeKeys], () => {
+      const key = props.selectedKeys?.length === 1 && !props.marqueeKeys?.length ? props.selectedKeys[0] : "";
+      if (editingEnabled.value && key?.startsWith("edges/") && key !== selectedEdgeKey.value) {
+        const group = layoutRoot()?.querySelector(`[data-waypoint-key][data-editor-key="${CSS.escape(key)}"]`);
+        if (group) selectWaypointEdge(group.dataset.waypointKey);
+      } else if (selectedEdge.value && key !== selectedEdgeKey.value) clearWaypointEdge();
+      refreshSelectionOverlay();
+    }, { deep: true });
+    watch(zoomValue, () => nextTick(() => {
+      refreshResizeHandles();
+      if (selectedEdge.value && !positionDrag) refreshPositionHandles();
+    }));
     onMounted(() => {
       if (!stage.value) return;
       measureStage();
@@ -105109,7 +105316,7 @@ const _sfc_main = /* @__PURE__ */ defineComponent({
               "aria-label": "缩小",
               disabled: !diagram.value || zoomValue.value <= 0.05,
               onClick: _cache[0] || (_cache[0] = ($event) => changeZoom(-0.1))
-            }, [..._cache[3] || (_cache[3] = [
+            }, [..._cache[4] || (_cache[4] = [
               createElementVNode(
                 "svg",
                 {
@@ -105140,7 +105347,7 @@ const _sfc_main = /* @__PURE__ */ defineComponent({
               "aria-label": "放大",
               disabled: !diagram.value || zoomValue.value >= 4,
               onClick: _cache[1] || (_cache[1] = ($event) => changeZoom(0.1))
-            }, [..._cache[4] || (_cache[4] = [
+            }, [..._cache[5] || (_cache[5] = [
               createElementVNode(
                 "svg",
                 {
@@ -105159,7 +105366,7 @@ const _sfc_main = /* @__PURE__ */ defineComponent({
                 /* CACHED */
               )
             ])], 8, _hoisted_8),
-            _cache[5] || (_cache[5] = createElementVNode(
+            _cache[6] || (_cache[6] = createElementVNode(
               "span",
               { class: "toolbar-divider" },
               null,
@@ -105181,14 +105388,21 @@ const _sfc_main = /* @__PURE__ */ defineComponent({
           ])
         ]),
         selectedEdge.value || connectSource.value ? (openBlock(), createElementBlock("div", _hoisted_11, [
-          connectSource.value ? (openBlock(), createElementBlock("span", _hoisted_12, "已选中源节点，点击目标节点完成连线；Esc 或切回选择模式取消。")) : (openBlock(), createElementBlock(
-            "span",
-            _hoisted_13,
-            toDisplayString(supportsWaypoints.value ? "已选中连线：拖动途经点调整，双击连线添加途经点，Delete 删除选中点或连线，Esc 取消。" : "已选中连线：Delete 删除，Esc 取消。"),
-            1
-            /* TEXT */
-          )),
-          selectedEdge.value && !connectSource.value ? (openBlock(), createElementBlock("div", _hoisted_14, [
+          connectSource.value ? (openBlock(), createElementBlock("span", _hoisted_12, "点击目标节点完成连线，Esc 取消。")) : (openBlock(), createElementBlock("span", {
+            key: 1,
+            class: "canvas-edge-hint",
+            title: edgeHint.value
+          }, toDisplayString(edgeHint.value), 9, _hoisted_13)),
+          selectedEdge.value && !connectSource.value ? (openBlock(), createElementBlock("div", {
+            key: 2,
+            class: "canvas-waypoint-actions",
+            title: edgeHint.value
+          }, [
+            createElementVNode("button", {
+              type: "button",
+              disabled: pending.value || !(selectedAdjustment.value?.sourceAnchor || selectedAdjustment.value?.targetAnchor),
+              onClick: _cache[3] || (_cache[3] = ($event) => emit("adjustAnchor", { key: selectedEdge.value, end: "both" }))
+            }, "恢复自动端点", 8, _hoisted_15),
             createElementVNode(
               "span",
               null,
@@ -105200,13 +105414,13 @@ const _sfc_main = /* @__PURE__ */ defineComponent({
               type: "button",
               disabled: selectedPoint.value < 0 || pending.value,
               onClick: removeWaypoint
-            }, "删除选中点", 8, _hoisted_15),
+            }, "删除选中点", 8, _hoisted_16),
             createElementVNode("button", {
               type: "button",
               disabled: !selectedWaypoints.value.length || pending.value,
               onClick: clearWaypoints
-            }, "清空此连线途经点", 8, _hoisted_16)
-          ])) : createCommentVNode("v-if", true)
+            }, "清空此连线途经点", 8, _hoisted_17)
+          ], 8, _hoisted_14)) : createCommentVNode("v-if", true)
         ])) : createCommentVNode("v-if", true),
         createElementVNode("div", {
           ref_key: "stage",
@@ -105238,12 +105452,12 @@ const _sfc_main = /* @__PURE__ */ defineComponent({
                 class: "canvas-svg",
                 style: normalizeStyle({ width: `${diagram.value.width + grow.value.left + grow.value.right}px`, height: `${diagram.value.height + grow.value.top + grow.value.bottom}px`, transform: `scale(${zoomValue.value})` }),
                 innerHTML: diagram.value.svg
-              }, null, 12, _hoisted_18)
+              }, null, 12, _hoisted_19)
             ],
             6
             /* CLASS, STYLE */
-          )) : (openBlock(), createElementBlock("div", _hoisted_19, [
-            _cache[6] || (_cache[6] = createElementVNode(
+          )) : (openBlock(), createElementBlock("div", _hoisted_20, [
+            _cache[7] || (_cache[7] = createElementVNode(
               "svg",
               {
                 class: "loading-ring",
@@ -105291,15 +105505,15 @@ const _sfc_main = /* @__PURE__ */ defineComponent({
             4
             /* STYLE */
           )) : createCommentVNode("v-if", true)
-        ], 42, _hoisted_17),
+        ], 42, _hoisted_18),
         failure.value && diagram.value ? (openBlock(), createElementBlock(
           "div",
-          _hoisted_20,
+          _hoisted_21,
           "未替换当前图表：" + toDisplayString(failure.value),
           1
           /* TEXT */
         )) : createCommentVNode("v-if", true),
-        createElementVNode("div", _hoisted_21, [
+        createElementVNode("div", _hoisted_22, [
           createElementVNode(
             "span",
             null,
@@ -105722,6 +105936,20 @@ Exhibit B - "Incompatible With Secondary Licenses" Notice
 
   This Source Code Form is "Incompatible With Secondary Licenses", as
   defined by the Mozilla Public License, v. 2.0.
+
+========================================================================
+
+@xmldom/xmldom@0.9.12 — MIT
+Source: https://www.npmjs.com/package/@xmldom/xmldom/v/0.9.12
+Copyright 2019 - present Christopher J. Brody and other contributors, as listed in: https://github.com/xmldom/xmldom/graphs/contributors
+Copyright 2012 - 2017 @jindw <jindw@xidea.org> and other contributors, as listed in: https://github.com/jindw/xmldom/graphs/contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
 
 ========================================================================
 
