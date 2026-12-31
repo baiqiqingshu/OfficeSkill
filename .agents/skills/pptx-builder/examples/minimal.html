@@ -1,33 +1,49 @@
 <!doctype html>
 <html lang="zh-CN">
 <meta charset="utf-8">
-<title>周报自动化 · 示例数据</title>
+<title>晶圆厂 MES 异步事件积压分析 · 虚构示例</title>
 <style>
 body, h1, p { margin: 0; font-family: "Microsoft YaHei", sans-serif; }
 .slide {
-  box-sizing: border-box; width: 1280px; height: 720px; padding: 96px;
-  display: grid; grid-template-columns: 1fr 420px; align-items: center; gap: 48px;
-  background: #f7f6ee; color: #123e39;
+  box-sizing: border-box; width: 1280px; height: 720px; padding: 52px 80px;
+  background: #fff; color: #101F38; font-size: 26px; line-height: 40px;
 }
-h1 { font-size: 48px; line-height: 68px; }
-p { font-size: 26px; line-height: 42px; margin-top: 20px; }
-.value { font-size: 100px; line-height: 140px; font-weight: bold; }
-.panel { padding: 84px 0; text-align: center; background: #d5f3cf; border: 2px solid #99ceac; border-radius: 28px; }
-.annual { display: flex; flex-direction: column; justify-content: center; align-items: start; gap: 24px; background: #123e39; color: #ffffff; }
-.annual .value { color: #d5f3cf; }
+header { display: flex; justify-content: space-between; color: #194FDC; font-weight: bold; }
+.rule { height: 2px; background: #101F38; margin: 14px 0 28px; }
+h1 { font-size: 48px; line-height: 72px; margin-bottom: 12px; }
+.plot { display: grid; grid-template-columns: 160px 720px 1fr; gap: 28px;
+  align-items: center; margin: 58px 0; font-size: 30px; line-height: 48px; }
+.bar { height: 32px; background: currentColor; }
+.alert { color: #B54012; }
+.blue { color: #194FDC; }
+.note { margin-top: 16px; font-size: 22px; }
 </style>
 <body>
 <section class="slide">
-  <div>
-    <h1 data-role="title">周报整理从一天缩到两小时</h1>
-    <p data-role="body">系统自动合并各组数据，团队只需核对异常。</p>
+  <header><p>晶圆厂 MES　/　异步事件链路</p><p>01　故障定位</p></header>
+  <div class="rule"></div>
+  <h1 data-role="title">过站事件每秒积压 300 条，批次看板滞后</h1>
+  <p>刻蚀机台集中报工时，MES 已确认过站，但看板仍显示上一工序。</p>
+  <div class="plot">
+    <p>事件入队</p><div class="bar"></div><p>1,200 条/秒</p>
+    <p>看板写入</p><div class="bar alert" style="width:75%"></div><p class="alert">900 条/秒</p>
   </div>
-  <div class="value panel" data-role="metric">−75%</div>
+  <div class="rule"></div>
+  <p><b class="blue">瓶颈定位　</b>消费者逐条提交事务，等待数据库确认占处理时间的 72%。</p>
+  <p class="note">虚构回放数据　/　从空队列开始，持续注入 60 秒，累计 18,000 条事件未写入。</p>
 </section>
-<section class="slide annual">
-  <h1 data-role="title">一年能省下多少时间？</h1>
-  <div class="value" data-role="metric">288 小时</div>
-  <p data-role="body">按全年编制 48 期周报估算，每期节省 6 小时。</p>
+<section class="slide">
+  <header><p>晶圆厂 MES　/　异步事件链路</p><p>02　回放验证</p></header>
+  <div class="rule"></div>
+  <h1 data-role="title">改用批量提交后，队列峰值下降 90%</h1>
+  <p>仅调整看板写入策略：累积 50 条或等待 50 毫秒即提交，先到为准。</p>
+  <div class="plot">
+    <p>逐条提交</p><div class="bar alert"></div><p class="alert">18,000 条</p>
+    <p>批量提交</p><div class="bar blue" style="width:10%"></div><p class="blue">1,800 条</p>
+  </div>
+  <div class="rule"></div>
+  <p><b class="blue">一致性核对　</b>队列清空后，逐一比对 72,000 个事件 ID，未见漏写或重复写入。</p>
+  <p class="note">虚构回放数据　/　同一批事件、相同注入速率；未覆盖数据库故障切换或长时间高负载。</p>
 </section>
 </body>
 </html>

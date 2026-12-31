@@ -146,6 +146,69 @@
       "action": "提前完成接入摸底并预留 4 周缓冲，延期系统转入二期范围。"
     }
   },
+  "studio/batch-status": {
+    "inputs": {
+      "batch": "W240618",
+      "product": "半导体晶圆",
+      "version": "MES ET-A03",
+      "stage": "刻蚀站 · ET-07",
+      "status": [{"text": "H02 Hold", "color": "#B3372F"}]
+    }
+  },
+  "studio/formula-compare": {
+    "inputs": {
+      "title": "刻蚀站 · W240618 配方比对",
+      "baseline": "MES 核准",
+      "candidate": "EAP 实际",
+      "before": ["批次 W240618", "机台 ET-07", "配方 ET-A03"],
+      "after": ["批次 W240618", "机台 ET-07", "配方 ET-A02"],
+      "change": "配方版本不一致，批次状态为 H02 Hold。"
+    }
+  },
+  "studio/review-gate": {
+    "inputs": {
+      "title": "W240618 放行评审",
+      "decision": [{"text": "暂缓放行", "color": "#B3372F"}],
+      "criteria": ["机台编号与 MES 记录一致", "EAP 配方与 MES 核准版一致", "配方差异复核完成"],
+      "results": ["ET-07 一致", "版本不一致", "待复核"],
+      "action": "维持 H02 Hold，复核 MES 与 EAP 配方记录。"
+    }
+  },
+  "studio/fab-evidence": {
+    "inputs": {
+      "icon": "images/icons/file-search.png",
+      "lot": "W240618",
+      "finding": "ET-07 实读 ET-A02，与核准配方 ET-A03 不符",
+      "source": "MES 请求 R0618-01　/　EAP 回执 08:42:13",
+      "result": [{"text": "H02 拦截", "color": "#B3372F"}],
+      "ticket": "异常单 Q0618-17"
+    }
+  },
+  "studio/fab-access": {
+    "inputs": {
+      "role": "工艺工程师",
+      "scope": "H02 配方不符",
+      "allow": "加载核准配方 ET-A03，登记纠正时间",
+      "deny": "自行解除 Hold 或跳过质量复核",
+      "audit": "异常单保留纠正人、时间和配方版本"
+    }
+  },
+  "studio/fab-retry": {
+    "inputs": {
+      "key": "W240618:ETCH03:02",
+      "first": "REQ-81 回执丢失",
+      "retry": "REQ-82 命中台账",
+      "proof": "ET-07 仅执行 1 次，重试返回原回执 ACK-09"
+    }
+  },
+  "studio/fab-rollout": {
+    "inputs": {
+      "stage": "扩线预案　/　单机试放",
+      "share": "10%",
+      "scope": "仅限首台核准机台",
+      "gate": "至少观察一个完整班次，逐批核对状态。误放一批即切回人工。"
+    }
+  },
   "studio/honor-item": {
     "inputs": {
       "icon": "images/icons/trophy.png",

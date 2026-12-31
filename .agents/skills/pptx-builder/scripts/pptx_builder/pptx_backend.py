@@ -335,7 +335,7 @@ def _runs(value):
 
 def _text(tf, value, style, scale, paragraphs=None):
     tf.clear()
-    tf.word_wrap = True
+    tf.word_wrap = style.get("wordWrap") is not False
     tf.auto_size = MSO_AUTO_SIZE.NONE
     padding = style.get("padding", 0)
     if isinstance(padding, (list, tuple)):

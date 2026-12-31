@@ -18,13 +18,17 @@
     "theme": {
       "type": "string",
       "enum": [
+        "fab",
         "blue",
         "emerald",
         "crimson",
+        "navy",
+        "violet",
         "mono",
+        "majestic",
         "graphite"
       ],
-      "default": "crimson",
+      "default": "fab",
       "description": "Optional theme palette. Canonical spec-palette hexes inside component HTML are remapped to the theme colors during library loading."
     },
     "master": {

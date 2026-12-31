@@ -515,9 +515,36 @@ def starter(destination, overwrite, strict_layout=False):
     return result
 
 
+def _fab_output(value):
+    raw = value.replace("\\", "/")
+    path = Path(value)
+    if raw.startswith("//") or ":" in raw[len(path.drive):] or "://" in raw:
+        raise ValueError(f"只接受本地路径：{value}")
+    if path.suffix.lower() != ".html" or path.is_reserved():
+        raise ValueError("--out 必须指定本地 .html 文件")
+    # Resolve the parent only: exclusive creation must reject even dangling links.
+    parent = _local_argument(path.parent)
+    if os.name == "nt":
+        from ctypes import windll
+        if windll.kernel32.GetDriveTypeW(parent.anchor) == 4:  # DRIVE_REMOTE
+            raise ValueError(f"禁止输出到网络驱动器：{value}")
+    return parent / path.name
+
+
 def parser():
+    from . import fab
     root = argparse.ArgumentParser(description="PPTX Builder：本地 HTML 转 PPTX、PPTX 布局审查与文本编辑，兼容 JSON 配置和原生母版")
     commands = root.add_subparsers(dest="command", required=True)
+    deck = commands.add_parser("fab", help="生成晶圆批次放行演示 HTML，含图时请一并携带同级图片目录")
+    deck.add_argument("scene", nargs="?", choices=tuple(fab.SCENES), default="solution")
+    deck.add_argument("--theme", choices=fab.THEMES, default="fab")
+    deck.add_argument("--title", help="自定义封面标题")
+    deck.add_argument("--ucd", help="替换 ucd、compare 页的界面图（本地 PNG/JPEG）")
+    deck.add_argument("--uml", help="替换 uml、compare 页的时序图（本地 PNG/JPEG）")
+    deck.add_argument("--pages", help="按顺序指定版式，逗号分隔，如 cover,flow,console")
+    action = deck.add_mutually_exclusive_group(required=True)
+    action.add_argument("--list", action="store_true", help="列出场景及版式")
+    action.add_argument("--out", help="新建本地 .html 文件，不覆盖已有文件")
     html = commands.add_parser("html", help="将本地 HTML 导出为 PPTX")
     audit = commands.add_parser("audit", help="检查现有 PPTX 的布局问题")
     edit = commands.add_parser("edit", help="替换指定页的文本并另存为新 PPTX")
@@ -581,6 +608,15 @@ def main(argv=None):
             stream.reconfigure(encoding="utf-8")
     args = parser().parse_args(argv)
     try:
+        if args.command == "fab":
+            from . import fab
+            if args.list:
+                result = {"scenes": fab.SCENES, "pages": fab.PAGES, "themes": fab.THEMES}
+            else:
+                result = fab.render(args.scene, args.theme, _fab_output(args.out), args.title, args.pages,
+                                    ucd=args.ucd, uml=args.uml)
+            print(json.dumps(result, ensure_ascii=False, indent=2))
+            return 0
         from . import components, layout_checks, master_regions, pptx_backend
         if args.command == "html":
             from . import html_export

@@ -35,7 +35,7 @@ CANONICAL = {
 }
 
 
-DEFAULT_THEME = "crimson"
+DEFAULT_THEME = "fab"
 
 
 def _derived(**overrides):
@@ -46,6 +46,30 @@ def _derived(**overrides):
 
 
 THEMES = {
+    "fab": {
+        "name": "白纸深墨钴蓝",
+        "canvas": "#FFFFFF",
+        "colors": _derived(
+            TEXT="#101F38",
+            INK="#101F38",
+            BODY="#101F38",
+            MUTED="#50627A",
+            FAINT="#50627A",
+            ACCENT_D="#143FAF",
+            ACCENT_FILL_D="#143FAF",
+            ACCENT="#194FDC",
+            ACCENT_FILL="#194FDC",
+            ACCENT_L="#4976E6",
+            SOFT_A="#EAF1FF",
+            BG_SOFT="#F5F7FB",
+            BG_SOFT2="#F5F7FB",
+            BORDER="#CFDAE8",
+            BORDER_L="#CFDAE8",
+            WARN="#B54012",
+            WARN_BG="#FFF1EA",
+            SURFACE="#FFFFFF",
+        ),
+    },
     "blue": {
         "name": "政务蓝",
         "canvas": "#FFFFFF",

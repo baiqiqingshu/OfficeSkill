@@ -3,7 +3,8 @@
   "skills": [
     {
       "name": "pptx-builder",
-      "path": ".agents/skills/pptx-builder"
+      "path": ".agents/skills/pptx-builder",
+      "maxFiles": 99
     },
     {
       "name": "project-board",

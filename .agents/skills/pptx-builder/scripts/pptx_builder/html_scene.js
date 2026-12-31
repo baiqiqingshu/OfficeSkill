@@ -192,6 +192,13 @@
         const smallest = Math.min(...sizes);
         if (smallest < minFont) issue(textId, "smallFont", `最小字号 ${smallest}px，低于 ${minFont}px`);
         const text = group.map(r => r.text).join("");
+        // 同一行的不同字体或行内片段可产生多个矩形，按纵向重叠判断是否只有一行。
+        const rects = [...range.getClientRects()].filter(r => r.width > 0 && r.height > 0);
+        if (rects.length && !/[\r\n]/.test(text)) {
+          const top = Math.max(...rects.map(r => r.top));
+          const bottom = Math.min(...rects.map(r => r.bottom));
+          if (bottom - top > Math.min(...rects.map(r => r.height)) / 2) style.wordWrap = false;
+        }
         nodes.push({id: textId, elementId: id, type: "text", ...frame, style, text, runs: group});
       }
       function inline(parent, cs) {

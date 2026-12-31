@@ -185,6 +185,104 @@
       "html": "<div style='position:absolute;left:0;top:0;width:100%;height:100%;background-color:#FDFDFD;border:1px solid #D8E4EF;border-radius:10px'><div style='position:absolute;left:20px;top:31px;width:80px;height:48px;background-color:#FBF0DC;border-radius:8px'></div><div data-slot='level' style='position:absolute;left:20px;top:31px;width:80px;height:48px;font-family:Microsoft YaHei;font-size:18px;font-weight:bold;color:#A86A00;text-align:center;vertical-align:middle'></div><div data-slot='name' style='position:absolute;left:120px;top:16px;width:430px;height:32px;font-family:Microsoft YaHei;font-size:18px;font-weight:bold;color:#17324D;vertical-align:middle'></div><div data-slot='text' style='position:absolute;left:120px;top:50px;width:430px;height:48px;font-family:Microsoft YaHei;font-size:14px;color:#000000;line-height:1.5'></div><div style='position:absolute;left:576px;top:18px;width:1px;height:74px;background-color:#D8E4EF'></div><div style='position:absolute;left:596px;top:14px;width:536px;height:82px;background-color:#F5F8FB;border-radius:8px'></div><div style='position:absolute;left:612px;top:22px;width:52px;height:26px;background-color:#A86A00;border-radius:4px;font-family:Microsoft YaHei;font-size:13px;font-weight:bold;color:#FFFFFF;text-align:center;vertical-align:middle'>应对</div><div data-slot='action' style='position:absolute;left:676px;top:22px;width:440px;height:66px;font-family:Microsoft YaHei;font-size:14px;color:#000000;line-height:1.45'></div></div>"
     },
     {
+      "id": "batch-status",
+      "name": "批次状态条",
+      "description": "批次状态条（1152×88）：左侧批号，依次列出产品、配方版本、当前环节，右侧突出处理状态。可纵向叠放多批次。",
+      "size": {"width": 1152, "height": 88},
+      "inputs": {
+        "batch": {"type": "text", "required": true, "description": "批次编号，≤14 个英文或数字字符"},
+        "product": {"type": "text", "required": true, "description": "产品名，≤16 字"},
+        "version": {"type": "text", "required": true, "description": "配方版本，≤8 字"},
+        "stage": {"type": "text", "required": true, "description": "当前环节，≤10 字"},
+        "status": {"type": "richtext", "required": true, "description": "状态，≤6 字，可用 runs 配色"}
+      },
+      "html": "<div style='position:absolute;left:0;top:0;width:100%;height:100%;background-color:#FDFDFD;border:1px solid #D8E4EF;border-radius:10px'><div style='position:absolute;left:0;top:0;width:232px;height:88px;background-color:#145D93;border-radius:10px'></div><div style='position:absolute;left:22px;top:12px;width:188px;height:22px;font-family:Microsoft YaHei;font-size:14px;color:#FFFFFF'>批次编号</div><div data-slot='batch' style='position:absolute;left:22px;top:36px;width:196px;height:36px;font-family:Microsoft YaHei;font-size:20px;font-weight:bold;color:#FFFFFF;vertical-align:middle'></div><div style='position:absolute;left:260px;top:12px;width:300px;height:22px;font-family:Microsoft YaHei;font-size:14px;color:#145D93'>产品</div><div data-slot='product' style='position:absolute;left:260px;top:36px;width:300px;height:36px;font-family:Microsoft YaHei;font-size:18px;font-weight:bold;color:#17324D;vertical-align:middle'></div><div style='position:absolute;left:580px;top:12px;width:160px;height:22px;font-family:Microsoft YaHei;font-size:14px;color:#145D93'>配方版本</div><div data-slot='version' style='position:absolute;left:580px;top:36px;width:160px;height:36px;font-family:Microsoft YaHei;font-size:18px;font-weight:bold;color:#17324D;vertical-align:middle'></div><div style='position:absolute;left:764px;top:12px;width:200px;height:22px;font-family:Microsoft YaHei;font-size:14px;color:#145D93'>当前环节</div><div data-slot='stage' style='position:absolute;left:764px;top:36px;width:200px;height:36px;font-family:Microsoft YaHei;font-size:18px;font-weight:bold;color:#17324D;vertical-align:middle'></div><div data-slot='status' style='position:absolute;left:984px;top:22px;width:144px;height:44px;background-color:#F5F8FB;border-radius:8px;font-family:Microsoft YaHei;font-size:17px;font-weight:bold;color:#145D93;text-align:center;vertical-align:middle'></div></div>"
+    },
+    {
+      "id": "formula-compare",
+      "name": "配方版本比对",
+      "description": "配方版本比对卡（552×300）：左右两栏分别列基准版与候选版，按相同顺序填写 3 项参数及单位，底部概括变化。",
+      "size": {"width": 552, "height": 300},
+      "inputs": {
+        "title": {"type": "text", "required": true, "description": "配方或比对主题，≤22 字"},
+        "baseline": {"type": "text", "required": true, "description": "基准版本标签，≤12 字"},
+        "candidate": {"type": "text", "required": true, "description": "候选版本标签，≤12 字"},
+        "before": {"type": "list", "required": true, "description": "基准参数，3 条，每条 ≤12 字"},
+        "after": {"type": "list", "required": true, "description": "对应候选参数，3 条，每条 ≤12 字"},
+        "change": {"type": "richtext", "required": true, "description": "变更摘要，≤30 字"}
+      },
+      "html": "<div style='position:absolute;left:0;top:0;width:100%;height:100%;background-color:#FDFDFD;border:1px solid #D8E4EF;border-radius:10px'><div data-slot='title' style='position:absolute;left:24px;top:12px;width:504px;height:36px;font-family:Microsoft YaHei;font-size:20px;font-weight:bold;color:#17324D;vertical-align:middle'></div><div data-slot='baseline' style='position:absolute;left:24px;top:60px;width:244px;height:40px;background-color:#E4EFF8;border-radius:6px;font-family:Microsoft YaHei;font-size:16px;font-weight:bold;color:#145D93;text-align:center;vertical-align:middle'></div><div data-slot='candidate' style='position:absolute;left:284px;top:60px;width:244px;height:40px;background-color:#145D93;border-radius:6px;font-family:Microsoft YaHei;font-size:16px;font-weight:bold;color:#FFFFFF;text-align:center;vertical-align:middle'></div><div style='position:absolute;left:276px;top:114px;width:1px;height:100px;background-color:#D8E4EF'></div><ul data-slot='before' style='position:absolute;left:36px;top:114px;width:228px;height:112px;font-family:Microsoft YaHei;font-size:16px;color:#000000;line-height:1.75'></ul><ul data-slot='after' style='position:absolute;left:296px;top:114px;width:228px;height:112px;font-family:Microsoft YaHei;font-size:16px;color:#145D93;line-height:1.75'></ul><div data-slot='change' style='position:absolute;left:24px;top:232px;width:504px;height:48px;background-color:#F5F8FB;border-radius:6px;font-family:Microsoft YaHei;font-size:15px;color:#17324D;text-align:center;vertical-align:middle'></div></div>"
+    },
+    {
+      "id": "review-gate",
+      "name": "评审放行门槛",
+      "description": "评审放行卡（552×300）：顶部展示评审对象与结论，中部列出三项放行要求和实际结果，底部明确后续动作。结论由调用方填写。",
+      "size": {"width": 552, "height": 300},
+      "inputs": {
+        "title": {"type": "text", "required": true, "description": "评审对象或标题，≤16 字"},
+        "decision": {"type": "richtext", "required": true, "description": "放行结论，≤5 字，可用 runs 配色"},
+        "criteria": {"type": "list", "required": true, "description": "放行要求，3 条，每条 ≤18 字"},
+        "results": {"type": "list", "required": true, "description": "按要求顺序填写实际结果，3 条，每条 ≤8 字"},
+        "action": {"type": "richtext", "required": true, "description": "责任方及下一步，≤28 字"}
+      },
+      "html": "<div style='position:absolute;left:0;top:0;width:100%;height:100%;background-color:#FDFDFD;border:1px solid #D8E4EF;border-radius:10px'><div data-slot='title' style='position:absolute;left:24px;top:12px;width:360px;height:36px;font-family:Microsoft YaHei;font-size:20px;font-weight:bold;color:#17324D;vertical-align:middle'></div><div data-slot='decision' style='position:absolute;left:404px;top:12px;width:124px;height:36px;background-color:#F5F8FB;border-radius:8px;font-family:Microsoft YaHei;font-size:16px;font-weight:bold;color:#145D93;text-align:center;vertical-align:middle'></div><div style='position:absolute;left:24px;top:60px;width:504px;height:40px;background-color:#E4EFF8;border-radius:6px'></div><div style='position:absolute;left:36px;top:60px;width:312px;height:40px;font-family:Microsoft YaHei;font-size:16px;font-weight:bold;color:#145D93;vertical-align:middle'>放行要求</div><div style='position:absolute;left:364px;top:60px;width:164px;height:40px;font-family:Microsoft YaHei;font-size:16px;font-weight:bold;color:#145D93;vertical-align:middle'>实际结果</div><ul data-slot='criteria' style='position:absolute;left:36px;top:114px;width:312px;height:112px;font-family:Microsoft YaHei;font-size:16px;color:#000000;line-height:1.75'></ul><ul data-slot='results' style='position:absolute;left:364px;top:114px;width:164px;height:112px;font-family:Microsoft YaHei;font-size:16px;color:#17324D;line-height:1.75'></ul><div data-slot='action' style='position:absolute;left:24px;top:232px;width:504px;height:48px;background-color:#145D93;border-radius:6px;font-family:Microsoft YaHei;font-size:15px;color:#FFFFFF;text-align:center;vertical-align:middle'></div></div>"
+    },
+    {
+      "id": "fab-evidence",
+      "name": "晶圆批次取证条",
+      "description": "评审证据（1152×132）：左侧事件图标及批次，中间列异常现象与日志来源，右侧列核验结论和关联单号。适合逐条呈现异常回放。",
+      "size": {"width": 1152, "height": 132},
+      "inputs": {
+        "icon": {"type": "image", "description": "事件图标，建议正方形"},
+        "lot": {"type": "text", "required": true, "description": "批次号，≤10 个英数字符"},
+        "finding": {"type": "richtext", "required": true, "description": "现场观察，≤26 字"},
+        "source": {"type": "text", "required": true, "description": "取证系统、日志号或时间，≤34 字"},
+        "result": {"type": "richtext", "required": true, "description": "核验结论，≤8 字"},
+        "ticket": {"type": "text", "required": true, "description": "关联单号，≤12 字"}
+      },
+      "html": "<div style='position:absolute;left:0;top:0;width:100%;height:100%;background-color:#F5F8FB'><img data-slot='icon' style='position:absolute;left:20px;top:36px;width:60px;height:60px'/><div style='position:absolute;left:100px;top:24px;width:152px;height:28px;font-size:16px;color:#145D93'>晶圆批次</div><div data-slot='lot' style='position:absolute;left:100px;top:58px;width:160px;height:46px;font-size:24px;font-weight:bold;color:#17324D'></div><div style='position:absolute;left:270px;top:24px;width:2px;height:84px;background-color:#1476B9'></div><div data-slot='finding' style='position:absolute;left:296px;top:24px;width:584px;height:40px;font-size:21px;font-weight:bold;color:#17324D'></div><div data-slot='source' style='position:absolute;left:296px;top:72px;width:584px;height:34px;font-size:16px;color:#145D93'></div><div data-slot='result' style='position:absolute;left:904px;top:24px;width:224px;height:40px;font-size:22px;font-weight:bold;color:#145D93;text-align:right'></div><div data-slot='ticket' style='position:absolute;left:904px;top:72px;width:224px;height:34px;font-size:16px;color:#17324D;text-align:right'></div></div>"
+    },
+    {
+      "id": "fab-access",
+      "name": "锁批授权边界",
+      "description": "权限评审（552×236）：按角色并排展示允许动作、禁止动作与审计要求，适用于异常单复核和配方切换。",
+      "size": {"width": 552, "height": 236},
+      "inputs": {
+        "role": {"type": "text", "required": true, "description": "岗位或服务名，≤12 字"},
+        "scope": {"type": "text", "required": true, "description": "异常代码或工序，≤9 字"},
+        "allow": {"type": "richtext", "required": true, "description": "允许执行的动作，≤21 字"},
+        "deny": {"type": "richtext", "required": true, "description": "禁止执行的动作，≤21 字"},
+        "audit": {"type": "text", "required": true, "description": "审计留痕，≤21 字"}
+      },
+      "html": "<div style='position:absolute;left:0;top:0;width:100%;height:100%;background-color:#F5F8FB'><div style='position:absolute;left:0;top:0;width:552px;height:62px;background-color:#17324D'></div><div data-slot='role' style='position:absolute;left:20px;top:0;width:300px;height:62px;font-size:22px;color:#FFFFFF;font-weight:bold;vertical-align:middle'></div><div data-slot='scope' style='position:absolute;left:330px;top:0;width:202px;height:62px;font-size:18px;color:#FFFFFF;text-align:right;vertical-align:middle'></div><div style='position:absolute;left:20px;top:80px;width:66px;height:36px;font-size:18px;color:#145D93;font-weight:bold'>允许</div><div data-slot='allow' style='position:absolute;left:104px;top:80px;width:428px;height:36px;font-size:18px;color:#17324D'></div><div style='position:absolute;left:20px;top:134px;width:66px;height:36px;font-size:18px;color:#B3372F;font-weight:bold'>禁止</div><div data-slot='deny' style='position:absolute;left:104px;top:134px;width:428px;height:36px;font-size:18px;color:#17324D'></div><div style='position:absolute;left:20px;top:188px;width:66px;height:36px;font-size:18px;color:#145D93;font-weight:bold'>留痕</div><div data-slot='audit' style='position:absolute;left:104px;top:188px;width:428px;height:36px;font-size:18px;color:#17324D'></div></div>"
+    },
+    {
+      "id": "fab-retry",
+      "name": "机台指令重试核验",
+      "description": "接口联调（552×236）：在同一指令键下对照首发、重试和设备执行记录，核验幂等性。",
+      "size": {"width": 552, "height": 236},
+      "inputs": {
+        "key": {"type": "text", "required": true, "description": "指令键，≤28 个英数字符"},
+        "first": {"type": "text", "required": true, "description": "首发请求及状态，≤12 字"},
+        "retry": {"type": "text", "required": true, "description": "重试请求及状态，≤12 字"},
+        "proof": {"type": "richtext", "required": true, "description": "机台执行计数与原始回执，≤26 字"}
+      },
+      "html": "<div style='position:absolute;left:0;top:0;width:100%;height:100%;background-color:#FDFDFD'><div style='position:absolute;left:0;top:0;width:552px;height:4px;background-color:#1476B9'></div><div style='position:absolute;left:16px;top:22px;width:88px;height:36px;font-size:18px;color:#145D93'>指令键</div><div data-slot='key' style='position:absolute;left:108px;top:20px;width:428px;height:40px;font-family:Consolas;font-size:23px;color:#17324D;font-weight:bold'></div><div style='position:absolute;left:16px;top:80px;width:240px;height:30px;font-size:16px;color:#145D93'>01　首发</div><div style='position:absolute;left:292px;top:80px;width:244px;height:30px;font-size:16px;color:#145D93'>02　重试</div><div data-slot='first' style='position:absolute;left:16px;top:116px;width:240px;height:38px;font-size:18px;color:#17324D'></div><div data-slot='retry' style='position:absolute;left:292px;top:116px;width:244px;height:38px;font-size:18px;color:#17324D'></div><div data-slot='proof' style='position:absolute;left:0;top:178px;width:552px;height:58px;background-color:#E4EFF8;font-size:18px;color:#145D93;text-align:center;vertical-align:middle;font-weight:bold'></div></div>"
+    },
+    {
+      "id": "fab-rollout",
+      "name": "产线灰度档位",
+      "description": "灰度计划（360×256）：将目标接入比例、机台范围和升级条件配对，可三列并排呈现不同档位。",
+      "size": {"width": 360, "height": 256},
+      "inputs": {
+        "stage": {"type": "text", "required": true, "description": "档位和阶段名，≤14 字"},
+        "share": {"type": "text", "required": true, "description": "目标接入比例，含百分号，如 10%"},
+        "scope": {"type": "text", "required": true, "description": "适用机台或范围，≤15 字"},
+        "gate": {"type": "richtext", "required": true, "description": "观察条件或回退规则，≤32 字"}
+      },
+      "html": "<div style='position:absolute;left:0;top:0;width:100%;height:100%;background-color:#F5F8FB'><div data-slot='stage' style='position:absolute;left:20px;top:14px;width:320px;height:34px;font-size:18px;color:#17324D;font-weight:bold'></div><div data-slot='share' style='position:absolute;left:20px;top:50px;width:320px;height:78px;font-family:Arial;font-size:54px;color:#145D93;font-weight:bold'></div><div data-slot='scope' style='position:absolute;left:20px;top:132px;width:320px;height:34px;font-size:19px;color:#17324D;font-weight:bold'></div><div style='position:absolute;left:20px;top:172px;width:320px;height:2px;background-color:#C5D3DF'></div><div data-slot='gate' style='position:absolute;left:20px;top:186px;width:320px;height:62px;font-size:17px;color:#17324D;line-height:1.45'></div></div>"
+    },
+    {
       "id": "honor-item",
       "name": "成果条目",
       "description": "获奖/成果陈列行（1152×116）：左侧 64px 图标位 + 20px 成果名 + 15px 说明，右侧等级胶囊（淡红底红字）+ 右下元信息。纵向叠 2–4 条；icon 可传 images/icons/award.png 等；title ≤24 字，text ≤48 字，level ≤6 字，meta ≤24 字。",
