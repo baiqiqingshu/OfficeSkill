@@ -197,6 +197,44 @@ function bindDrag(view, items, onMove, panBy) {
     source?.classList.remove('cv-moving')
     source = null
   }
+  function canDrop(item) {
+    for (let key = item.dataset.id; key !== null; key = items.get(key).parent) {
+      if (key === source.dataset.id) return false
+    }
+    return true
+  }
+  function findTarget({ target: hit, clientX: x, clientY: y }) {
+    if (panBy) {
+      // 边缘平移后，事件原先命中的元素可能已经移开。
+      hit = view.ownerDocument.elementFromPoint(x, y)
+      if (!view.contains(hit) || hit.closest('.cv-tools')) return
+    }
+    let item = hit.closest('[data-id]')
+    let rect
+    if (item) {
+      if (!canDrop(item)) return
+      rect = item.getBoundingClientRect()
+    } else if (panBy) {
+      // 用视口 CSS 像素量到卡片边缘的距离，不随脑图缩放改变吸附半径。
+      let best = 50 ** 2
+      for (const { item: candidate } of items.values()) {
+        const box = candidate.getBoundingClientRect()
+        const dx = Math.max(box.left - x, 0, x - box.right)
+        const dy = Math.max(box.top - y, 0, y - box.bottom)
+        const distance = dx * dx + dy * dy
+        if (distance > best || !canDrop(candidate)) continue
+        best = distance
+        item = candidate
+        rect = box
+      }
+    }
+    if (!item) return
+    const { group, parent } = items.get(item.dataset.id)
+    const ratio = (y - rect.top) / rect.height
+    const right = panBy && x >= rect.right && y >= rect.top && y <= rect.bottom
+    const inside = parent === null || (group && (right || (ratio > .25 && ratio < .75)))
+    return { item, position: inside ? 'inside' : ratio < .5 ? 'before' : 'after' }
+  }
   view.ondragstart = event => {
     const item = event.target.closest('[data-id]')
     if (!item?.draggable) return event.preventDefault()
@@ -209,23 +247,16 @@ function bindDrag(view, items, onMove, panBy) {
     if (!source || event.dataTransfer.types.includes('Files')) return
     clearTarget()
     if (panBy) {
+      if (event.target.closest('.cv-tools')) return
       const bounds = view.getBoundingClientRect()
       const step = distance => Math.max(0, 32 - distance)
       panBy(step(event.clientX - bounds.left) - step(bounds.right - event.clientX),
         step(event.clientY - bounds.top) - step(bounds.bottom - event.clientY))
     }
-    const item = event.target.closest('[data-id]')
-    if (!item) return
-    const id = item.dataset.id
-    for (let key = id; key !== null; key = items.get(key).parent) {
-      if (key === source.dataset.id) return
-    }
-    const { group, parent } = items.get(id)
-    const rect = item.getBoundingClientRect()
-    const ratio = (event.clientY - rect.top) / rect.height
-    position = parent === null || (group && ratio > .25 && ratio < .75)
-      ? 'inside' : ratio < .5 ? 'before' : 'after'
-    target = item
+    const drop = findTarget(event)
+    if (!drop) return
+    target = drop.item
+    position = drop.position
     target.dataset.drop = position
     event.preventDefault()
     event.dataTransfer.dropEffect = 'move'
@@ -237,7 +268,11 @@ function bindDrag(view, items, onMove, panBy) {
   view.ondrop = event => {
     if (!source || event.dataTransfer.types.includes('Files')) return
     event.preventDefault()
-    if (!target || !target.contains(event.target)) return reset()
+    if (!target) return reset()
+    if (panBy) {
+      const drop = findTarget(event)
+      if (drop?.item !== target || drop.position !== position) return reset()
+    } else if (!target.contains(event.target)) return reset()
     const args = [source.dataset.id, target.dataset.id, position]
     reset()
     onMove(...args)

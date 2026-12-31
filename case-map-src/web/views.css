@@ -77,7 +77,6 @@
   font-weight: 600;
 }
 .cm-view [data-kind="case"] .cv-title { font-weight: 400; }
-.cm-view .cv-title:hover { text-decoration: underline; text-underline-offset: 4px; }
 .cm-view .cv-type, .cm-view .cv-note, .cm-view .cv-count, .cm-view .cv-tags {
   color: var(--cv-muted);
   font-size: 12px;
@@ -98,6 +97,7 @@
 /* 每个分支与其子树垂直居中，连接线随文字换行、折叠和缩放同步布局。 */
 .cm-view.cv-map {
   --cv-arm: 26px;
+  --cv-drop: #0964c4;
   overflow: clip;
   touch-action: none;
   background: radial-gradient(circle, #d6e3dc .8px, transparent 1px) 0 0 / 20px 20px #f8fbf9;
@@ -190,6 +190,27 @@
   outline: 2px solid #14805d;
   outline-offset: 2px;
 }
+/* 插入线放在节点间隙内，保留 ::after 给折叠短线。 */
+.cm-view.cv-map .cv-item:is([data-drop="before"], [data-drop="after"])::before {
+  content: "";
+  position: absolute;
+  inset-inline: 6px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--cv-drop);
+  pointer-events: none;
+}
+.cm-view.cv-map .cv-item[data-drop="before"]::before { top: -11px; }
+.cm-view.cv-map .cv-item[data-drop="after"]::before { bottom: -11px; }
+.cm-view.cv-map .cv-item[data-drop="inside"] {
+  outline: 3px dashed var(--cv-drop);
+  outline-offset: -3px;
+  background: #e0efff;
+}
+.cm-view.cv-map .cv-item[data-kind="root"][data-drop="inside"] {
+  background: #094879;
+  outline-color: #a8dcff;
+}
 .cm-view .cv-tools {
   position: absolute;
   left: 18px;
@@ -234,10 +255,11 @@
 .cm-view th:nth-child(2), .cm-view th:last-child { width: 82px; }
 .cm-view th:nth-child(3) { min-width: 100px; }
 .cm-view.cv-table .cv-title { min-width: 9em; }
+.cm-view.cv-table .cv-title:hover { text-decoration: underline; text-underline-offset: 4px; }
 .cm-view.cv-table [data-kind="root"] { color: var(--cv-green); background: #f7faf8; }
 .cm-view.cv-table .cv-item:hover { background: #f2f8f5; }
 .cm-view.cv-table .cv-item[aria-current] { background: var(--cv-wash); }
 .cm-view .cv-moving { opacity: .42; }
-.cm-view .cv-item[data-drop="inside"] { outline: 2px dashed #159169; outline-offset: -2px; }
-.cm-view .cv-item[data-drop="before"] { box-shadow: 0 -3px #159169; }
-.cm-view .cv-item[data-drop="after"] { box-shadow: 0 3px #159169; }
+.cm-view.cv-table .cv-item[data-drop="inside"] { outline: 2px dashed #159169; outline-offset: -2px; }
+.cm-view.cv-table .cv-item[data-drop="before"] { box-shadow: 0 -3px #159169; }
+.cm-view.cv-table .cv-item[data-drop="after"] { box-shadow: 0 3px #159169; }
