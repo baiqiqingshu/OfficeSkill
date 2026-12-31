@@ -14,6 +14,7 @@ on:
       - .agents/skills/uml-studio/**
       - .agents/skills/webapp-testing/**
       - .agents/skills/case-map/**
+      - .agents/skills/code-intelligence/**
       - .agents/skills/docx/**
       - .agents/skills/ai-study/**
       - .agents/skills/task-handoff/**

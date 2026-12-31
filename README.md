@@ -8,15 +8,19 @@
 
 ## 统一发布包
 
-以下 12 个 skill 和 `factory-board` 兼容入口作为单个全量包发布：
+以下 13 个 skill 和 `factory-board` 兼容入口作为单个全量包发布：
 
-`pptx-builder`、`project-board`、`ssh-configuration`、`tech-poster`、`ucd-studio`、`uml-studio`、`webapp-testing`、`case-map`、`docx`、`ai-study`、`task-handoff`、`task-resume`
+`pptx-builder`、`project-board`、`ssh-configuration`、`tech-poster`、`ucd-studio`、`uml-studio`、`webapp-testing`、`case-map`、`code-intelligence`、`docx`、`ai-study`、`task-handoff`、`task-resume`
 
 - 标签格式：`office-skills-vX.Y.Z`
 - 发布资产：`office-skills-vX.Y.Z.zip`、`office-skills-vX.Y.Z-manifest.json`、`office-skills-vX.Y.Z-SHA256SUMS.txt`
 - 安装：将 zip 解压到项目根目录或用户目录根路径，包内已保留 `.agents/skills/<name>/` 布局。
 - 任意发布范围内的 skill 或发布配置变更推送到 `master` 后，GitHub Actions 自动递增 patch 版本并发布全量包；也可手动执行 `workflow_dispatch` 并指定版本。
 - 发布范围配置：[release/office-skills-bundle.json](release/office-skills-bundle.json)；本地构建脚本：`node scripts/release/build-office-skills-bundle.mjs --version 1.0.0`。
+
+## IDEA 跨工程辅助编码（code-intelligence）
+
+[code-intelligence](.agents/skills/code-intelligence/SKILL.md) 配合第三方 IDE Index MCP Server 按需打开可信工程、按工作树切换查询目标、追踪调用关系并同步外部编辑。详见[插件离线安装、OpenBitFun 连接与验收](.agents/skills/code-intelligence/接入与验收.md)。
 
 ## 功能用例树（case-map）
 

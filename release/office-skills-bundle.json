@@ -39,6 +39,10 @@
       "path": ".agents/skills/case-map"
     },
     {
+      "name": "code-intelligence",
+      "path": ".agents/skills/code-intelligence"
+    },
+    {
       "name": "docx",
       "path": ".agents/skills/docx"
     },
