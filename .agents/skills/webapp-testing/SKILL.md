@@ -15,6 +15,7 @@ description: Write Spring Boot JUnit Jupiter/Mockito and Vue Vitest unit tests, 
 
 - **编写单元测试**：先读 [单元测试](references/单元测试.md)，Spring Boot 用 JUnit Jupiter + Mockito，Vue 3 用 Vitest + Vue Test Utils。按目标项目已有约定落库。`unit-init` 只生成待补齐的失败骨架，必须完成业务断言并运行或说明阻塞。
 - **项目归档和环境隔离**：先读 [项目与环境](references/项目与环境.md)。默认将功能用例放在业务仓库 `tests/functional/`，新项目执行 `init --project APP`；已有用例增量维护，不覆盖。测试凭据、日志、报告、本机配置不提交。
+- **免复用登录态 / mock 登录**：读 [测试身份接入](references/测试身份接入.md)。按目标后端的认证链接入测试专用签发和用户解析；`auth.mode: mock` 在业务步骤前自动换取短期 token 并核对身份。不得关闭业务鉴权或把测试模块打进生产包。
 - **项目测试数据工厂**：读 [数据工厂](references/数据工厂.md)，优先复用业务仓库 `tests/functional/fixtures/*.json`。根据真实创建、返回、回收契约补齐项目工厂，随用例一起纳入版本管理。公共基础数据只读，每例独立创建可变数据；不把工厂生成的真实记录入库。
 
 - **总结项目**：运行 `analyze` 收集有界源码线索，然后回读相关文档、Controller/Service、实体、Vue 页面、配置与迁移，填写输出目录中的业务知识、约束、实体关系和启动方式。扫描结果只是线索，不能把“待 agent 补充”当作已完成的分析。见 [项目上下文与用例生成](references/authoring.md)。

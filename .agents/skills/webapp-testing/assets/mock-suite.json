@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "name": "测试身份验证",
+  "auth": {"mode": "mock", "user": "wt-reader"},
+  "isolation": "case",
+  "browser": {"storage": {"localStorage": {"token": "${token}"}}},
+  "cases": [{"id": "test-identity", "steps": [
+    {"type": "http", "path": "/__webtest/me", "expect": {"json": {"$.username": "wt-reader"}}},
+    {"type": "http", "path": "/__webtest/me", "auth": false, "expect": {"status": 401}}
+  ]}]
+}

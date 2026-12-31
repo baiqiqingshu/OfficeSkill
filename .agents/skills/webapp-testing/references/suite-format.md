@@ -8,6 +8,8 @@ JSON 顶层 `version: 1`、`name`、`cases`；其余字段按需提供。`cases`
 
 `variables` 保存非秘密业务参数。`${var}` 为整个值时保留原类型，嵌入字符串时转为字符串。`${token}` 来自运行时 token。HTTP `capture` 可把真实响应数据保存为变量，再用于后续 path、body、SQL 参数和浏览器输入。缺失变量报错，不变成空字符串。新模板设置 `isolation: "case"`；命名环境强制逐例隔离。共享变量在 setup 中准备；每例可用 `teardown` 数组定向回收本例数据。见 [项目与环境](项目与环境.md)。
 
+测试后端已接入时使用 `"auth":{"mode":"mock","user":"wt-reader"}`。`user` 只用于断言，不是指定登录对象；`${token}` 由执行器在 setup 前获取。见 [测试身份接入](测试身份接入.md)。
+
 ```json
 {
   "version": 1,
