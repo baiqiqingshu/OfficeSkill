@@ -39,22 +39,37 @@ func snapshot(name, text string) document {
 }
 
 func validName(name string) bool {
+	return validFilename(name, ".md")
+}
+
+func validFilename(name, suffix string) bool {
 	ext := filepath.Ext(name)
 	return utf8.ValidString(name) && filepath.IsLocal(name) &&
 		!strings.ContainsAny(name, `\/:*?"<>|`) && strings.IndexFunc(name, unicode.IsControl) < 0 &&
-		strings.EqualFold(ext, ".md") && strings.Trim(strings.TrimSuffix(name, ext), ". ") != ""
+		strings.EqualFold(ext, suffix) && strings.Trim(strings.TrimSuffix(name, ext), ". ") != ""
 }
 
 func validateText(text string) error {
+	return validateContent(text, errTooLarge, errInvalid)
+}
+
+func validateOutput(name, text string) error {
+	if strings.EqualFold(filepath.Ext(name), ".csv") {
+		return validateContent(text, errors.New("CSV 文件不能超过 16 MiB"), errors.New("需要非空的 UTF-8 CSV 文本，不能包含二进制控制字符"))
+	}
+	return validateText(text)
+}
+
+func validateContent(text string, tooLarge, invalid error) error {
 	if len(text) > maxSize {
-		return errTooLarge
+		return tooLarge
 	}
 	if !utf8.ValidString(text) || strings.TrimSpace(strings.TrimPrefix(text, "\uFEFF")) == "" {
-		return errInvalid
+		return invalid
 	}
 	for _, r := range text {
 		if r != '\t' && r != '\n' && r != '\r' && unicode.IsControl(r) {
-			return errInvalid
+			return invalid
 		}
 	}
 	return nil
@@ -80,13 +95,17 @@ type store struct {
 }
 
 func openStore(path string) (*store, error) {
+	return openLocalStore(path, ".md")
+}
+
+func openLocalStore(path, suffix string) (*store, error) {
 	full, err := filepath.Abs(path)
 	if err != nil {
 		return nil, err
 	}
 	name := filepath.Base(full)
-	if path == "" || strings.HasPrefix(full, `\\`) || !validName(name) {
-		return nil, errors.New("请指定本机已有的 .md 文件")
+	if path == "" || strings.HasPrefix(full, `\\`) || !validFilename(name, suffix) {
+		return nil, fmt.Errorf("请指定本机的 %s 文件", suffix)
 	}
 	dir, err := os.OpenRoot(filepath.Dir(full))
 	if err != nil {
@@ -124,6 +143,17 @@ func (s *store) readFile() (document, error) {
 	if !os.SameFile(info, current) {
 		return document{}, errConflict
 	}
+	// 另存时旧 CSV 只用于校验版本，允许覆盖空文件或其他编码的 CSV。
+	if strings.EqualFold(filepath.Ext(s.name), ".csv") {
+		data, err := io.ReadAll(io.LimitReader(f, maxSize+1))
+		if err != nil {
+			return document{}, err
+		}
+		if len(data) > maxSize {
+			return document{}, errors.New("不能覆盖超过 16 MiB 的 CSV 文件")
+		}
+		return snapshot(s.name, string(data)), nil
+	}
 	return readDocument(s.name, f)
 }
 
@@ -141,7 +171,7 @@ func (s *store) write(text, revision string) (document, error) {
 	if s.dir == nil {
 		return document{}, errors.New("沙盒不能写入磁盘")
 	}
-	if err := validateText(text); err != nil {
+	if err := validateOutput(s.name, text); err != nil {
 		return document{}, err
 	}
 

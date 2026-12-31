@@ -1,0 +1,137 @@
+import { parseTags } from './model.js'
+
+function read(node, key, label) {
+  if (key === 'fields') return Object.hasOwn(node.fields, label) ? node.fields[label] : ''
+  if (key === 'tags') return node.tags.map(tag => `#${tag}`).join(' ')
+  return node[key]
+}
+
+function patch(node, key, label, value) {
+  if (key === 'fields') return { fields: { ...node.fields, [label]: value } }
+  if (key === 'tags') return { tags: parseTags(value) }
+  if (key === 'title' && !value.trim()) throw new Error('请填写标题')
+  if (key === 'level') {
+    value = value.trim().toUpperCase()
+    if (value && !/^L(?:\d+|X)$/.test(value)) throw new Error('请填 L 加数字、LX 或留空')
+  }
+  return { [key]: value }
+}
+
+function findButton(container, id, action) {
+  const row = container.querySelector(`.cv-table tr[data-id="${CSS.escape(id)}"]`)
+  return row?.querySelector(`button[data-action="${action}"]`)
+}
+
+export function editable(button, node, key, label, onEdit, container, select) {
+  button.type = 'button'
+  button.classList.add('cv-editable')
+  button.dataset.action ??= `edit-${button.closest('td').cellIndex}`
+  button.title = select ? '单击选中，再次单击或按 F2 编辑标题' : `编辑${label}（F2）`
+  button.setAttribute('aria-label', `${label}：${read(node, key, label) || '空'}，按 F2 编辑`)
+  button.onclick = event => {
+    if (event.target.closest('a')) return
+    if (select && event.detail) select(node.id)
+    else start()
+  }
+  button.onkeydown = event => {
+    if (event.key !== 'F2') return
+    event.preventDefault()
+    start()
+  }
+
+  function start() {
+    const row = button.closest('tr')
+    const table = row.closest('table')
+    const multiline = key === 'description'
+    const box = document.createElement('div')
+    box.className = 'cv-editor'
+    const input = document.createElement(multiline ? 'textarea' : 'input')
+    const original = read(node, key, label)
+    input.value = original
+    input.setAttribute('aria-label', label)
+    if (multiline) {
+      input.cols = 1
+      input.rows = Math.min(10, Math.max(3, original.split('\n').length))
+      input.placeholder = 'Enter 换行，Ctrl + Enter 保存'
+    } else input.size = 1
+    if (key === 'level') input.placeholder = 'L0 / L1 / LX'
+    if (key === 'tags') input.placeholder = '#标签 #标签'
+    const error = document.createElement('small')
+    error.setAttribute('role', 'alert')
+    box.append(input, error)
+    const draggable = row.draggable
+    row.draggable = false
+    button.replaceWith(box)
+    input.focus()
+    input.select()
+
+    function validate() {
+      try {
+        const update = patch(node, key, label, input.value)
+        error.textContent = ''
+        input.removeAttribute('aria-invalid')
+        return update
+      } catch (err) {
+        input.setAttribute('aria-invalid', 'true')
+        error.textContent = err.message
+      }
+    }
+    function finish(save, focus = false) {
+      let update
+      if (save && input.value !== original) {
+        update = validate()
+        if (!update && focus) return false
+      }
+      input.onblur = null
+      table.removeEventListener('mousedown', keepFocus)
+      table.removeEventListener('click', handoff, true)
+      row.draggable = draggable
+      box.replaceWith(button)
+      if (focus) button.focus({ preventScroll: true })
+      if (update) onEdit(node.id, update)
+      return true
+    }
+
+    // 失焦提交会同步重绘。表内点击先保留焦点，提交后按节点及列定位新按钮。
+    function keepFocus(event) {
+      if (event.target.closest('button')) event.preventDefault()
+    }
+    function handoff(event) {
+      const next = event.target.closest('button')
+      if (!next) return
+      const id = next.closest('tr').dataset.id
+      finish(true)
+      if (!next.isConnected) {
+        event.stopPropagation()
+        findButton(container, id, next.dataset.action)?.click()
+      }
+    }
+    table.addEventListener('mousedown', keepFocus)
+    table.addEventListener('click', handoff, true)
+    input.oninput = validate
+    input.onblur = () => finish(true)
+    input.onkeydown = event => {
+      if (event.isComposing) return
+      const mod = event.ctrlKey || event.metaKey
+      if (event.key === 'Escape') {
+        event.preventDefault()
+        finish(false, true)
+      } else if (event.key === 'Enter' && (!multiline || mod)) {
+        event.preventDefault()
+        finish(true, true)
+      } else if (mod && event.key.toLowerCase() === 's') {
+        if (!finish(true, true)) {
+          event.preventDefault()
+          event.stopPropagation()
+        }
+      } else if (event.key === 'Tab') {
+        const cells = [...table.querySelectorAll('.cv-editable,.cv-editor')]
+        const next = cells[cells.indexOf(box) + (event.shiftKey ? -1 : 1)]
+        if (!next) return
+        event.preventDefault()
+        const id = next.closest('tr').dataset.id
+        if (finish(true, true)) findButton(container, id, next.dataset.action)?.focus()
+      }
+    }
+  }
+}

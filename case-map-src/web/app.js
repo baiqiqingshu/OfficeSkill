@@ -1,5 +1,8 @@
-import { parse, serialize, createNode } from './model.js'
+import { parse, serialize, createNode, parseTags } from './model.js'
 import { renderView } from './views.js'
+import { renderMarkdown, renderTags } from './rich.js'
+import { copyMap } from './png.js'
+import { newQuery, project, sortKeys, compare, toCSV } from './query.js'
 
 const $ = id => document.getElementById(id)
 const paths = {
@@ -10,6 +13,7 @@ const paths = {
   open: 'M3 18V5h7l2 3h8v3M3 19l3-8h16l-3 8z',
   close: 'M6 6l12 12M6 18 18 6',
   download: 'M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5',
+  copy: 'M9 9h12v12H9zM15 6V3H3v12h3',
   save: 'M4 3h12l5 5v13H3V3zM8 3v6h7V3M7 21v-8h10v8',
   group: 'M3 5h7l2 3h9v12H3zM12 11v6m-3-3h6',
   case: 'M4 4h16v16H4zM8 12l3 3 5-6',
@@ -30,7 +34,7 @@ let quitting = false
 let active = null, editing = null
 const nodes = new Map(), parents = new Map()
 const source = $('source')
-const fields = ['title', 'tags', 'description']
+const fields = ['title', 'tags', 'description', 'level']
 const currentText = tab => tab.sourceDraft ?? tab.text
 const normalize = value => value.replace(/\r\n?/g, '\n')
 const dirty = tab => Boolean(tab.draftError || currentText(tab) !== tab.baseline)
@@ -42,6 +46,7 @@ function createTab(file, imported = false) {
   const text = normalize(file.text)
   const tab = {
     file, imported, text, baseline: text, mode: 'map', history: [], viewState: {},
+    query: newQuery(), filteredCollapsed: new Set(),
     collapsed: new Set(), draftError: '', message: '', busy: false, conflict: false
   }
   try {
@@ -76,6 +81,9 @@ function updateTab(tab) {
 
 function activate(tab) {
   if (tab && active === tab) return
+  $('manager').close()
+  $('feedback').hidden = true
+  $('query').hidden = true
   const previous = active
   if (previous) {
     if (desktop && tabs.includes(previous)) flush(previous)
@@ -94,7 +102,7 @@ function activate(tab) {
   if (previous) updateTab(previous)
   $('empty').hidden = Boolean(tab)
   $('workspace').hidden = $('tools').hidden = !tab
-  $('workspace').inert = $('tools').inert = Boolean(tab?.loading)
+  $('workspace').inert = $('tools').inert = $('query').inert = Boolean(tab?.loading)
   document.title = tab ? `${label(tab)} · 用例脑图` : '用例脑图'
   if (!tab) {
     $('view').replaceChildren()
@@ -152,6 +160,7 @@ function status() {
   $('download').classList.toggle('primary', !writable(active))
   $('save').disabled = busy || conflict || Boolean(active.saving || active.closing)
   $('download').disabled = busy || Boolean(active.closing)
+  $('csv').disabled = busy || Boolean(active.closing)
   $('undo').disabled = !history.length && !draftError && (sourceDraft ?? text) === text
   $('status').textContent = busy ? '处理中…' : active.saving ? '保存中…' : conflict ? '保存冲突' : dirty(active) ? '未保存' : active.imported ? '仅下载副本' : writable(active) ? '已同步' : '示例沙盒'
   $('status').classList.toggle('changed', dirty(active) || conflict)
@@ -165,6 +174,7 @@ function index(node, parent) {
 
 function resetTree(tab, root) {
   tab.root = root
+  tab.filteredCollapsed.clear()
   tab.selected = root.id
   const { collapsed } = tab
   collapsed.clear()
@@ -183,8 +193,17 @@ function isInside(node, ancestor) {
   return false
 }
 
+function projection() {
+  return project(active.root, active.query, active.mode === 'table')
+}
+
 function drawView() {
-  const { mode, root, selected, collapsed, viewState } = active
+  const { mode, selected, viewState } = active
+  const { root, matches, filtering } = projection()
+  const collapsed = filtering ? active.filteredCollapsed : active.collapsed
+  $('results').textContent = filtering ? `匹配 ${matches} 项` : ''
+  const containsSelection = node => node.id === selected || node.children.some(containsSelection)
+  $('outsideFilter').hidden = !filtering || containsSelection(root)
   renderView($('view'), {
     mode, root, selected, collapsed, viewState,
     onSelect(id) {
@@ -197,8 +216,18 @@ function drawView() {
       collapsed.has(id) ? collapsed.delete(id) : collapsed.add(id)
       drawView()
     },
-    onMove: move, onCheck: check, onAdd: add
+    onMove: move, onCheck: check, onAdd: add,
+    onEdit(id, patch) {
+      const node = nodes.get(id)
+      if (node) return change(() => Object.assign(node, patch))
+    }
   })
+}
+
+function preview(tags) {
+  renderMarkdown($('titlePreview'), $('title').value)
+  renderMarkdown($('descriptionPreview'), $('description').value)
+  renderTags($('tagPreview'), tags)
 }
 
 function details() {
@@ -209,6 +238,8 @@ function details() {
   $('title').value = node.title
   $('tags').value = node.tags.map(tag => '#' + tag).join(' ')
   $('description').value = node.description
+  $('level').value = node.level
+  $('levelLabel').hidden = !isCase
   $('verification').hidden = !isCase
   $('checked').checked = node.checked
   $('position').hidden = !parent
@@ -238,7 +269,8 @@ function render(resuming = false) {
   notice(active.message)
   status()
   const raw = mode === 'source'
-  $('view').hidden = $('details').hidden = $('actions').hidden = $('summary').hidden = raw
+  $('view').hidden = $('details').hidden = $('actions').hidden = $('summary').hidden = $('query').hidden = raw
+  $('copy').hidden = mode !== 'map'
   $('editor').hidden = !raw
   document.querySelectorAll('[data-mode]').forEach(btn => btn.setAttribute('aria-pressed', btn.dataset.mode === mode))
   if (raw) {
@@ -255,11 +287,13 @@ function render(resuming = false) {
   index(root, null)
   const cases = [...nodes.values()].filter(n => n.type === 'case')
   $('summary').textContent = `通过 ${cases.filter(n => n.checked).length} / ${cases.length} 用例`
+  renderQuery()
   details()
   if (resuming) {
     if (form) fields.forEach((id, i) => { $(id).value = form[i] })
     $('details').scrollTop = active.detailsTop || 0
   }
+  preview(nodes.get(active.selected).tags)
   drawView()
 }
 
@@ -274,7 +308,10 @@ function restore() {
 }
 
 function change(action) {
-  if (active.draftError) return notice(active.draftError)
+  if (active.draftError) {
+    notice(active.draftError)
+    return false
+  }
   remember()
   try {
     action()
@@ -283,10 +320,12 @@ function change(action) {
   } catch (err) {
     restore()
     render()
-    return notice(err.message)
+    notice(err.message)
+    return false
   }
   render()
   scheduleSave()
+  return true
 }
 
 function add(parentId, type) {
@@ -295,7 +334,10 @@ function add(parentId, type) {
   change(() => {
     const node = createNode(type, type === 'group' ? '新分组' : '新用例')
     parent.children.push(node)
-    active.collapsed.delete(parentId)
+    for (let p = parent; p; p = parents.get(p.id)) {
+      active.collapsed.delete(p.id)
+      active.filteredCollapsed.delete(p.id)
+    }
     active.selected = node.id
   })
   $('title').focus()
@@ -312,7 +354,10 @@ function move(id, targetId, position) {
     from.children.splice(from.children.indexOf(node), 1)
     const i = position === 'inside' ? to.children.length : to.children.indexOf(target) + Number(position === 'after')
     to.children.splice(i, 0, node)
-    for (let p = to; p; p = parents.get(p.id)) active.collapsed.delete(p.id)
+    for (let p = to; p; p = parents.get(p.id)) {
+      active.collapsed.delete(p.id)
+      active.filteredCollapsed.delete(p.id)
+    }
     active.selected = id
   })
 }
@@ -325,18 +370,16 @@ function check(id) {
 
 function edit(event) {
   const node = nodes.get(active.selected)
-  const patch = {
-    title: $('title').value,
-    tags: $('tags').value.trim().split(/\s+/).filter(Boolean).map(t => t.replace(/^#/, '')),
-    description: $('description').value
-  }
-  const old = { title: node.title, tags: node.tags, description: node.description }
+  const old = Object.fromEntries(fields.map(key => [key, node[key]]))
   const first = editing !== event.target
   if (first) remember()
-  Object.assign(node, patch)
   try {
-    if (!patch.title.trim()) throw new Error('请填写标题。')
-    if (patch.tags.includes('')) throw new Error('请在 # 后填写标签名。')
+    node.title = $('title').value
+    node.tags = parseTags($('tags').value)
+    node.description = $('description').value
+    node.level = $('level').value.trim().toUpperCase()
+    if (!node.title.trim()) throw new Error('请填写标题。')
+    if (node.level && !/^L(?:\d+|X)$/.test(node.level)) throw new Error('级别请填写 L 加数字、LX 或留空。')
     active.text = normalize(serialize(active.root))
     editing = event.target
     active.draftError = ''
@@ -345,10 +388,14 @@ function edit(event) {
     if (first) active.history.pop()
     active.draftError = err.message
   }
+  preview(node.tags)
   notice(active.draftError)
   status()
   scheduleSave()
-  if (!active.draftError) drawView()
+  if (!active.draftError) {
+    if (old.level !== node.level) renderLevels()
+    drawView()
+  }
 }
 
 function validate() {
@@ -424,13 +471,171 @@ $('remove').onclick = () => {
     active.selected = parent.id
   })
 }
-$('expand').onclick = () => { active.collapsed.clear(); drawView() }
+$('expand').onclick = () => {
+  const collapsed = projection().filtering ? active.filteredCollapsed : active.collapsed
+  collapsed.clear()
+  drawView()
+}
 $('collapse').onclick = () => {
   if (active.draftError) return
-  active.collapsed = new Set([...nodes.values()].filter(n => n !== active.root && n.children.length).map(n => n.id))
+  const key = projection().filtering ? 'filteredCollapsed' : 'collapsed'
+  active[key] = new Set([...nodes.values()].filter(n => n !== active.root && n.children.length).map(n => n.id))
   active.selected = active.root.id
   render()
 }
+
+function renderLevels() {
+  const levels = new Set(['L0', 'L1', 'L2', 'L3', 'LX', active.query.level])
+  for (const node of nodes.values()) levels.add(node.level)
+  levels.delete('')
+  levels.delete('未设置')
+  $('filterLevel').replaceChildren(new Option('全部级别', ''), new Option('未设置'),
+    ...[...levels].sort(compare).map(level => new Option(level)))
+  $('filterLevel').value = active.query.level
+}
+
+function renderQuery() {
+  const { query, mode, root: { columns } } = active
+  $('search').value = query.search
+  $('filterStatus').value = query.verification
+  renderLevels()
+  $('sort').hidden = $('direction').hidden = mode !== 'table'
+  $('sort').replaceChildren(new Option('原始顺序', ''),
+    ...sortKeys.map(key => new Option(`按${key}`, key)),
+    ...columns.map(name => new Option(`按列：${name}`, ':' + name)))
+  $('sort').value = query.sort
+  query.sort = $('sort').value
+  $('direction').disabled = !query.sort
+  $('direction').textContent = query.descending ? '↓ 降序' : '↑ 升序'
+  for (const name of query.filters.keys()) if (!columns.includes(name)) query.filters.delete(name)
+  const inputs = [...$('columnFilters').children]
+  const next = columns.map((name, i) => {
+    if (inputs[i]?.dataset.column === name) {
+      inputs[i].value = query.filters.get(name) || ''
+      return inputs[i]
+    }
+    const input = document.createElement('input')
+    input.dataset.column = name
+    input.type = 'search'
+    input.placeholder = `筛选：${name}`
+    input.title = input.placeholder
+    input.setAttribute('aria-label', input.title)
+    input.value = query.filters.get(name) || ''
+    input.oninput = () => {
+      const { filters } = active.query
+      if (input.value.trim()) filters.set(name, input.value)
+      else filters.delete(name)
+      filterChanged()
+    }
+    return input
+  })
+  if (inputs.length !== next.length || next.some((input, i) => inputs[i] !== input)) {
+    $('columnFilters').replaceChildren(...next)
+  }
+}
+
+function filterChanged() {
+  active.filteredCollapsed.clear()
+  drawView()
+}
+
+for (const [id, key] of [['search', 'search'], ['filterStatus', 'verification'], ['filterLevel', 'level']]) {
+  $(id).oninput = () => {
+    active.query[key] = $(id).value
+    filterChanged()
+  }
+}
+$('sort').onchange = () => {
+  active.query.sort = $('sort').value
+  active.query.descending = false
+  renderQuery()
+  drawView()
+}
+$('direction').onclick = () => {
+  active.query.descending = !active.query.descending
+  renderQuery()
+  drawView()
+}
+$('clear').onclick = () => {
+  active.query = newQuery()
+  renderQuery()
+  filterChanged()
+}
+
+function updateColumn(oldName, name) {
+  const { columns } = active.root
+  const { filters, sort } = active.query
+  const value = filters.get(oldName)
+  if (oldName === name) return
+  if (name !== null && (!name || columns.includes(name))) {
+    $('columnError').textContent = '列名不能为空或重复。'
+    return
+  }
+  if (oldName !== null && name !== null && [...nodes.values()].some(node => Object.hasOwn(node.fields, name))) {
+    $('columnError').textContent = '已有节点包含该字段，请使用其他列名。'
+    return
+  }
+  if (name === null && !confirm(`删除列“${oldName}”及其在全部节点上的值？`)) return
+  const changed = change(() => {
+    if (oldName === null) {
+      columns.push(name)
+      return
+    }
+    columns.splice(columns.indexOf(oldName), 1, ...(name === null ? [] : [name]))
+    for (const node of nodes.values()) {
+      if (!Object.hasOwn(node.fields, oldName)) continue
+      if (name !== null) node.fields = { ...node.fields, [name]: node.fields[oldName] }
+      delete node.fields[oldName]
+    }
+  })
+  if (!changed) {
+    $('columnError').textContent = active.message
+    return
+  }
+  if (oldName !== null && name !== null) {
+    if (value) filters.set(name, value)
+    if (sort === ':' + oldName) active.query.sort = ':' + name
+    renderQuery()
+    drawView()
+  }
+  if (oldName === null) $('columnName').value = ''
+  renderColumns()
+}
+
+function renderColumns() {
+  $('columnError').textContent = ''
+  $('columnRows').replaceChildren(...active.root.columns.map(name => {
+    const row = document.createElement('form')
+    const input = document.createElement('input')
+    input.value = name
+    input.required = true
+    input.setAttribute('aria-label', `列名：${name}`)
+    const rename = document.createElement('button'), remove = document.createElement('button')
+    rename.textContent = '改名'
+    remove.textContent = '删除'
+    remove.type = 'button'
+    remove.onclick = () => updateColumn(name, null)
+    row.onsubmit = event => {
+      event.preventDefault()
+      updateColumn(name, input.value.trim())
+    }
+    row.append(input, rename, remove)
+    return row
+  }))
+}
+
+$('columns').onclick = () => {
+  if (active.draftError) return notice(active.draftError)
+  $('columnName').value = ''
+  renderColumns()
+  $('manager').showModal()
+  $('columnName').focus()
+}
+$('newColumn').onsubmit = event => {
+  event.preventDefault()
+  updateColumn(null, $('columnName').value.trim())
+}
+$('closeManager').onclick = () => $('manager').close()
 
 async function request(path = 'document', options) {
   const response = await fetch(`./api/${path}`, { cache: 'no-store', ...options })
@@ -488,7 +693,7 @@ async function load() {
   if (tab) {
     clearTimeout(tab.timer)
     tab.busy = tab.loading = true
-    $('workspace').inert = $('tools').inert = true
+    $('workspace').inert = $('tools').inert = $('query').inert = true
     status()
   }
   try {
@@ -513,7 +718,7 @@ async function load() {
     if (tab) {
       tab.busy = tab.loading = false
       if (active === tab) {
-        $('workspace').inert = $('tools').inert = false
+        $('workspace').inert = $('tools').inert = $('query').inert = false
         status()
       } else updateTab(tab)
     }
@@ -539,11 +744,57 @@ async function download() {
     }
     return
   }
+  downloadText(file.name.split(/[\\/]/).pop() || '用例脑图.md', text, 'text/markdown')
+}
+
+function downloadText(filename, text, mime) {
   const a = document.createElement('a')
-  a.href = URL.createObjectURL(new Blob([text], { type: 'text/markdown;charset=utf-8' }))
-  a.download = file.name.split(/[\\/]/).pop() || '用例脑图.md'
+  a.href = URL.createObjectURL(new Blob([text], { type: `${mime};charset=utf-8` }))
+  a.download = filename
   a.click()
   setTimeout(() => URL.revokeObjectURL(a.href), 30000)
+}
+
+let feedbackTimer
+function feedback(tab, message) {
+  if (tab !== active) return
+  clearTimeout(feedbackTimer)
+  $('feedback').textContent = message
+  $('feedback').hidden = false
+  feedbackTimer = setTimeout(() => { $('feedback').hidden = true }, 4000)
+}
+
+$('copy').onclick = async () => {
+  const tab = active
+  if (tab.draftError) return notice(tab.draftError)
+  $('copy').disabled = true
+  try {
+    feedback(tab, await copyMap($('view')))
+  } catch (err) {
+    feedback(tab, `复制失败：${errorText(err)}`)
+  } finally {
+    $('copy').disabled = false
+  }
+}
+
+$('csv').onclick = async () => {
+  const tab = active
+  if (tab.busy || !validate()) return
+  tab.busy = true
+  status()
+  try {
+    const filename = label(tab).split(/[\\/]/).pop().replace(/\.md$/i, '') + '.csv'
+    const text = toCSV(projection().root)
+    if (desktop) {
+      if (!await desktop.ExportCSV(filename, text)) return
+    } else downloadText(filename, text, 'text/csv')
+    feedback(tab, '已导出 CSV')
+  } catch (err) {
+    feedback(tab, `导出 CSV 失败：${errorText(err)}`)
+  } finally {
+    tab.busy = false
+    refresh(tab)
+  }
 }
 
 function scheduleSave() {
@@ -702,6 +953,7 @@ $('reload').onclick = load
 $('save').onclick = save
 $('download').onclick = download
 window.addEventListener('keydown', event => {
+  if ($('manager').open) return
   if (quitting || !(event.ctrlKey || event.metaKey) || event.isComposing || event.shiftKey) return
   const key = event.key.toLowerCase()
   if (key === 's') {

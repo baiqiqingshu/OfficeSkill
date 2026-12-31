@@ -5,7 +5,7 @@ export function createNode(type, title) {
   if (type !== "group" && type !== "case") throw new Error("未知节点类型");
   return {
     id: String(nextId++), type, title, tags: [],
-    description: "", checked: false, children: [],
+    description: "", checked: false, children: [], level: "", fields: {},
   };
 }
 
@@ -17,26 +17,82 @@ function checkDepth(depth, line) {
   if (depth > MAX_DEPTH) fail(line, `节点深度不能超过 ${MAX_DEPTH}（根为 0）`);
 }
 
-// 先识别结构，再还原标题。只解释约定的转义，保留路径等文本中的其他反斜杠。
+// 输入框可省略 #。完整 span 是一个标签，样式和正文中的空格不分词。
+const spanTag = /<span(?:[ \t]+style[ \t]*=[ \t]*(?:"[^"\r\n]*"|'[^'\r\n]*'))?[ \t]*>[^\r\n]*?<\/span>/iy;
+
+function tagEnd(text, start) {
+  spanTag.lastIndex = start;
+  if (spanTag.test(text) && (spanTag.lastIndex === text.length || /\s/.test(text[spanTag.lastIndex]))) {
+    return spanTag.lastIndex;
+  }
+  while (start < text.length && !/\s/.test(text[start])) start++;
+  return start;
+}
+
+export function parseTags(text) {
+  const tags = [];
+  let i = 0;
+  while (i < text.length) {
+    if (/\s/.test(text[i])) { i++; continue; }
+    if (text[i] === "#") i++;
+    const end = tagEnd(text, i);
+    if (end === i) throw new Error("请在 # 后填写标签名");
+    tags.push(text.slice(i, end));
+    i = end;
+  }
+  return tags;
+}
+
+// 只取末尾连续的标签，保留旧版标题空格及转义规则。
 function readHeading(node, text, line) {
   let end = text.length;
-  while (end > 0) {
-    let cursor = end;
-    while (cursor && text[cursor - 1] === " ") cursor--;
-    if (!cursor) break;
-    const start = text.lastIndexOf(" ", cursor - 1) + 1;
-    const token = text.slice(start, cursor);
-    if (!/^#\S+$/.test(token)) break;
-    node.tags.push(token.slice(1));
-    end = start - 1;
+  for (let i = 0; i < text.length;) {
+    if (text[i] === " ") { i++; continue; }
+    if (text[i] === "#") {
+      const next = tagEnd(text, i + 1);
+      if (next > i + 1 && (next === text.length || text[next] === " ")) {
+        if (!node.tags.length) end = i - 1;
+        node.tags.push(text.slice(i + 1, next));
+        i = next;
+        continue;
+      }
+    }
+    node.tags.length = 0;
+    end = text.length;
+    while (i < text.length && text[i] !== " ") i++;
   }
-  node.tags.reverse();
   if (end <= 0 || !text.slice(0, end).trim()) fail(line, "标题不能为空");
   node.title = text.slice(0, end).replace(/\\([\\#\[])/g, "$1");
 }
 
+function isRecord(value) {
+  return value !== null && typeof value === "object" && Object.getPrototypeOf(value) === Object.prototype;
+}
+
+function metadata(node, depth, line) {
+  const { level = "", fields = {}, columns = [] } = node;
+  if (typeof level !== "string" || (level && (node.type !== "case" || !/^L(?:\d+|X)$/.test(level)))) {
+    fail(line, "仅用例可设置级别，格式为 L数字 或 LX");
+  }
+  if (!isRecord(fields) || Object.entries(fields).some(([name, value]) => !name.trim() || typeof value !== "string")) {
+    fail(line, "fields 须为非空列名到字符串的对象");
+  }
+  if (!Array.isArray(columns) || (depth && columns.length) || new Set(columns).size !== columns.length) {
+    fail(line, "columns 仅可在根设置，须为不重复的列名数组");
+  }
+  for (const name of columns) {
+    if (typeof name !== "string" || !name.trim()) fail(line, "列名须为非空字符串");
+  }
+  const data = {};
+  if (columns.length) data.columns = columns;
+  if (level) data.level = level;
+  if (Object.keys(fields).length) data.fields = fields;
+  return data;
+}
+
 export function parse(text) {
   const path = [];
+  let hasMetadata = false;
   let descriptionLines = [];
   const lines = text.replace(/^\uFEFF/, "").split(/\r\n?|\n/);
   for (const [index, raw] of lines.entries()) {
@@ -46,6 +102,23 @@ export function parse(text) {
     const body = raw.slice(spaces);
     if (spaces % 2 || body.startsWith("\t")) fail(line, "每层缩进两个空格");
 
+    if (body.startsWith("<!--")) {
+      if (!path.length || spaces !== (path.length - 1) * 2 || hasMetadata) {
+        fail(line, "元数据须与所属节点描述同级，每节点限一行");
+      }
+      const match = body.match(/^<!--\s*case-map:\s*(.*?)\s*-->\s*$/);
+      if (!match) fail(line, "元数据格式应为 <!-- case-map: {...} -->");
+      let data;
+      try { data = JSON.parse(match[1]); }
+      catch { fail(line, "元数据不是有效 JSON"); }
+      if (!isRecord(data) || Object.keys(data).some(key => !["level", "fields", "columns"].includes(key))
+          || (path.length > 1 && Object.hasOwn(data, "columns"))) fail(line, "元数据字段无效");
+      const node = path.at(-1);
+      Object.assign(node, data);
+      metadata(node, path.length - 1, line);
+      hasMetadata = true;
+      continue;
+    }
     if (body.startsWith("> ")) {
       if (!path.length || spaces !== (path.length - 1) * 2) {
         fail(line, "描述须紧随所属节点，根描述顶格，其他描述多缩进一级");
@@ -54,10 +127,12 @@ export function parse(text) {
       continue;
     }
     if (path.length) path.at(-1).description = descriptionLines.join("\n");
+    hasMetadata = false;
     descriptionLines = [];
     if (!path.length) {
       if (spaces || !body.startsWith("# ")) fail(line, "首行应为 # 标题");
       const root = createNode("group", "");
+      root.columns = [];
       readHeading(root, body.slice(2), line);
       path.push(root);
       continue;
@@ -102,7 +177,9 @@ export function serialize(root) {
     }
     if (!Array.isArray(tags)) fail(line, "标签须为数组");
     for (const tag of tags) {
-      if (typeof tag !== "string" || !tag || /\s/.test(tag)) fail(line, "标签不能为空或含空白");
+      if (typeof tag !== "string" || !tag || tagEnd(tag, 0) !== tag.length) {
+        fail(line, "标签不能为空；含空白时请使用完整 span");
+      }
     }
     if (typeof description !== "string" || description.includes("\r")) fail(line, "描述请用换行符 LF 分行");
     if (typeof checked !== "boolean" || (type === "group" && checked)) fail(line, "只有用例可标记通过");
@@ -112,6 +189,11 @@ export function serialize(root) {
     const prefix = !depth ? "# " : type === "group" ? "- " : checked ? "- [x] " : "- [ ] ";
     const escaped = title.replaceAll("\\", "\\\\").replace(/(^| )#/g, "$1\\#").replace(/^(\s*)\[/, "$1\\[");
     lines.push(indent + prefix + escaped + tags.map(tag => ` #${tag}`).join(""));
+    const data = metadata(node, depth, line);
+    if (Object.keys(data).length) {
+      const json = JSON.stringify(data).replaceAll("<", "\\u003c").replaceAll(">", "\\u003e");
+      lines.push("  ".repeat(depth) + `<!-- case-map: ${json} -->`);
+    }
     if (description) {
       for (const part of description.split("\n")) lines.push("  ".repeat(depth) + "> " + part);
     }

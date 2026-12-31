@@ -1,0 +1,29 @@
+.rich-text, .rich-tag {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.rich-tag {
+  display: inline-block;
+  max-width: 100%;
+}
+.rich-text .rich-heading { font-size: 1.1em; font-weight: 700; }
+.rich-text .rich-quote {
+  border-inline-start: 3px solid currentColor;
+  padding-inline-start: .6em;
+  opacity: .86;
+}
+:is(.rich-text, .rich-tag) code {
+  font: .94em/1.5 Consolas, monospace;
+  background: rgb(122 138 164 / 16%);
+  padding: .05em .28em;
+  border-radius: .25em;
+}
+.rich-text code.rich-code { display: inline-block; min-width: 100%; box-sizing: border-box; }
+:is(.rich-text, .rich-tag) .rich-link {
+  text-decoration: underline dotted;
+  text-underline-offset: .18em;
+}
+:is(.rich-text, .rich-tag) mark {
+  background: #ffed9e;
+  color: #433405;
+}

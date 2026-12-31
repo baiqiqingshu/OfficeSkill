@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>用例脑图</title>
   <link rel="stylesheet" href="./app.css">
+  <link rel="stylesheet" href="./rich.css">
   <script type="module" src="./window.js"></script>
   <script type="module" src="./app.js"></script>
 </head>
@@ -53,9 +54,37 @@
       <button id="collapse" data-icon="fold">全部折叠</button>
       <button id="group" data-icon="group">添加分组</button>
       <button id="case" data-icon="case">添加用例</button>
+      <button id="copy" data-icon="copy">复制脑图</button>
+      <button id="csv" data-icon="download" title="按当前筛选和显示顺序导出全部用例（含折叠项）">导出 CSV</button>
     </div>
     <span id="summary"></span>
   </div>
+  <div class="chrome toolbar" id="query" hidden>
+    <input id="search" type="search" placeholder="搜索标题、描述、标签、字段…" aria-label="搜索节点">
+    <select id="filterStatus" aria-label="状态筛选">
+      <option value="">全部状态</option><option>待验</option><option>通过</option>
+    </select>
+    <select id="filterLevel" aria-label="级别筛选"></select>
+    <select id="sort" aria-label="同级排序" title="仅对树表的同级节点排序，不改变源码"></select>
+    <button id="direction"></button>
+    <button id="columns">列管理</button>
+    <button id="clear">重置</button>
+    <span id="results" role="status"></span>
+    <div id="columnFilters"></div>
+  </div>
+  <dialog class="chrome" id="manager" aria-labelledby="managerTitle">
+    <div class="heading">
+      <h2 id="managerTitle">自定义列</h2>
+      <button id="closeManager" data-icon="close" aria-label="关闭列管理"></button>
+    </div>
+    <div id="columnRows"></div>
+    <form id="newColumn">
+      <input id="columnName" placeholder="新列名" aria-label="新列名" required autocomplete="off">
+      <button class="primary">添加列</button>
+    </form>
+    <div id="columnError" role="alert"></div>
+  </dialog>
+  <div id="feedback" role="status" hidden></div>
   <div id="empty" class="chrome" hidden>
     <button id="choose" data-icon="open">选择或拖入 Markdown 文件</button>
   </div>
@@ -66,10 +95,15 @@
         <h2>节点详情</h2>
         <span id="kind"></span>
       </div>
+      <p id="outsideFilter" hidden>当前节点不在筛选结果中，仍可在此编辑。</p>
       <label>标题<input id="title" autocomplete="off" required></label>
+      <div id="titlePreview"></div>
       <label id="verification"><input type="checkbox" id="checked">验核通过</label>
+      <label id="levelLabel">级别<input id="level" placeholder="L0、L1、L2、LX 或留空" autocomplete="off"></label>
       <label>标签<input id="tags" placeholder="多个标签用空格分隔" autocomplete="off"></label>
+      <div id="tagPreview"></div>
       <label>描述<textarea id="description" rows="6" placeholder="补充操作步骤、预期结果或验核记录"></textarea></label>
+      <div id="descriptionPreview" aria-label="Markdown 预览"></div>
       <section id="position">
         <label>所属分组<select id="parent"></select></label>
         <div class="moves">

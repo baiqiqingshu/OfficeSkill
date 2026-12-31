@@ -1,3 +1,6 @@
+import { renderMarkdown, renderTags } from './rich.js'
+import { editable } from './table.js'
+
 const stylesheet = document.createElement('link')
 stylesheet.rel = 'stylesheet'
 stylesheet.href = new URL('./views.css', import.meta.url).href
@@ -47,7 +50,7 @@ function control(name, label, handler) {
 }
 
 export function renderView(container, {
-  mode, root, selected, collapsed, viewState, onSelect, onToggle, onMove, onCheck, onAdd,
+  mode, root, selected, collapsed, viewState, onSelect, onToggle, onMove, onCheck, onAdd, onEdit,
 }) {
   const previous = activeViews.get(container)
   previous?.cleanup()
@@ -57,6 +60,7 @@ export function renderView(container, {
     ? document.activeElement : null
   const focusId = active?.closest('[data-id]')?.dataset.id
   const map = mode === 'map'
+  const columns = root.columns ?? []
   const view = el('div', `cm-view cv-${mode}`)
   const items = new Map()
   const table = map ? null : el('table')
@@ -65,7 +69,7 @@ export function renderView(container, {
     view.append(body)
   } else {
     const header = table.createTHead().insertRow()
-    for (const title of ['分组与用例', '验核', '标签', '添加']) {
+    for (const title of ['分组与用例', '验核', '级别', '标签', '描述', ...columns, '添加']) {
       header.append(el('th', '', title))
     }
     view.append(table)
@@ -82,7 +86,7 @@ export function renderView(container, {
     if (selected === id) item.setAttribute('aria-current', 'true')
     items.set(id, { item, parent, group })
     item.onclick = event => {
-      if (!event.target.closest('button')) onSelect(id)
+      if (!event.target.closest('button,input,textarea,a')) onSelect(id)
     }
 
     const line = el('div', 'cv-line')
@@ -112,15 +116,16 @@ export function renderView(container, {
       check.setAttribute('aria-pressed', String(checked))
       line.append(check)
     }
-    const name = el('button', 'cv-title', title || '未命名')
+    const name = el('button', 'cv-title')
+    renderMarkdown(name, title || '未命名')
     name.type = 'button'
     name.dataset.action = 'select'
-    name.title = [title, description].filter(Boolean).join('\n')
     name.onclick = () => onSelect(id)
     line.append(name)
-    if (description) {
+    if (map && description) {
       const note = el('span', 'cv-note')
-      note.title = description
+      note.setAttribute('role', 'img')
+      note.setAttribute('aria-label', '含描述，选中后可在详情查看')
       note.append(icon('note'))
       line.append(note)
     }
@@ -129,7 +134,8 @@ export function renderView(container, {
     const result = el('span', group ? 'cv-type' : checked ? 'cv-passed' : 'cv-pending',
       group ? (depth ? '分组' : '根分组') : status)
     const tags = el('div', 'cv-tags')
-    for (const tag of node.tags) tags.append(el('span', '', `#${tag}`))
+    renderTags(tags, node.tags)
+    const level = el('span', 'cv-level', node.level)
     const actions = el('div', 'cv-actions')
     if (group) {
       actions.append(
@@ -138,13 +144,31 @@ export function renderView(container, {
       )
     }
     if (map) {
+      if (node.level) line.insertBefore(level, name)
       if (!group) line.append(result)
       else line.append(actions)
       item.append(line)
-      if (tags.childElementCount) item.append(tags)
+      if (node.tags.length) item.append(tags)
       branch.append(item)
     } else {
-      for (const content of [line, result, tags, actions]) item.insertCell().append(content)
+      item.insertCell().append(line)
+      editable(name, node, 'title', '标题', onEdit, container, selected !== id && onSelect)
+      item.insertCell().append(result)
+      function cell(key, label) {
+        const button = el('button', `cv-cell-${key}`)
+        item.insertCell().append(button)
+        editable(button, node, key, label, onEdit, container)
+        return button
+      }
+      if (group) item.insertCell()
+      else cell('level', '级别').append(level)
+      cell('tags', '标签').append(tags)
+      renderMarkdown(cell('description', '描述'), description)
+      for (const column of columns) {
+        const field = cell('fields', column)
+        if (Object.hasOwn(node.fields, column)) field.textContent = node.fields[column]
+      }
+      item.insertCell().append(actions)
       body.append(item)
     }
     if (folded || !children.length) return

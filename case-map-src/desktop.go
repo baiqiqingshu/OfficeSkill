@@ -174,21 +174,33 @@ func (d *Desktop) Release(id string) error {
 }
 
 func (d *Desktop) Export(name, text string) (bool, error) {
-	if err := validateText(text); err != nil {
+	return d.exportFile(name, text, ".md", runtime.SaveDialogOptions{
+		Title: "另存 Markdown 副本", Filters: markdownFilter,
+	})
+}
+
+func (d *Desktop) ExportCSV(filename, text string) (bool, error) {
+	return d.exportFile(filename, text, ".csv", runtime.SaveDialogOptions{
+		Title:   "导出 CSV",
+		Filters: []runtime.FileFilter{{DisplayName: "CSV (*.csv)", Pattern: "*.csv"}},
+	})
+}
+
+func (d *Desktop) exportFile(name, text, suffix string, options runtime.SaveDialogOptions) (bool, error) {
+	if !validFilename(name, suffix) {
+		name = "用例脑图" + suffix
+	}
+	if err := validateOutput(name, text); err != nil {
 		return false, err
 	}
-	if !validName(name) {
-		name = "用例脑图.md"
-	}
-	path, err := runtime.SaveFileDialog(d.ctx, runtime.SaveDialogOptions{
-		Title: "另存 Markdown 副本", DefaultFilename: name, Filters: markdownFilter,
-	})
+	options.DefaultFilename = name
+	path, err := runtime.SaveFileDialog(d.ctx, options)
 	if err != nil || path == "" {
 		return false, err
 	}
 	d.mu.Lock()
 	defer d.mu.Unlock()
-	s, err := openStore(path)
+	s, err := openLocalStore(path, suffix)
 	if err != nil {
 		return false, err
 	}

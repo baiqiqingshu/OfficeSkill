@@ -143,6 +143,60 @@ body {
 }
 #group, #case { color: var(--accent) }
 #summary { margin-left: auto }
+#query {
+  min-height: 46px;
+  gap: 7px;
+  padding-block: 5px;
+  background: #f9faff;
+  font-size: 13px;
+}
+#query > * { flex: none }
+#query :is(input, select), #manager input {
+  height: 33px;
+  padding: 4px 9px;
+  border: 1px solid #cdd6e5;
+  border-radius: 7px;
+  background: white;
+  min-width: 0;
+}
+#query select { max-width: 155px }
+#query button { padding-inline: 7px }
+#query #search { width: clamp(175px, 18vw, 290px) }
+#columnFilters { display: flex; gap: 7px }
+#columnFilters input { width: 144px }
+#query :is(input:not(:placeholder-shown), select:has(option:checked:not([value=""]))) {
+  background: var(--tint);
+  border-color: #acb9f1;
+}
+#results { color: var(--accent); white-space: nowrap }
+#manager {
+  width: min(430px, 92vw);
+  max-height: 80vh;
+  padding: 20px;
+  border: none;
+  border-radius: 12px;
+  color: var(--ink);
+  box-shadow: 0 16px 42px #13245133;
+}
+#manager::backdrop { background: #1725424a }
+#manager form { display: flex; gap: 6px; align-items: center; margin-top: 8px }
+#manager input { flex: 1 }
+#newColumn { padding-top: 12px; border-top: 1px solid var(--line) }
+#manager button[type=button], #columnError { color: #b13434 }
+#columnError { margin-top: 10px; overflow-wrap: anywhere }
+#feedback {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 9px 16px;
+  color: white;
+  background: var(--ink);
+  border-radius: 8px;
+  z-index: 101;
+  pointer-events: none;
+  overflow-wrap: anywhere;
+}
 #workspace {
   display: flex;
   flex: 1;
@@ -161,6 +215,7 @@ body {
 .heading h2 { font-size: 17px; margin: 0 }
 #kind { color: var(--accent); background: var(--tint); border-radius: 6px; padding: 4px 9px; font-size: 12px; gap: 5px }
 #kind svg { width: 16px; height: 16px }
+#outsideFilter { font-size: 13px; color: #995010 }
 #details label { display: block; color: #465773; font-size: 13px; font-weight: 600; margin-bottom: 18px }
 #details :is(input:not([type=checkbox]), select, textarea) {
   display: block;
@@ -176,6 +231,15 @@ body {
 }
 #details textarea { resize: vertical; min-height: 90px; line-height: 1.75 }
 #details :is(input,textarea)::placeholder { color: #65758c }
+#details :is(#titlePreview, #tagPreview, #descriptionPreview) {
+  margin: -9px 0 18px;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+}
+#details :is(#titlePreview, #tagPreview, #descriptionPreview):empty { display: none }
+#tagPreview { display: flex; flex-wrap: wrap; gap: 5px }
+#tagPreview .rich-tag { background: var(--tint); color: var(--accent); padding: 2px 6px; border-radius: 5px }
+#descriptionPreview { border-left: 2px solid #acb9f1; padding-left: 10px }
 #details #verification { display: flex; cursor: pointer }
 #checked { margin: 0; width: 17px; height: 17px; cursor: pointer; accent-color: #087956 }
 #verification:has(:checked) { color: #087956 }
