@@ -35,6 +35,10 @@
       "path": ".agents/skills/webapp-testing"
     },
     {
+      "name": "case-map",
+      "path": ".agents/skills/case-map"
+    },
+    {
       "name": "docx",
       "path": ".agents/skills/docx"
     },

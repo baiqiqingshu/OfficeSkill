@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>用例脑图</title>
+  <link rel="stylesheet" href="./app.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <header class="bar chrome">
+    <h1><span class="brand" data-icon="map"></span>用例脑图</h1>
+    <span id="filename"></span>
+    <span id="status" role="status">正在读取…</span>
+    <button id="download" data-icon="download" disabled>下载 Markdown</button>
+    <button id="save" class="primary" data-icon="save" disabled>保存</button>
+  </header>
+  <div class="notice chrome" id="notice" hidden>
+    <span role="alert" id="error"></span>
+    <button id="reload">重新读取</button>
+  </div>
+  <div class="toolbar chrome" id="tools" hidden>
+    <nav aria-label="视图">
+      <button data-mode="map" data-icon="map">脑图</button>
+      <button data-mode="table" data-icon="table">树表</button>
+      <button data-mode="source" data-icon="code">源码</button>
+    </nav>
+    <button id="undo" data-icon="undo" title="撤销 (Ctrl+Z)">撤销</button>
+    <div id="actions">
+      <button id="expand" data-icon="expand">全部展开</button>
+      <button id="collapse" data-icon="fold">全部折叠</button>
+      <button id="group" data-icon="group">添加分组</button>
+      <button id="case" data-icon="case">添加用例</button>
+    </div>
+    <span id="summary"></span>
+  </div>
+  <main id="workspace" hidden>
+    <div id="view"></div>
+    <aside class="chrome" id="details" aria-label="节点详情">
+      <div class="heading">
+        <h2>节点详情</h2>
+        <span id="kind"></span>
+      </div>
+      <label>标题<input id="title" autocomplete="off" required></label>
+      <label id="verification"><input type="checkbox" id="checked">验核通过</label>
+      <label>标签<input id="tags" placeholder="多个标签用空格分隔" autocomplete="off"></label>
+      <label>描述<textarea id="description" rows="6" placeholder="补充操作步骤、预期结果或验核记录"></textarea></label>
+      <section id="position">
+        <label>所属分组<select id="parent"></select></label>
+        <div class="moves">
+          <button id="up" data-icon="up">上移</button>
+          <button id="down" data-icon="down">下移</button>
+          <button id="remove" data-icon="remove">删除</button>
+        </div>
+      </section>
+    </aside>
+    <div class="chrome" id="editor" hidden>
+      <textarea id="source" spellcheck="false" wrap="off" aria-label="Markdown 源码"></textarea>
+      <footer>Markdown · 每层缩进两个空格，切换视图或保存时校验</footer>
+    </div>
+  </main>
+</body>
+</html>

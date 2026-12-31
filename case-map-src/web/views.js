@@ -1,0 +1,350 @@
+const stylesheet = document.createElement('link')
+stylesheet.rel = 'stylesheet'
+stylesheet.href = new URL('./views.css', import.meta.url).href
+document.head.append(stylesheet)
+
+const positions = new WeakMap()
+const paths = {
+  folder: 'M3 7V5a1 1 0 0 1 1-1h6l3 3h7a1 1 0 0 1 1 1v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Zm0 2h18',
+  pending: 'M5 3h14q2 0 2 2v14q0 2-2 2H5q-2 0-2-2V5q0-2 2-2Z',
+  passed: 'M5 3h14q2 0 2 2v14q0 2-2 2H5q-2 0-2-2V5q0-2 2-2ZM7 12l3 3 7-7',
+  expand: 'M9 5l7 7-7 7',
+  collapse: 'M5 9l7 7 7-7',
+  addGroup: 'M3 9V5h7l3 3h8v5M3 9v10h9m6-5v8m-4-4h8',
+  addCase: 'M12 20H4V4h16v8M8 9h8m-8 4h4m6 1v8m-4-4h8',
+  minus: 'M5 12h14',
+  plus: 'M5 12h14M12 5v14',
+  fit: 'M3 9V4h5m8 0h5v5m0 6v5h-5m-8 0H3v-5',
+  note: 'M5 3h14v12l-6 6H5ZM13 21v-6h6M9 8h6m-6 4h3',
+}
+
+function icon(name) {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+  svg.setAttribute('viewBox', '0 0 24 24')
+  svg.setAttribute('aria-hidden', 'true')
+  const path = document.createElementNS(svg.namespaceURI, 'path')
+  path.setAttribute('d', paths[name])
+  svg.append(path)
+  return svg
+}
+
+function el(tag, cls, text) {
+  const element = document.createElement(tag)
+  if (cls) element.className = cls
+  if (text != null) element.textContent = text
+  return element
+}
+
+function control(name, label, handler) {
+  const button = el('button', 'cv-control')
+  button.type = 'button'
+  button.title = label
+  button.setAttribute('aria-label', label)
+  button.dataset.action = name
+  button.append(icon(name))
+  button.onclick = handler
+  return button
+}
+
+export function renderView(container, {
+  mode, root, selected, collapsed, onSelect, onToggle, onMove, onCheck, onAdd,
+}) {
+  const state = positions.get(container) || { left: 0, top: 0 }
+  positions.set(container, state)
+  state.cleanup?.()
+  state.panBy = null
+  const active = container.contains(document.activeElement) ? document.activeElement : null
+  const focusId = active?.closest('[data-id]')?.dataset.id
+  const map = mode === 'map'
+  const view = el('div', `cm-view cv-${mode}`)
+  const items = new Map()
+  const table = map ? null : el('table')
+  const body = map ? el('div', 'cv-world') : table.createTBody()
+  if (map) {
+    view.append(body)
+  } else {
+    const header = table.createTHead().insertRow()
+    for (const title of ['分组与用例', '验核', '标签', '添加']) {
+      header.append(el('th', '', title))
+    }
+    view.append(table)
+  }
+
+  function visit(node, parent, depth, branch) {
+    const { id, title, children, description, checked } = node
+    const group = node.type === 'group'
+    const folded = collapsed.has(id)
+    const item = el(map ? 'div' : 'tr', 'cv-item')
+    item.dataset.id = id
+    item.dataset.kind = depth === 0 ? 'root' : node.type
+    item.draggable = depth > 0
+    if (selected === id) item.setAttribute('aria-current', 'true')
+    items.set(id, { item, parent, group })
+    item.onclick = event => {
+      if (!event.target.closest('button')) onSelect(id)
+    }
+
+    const line = el('div', 'cv-line')
+    if (!map) line.style.paddingInlineStart = `${depth * 22}px`
+    if (children.length) {
+      const toggle = control(folded ? 'expand' : 'collapse', folded ? '展开' : '折叠', () => {
+        if (map) state.anchor = { id, y: item.getBoundingClientRect().top }
+        onToggle(id)
+      })
+      toggle.setAttribute('aria-expanded', String(!folded))
+      toggle.dataset.action = 'toggle'
+      line.append(toggle)
+    } else if (!map) {
+      line.append(el('span', 'cv-space'))
+    }
+    const status = checked ? '通过' : '待验'
+    if (group) {
+      line.append(icon('folder'))
+    } else {
+      const check = control(checked ? 'passed' : 'pending', checked ? '改为待验' : '标记通过', () => onCheck(id))
+      check.dataset.action = 'check'
+      check.setAttribute('aria-pressed', String(checked))
+      line.append(check)
+    }
+    const name = el('button', 'cv-title', title || '未命名')
+    name.type = 'button'
+    name.dataset.action = 'select'
+    name.title = [title, description].filter(Boolean).join('\n')
+    name.onclick = () => onSelect(id)
+    line.append(name)
+    if (description) {
+      const note = el('span', 'cv-note')
+      note.title = description
+      note.append(icon('note'))
+      line.append(note)
+    }
+    if (group && folded && children.length) line.append(el('span', 'cv-count', children.length))
+
+    const result = el('span', group ? 'cv-type' : checked ? 'cv-passed' : 'cv-pending',
+      group ? (depth ? '分组' : '根分组') : status)
+    const tags = el('div', 'cv-tags')
+    for (const tag of node.tags) tags.append(el('span', '', `#${tag}`))
+    const actions = el('div', 'cv-actions')
+    if (group) {
+      actions.append(
+        control('addGroup', '添加分组', () => onAdd(id, 'group')),
+        control('addCase', '添加用例', () => onAdd(id, 'case')),
+      )
+    }
+    if (map) {
+      if (!group) line.append(result)
+      else line.append(actions)
+      item.append(line)
+      if (tags.childElementCount) item.append(tags)
+      branch.append(item)
+    } else {
+      for (const content of [line, result, tags, actions]) item.insertCell().append(content)
+      body.append(item)
+    }
+    if (folded || !children.length) return
+    const list = map ? el('div', 'cv-children') : null
+    if (map) branch.append(list)
+    for (const child of children) {
+      const next = map ? el('div', 'cv-branch') : null
+      if (map) list.append(next)
+      visit(child, id, depth + 1, next)
+    }
+  }
+
+  visit(root, null, 0, body)
+  container.replaceChildren(view)
+  if (map) {
+    setupCanvas(view, body, state, items)
+  } else {
+    const restore = () => view.scrollTo(state.left, state.top)
+    restore()
+    if (!stylesheet.sheet) stylesheet.addEventListener('load', restore, { once: true })
+    view.onscroll = () => {
+      state.left = view.scrollLeft
+      state.top = view.scrollTop
+    }
+    state.cleanup = () => {
+      stylesheet.removeEventListener('load', restore)
+      if (view.clientHeight) view.onscroll()
+      view.onscroll = null
+    }
+  }
+  bindDrag(view, items, onMove, state.panBy)
+  if (focusId) {
+    const row = items.get(focusId)?.item
+    row?.querySelector(`[data-action="${active.dataset.action}"]`)?.focus({ preventScroll: true })
+  }
+}
+
+function bindDrag(view, items, onMove, panBy) {
+  let source, target, position
+  function clearTarget() {
+    if (target) delete target.dataset.drop
+    target = null
+  }
+  function reset() {
+    clearTarget()
+    source?.classList.remove('cv-moving')
+    source = null
+  }
+  view.ondragstart = event => {
+    source = event.target.closest('[data-id]')
+    if (!source?.draggable) return event.preventDefault()
+    event.dataTransfer.effectAllowed = 'move'
+    event.dataTransfer.setData('text/plain', source.dataset.id)
+    source.classList.add('cv-moving')
+  }
+  view.ondragover = event => {
+    if (!source) return
+    clearTarget()
+    if (panBy) {
+      const bounds = view.getBoundingClientRect()
+      const step = distance => Math.max(0, 32 - distance)
+      panBy(step(event.clientX - bounds.left) - step(bounds.right - event.clientX),
+        step(event.clientY - bounds.top) - step(bounds.bottom - event.clientY))
+    }
+    const item = event.target.closest('[data-id]')
+    if (!item) return
+    const id = item.dataset.id
+    for (let key = id; key !== null; key = items.get(key).parent) {
+      if (key === source.dataset.id) return
+    }
+    const { group, parent } = items.get(id)
+    const rect = item.getBoundingClientRect()
+    const ratio = (event.clientY - rect.top) / rect.height
+    position = parent === null || (group && ratio > .25 && ratio < .75)
+      ? 'inside' : ratio < .5 ? 'before' : 'after'
+    target = item
+    target.dataset.drop = position
+    event.preventDefault()
+    event.dataTransfer.dropEffect = 'move'
+  }
+  view.ondragleave = event => {
+    if (!view.contains(event.relatedTarget)) clearTarget()
+  }
+  view.ondragend = reset
+  view.ondrop = event => {
+    event.preventDefault()
+    if (!source || !target || !target.contains(event.target)) return reset()
+    const args = [source.dataset.id, target.dataset.id, position]
+    reset()
+    onMove(...args)
+  }
+}
+
+function setupCanvas(view, world, state, items) {
+  const tools = el('div', 'cv-tools')
+  const percent = el('button', 'cv-percent')
+  percent.type = 'button'
+  percent.title = '恢复原始大小'
+  const less = control('minus', '缩小', () => zoom(state.camera.scale / 1.2))
+  const more = control('plus', '放大', () => zoom(state.camera.scale * 1.2))
+  percent.onclick = () => zoom(1)
+  tools.append(less, percent, more, control('fit', '适应画布', () => fit(true)))
+  view.append(tools)
+  const min = .05, max = 2.5
+  function draw() {
+    const { x, y, scale } = state.camera
+    world.style.transform = `translate(${x}px, ${y}px) scale(${scale})`
+    percent.textContent = `${Math.round(scale * 100)}%`
+    less.disabled = scale <= min
+    more.disabled = scale >= max
+  }
+  function fit(all) {
+    const w = view.clientWidth, h = view.clientHeight - 48
+    const width = world.offsetWidth, height = world.offsetHeight
+    if (!w || !width || !height || h <= 0) return
+    // 高树允许纵向平移，但不能用高度的可读性下限阻止窄屏适配宽度。
+    const heightScale = Math.max(all ? min : .75, (h - 56) / height)
+    const scale = Math.max(min, Math.min(1, (w - 64) / width, heightScale))
+    state.camera = {
+      scale, x: Math.max(24, (w - width * scale) / 2),
+      y: (h - height * scale) / 2,
+    }
+    draw()
+  }
+  function zoom(value, cx = view.clientWidth / 2, cy = view.clientHeight / 2) {
+    const camera = state.camera
+    const scale = Math.min(max, Math.max(min, value))
+    camera.x = cx + (camera.x - cx) * scale / camera.scale
+    camera.y = cy + (camera.y - cy) * scale / camera.scale
+    camera.scale = scale
+    draw()
+  }
+  function hasVisibleNode() {
+    // 大树的外接矩形可能只在空白区域与视口相交，按实际节点判断。
+    const bounds = view.getBoundingClientRect()
+    for (const { item } of items.values()) {
+      const rect = item.getBoundingClientRect()
+      if (rect.right > bounds.left + 8 && rect.left < bounds.right - 8 &&
+          rect.bottom > bounds.top + 8 && rect.top < bounds.bottom - 48) return true
+    }
+    return false
+  }
+  let contentWidth, contentHeight
+  function initialize() {
+    const width = view.clientWidth, height = view.clientHeight
+    if (!stylesheet.sheet || !width || height <= 48 || !world.offsetWidth || !world.offsetHeight) return
+    // 视口尺寸跨视图保存，内容尺寸仅用于跳过本次渲染重复的观察回调。
+    const resized = width !== state.viewport?.width || height !== state.viewport?.height
+    if (!resized && contentWidth === world.offsetWidth && contentHeight === world.offsetHeight) return
+    contentWidth = world.offsetWidth
+    contentHeight = world.offsetHeight
+    if (resized || !state.camera) {
+      state.viewport = { width, height }
+      state.anchor = null
+      fit(false)
+      return
+    }
+    draw()
+    if (state.anchor) {
+      const anchor = items.get(state.anchor.id)
+      if (anchor) state.camera.y += state.anchor.y - anchor.item.getBoundingClientRect().top
+      state.anchor = null
+      draw()
+    }
+    if (!hasVisibleNode()) fit(false)
+  }
+  initialize()
+  state.panBy = (dx, dy) => {
+    if (!state.camera || (!dx && !dy)) return
+    state.camera.x += dx
+    state.camera.y += dy
+    draw()
+  }
+  const observer = new ResizeObserver(initialize)
+  observer.observe(view)
+  observer.observe(world)
+  stylesheet.addEventListener('load', initialize)
+  state.cleanup = () => {
+    observer.disconnect()
+    stylesheet.removeEventListener('load', initialize)
+  }
+
+  view.onwheel = event => {
+    if (!state.camera) return
+    event.preventDefault()
+    const bounds = view.getBoundingClientRect()
+    const delta = event.deltaY * (event.deltaMode ? 16 : 1)
+    zoom(state.camera.scale * Math.exp(-delta * .0015),
+      event.clientX - bounds.left, event.clientY - bounds.top)
+  }
+  let pan
+  view.onpointerdown = event => {
+    if (!state.camera || !event.isPrimary || event.button !== 0 ||
+      event.target.closest('.cv-item,.cv-tools')) return
+    view.setPointerCapture(event.pointerId)
+    view.classList.add('cv-panning')
+    pan = { id: event.pointerId, x: event.clientX - state.camera.x, y: event.clientY - state.camera.y }
+  }
+  view.onpointermove = event => {
+    if (pan?.id !== event.pointerId) return
+    state.camera.x = event.clientX - pan.x
+    state.camera.y = event.clientY - pan.y
+    draw()
+  }
+  view.onlostpointercapture = () => {
+    view.classList.remove('cv-panning')
+    pan = null
+  }
+}

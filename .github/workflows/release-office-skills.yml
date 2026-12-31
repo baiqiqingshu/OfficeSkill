@@ -13,6 +13,7 @@ on:
       - .agents/skills/ucd-studio/**
       - .agents/skills/uml-studio/**
       - .agents/skills/webapp-testing/**
+      - .agents/skills/case-map/**
       - .agents/skills/docx/**
       - .agents/skills/ai-study/**
       - .agents/skills/task-handoff/**
