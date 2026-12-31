@@ -16,7 +16,6 @@ import (
 	"net/http"
 	"net/url"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
 	"time"
@@ -120,14 +119,21 @@ func respondDocument(w http.ResponseWriter, doc document, err error) {
 	}
 }
 
-func (s *store) handler(host, prefix string) http.Handler {
-	origin := "http://" + host
+func secureHeaders(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		h := w.Header()
 		h.Set("Cache-Control", "no-store")
 		h.Set("Referrer-Policy", "same-origin")
 		h.Set("X-Content-Type-Options", "nosniff")
 		h.Set("Content-Security-Policy", "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'")
+		next.ServeHTTP(w, r)
+	})
+}
+
+func (s *store) handler(host, prefix string) http.Handler {
+	origin := "http://" + host
+	return secureHeaders(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		h := w.Header()
 		name, ok := strings.CutPrefix(r.URL.Path, prefix)
 		if r.Host != host || !ok {
 			fail(w, 404, "地址无效")
@@ -169,13 +175,18 @@ func (s *store) handler(host, prefix string) http.Handler {
 			h.Set("Content-Type", "text/html; charset=utf-8")
 		}
 		http.ServeContent(w, r, name, time.Time{}, bytes.NewReader(data))
-	})
+	}))
 }
 
 func run() error {
-	noOpen := flag.Bool("no-open", false, "不自动打开浏览器")
-	flag.Usage = func() { fmt.Fprintln(os.Stderr, "用法：case-map.exe [--no-open] [文件.md]") }
+	noOpen := flag.Bool("no-open", false, "仅启动本机 HTTP 服务")
+	flag.Usage = func() {
+		fmt.Fprintln(os.Stderr, "用法：case-map.exe [文件.md ...] 或 case-map.exe --no-open [文件.md]")
+	}
 	flag.Parse()
+	if !*noOpen {
+		return runDesktop(flag.Args())
+	}
 	s := &store{}
 	switch flag.NArg() {
 	case 0:
@@ -200,16 +211,6 @@ func run() error {
 	prefix := "/" + rand.Text() + "/"
 	url := "http://" + host + prefix
 	fmt.Println(url)
-	if !*noOpen {
-		go func() {
-			system := filepath.Join(os.Getenv("SystemRoot"), "System32")
-			cmd := exec.Command(filepath.Join(system, "rundll32.exe"), "url.dll,FileProtocolHandler", url)
-			cmd.Dir = system
-			if err := cmd.Run(); err != nil {
-				log.Println("请手动打开上述网址：", err)
-			}
-		}()
-	}
 	server := http.Server{
 		Handler:           s.handler(host, prefix),
 		ReadHeaderTimeout: 5 * time.Second,

@@ -23,7 +23,7 @@ var example string
 const maxSize = 16 << 20
 
 var (
-	errConflict = errors.New("原文件已更改或移除，请先下载当前编辑内容，再重新加载")
+	errConflict = errors.New("保存冲突：原文件已更改或移除，请先另存副本，再重新加载")
 	errInvalid  = errors.New("需要非空的 UTF-8 Markdown 文本，不能包含二进制控制字符")
 	errTooLarge = errors.New("Markdown 文件不能超过 16 MiB")
 )
@@ -128,6 +128,14 @@ func (s *store) readFile() (document, error) {
 }
 
 func (s *store) save(text, revision string) (document, error) {
+	if revision == "" {
+		return document{}, errConflict
+	}
+	return s.write(text, revision)
+}
+
+// 仅另存新文件时允许空版本，以硬链接原子发布且不覆盖并发创建的文件。
+func (s *store) write(text, revision string) (document, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.dir == nil {
@@ -148,6 +156,16 @@ func (s *store) save(text, revision string) (document, error) {
 	}
 	if closeErr := f.Close(); err == nil {
 		err = closeErr
+	}
+	if err == nil && revision == "" {
+		err = s.dir.Link(temp, s.name)
+		if err == nil {
+			s.dir.Remove(temp)
+			return snapshot(s.name, text), nil
+		}
+		if errors.Is(err, os.ErrExist) {
+			err = errConflict
+		}
 	}
 	if err == nil {
 		var current document

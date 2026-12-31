@@ -18,12 +18,12 @@ mkdirSync(temp, { recursive: true });
 const stage = mkdtempSync(join(temp, 'case-map-'));
 try {
   for (const name of readdirSync(src)) {
-    if (name === 'go.mod' || name.endsWith('.go')) {
+    if (name === 'go.mod' || name === 'go.sum' || name.endsWith('.go')) {
       copyFileSync(join(src, name), join(stage, name));
     }
   }
   cpSync(join(src, 'web'), join(stage, 'web'), { recursive: true });
-  for (const name of ['index.html', 'app.js', 'model.js']) {
+  for (const name of ['index.html', 'app.js', 'window.js', 'model.js']) {
     accessSync(join(stage, 'web', name));
   }
   copyFileSync(example, join(stage, 'example.md'));
@@ -32,9 +32,14 @@ try {
     throw new Error(`示例不能为空：${example}`);
   }
 
+  execFileSync('go', [
+    'run', '-mod=readonly', './cmd/icon', join(stage, 'icon_windows_amd64.syso'),
+  ], { cwd: src, env: { ...process.env, GOWORK: 'off' }, stdio: 'inherit' });
+
   const exe = join(stage, 'case-map.exe');
   execFileSync('go', [
-    'build', '-trimpath', '-buildvcs=false', '-ldflags=-s -w', '-o', exe, '.',
+    'build', '-mod=readonly', '-tags=desktop,production', '-trimpath', '-buildvcs=false',
+    '-ldflags=-s -w -H=windowsgui', '-o', exe, '.',
   ], {
     cwd: stage,
     env: { ...process.env, GOOS: 'windows', GOARCH: 'amd64', CGO_ENABLED: '0', GOWORK: 'off' },

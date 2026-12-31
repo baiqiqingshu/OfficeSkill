@@ -25,6 +25,8 @@ function icon(name) {
 document.querySelectorAll('[data-icon]').forEach(el => el.insertAdjacentHTML('afterbegin', icon(el.dataset.icon)))
 
 const tabs = []
+const desktop = window.go?.main?.Desktop
+let quitting = false
 let active = null, editing = null
 const nodes = new Map(), parents = new Map()
 const source = $('source')
@@ -33,7 +35,8 @@ const currentText = tab => tab.sourceDraft ?? tab.text
 const normalize = value => value.replace(/\r\n?/g, '\n')
 const dirty = tab => Boolean(tab.draftError || currentText(tab) !== tab.baseline)
 const label = tab => tab.file.name || '示例文档'
-const writable = tab => !tab.imported && Boolean(tab.file.name)
+const writable = tab => desktop ? Boolean(tab.file.id) : !tab.imported && Boolean(tab.file.name)
+const errorText = err => err?.message || String(err)
 
 function createTab(file, imported = false) {
   const text = normalize(file.text)
@@ -68,13 +71,14 @@ function updateTab(tab) {
   select.title = [label(tab), tab.imported ? '下载副本' : '', tab.conflict ? '保存冲突' : changed ? '未保存' : ''].filter(Boolean).join(' · ')
   select.setAttribute('aria-label', select.title)
   tab.item.classList.toggle('changed', changed || tab.conflict)
-  tab.item.lastChild.disabled = tab.busy
+  tab.item.lastChild.disabled = tab.busy || Boolean(tab.closing)
 }
 
 function activate(tab) {
-  if (active === tab) return
+  if (tab && active === tab) return
   const previous = active
   if (previous) {
+    if (desktop && tabs.includes(previous)) flush(previous)
     if (previous.mode === 'source') {
       previous.cursor = [source.selectionStart, source.selectionEnd]
       previous.scroll = [source.scrollLeft, source.scrollTop]
@@ -104,20 +108,40 @@ function activate(tab) {
   tab.item.scrollIntoView({ block: 'nearest', inline: 'nearest' })
 }
 
-function closeTab(tab) {
-  if (tab.busy || (dirty(tab) && !confirm(`“${label(tab)}”有未保存的修改。放弃修改并关闭？`))) return
+async function closeTab(tab) {
+  if (tab.busy || tab.closing || quitting) return
+  if (desktop) {
+    tab.closing = true
+    updateTab(tab)
+    await flush(tab)
+    tab.closing = false
+    refresh(tab)
+  }
+  const warning = desktop ? tab.message || (tab.conflict ? '保存冲突' : '') : ''
+  if (dirty(tab) && !confirm(`${warning}\n“${label(tab)}”有未保存的修改。放弃修改并关闭？`.trim())) return
   const index = tabs.indexOf(tab)
+  if (index < 0) return
   tabs.splice(index, 1)
   tab.item.remove()
-  if (!tab.imported) $('reopen').hidden = false
+  if (desktop ? !tabs.length : !tab.imported) $('reopen').hidden = false
   if (active === tab) activate(tabs[index] || tabs.at(-1) || null)
+  // 先完成当前标签的移除和切换，释放返回后不再修改活动标签。
+  if (desktop && tab.file.id) {
+    try {
+      await desktop.Release(tab.file.id)
+    } catch (err) {
+      const message = `释放“${label(tab)}”失败：${errorText(err)}`
+      $('importError').textContent = $('importNotice').hidden ? message : `${$('importError').textContent}\n${message}`
+      $('importNotice').hidden = false
+    }
+  }
 }
 
 function notice(message = '') {
   if (active) active.message = message
   const conflict = active?.conflict
   $('notice').hidden = !message && !conflict
-  $('error').textContent = message || (conflict ? '文件已被其他程序修改。请先下载当前副本，再重新读取磁盘文件。' : '')
+  $('error').textContent = message || (conflict ? `文件已被其他程序修改。请先${desktop ? '另存' : '下载'}当前副本，再重新读取磁盘文件。` : '')
   $('reload').hidden = Boolean(active) && !conflict
 }
 
@@ -126,10 +150,10 @@ function status() {
   updateTab(active)
   $('save').hidden = !writable(active)
   $('download').classList.toggle('primary', !writable(active))
-  $('save').disabled = busy || conflict
-  $('download').disabled = busy
+  $('save').disabled = busy || conflict || Boolean(active.saving || active.closing)
+  $('download').disabled = busy || Boolean(active.closing)
   $('undo').disabled = !history.length && !draftError && (sourceDraft ?? text) === text
-  $('status').textContent = busy ? '处理中…' : conflict ? '保存冲突' : dirty(active) ? '未保存' : active.imported ? '仅下载副本' : writable(active) ? '已同步' : '示例沙盒'
+  $('status').textContent = busy ? '处理中…' : active.saving ? '保存中…' : conflict ? '保存冲突' : dirty(active) ? '未保存' : active.imported ? '仅下载副本' : writable(active) ? '已同步' : '示例沙盒'
   $('status').classList.toggle('changed', dirty(active) || conflict)
 }
 
@@ -262,6 +286,7 @@ function change(action) {
     return notice(err.message)
   }
   render()
+  scheduleSave()
 }
 
 function add(parentId, type) {
@@ -322,6 +347,7 @@ function edit(event) {
   }
   notice(active.draftError)
   status()
+  scheduleSave()
   if (!active.draftError) drawView()
 }
 
@@ -353,6 +379,7 @@ function undo() {
     restore()
   }
   render()
+  scheduleSave()
 }
 
 document.querySelectorAll('[data-mode]').forEach(btn => {
@@ -362,7 +389,7 @@ document.querySelectorAll('[data-mode]').forEach(btn => {
     render()
   }
 })
-source.oninput = () => { active.sourceDraft = source.value; notice(); status() }
+source.oninput = () => { active.sourceDraft = source.value; notice(); status(); scheduleSave() }
 for (const id of fields) {
   $(id).oninput = edit
   $(id).onblur = () => { editing = null }
@@ -422,28 +449,61 @@ function append(tab) {
   updateTab(tab)
 }
 
+function openDocuments(files) {
+  const failures = []
+  let next
+  for (const file of files || []) {
+    if (file.error) {
+      failures.push(`${file.name}：${file.error}`)
+      continue
+    }
+    next = tabs.find(t => t.file.id === file.id)
+    if (!next) {
+      next = createTab(file)
+      append(next)
+    }
+  }
+  if (next) activate(next)
+  else if (!active) activate(null)
+  $('reopen').hidden = Boolean(active)
+  $('importError').textContent = failures.join('\n')
+  $('importNotice').hidden = !failures.length
+}
+
+async function openDesktop(initial = false) {
+  try {
+    openDocuments(await (initial ? desktop.Initial() : desktop.Open()))
+  } catch (err) {
+    openDocuments([{ name: '打开失败', error: errorText(err) }])
+  }
+}
+
 async function load() {
   const start = active
-  const tab = tabs.find(t => !t.imported)
+  const tab = desktop ? active : tabs.find(t => !t.imported)
+  if (desktop && !tab) return openDesktop(true)
   if (tab && tab !== active) return activate(tab)
-  if ($('reopen').disabled || tab?.busy || (tab && dirty(tab) && !confirm('重新读取会丢弃本图未保存的修改，确定继续？'))) return
+  if ($('reopen').disabled || tab?.busy || tab?.saving || tab?.closing || (tab && dirty(tab) && !confirm('重新读取会丢弃本图未保存的修改，确定继续？'))) return
   $('reopen').disabled = $('reload').disabled = true
   if (tab) {
+    clearTimeout(tab.timer)
     tab.busy = tab.loading = true
     $('workspace').inert = $('tools').inert = true
     status()
   }
   try {
-    const next = createTab(await request())
+    const file = desktop ? await desktop.Read(tab.file.id) : await request()
+    if (file.error) throw new Error(file.error)
+    const next = createTab(file)
     if (tab) {
       tabs[tabs.indexOf(tab)] = next
       tab.item.replaceWith(next.item)
       updateTab(next)
     } else append(next)
     if (active === start || !active) activate(next)
-    $('reopen').hidden = true
+    if (!desktop) $('reopen').hidden = true
   } catch (err) {
-    const message = `读取失败：${err.message}。请检查本地服务后重试。`
+    const message = `读取失败：${errorText(err)}` + (desktop ? '' : '。请检查本地服务后重试。')
     if (tab) tab.message = message
     if (!active || active === start) notice(message)
     if (!active) $('status').textContent = '读取失败'
@@ -460,9 +520,25 @@ async function load() {
   }
 }
 
-function download() {
+async function download() {
   if (!active || active.busy || !validate()) return
-  const { text, file } = active
+  const tab = active
+  const { text, file } = tab
+  if (desktop) {
+    tab.busy = true
+    status()
+    try {
+      return await desktop.Export(file.name || '用例脑图.md', text)
+    } catch (err) {
+      tab.message = `另存副本失败：${errorText(err)}`
+      if (active === tab) notice(tab.message)
+    } finally {
+      tab.busy = false
+      if (active === tab) status()
+      else updateTab(tab)
+    }
+    return
+  }
   const a = document.createElement('a')
   a.href = URL.createObjectURL(new Blob([text], { type: 'text/markdown;charset=utf-8' }))
   a.download = file.name.split(/[\\/]/).pop() || '用例脑图.md'
@@ -470,11 +546,82 @@ function download() {
   setTimeout(() => URL.revokeObjectURL(a.href), 30000)
 }
 
+function scheduleSave() {
+  const tab = active
+  if (!desktop || !writable(tab)) return
+  clearTimeout(tab.timer)
+  if (!tab.draftError && !tab.conflict && dirty(tab)) {
+    tab.timer = setTimeout(() => flush(tab), 600)
+  }
+}
+
+function refresh(tab) {
+  if (tab !== active) return updateTab(tab)
+  notice(tab.message)
+  status()
+}
+
+// 每个标签只允许一笔在途写入。响应只推进磁盘基线，不能覆盖后续编辑或光标。
+async function writeChanges(tab) {
+  while (dirty(tab) && !tab.draftError) {
+    clearTimeout(tab.timer)
+    const text = currentText(tab)
+    try {
+      parse(text)
+      const file = await desktop.Save(tab.file.id, text, tab.file.revision)
+      if (file.error) throw new Error(file.error)
+      tab.file = file
+      tab.baseline = normalize(file.text)
+      if (currentText(tab) === text) break
+    } catch (err) {
+      const message = errorText(err)
+      tab.conflict = message.includes('冲突')
+      if (tab.conflict || currentText(tab) === text) {
+        tab.message = tab.conflict ? '' : `未保存：${message}`
+      }
+      break
+    }
+  }
+}
+
+function flush(tab) {
+  clearTimeout(tab.timer)
+  if (tab.saving) return tab.saving
+  if (!writable(tab) || tab.loading || tab.conflict || tab.draftError || !dirty(tab)) return
+  tab.message = ''
+  tab.saving = writeChanges(tab).finally(() => {
+    tab.saving = null
+    refresh(tab)
+  })
+  refresh(tab)
+  return tab.saving
+}
+
+async function closeDesktop() {
+  if (quitting) return
+  if (tabs.some(tab => tab.busy || tab.closing)) return alert('正在处理文件，请稍后再关闭。')
+  quitting = document.body.inert = true
+  try {
+    await Promise.all(tabs.map(flush))
+    const unsaved = tabs.filter(dirty)
+    if (unsaved.length) {
+      const list = unsaved.map(tab => `${label(tab)}：${tab.conflict ? '保存冲突' : tab.message || '未保存'}`)
+      if (!confirm(`${list.join('\n')}\n放弃以上未保存的修改并退出？`)) return
+    }
+    await desktop.FinishClose()
+  } catch (err) {
+    alert(`退出失败：${errorText(err)}`)
+  } finally {
+    quitting = document.body.inert = false
+  }
+}
+
 async function save() {
   const tab = active
-  if (!tab || tab.busy) return
+  if (!tab || tab.busy || tab.closing) return
   if (!writable(tab)) return download()
   if (tab.conflict || !validate()) return
+  if (desktop) return flush(tab)
   tab.busy = true
   status()
   try {
@@ -524,7 +671,7 @@ async function importFiles(files) {
   $('hint').textContent = hint
 }
 
-$('open').onclick = $('choose').onclick = () => $('files').click()
+$('open').onclick = $('choose').onclick = () => desktop ? openDesktop() : $('files').click()
 $('files').onchange = event => {
   importFiles(event.target.files)
   event.target.value = ''
@@ -532,7 +679,7 @@ $('files').onchange = event => {
 $('dismiss').onclick = () => { $('importNotice').hidden = true }
 
 // 只拦截外部文件，保留脑图和树表的节点拖放。
-for (const type of ['dragenter', 'dragover', 'dragleave', 'drop']) {
+if (!desktop) for (const type of ['dragenter', 'dragover', 'dragleave', 'drop']) {
   window.addEventListener(type, event => {
     const transfer = event.dataTransfer
     if (!transfer?.types.includes('Files')) return
@@ -550,12 +697,12 @@ for (const type of ['dragenter', 'dragover', 'dragleave', 'drop']) {
   }, true)
 }
 
-$('reopen').onclick = load
+$('reopen').onclick = desktop ? () => openDesktop(true) : load
 $('reload').onclick = load
 $('save').onclick = save
 $('download').onclick = download
 window.addEventListener('keydown', event => {
-  if (!(event.ctrlKey || event.metaKey) || event.isComposing || event.shiftKey) return
+  if (quitting || !(event.ctrlKey || event.metaKey) || event.isComposing || event.shiftKey) return
   const key = event.key.toLowerCase()
   if (key === 's') {
     event.preventDefault()
@@ -565,9 +712,17 @@ window.addEventListener('keydown', event => {
     undo()
   }
 })
-window.addEventListener('beforeunload', event => {
-  if (!tabs.some(dirty)) return
-  event.preventDefault()
-  event.returnValue = true
-})
-load()
+if (desktop) {
+  $('download').innerHTML = icon('download') + '另存副本'
+  activate(null)
+  window.runtime.EventsOn('desktop:files', openDocuments)
+  window.runtime.EventsOn('desktop:close', closeDesktop)
+  openDesktop(true)
+} else {
+  window.addEventListener('beforeunload', event => {
+    if (!tabs.some(dirty)) return
+    event.preventDefault()
+    event.returnValue = true
+  })
+  load()
+}

@@ -20,7 +20,7 @@
 
 ## 功能用例树（case-map）
 
-[case-map](.agents/skills/case-map/SKILL.md) 从代码变更生成 Markdown 功能用例树，供人工逐项验核。使用 `bin/case-map.exe` 可离线切换脑图、树表和 Markdown 源码三种视图，查看和编辑用例。
+[case-map](.agents/skills/case-map/SKILL.md) 从代码变更生成 Markdown 功能用例树，供人工逐项验核。Windows 上运行 `bin/case-map.exe` 默认打开无系统标题栏的 Wails 桌面窗口（需要 WebView2），可离线切换脑图、树表和 Markdown 源码三种视图。打开的本地文件自动保存，内置示例仅可另存副本。
 
 发布包中的 `.agents/skills/case-map/` 包含 `SKILL.md`、`bin/case-map.exe` 和 [examples/订单验核.md](.agents/skills/case-map/examples/订单验核.md)。修改 [case-map-src/](case-map-src/) 中的源码后，在仓库根目录运行 `node case-map-src/build.mjs`，将更新后的程序随技能目录一起提交发布。
 
