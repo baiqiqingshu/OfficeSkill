@@ -97,12 +97,14 @@
 
 /* 每个分支与其子树垂直居中，连接线随文字换行、折叠和缩放同步布局。 */
 .cm-view.cv-map {
+  --cv-arm: 26px;
   overflow: clip;
   touch-action: none;
   background: radial-gradient(circle, #d6e3dc .8px, transparent 1px) 0 0 / 20px 20px #f8fbf9;
   cursor: grab;
 }
-.cm-view.cv-panning, .cm-view.cv-panning * { cursor: grabbing; }
+.cm-view.cv-map [data-kind="root"], .cm-view.cv-map [data-kind="root"] .cv-title { cursor: grab; }
+.cm-view.cv-map.cv-panning, .cm-view.cv-map.cv-panning :is(.cv-item,.cv-title) { cursor: grabbing; }
 .cm-view .cv-world {
   position: absolute;
   left: 0;
@@ -111,14 +113,15 @@
   width: max-content;
 }
 .cm-view .cv-world, .cm-view .cv-branch { display: flex; align-items: center; }
-.cm-view .cv-children { position: relative; padding-left: 26px; }
-.cm-view .cv-branch { position: relative; padding: 8px 0 8px 26px; }
-.cm-view .cv-children::before, .cm-view .cv-branch::before, .cm-view .cv-branch::after {
+.cm-view .cv-children { position: relative; padding-left: var(--cv-arm); }
+.cm-view .cv-branch { position: relative; padding: 8px 0 8px var(--cv-arm); }
+.cm-view .cv-children::before, .cm-view .cv-branch::before, .cm-view .cv-branch::after,
+.cm-view .cv-folded::after {
   content: "";
   position: absolute;
   left: 0;
   top: 50%;
-  width: 26px;
+  width: var(--cv-arm);
   border-top: 1px solid var(--cv-wire);
   pointer-events: none;
 }
@@ -140,7 +143,25 @@
   border-bottom-left-radius: 11px;
 }
 .cm-view .cv-branch:is(:first-child,:last-child)::after { content: none; }
+.cm-view .cv-folded { margin-right: calc(var(--cv-arm) + 13px); }
+.cm-view .cv-folded::after { left: calc(100% + 1px); }
+.cm-view.cv-map [data-action="toggle"] {
+  position: absolute;
+  z-index: 1;
+  top: 50%;
+  left: calc(100% + 1px + var(--cv-arm));
+  transform: translate(-50%, -50%);
+  color: var(--cv-green);
+  background: white;
+  border: 1px solid var(--cv-wire);
+  border-radius: 50%;
+}
+.cm-view.cv-map [data-action="toggle"]:enabled:hover {
+  background: var(--cv-wash);
+  border-color: var(--cv-green);
+}
 .cm-view.cv-map .cv-item {
+  position: relative;
   max-width: 320px;
   padding: 10px 13px;
   border-radius: 12px;
@@ -159,9 +180,9 @@
   font-size: 17px;
   padding-block: 14px;
 }
-.cm-view.cv-map [data-kind="root"] :is(svg,.cv-tags,.cv-count,.cv-control) { color: #d5f3e5; }
-.cm-view.cv-map [data-kind="root"] .cv-control:hover { background: #ffffff24; }
-.cm-view.cv-map [data-kind="root"] button:focus-visible { outline-color: #c8f7df; }
+.cm-view.cv-map [data-kind="root"] :is(.cv-line svg,.cv-tags,.cv-count,.cv-line .cv-control) { color: #d5f3e5; }
+.cm-view.cv-map [data-kind="root"] .cv-line .cv-control:hover { background: #ffffff24; }
+.cm-view.cv-map [data-kind="root"] .cv-line button:focus-visible { outline-color: #c8f7df; }
 .cm-view.cv-map .cv-tags { margin: 3px 0 0 24px; }
 .cm-view.cv-map .cv-actions { margin-right: -6px; }
 .cm-view.cv-map .cv-item:hover { border-color: #6d9f88; }

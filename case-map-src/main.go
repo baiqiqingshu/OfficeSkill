@@ -14,6 +14,7 @@ import (
 	"mime"
 	"net"
 	"net/http"
+	"net/url"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -31,17 +32,44 @@ func fail(w http.ResponseWriter, code int, message string) {
 	json.NewEncoder(w).Encode(map[string]string{"error": message})
 }
 
-func (s *store) api(w http.ResponseWriter, r *http.Request, origin string) {
+// 导入只读请求体，不接触启动文件或改变保存目标。
+func importDocument(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		w.Header().Set("Allow", "POST")
+		fail(w, 405, "不支持此请求方法")
+		return
+	}
+	query, err := url.ParseQuery(r.URL.RawQuery)
+	if err != nil || len(query) != 1 || len(query["name"]) != 1 || !validName(query.Get("name")) {
+		fail(w, 400, "请提供单个不含路径的 .md 文件名")
+		return
+	}
+	if r.ContentLength > maxSize {
+		fail(w, 413, errTooLarge.Error())
+		return
+	}
+	if strings.HasPrefix(strings.ToLower(strings.TrimSpace(r.Header.Get("Content-Type"))), "multipart/") ||
+		r.Header.Get("Content-Encoding") != "" {
+		fail(w, 415, "请直接发送原始文件内容")
+		return
+	}
+	doc, err := readDocument(query.Get("name"), r.Body)
+	if err != nil && !errors.Is(err, errInvalid) && !errors.Is(err, errTooLarge) {
+		fail(w, 400, "读取上传内容失败")
+		return
+	}
+	// 即使内容相同，下载副本的版本也不能用于覆盖启动文件。
+	doc.Revision = "copy:" + doc.Revision
+	respondDocument(w, doc, err)
+}
+
+func (s *store) api(w http.ResponseWriter, r *http.Request) {
 	var doc document
 	var err error
 	switch r.Method {
 	case http.MethodGet:
 		doc, err = s.read()
 	case http.MethodPut:
-		if r.Header.Get("Origin") != origin {
-			fail(w, 403, "只允许当前页面保存")
-			return
-		}
 		if s.dir == nil {
 			fail(w, 403, "示例沙盒不写入磁盘，请下载 Markdown")
 			return
@@ -72,9 +100,15 @@ func (s *store) api(w http.ResponseWriter, r *http.Request, origin string) {
 		fail(w, 405, "不支持此请求方法")
 		return
 	}
+	respondDocument(w, doc, err)
+}
+
+func respondDocument(w http.ResponseWriter, doc document, err error) {
 	switch {
 	case errors.Is(err, errConflict):
 		fail(w, 409, err.Error())
+	case errors.Is(err, errTooLarge):
+		fail(w, 413, err.Error())
 	case errors.Is(err, errInvalid):
 		fail(w, 400, err.Error())
 	case err != nil:
@@ -99,12 +133,18 @@ func (s *store) handler(host, prefix string) http.Handler {
 			fail(w, 404, "地址无效")
 			return
 		}
-		if from := r.Header.Get("Origin"); from != "" && from != origin {
+		from := r.Header.Values("Origin")
+		if len(from) > 1 || (len(from) == 1 && from[0] != origin) ||
+			(len(from) == 0 && (r.Method == http.MethodPost || r.Method == http.MethodPut)) {
 			fail(w, 403, "不允许跨域访问")
 			return
 		}
 		if name == "api/document" {
-			s.api(w, r, origin)
+			s.api(w, r)
+			return
+		}
+		if name == "api/import" {
+			importDocument(w, r)
 			return
 		}
 		if name == "" {

@@ -1,7 +1,6 @@
 package main
 
 import (
-	"bytes"
 	"crypto/rand"
 	"crypto/sha256"
 	_ "embed"
@@ -12,6 +11,7 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+	"unicode"
 	"unicode/utf8"
 )
 
@@ -24,7 +24,8 @@ const maxSize = 16 << 20
 
 var (
 	errConflict = errors.New("原文件已更改或移除，请先下载当前编辑内容，再重新加载")
-	errInvalid  = errors.New("需要不超过 16 MiB 的 UTF-8 Markdown 文本")
+	errInvalid  = errors.New("需要非空的 UTF-8 Markdown 文本，不能包含二进制控制字符")
+	errTooLarge = errors.New("Markdown 文件不能超过 16 MiB")
 )
 
 type document struct {
@@ -35,6 +36,41 @@ type document struct {
 
 func snapshot(name, text string) document {
 	return document{name, text, fmt.Sprintf("%x", sha256.Sum256([]byte(text)))}
+}
+
+func validName(name string) bool {
+	ext := filepath.Ext(name)
+	return utf8.ValidString(name) && filepath.IsLocal(name) &&
+		!strings.ContainsAny(name, `\/:*?"<>|`) && strings.IndexFunc(name, unicode.IsControl) < 0 &&
+		strings.EqualFold(ext, ".md") && strings.Trim(strings.TrimSuffix(name, ext), ". ") != ""
+}
+
+func validateText(text string) error {
+	if len(text) > maxSize {
+		return errTooLarge
+	}
+	if !utf8.ValidString(text) || strings.TrimSpace(strings.TrimPrefix(text, "\uFEFF")) == "" {
+		return errInvalid
+	}
+	for _, r := range text {
+		if r != '\t' && r != '\n' && r != '\r' && unicode.IsControl(r) {
+			return errInvalid
+		}
+	}
+	return nil
+}
+
+// 只消费调用方已取得的流；保留 BOM 和换行，使版本仍与原文件字节一致。
+func readDocument(name string, src io.Reader) (document, error) {
+	data, err := io.ReadAll(io.LimitReader(src, maxSize+1))
+	if err != nil {
+		return document{}, err
+	}
+	text := string(data)
+	if err := validateText(text); err != nil {
+		return document{}, err
+	}
+	return snapshot(name, text), nil
 }
 
 type store struct {
@@ -49,8 +85,7 @@ func openStore(path string) (*store, error) {
 		return nil, err
 	}
 	name := filepath.Base(full)
-	if path == "" || strings.HasPrefix(full, `\\`) ||
-		strings.Contains(name, ":") || !strings.EqualFold(filepath.Ext(name), ".md") {
+	if path == "" || strings.HasPrefix(full, `\\`) || !validName(name) {
 		return nil, errors.New("请指定本机已有的 .md 文件")
 	}
 	dir, err := os.OpenRoot(filepath.Dir(full))
@@ -89,14 +124,7 @@ func (s *store) readFile() (document, error) {
 	if !os.SameFile(info, current) {
 		return document{}, errConflict
 	}
-	data, err := io.ReadAll(io.LimitReader(f, maxSize+1))
-	if err != nil {
-		return document{}, err
-	}
-	if len(data) > maxSize || !utf8.Valid(data) || bytes.IndexByte(data, 0) >= 0 {
-		return document{}, errInvalid
-	}
-	return snapshot(s.name, string(data)), nil
+	return readDocument(s.name, f)
 }
 
 func (s *store) save(text, revision string) (document, error) {
@@ -105,8 +133,8 @@ func (s *store) save(text, revision string) (document, error) {
 	if s.dir == nil {
 		return document{}, errors.New("沙盒不能写入磁盘")
 	}
-	if len(text) > maxSize || !utf8.ValidString(text) || strings.ContainsRune(text, 0) {
-		return document{}, errInvalid
+	if err := validateText(text); err != nil {
+		return document{}, err
 	}
 
 	// 先写完同目录临时文件，再核对磁盘内容并替换，不截断原件。
@@ -124,7 +152,7 @@ func (s *store) save(text, revision string) (document, error) {
 	if err == nil {
 		var current document
 		current, err = s.readFile()
-		if errors.Is(err, os.ErrNotExist) || errors.Is(err, errInvalid) ||
+		if errors.Is(err, os.ErrNotExist) || errors.Is(err, errInvalid) || errors.Is(err, errTooLarge) ||
 			(err == nil && current.Revision != revision) {
 			err = errConflict
 		}

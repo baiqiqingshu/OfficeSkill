@@ -3,7 +3,7 @@ stylesheet.rel = 'stylesheet'
 stylesheet.href = new URL('./views.css', import.meta.url).href
 document.head.append(stylesheet)
 
-const positions = new WeakMap()
+const activeViews = new WeakMap()
 const paths = {
   folder: 'M3 7V5a1 1 0 0 1 1-1h6l3 3h7a1 1 0 0 1 1 1v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Zm0 2h18',
   pending: 'M5 3h14q2 0 2 2v14q0 2-2 2H5q-2 0-2-2V5q0-2 2-2Z',
@@ -47,13 +47,14 @@ function control(name, label, handler) {
 }
 
 export function renderView(container, {
-  mode, root, selected, collapsed, onSelect, onToggle, onMove, onCheck, onAdd,
+  mode, root, selected, collapsed, viewState, onSelect, onToggle, onMove, onCheck, onAdd,
 }) {
-  const state = positions.get(container) || { left: 0, top: 0 }
-  positions.set(container, state)
-  state.cleanup?.()
-  state.panBy = null
-  const active = container.contains(document.activeElement) ? document.activeElement : null
+  const previous = activeViews.get(container)
+  previous?.cleanup()
+  // 视口跟随标签；监听器与当前挂载的 DOM 一起释放。
+  const state = viewState ?? previous?.state ?? {}
+  const active = previous?.state === state && container.contains(document.activeElement)
+    ? document.activeElement : null
   const focusId = active?.closest('[data-id]')?.dataset.id
   const map = mode === 'map'
   const view = el('div', `cm-view cv-${mode}`)
@@ -93,7 +94,12 @@ export function renderView(container, {
       })
       toggle.setAttribute('aria-expanded', String(!folded))
       toggle.dataset.action = 'toggle'
-      line.append(toggle)
+      if (map) {
+        if (folded) item.classList.add('cv-folded')
+        item.append(toggle)
+      } else {
+        line.append(toggle)
+      }
     } else if (!map) {
       line.append(el('span', 'cv-space'))
     }
@@ -153,23 +159,27 @@ export function renderView(container, {
 
   visit(root, null, 0, body)
   container.replaceChildren(view)
+  let cleanup, panBy
   if (map) {
-    setupCanvas(view, body, state, items)
+    const canvas = setupCanvas(view, body, state, items)
+    cleanup = canvas.cleanup
+    panBy = canvas.panBy
   } else {
-    const restore = () => view.scrollTo(state.left, state.top)
+    const restore = () => view.scrollTo(state.left ?? 0, state.top ?? 0)
     restore()
     if (!stylesheet.sheet) stylesheet.addEventListener('load', restore, { once: true })
     view.onscroll = () => {
       state.left = view.scrollLeft
       state.top = view.scrollTop
     }
-    state.cleanup = () => {
+    cleanup = () => {
       stylesheet.removeEventListener('load', restore)
       if (view.clientHeight) view.onscroll()
       view.onscroll = null
     }
   }
-  bindDrag(view, items, onMove, state.panBy)
+  activeViews.set(container, { state, cleanup })
+  bindDrag(view, items, onMove, panBy)
   if (focusId) {
     const row = items.get(focusId)?.item
     row?.querySelector(`[data-action="${active.dataset.action}"]`)?.focus({ preventScroll: true })
@@ -188,14 +198,15 @@ function bindDrag(view, items, onMove, panBy) {
     source = null
   }
   view.ondragstart = event => {
-    source = event.target.closest('[data-id]')
-    if (!source?.draggable) return event.preventDefault()
+    const item = event.target.closest('[data-id]')
+    if (!item?.draggable) return event.preventDefault()
+    source = item
     event.dataTransfer.effectAllowed = 'move'
     event.dataTransfer.setData('text/plain', source.dataset.id)
     source.classList.add('cv-moving')
   }
   view.ondragover = event => {
-    if (!source) return
+    if (!source || event.dataTransfer.types.includes('Files')) return
     clearTarget()
     if (panBy) {
       const bounds = view.getBoundingClientRect()
@@ -224,8 +235,9 @@ function bindDrag(view, items, onMove, panBy) {
   }
   view.ondragend = reset
   view.ondrop = event => {
+    if (!source || event.dataTransfer.types.includes('Files')) return
     event.preventDefault()
-    if (!source || !target || !target.contains(event.target)) return reset()
+    if (!target || !target.contains(event.target)) return reset()
     const args = [source.dataset.id, target.dataset.id, position]
     reset()
     onMove(...args)
@@ -306,7 +318,7 @@ function setupCanvas(view, world, state, items) {
     if (!hasVisibleNode()) fit(false)
   }
   initialize()
-  state.panBy = (dx, dy) => {
+  function panBy(dx, dy) {
     if (!state.camera || (!dx && !dy)) return
     state.camera.x += dx
     state.camera.y += dy
@@ -316,7 +328,7 @@ function setupCanvas(view, world, state, items) {
   observer.observe(view)
   observer.observe(world)
   stylesheet.addEventListener('load', initialize)
-  state.cleanup = () => {
+  function cleanup() {
     observer.disconnect()
     stylesheet.removeEventListener('load', initialize)
   }
@@ -329,22 +341,35 @@ function setupCanvas(view, world, state, items) {
     zoom(state.camera.scale * Math.exp(-delta * .0015),
       event.clientX - bounds.left, event.clientY - bounds.top)
   }
-  let pan
+  let pan, moved
   view.onpointerdown = event => {
-    if (!state.camera || !event.isPrimary || event.button !== 0 ||
-      event.target.closest('.cv-item,.cv-tools')) return
-    view.setPointerCapture(event.pointerId)
-    view.classList.add('cv-panning')
-    pan = { id: event.pointerId, x: event.clientX - state.camera.x, y: event.clientY - state.camera.y }
+    if (!event.isPrimary || event.button !== 0) return
+    moved = false
+    if (!state.camera || event.target.closest('.cv-tools,.cv-control')) return
+    const item = event.target.closest('.cv-item')
+    if (item && item.dataset.kind !== 'root') return
+    // 保留标题或根节点作为点击目标，超过抖动阈值才开始平移。
+    const handle = event.target.closest('.cv-title') || item || view
+    handle.setPointerCapture(event.pointerId)
+    pan = { id: event.pointerId, x: event.clientX, y: event.clientY }
   }
   view.onpointermove = event => {
     if (pan?.id !== event.pointerId) return
-    state.camera.x = event.clientX - pan.x
-    state.camera.y = event.clientY - pan.y
-    draw()
+    const dx = event.clientX - pan.x, dy = event.clientY - pan.y
+    if (!moved && Math.hypot(dx, dy) < 4) return
+    moved = true
+    view.classList.add('cv-panning')
+    panBy(dx, dy)
+    pan.x = event.clientX
+    pan.y = event.clientY
   }
-  view.onlostpointercapture = () => {
+  view.onlostpointercapture = event => {
+    if (pan?.id !== event.pointerId) return
     view.classList.remove('cv-panning')
     pan = null
   }
+  view.addEventListener('click', event => {
+    if (moved && event.detail) event.stopPropagation()
+  }, true)
+  return { cleanup, panBy }
 }

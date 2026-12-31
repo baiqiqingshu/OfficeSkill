@@ -69,16 +69,52 @@ body {
   border-radius: 10px;
 }
 .brand svg { width: 23px; height: 23px }
-#filename {
-  margin-left: 14px;
-  border-left: 1px solid var(--line);
-  padding-left: 20px;
+#open { margin-left: 10px; color: var(--accent) }
+#hint, .tab button:first-child {
+  display: block;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+#hint { font-size: 13px; color: var(--muted); margin-right: auto }
+.documents, #tabs, .tab { display: flex; align-items: center }
+.documents {
+  flex: none;
+  padding-inline: 18px;
+  border-bottom: 1px solid var(--line);
+  gap: 8px;
+}
+#tabs { overflow-x: auto; gap: 4px; padding: 5px 2px }
+.tab { flex: none; padding-right: 4px; border-radius: 8px }
+.tab:has([aria-pressed=true]) { background: white; box-shadow: 0 2px 5px #1f32551a }
+.tab [aria-pressed=true] { color: var(--accent); font-weight: 600 }
+.tab button:first-child { max-width: min(34vw, 240px); padding-right: 6px }
+.tab button:last-child { padding: 4px; min-height: 26px; color: var(--muted) }
+.tab button:focus-visible { outline-offset: -2px }
+.tab.changed button:first-child::before {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin: 0 7px 2px 0;
+  border-radius: 50%;
+  background: #ad5810;
+}
+#empty, #drop { display: grid; place-items: center; flex: 1 }
+#drop {
+  position: fixed;
+  inset: 8px;
+  z-index: 100;
+  pointer-events: none;
+  color: #233da8;
+  background: #edf1fff2;
+  border: 2px dashed var(--accent);
+  border-radius: 12px;
+  font-size: 18px;
+  font-weight: 600;
+}
 #status, #summary { white-space: nowrap; font-size: 13px; color: var(--muted) }
-#status { margin: 0 auto 0 6px }
+#status { margin: 0 6px 0 auto }
 #status.changed { color: #995010 }
 .notice {
   color: #922f20;
@@ -86,7 +122,7 @@ body {
   padding-block: 9px;
   justify-content: space-between;
 }
-#error { max-height: 18vh; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere }
+#error, #importError { max-height: 18vh; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere }
 #reload { color: inherit; background: white }
 .toolbar { min-height: 58px; overflow-x: auto; gap: 14px }
 .toolbar nav { background: #eff2f8; border-radius: 9px; padding: 3px; gap: 2px }
@@ -171,7 +207,9 @@ body {
 @media (max-width: 720px) {
   .bar { flex-wrap: wrap; padding-block: 8px }
   .bar h1 { font-size: 16px; margin-right: auto }
-  #filename { order: 1; margin: 0; padding: 0; border: none; flex: 1 1 65%; font-size: 13px }
+  .documents { padding-inline: 8px }
+  #open { margin: 0 }
+  #hint { order: 1; flex: 1 1 55% }
   #status { order: 2; margin: 0 }
   .bar button, .bar button.primary { padding-inline: 8px }
   .toolbar { min-height: 50px }

@@ -10,11 +10,21 @@
 <body>
   <header class="bar chrome">
     <h1><span class="brand" data-icon="map"></span>用例脑图</h1>
-    <span id="filename"></span>
+    <input type="file" id="files" accept=".md,text/markdown" multiple hidden>
+    <button id="open" data-icon="open" title="选择一个或多个 Markdown 文件，也可直接拖入页面">打开文件</button>
+    <span id="hint" role="status">可拖入多个 .md 文件</span>
     <span id="status" role="status">正在读取…</span>
     <button id="download" data-icon="download" disabled>下载 Markdown</button>
     <button id="save" class="primary" data-icon="save" disabled>保存</button>
   </header>
+  <div class="documents chrome">
+    <nav id="tabs" aria-label="已打开的脑图"></nav>
+    <button id="reopen" hidden>重新打开初始文档</button>
+  </div>
+  <div class="notice chrome" id="importNotice" hidden>
+    <span role="alert" id="importError"></span>
+    <button id="dismiss" data-icon="close" aria-label="关闭导入提示"></button>
+  </div>
   <div class="notice chrome" id="notice" hidden>
     <span role="alert" id="error"></span>
     <button id="reload">重新读取</button>
@@ -33,6 +43,9 @@
       <button id="case" data-icon="case">添加用例</button>
     </div>
     <span id="summary"></span>
+  </div>
+  <div id="empty" class="chrome" hidden>
+    <button id="choose" data-icon="open">选择或拖入 Markdown 文件</button>
   </div>
   <main id="workspace" hidden>
     <div id="view"></div>
@@ -59,5 +72,6 @@
       <footer>Markdown · 每层缩进两个空格，切换视图或保存时校验</footer>
     </div>
   </main>
+  <div id="drop" class="chrome" hidden>松开以在新标签中打开文件</div>
 </body>
 </html>
