@@ -17,11 +17,11 @@ def load_styles() -> list[dict]:
     styles = json.loads(STYLES.read_text(encoding="utf-8-sig"))
     if not isinstance(styles, list):
         raise ValueError("styles.json 顶层应为数组")
-    fields = ("id", "group", "name", "title", "use", "idea", "tip", "svg")
+    fields = ("id", "scene", "group", "name", "title", "use", "idea", "tip", "svg")
     for index, item in enumerate(styles, 1):
         if not (
             isinstance(item, dict)
-            and all(isinstance(item.get(k), str) for k in fields)
+            and all(isinstance(item.get(k), str) and item[k].strip() for k in fields)
             and isinstance(item.get("palette"), list)
             and all(isinstance(color, str) for color in item["palette"])
         ):
@@ -43,7 +43,7 @@ def list_styles(query: str, as_json: bool) -> None:
         print("未找到匹配的案例")
     else:
         for item in matches:
-            print("{id}\t{group} · {title}\t{name} · {use}".format(**item))
+            print("{id}\t{scene} · {group}\t{use} · {title}\t{name}".format(**item))
 
 
 def checked_svg(data: bytes) -> bytes:
@@ -109,7 +109,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
     styles = commands.add_parser("styles", help="列出或搜索图标墙案例")
-    styles.add_argument("query", nargs="?", default="")
+    styles.add_argument("query", nargs="?", default="", help='场景、画法或用途，例如 "效率工具 线性"')
     styles.add_argument("--json", action="store_true", help="输出案例信息，不含 SVG")
     export = commands.add_parser("example", help="按 ID 导出原创 SVG")
     export.add_argument("id", metavar="ID")

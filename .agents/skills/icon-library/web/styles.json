@@ -1,6 +1,39 @@
 [
   {
+    "id": "ln-haremark",
+    "title": "跃勾",
+    "name": "双耳奔兔对勾",
+    "use": "任务清单",
+    "idea": "粗黑对勾在上挑处岔出一对长耳，红点落在短边上方，成了兔眼。",
+    "tip": "两条短横留在兔子身后，清单的行距还在，方框让位给了更醒目的完成标记。",
+    "palette": [
+      "#FFFFFF",
+      "#101012",
+      "#FF402D"
+    ],
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 128 128\"><rect x=\"4\" y=\"4\" width=\"120\" height=\"120\" rx=\"30\" fill=\"#FFFFFF\"/><path d=\"M28 66L50 89L98 34M58 79L73 33\" fill=\"none\" stroke=\"#101012\" stroke-width=\"14\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M97 69H86M97 87H71\" fill=\"none\" stroke=\"#101012\" stroke-width=\"8\" stroke-linecap=\"round\"/><circle cx=\"43\" cy=\"50\" r=\"7\" fill=\"#FF402D\"/></svg>",
+    "group": "线性",
+    "scene": "效率工具"
+  },
+  {
+    "id": "fl-nibspark",
+    "title": "墨闪",
+    "name": "米白墨黑斜体 n 笔尖",
+    "group": "扁平",
+    "scene": "效率工具",
+    "use": "灵感笔记",
+    "idea": "手绘小写 n 的起笔削成钢笔尖，右上留出一颗朱红火花。",
+    "tip": "笔尖指向落笔处，火花悬在字外，适合随手记而非长文排版。",
+    "palette": [
+      "#F6F1E6",
+      "#121212",
+      "#FF4826"
+    ],
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 128 128\"><rect x=\"4\" y=\"4\" width=\"120\" height=\"120\" rx=\"29\" fill=\"#F6F1E6\"/><path fill=\"#121212\" d=\"M21 86L32 36H54L52 45Q60 35 73 35C90 35 96 46 92 64L88 81Q87 87 94 85L104 81L100 96Q94 101 80 101Q61 101 66 80L70 62C72 51 57 51 50 63L44 90L29 105L31 90A5 5 0 1 0 27 89L25 103Z\"/><path fill=\"#FF4826\" d=\"M100 13Q102 28 116 31Q102 34 98 48Q96 34 81 31Q96 28 100 13Z\"/></svg>"
+  },
+  {
     "id": "mist",
+    "scene": "开发工具",
     "title": "雾栈",
     "name": "云团折角光标",
     "use": "终端与远程连接",
@@ -16,23 +49,74 @@
     "group": "柔光"
   },
   {
-    "id": "sprat",
-    "title": "馋喵",
-    "name": "仰头盯鱼的黑猫",
-    "use": "宠物喂食提醒",
-    "idea": "一尾小鱼游过两只耳朵之间，两道黑瞳都挤到了眼眶右上方。",
-    "tip": "猫脸一直铺到画框下沿，只有鼻尖下那截粉舌头露出了馋相。",
+    "id": "ln-dayfold",
+    "title": "日弯",
+    "name": "朝阳翻页台历",
+    "use": "日程规划",
+    "idea": "日历下沿卷成一道弧，半轮红日从弧后升起，页顶只露出两枚装订环。",
+    "tip": "翻起的纸边分出昨天和今天，省略月历方格，更适合按天安排的日程。",
     "palette": [
-      "#FF822D",
-      "#191725",
-      "#FFEA79",
-      "#FF8292"
+      "#F8F9FC",
+      "#171921",
+      "#FF4235"
     ],
-    "group": "角色",
-    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 128 128\"><defs><clipPath id=\"fc\"><rect x=\"4\" y=\"4\" width=\"120\" height=\"120\" rx=\"29\"/></clipPath></defs><g clip-path=\"url(#fc)\"><path fill=\"#FF822D\" d=\"M4 4H124V124H4Z\"/><g transform=\"rotate(-19 78 24)\"><path fill=\"#FFF4CF\" d=\"M69 24L60 17Q58 16 58 19V29Q58 32 60 31L69 25Q82 39 96 24Q82 9 69 24Z\"/><circle cx=\"87\" cy=\"23\" r=\"2\" fill=\"#191725\"/></g><path fill=\"#191725\" d=\"M-4 76L12 27Q14 20 20 23L49 42Q63 38 79 41L107 28Q113 25 115 32L127 76V130H-4Z\"/><path d=\"M22 36L34 45L18 51ZM106 40L109 53L94 47Z\" fill=\"#FF8292\"/><g fill=\"#FFEA79\"><ellipse cx=\"35\" cy=\"72\" rx=\"21\" ry=\"22\"/><ellipse cx=\"92\" cy=\"72\" rx=\"21\" ry=\"22\"/></g><g fill=\"#191725\"><ellipse cx=\"42\" cy=\"68\" rx=\"10.5\" ry=\"16.5\"/><ellipse cx=\"99\" cy=\"68\" rx=\"10.5\" ry=\"16.5\"/></g><g fill=\"#FFFFFF\"><circle cx=\"45\" cy=\"61\" r=\"3.3\"/><circle cx=\"102\" cy=\"61\" r=\"3.3\"/></g><path fill=\"#FF8292\" d=\"M57 87Q54 83 59 83H68Q73 83 70 87L66 91Q63.5 93.5 61 91ZM60 100C56 115 76 115 72 98Q67 95 64 95Z\"/><path d=\"M51 97Q59 102 63.5 94Q68 102 77 97M4 94L19 98M4 110L20 106M124 94L108 98M124 110L107 106\" fill=\"none\" stroke=\"#FFF4CF\" stroke-width=\"3.5\" stroke-linecap=\"round\"/></g></svg>"
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 128 128\"><rect x=\"4\" y=\"4\" width=\"120\" height=\"120\" rx=\"29\" fill=\"#F8F9FC\"/><path d=\"M31 36H98V87Q98 98 87 98H31Z\" fill=\"none\" stroke=\"#171921\" stroke-width=\"4.5\" stroke-linejoin=\"round\"/><path d=\"M31 36H98C99 83 67 95 20 78Q32 62 31 36Z\" fill=\"#F8F9FC\" stroke=\"#171921\" stroke-width=\"4.5\" stroke-linejoin=\"round\"/><path d=\"M44 83C42 51 80 48 83 75Q68 87 44 83Z\" fill=\"#FF4235\"/><path d=\"M98 36C99 83 67 95 20 78\" fill=\"none\" stroke=\"#171921\" stroke-width=\"4.5\" stroke-linejoin=\"round\"/><path d=\"M49 26V45M79 26V45\" stroke=\"#171921\" stroke-width=\"7\" stroke-linecap=\"round\"/></svg>",
+    "group": "线性",
+    "scene": "效率工具"
+  },
+  {
+    "id": "fl-peepfrog",
+    "title": "呱唧",
+    "name": "斜眼吐舌的树蛙气泡",
+    "use": "即时聊天",
+    "idea": "两只鼓眼睛撑起草绿色气泡，瞳孔一齐瞟向右边，笑嘴里露出半截红舌头。",
+    "tip": "左下角的尖尾巴比蛙腿更像一句刚发出的消息，缩成通知图标仍能看出对话方向。",
+    "palette": [
+      "#5CE243",
+      "#FFFFFF",
+      "#102C29",
+      "#FF6459",
+      "#1BB14B"
+    ],
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 128 128\"><path fill=\"#5CE243\" d=\"M10 49C1 20 32 -3 55 18Q64 16 73 18C96 -4 127 21 118 49Q124 58 124 70C124 99 95 111 64 111Q55 111 47 109L20 122Q14 125 15 118L19 97Q4 86 4 69Q4 58 10 49Z\"/><g fill=\"#FFFFFF\"><circle cx=\"36\" cy=\"36\" r=\"19\"/><circle cx=\"92\" cy=\"36\" r=\"19\"/></g><g fill=\"#102C29\"><circle cx=\"42\" cy=\"37\" r=\"10\"/><circle cx=\"98\" cy=\"37\" r=\"10\"/><path d=\"M35 67Q64 72 93 64Q97 63 96 68C93 99 41 106 32 71Q31 66 35 67Z\"/></g><path fill=\"#FF6459\" d=\"M45 89Q56 73 79 90Q62 100 45 89Z\"/><path fill=\"#1BB14B\" d=\"M15 63L20 58L25 63L20 68ZM103 62L108 57L113 62L108 67Z\"/></svg>",
+    "group": "扁平",
+    "scene": "社交沟通"
+  },
+  {
+    "id": "ln-incense",
+    "title": "一炷",
+    "name": "朱红香头计时盘",
+    "use": "专注计时",
+    "idea": "一圈半白线从盘心向外松开，尽头的朱红香头和线端隔着一点黑。",
+    "tip": "底部短线托住盘香，计时只看一处火点，省去钟表上密集的分钟刻度。",
+    "palette": [
+      "#111112",
+      "#FFFAEF",
+      "#FF4C36"
+    ],
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 128 128\"><rect x=\"4\" y=\"4\" width=\"120\" height=\"120\" rx=\"31\" fill=\"#111112\"/><path d=\"M65 61C65 50 50 51 50 63C50 82 82 82 82 59C82 27 31 29 31 65C31 86 47 96 64 96C89 96 102 76 100 55C99 43 92 32 81 26\" fill=\"none\" stroke=\"#FFFAEF\" stroke-width=\"8.5\" stroke-linecap=\"round\"/><path d=\"M41 101H87\" fill=\"none\" stroke=\"#FFFAEF\" stroke-width=\"7\" stroke-linecap=\"round\"/><circle cx=\"62\" cy=\"22\" r=\"7.5\" fill=\"#FF4C36\"/></svg>",
+    "group": "线性",
+    "scene": "效率工具"
+  },
+  {
+    "id": "fl-lexbridge",
+    "title": "双译桥",
+    "name": "蓝底连笔 A 与文字标",
+    "use": "翻译助手",
+    "idea": "白色 A 的右腿向上回挑，接成「文」字的长撇，青绿短横悬在交笔处。",
+    "tip": "双语切换靠两种字形辨认，省去往返箭头，给 A 的三角内孔留足蓝色。",
+    "palette": [
+      "#2459F5",
+      "#FFFFFF",
+      "#69FFDC"
+    ],
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 128 128\"><rect x=\"4\" y=\"4\" width=\"120\" height=\"120\" rx=\"30\" fill=\"#2459F5\"/><path fill=\"#FFFFFF\" fill-rule=\"evenodd\" d=\"M15 91L36 34Q37 31 41 31H52Q55 31 56 34L73 79Q86 69 89 49H102C99 74 84 91 62 99L57 87L61 85L58 77H35L30 91ZM39 65H54L46.5 43Z\"/><path fill=\"#FFFFFF\" d=\"M66 58H79Q85 79 113 87L107 99Q76 89 66 58Z\"/><path fill=\"#69FFDC\" d=\"M77 25H90L92 38H110V50H66V38H79Z\"/></svg>",
+    "group": "扁平",
+    "scene": "实用工具"
   },
   {
     "id": "apricrest",
+    "scene": "影音创作",
     "title": "杏岭",
     "name": "斜掀的杏色山页",
     "use": "旅行照片整理",
@@ -48,39 +132,24 @@
     "group": "叠色"
   },
   {
-    "id": "milksnap",
-    "title": "奶片",
-    "name": "奶油粉拍立得镜头",
-    "use": "即时成像相机",
-    "idea": "镜头底下露出三道糖果色条，像刚刚吐出的相纸。",
-    "tip": "机身直接铺到四角，奶油色镜圈占了机身宽度的七成。",
+    "id": "fl-swifttick",
+    "title": "勾燕",
+    "name": "翠绿双羽白燕勾",
+    "group": "扁平",
+    "scene": "效率工具",
+    "use": "任务清单",
+    "idea": "白燕朝左回望，胸脯和上扬的长尾恰好勾出完成记号。",
+    "tip": "两根尾羽之间只切一道窄缝，清单入口缩小时仍以大勾为主。",
     "palette": [
-      "#FFAABE",
-      "#FFEACB",
-      "#241A2B",
-      "#5EC2DF"
+      "#00BC76",
+      "#FFFFFF",
+      "#083929"
     ],
-    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 128 128\"><defs><clipPath id=\"milksnap-frame\"><rect x=\"4\" y=\"4\" width=\"120\" height=\"120\" rx=\"29\" fill=\"#FFFFFF\"/></clipPath><linearGradient id=\"milksnap-body\" x2=\"1\" y2=\"1\"><stop offset=\"0.0\" stop-color=\"#FFE4E6\"/><stop offset=\"0.5\" stop-color=\"#FFAABE\"/><stop offset=\"1.0\" stop-color=\"#E86B91\"/></linearGradient><linearGradient id=\"milksnap-top\" x2=\"0\" y2=\"1\"><stop offset=\"0.0\" stop-color=\"#FFFEF3\"/><stop offset=\"1.0\" stop-color=\"#FFEACB\"/></linearGradient><linearGradient id=\"milksnap-shutter\" x2=\"0\" y2=\"1\"><stop offset=\"0.0\" stop-color=\"#FF8874\"/><stop offset=\"0.5\" stop-color=\"#F33443\"/><stop offset=\"1.0\" stop-color=\"#C70D3C\"/></linearGradient><linearGradient id=\"milksnap-view\" x2=\"1\" y2=\"1\"><stop offset=\"0.0\" stop-color=\"#23263B\"/><stop offset=\"0.5\" stop-color=\"#6976A1\"/><stop offset=\"1.0\" stop-color=\"#181825\"/></linearGradient><linearGradient id=\"milksnap-rim\" x2=\"1\" y2=\"1\"><stop offset=\"0.0\" stop-color=\"#FFFDF8\"/><stop offset=\"0.5\" stop-color=\"#FFEDCB\"/><stop offset=\"1.0\" stop-color=\"#FFD29F\"/></linearGradient><linearGradient id=\"milksnap-inset\" x2=\"0\" y2=\"1\"><stop offset=\"0.0\" stop-color=\"#DA8F73\"/><stop offset=\"1.0\" stop-color=\"#FFFFF1\"/></linearGradient><linearGradient id=\"milksnap-ring\" x2=\"0\" y2=\"1\"><stop offset=\"0.0\" stop-color=\"#FFA6B4\"/><stop offset=\"0.5\" stop-color=\"#FFCDD5\"/><stop offset=\"1.0\" stop-color=\"#DC5878\"/></linearGradient><linearGradient id=\"milksnap-barrel\" x2=\"1\" y2=\"1\"><stop offset=\"0.0\" stop-color=\"#1C1522\"/><stop offset=\"0.5\" stop-color=\"#4C4257\"/><stop offset=\"1.0\" stop-color=\"#241A2B\"/></linearGradient><radialGradient id=\"milksnap-glass\" cx=\".36\" cy=\".22\" r=\".85\"><stop offset=\"0.0\" stop-color=\"#A594FE\"/><stop offset=\"0.25\" stop-color=\"#493E86\"/><stop offset=\"0.5\" stop-color=\"#15142C\"/><stop offset=\"0.75\" stop-color=\"#1C2B5B\"/><stop offset=\"1.0\" stop-color=\"#5EC2DF\"/></radialGradient></defs><g clip-path=\"url(#milksnap-frame)\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"0\" y=\"0\" width=\"128\" height=\"128\" rx=\"0\" fill=\"url(#milksnap-body)\"/><rect x=\"0\" y=\"0\" width=\"128\" height=\"48\" rx=\"0\" fill=\"url(#milksnap-top)\"/><rect x=\"0\" y=\"47\" width=\"128\" height=\"1.8\" rx=\"0\" opacity=\"0.4\" fill=\"#BE5C71\"/><rect x=\"0\" y=\"49\" width=\"128\" height=\"1\" rx=\"0\" opacity=\"0.54\" fill=\"#FFFFFF\"/><rect x=\"53.0\" y=\"89\" width=\"7.5\" height=\"40\" rx=\"0\" fill=\"#F95862\"/><rect x=\"60.4\" y=\"89\" width=\"7.5\" height=\"40\" rx=\"0\" fill=\"#FFD065\"/><rect x=\"67.8\" y=\"89\" width=\"7.5\" height=\"40\" rx=\"0\" fill=\"#6AD7CE\"/><circle cx=\"25\" cy=\"30\" r=\"10\" fill=\"#D99A7B\"/><circle cx=\"25\" cy=\"28.5\" r=\"9.7\" fill=\"#FFFFFF\"/><circle cx=\"25\" cy=\"29\" r=\"8.2\" fill=\"url(#milksnap-shutter)\"/><path d=\"M20 26 Q22 22 26 23\" stroke=\"#FFDFD1\" stroke-width=\"1.6\" fill=\"none\"/><rect x=\"87\" y=\"14\" width=\"26\" height=\"21\" rx=\"6\" fill=\"#D4AF9B\"/><rect x=\"87\" y=\"13\" width=\"26\" height=\"20\" rx=\"6\" fill=\"#FFFDF4\"/><rect x=\"89\" y=\"15\" width=\"22\" height=\"16\" rx=\"4\" fill=\"#362F41\"/><rect x=\"92\" y=\"17\" width=\"16\" height=\"12\" rx=\"3\" fill=\"url(#milksnap-view)\"/><rect x=\"94\" y=\"18\" width=\"5\" height=\"2\" rx=\"1\" opacity=\"0.75\" fill=\"#FFFFFF\"/><circle cx=\"80\" cy=\"23\" r=\"2.6\" fill=\"#535067\"/><circle cx=\"80\" cy=\"23\" r=\"1.4\" fill=\"#201A2D\"/><circle cx=\"64\" cy=\"72\" r=\"44\" opacity=\"0.14\" fill=\"#B23957\"/><circle cx=\"64\" cy=\"71\" r=\"42.6\" opacity=\"0.3\" fill=\"#912343\"/><circle cx=\"64\" cy=\"68\" r=\"42.5\" opacity=\"1\" fill=\"#D9667D\"/><circle cx=\"64\" cy=\"66\" r=\"42\" opacity=\"1\" fill=\"url(#milksnap-rim)\"/><circle cx=\"64\" cy=\"66\" r=\"37.5\" opacity=\"1\" fill=\"url(#milksnap-inset)\"/><circle cx=\"64\" cy=\"66\" r=\"35.7\" opacity=\"1\" fill=\"url(#milksnap-ring)\"/><circle cx=\"64\" cy=\"66\" r=\"31\" opacity=\"1\" fill=\"#FFE9D6\"/><circle cx=\"64\" cy=\"66\" r=\"29.8\" opacity=\"1\" fill=\"url(#milksnap-barrel)\"/><circle cx=\"64\" cy=\"66\" r=\"25.6\" opacity=\"1\" fill=\"#110F20\"/><circle cx=\"64\" cy=\"66\" r=\"23.5\" opacity=\"1\" fill=\"url(#milksnap-glass)\"/><circle cx=\"64\" cy=\"66\" r=\"16.6\" opacity=\"0.72\" fill=\"#171027\"/><circle cx=\"64\" cy=\"66\" r=\"12.2\" opacity=\"1\" fill=\"#0E0A1E\"/><path d=\"M44 62C46 47 64 39 76 49C63 48 56 61 50 65Q43 70 44 62\" opacity=\"0.39\" fill=\"#DBD0FF\"/><g transform=\"rotate(-33 54 54)\"><ellipse cx=\"54\" cy=\"54\" rx=\"6.3\" ry=\"3.6\" opacity=\"0.91\" fill=\"#FFFFFF\"/></g><circle cx=\"62\" cy=\"59\" r=\"2.2\" opacity=\"0.78\" fill=\"#FFFFFF\"/><path d=\"M69 85Q80 82 83 73\" opacity=\"0.8\" stroke=\"#A4EDFF\" stroke-width=\"2.4\" fill=\"none\"/><path d=\"M34 46Q42 33 56 31\" opacity=\"0.8\" stroke=\"#FFFFFF\" stroke-width=\"1.8\" fill=\"none\"/></g></svg>",
-    "group": "物件"
-  },
-  {
-    "id": "silksway",
-    "title": "折声",
-    "name": "双折白绸带",
-    "use": "音频剪辑",
-    "idea": "白绸在正中横过，两端向背后折回时染上了底色的红。",
-    "tip": "转折处保留一点肉粉色，白绸的亮面就集中在中间一段。",
-    "palette": [
-      "#FF6522",
-      "#F60A24",
-      "#FFC0AD",
-      "#FFFFFF"
-    ],
-    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 128 128\"><defs><linearGradient id=\"ember\" gradientUnits=\"userSpaceOnUse\" x1=\"41\" y1=\"4\" x2=\"68\" y2=\"124\"><stop offset=\"0%\" stop-color=\"#FF6522\"/><stop offset=\"42%\" stop-color=\"#FF3713\"/><stop offset=\"82%\" stop-color=\"#F60A24\"/><stop offset=\"100%\" stop-color=\"#E50033\"/></linearGradient><clipPath id=\"bounds\"><rect x=\"4\" y=\"4\" width=\"120\" height=\"120\" rx=\"29\"/></clipPath><linearGradient id=\"tail\" gradientUnits=\"userSpaceOnUse\" x1=\"42\" y1=\"58\" x2=\"78\" y2=\"20\"><stop offset=\"0%\" stop-color=\"#D9262D\"/><stop offset=\"26%\" stop-color=\"#FF8179\"/><stop offset=\"62%\" stop-color=\"#FFC0AD\"/><stop offset=\"100%\" stop-color=\"#FFF7E9\"/></linearGradient><linearGradient id=\"silk\" gradientUnits=\"userSpaceOnUse\" x1=\"24\" y1=\"62\" x2=\"104\" y2=\"65\"><stop offset=\"0%\" stop-color=\"#FFAA91\"/><stop offset=\"13%\" stop-color=\"#FFE5D8\"/><stop offset=\"33%\" stop-color=\"#FFFFFF\"/><stop offset=\"67%\" stop-color=\"#FFFFFF\"/><stop offset=\"89%\" stop-color=\"#FFEADD\"/><stop offset=\"100%\" stop-color=\"#FFAD9F\"/></linearGradient><linearGradient id=\"rim\" gradientUnits=\"userSpaceOnUse\" x1=\"64\" y1=\"4\" x2=\"64\" y2=\"124\"><stop offset=\"0%\" stop-color=\"#FFFFFF\" stop-opacity=\".57\"/><stop offset=\"28%\" stop-color=\"#FFFFFF\" stop-opacity=\".08\"/><stop offset=\"70%\" stop-color=\"#FFFFFF\" stop-opacity=\"0\"/><stop offset=\"100%\" stop-color=\"#432354\" stop-opacity=\".13\"/></linearGradient></defs><g clip-path=\"url(#bounds)\"><rect x=\"0\" y=\"0\" width=\"128\" height=\"128\" fill=\"url(#ember)\"/><g transform=\"rotate(-5 64 64)\"><g transform=\"rotate(0 64 64)\"><path d=\"M24 54 C24 47 28 41 34 37 C40 33 53 30 76 19 Q80 17 82 21 L89 36 Q91 40 87 42 L43 62Z\" fill=\"#B70E1D\" stroke=\"#B70E1D\" stroke-width=\"9\" stroke-linejoin=\"round\" transform=\"translate(0 1.5)\" opacity=\"0.035\"/><path d=\"M24 54 C24 47 28 41 34 37 C40 33 53 30 76 19 Q80 17 82 21 L89 36 Q91 40 87 42 L43 62Z\" fill=\"#B70E1D\" stroke=\"#B70E1D\" stroke-width=\"5\" stroke-linejoin=\"round\" transform=\"translate(0 1.25)\" opacity=\"0.06\"/><path d=\"M24 54 C24 47 28 41 34 37 C40 33 53 30 76 19 Q80 17 82 21 L89 36 Q91 40 87 42 L43 62Z\" fill=\"#B70E1D\" stroke=\"#B70E1D\" stroke-width=\"2.5\" stroke-linejoin=\"round\" transform=\"translate(0 1)\" opacity=\"0.095\"/><path d=\"M24 54 C24 47 28 41 34 37 C40 33 53 30 76 19 Q80 17 82 21 L89 36 Q91 40 87 42 L43 62Z\" fill=\"#B70E1D\" stroke=\"#B70E1D\" stroke-width=\"0.6\" stroke-linejoin=\"round\" transform=\"translate(0 0.7)\" opacity=\"0.13\"/><path d=\"M24 54 C24 47 28 41 34 37 C40 33 53 30 76 19 Q80 17 82 21 L89 36 Q91 40 87 42 L43 62Z\" fill=\"url(#tail)\"/></g><g transform=\"rotate(180 64 64)\"><path d=\"M24 54 C24 47 28 41 34 37 C40 33 53 30 76 19 Q80 17 82 21 L89 36 Q91 40 87 42 L43 62Z\" fill=\"#B70E1D\" stroke=\"#B70E1D\" stroke-width=\"9\" stroke-linejoin=\"round\" transform=\"translate(0 1.5)\" opacity=\"0.035\"/><path d=\"M24 54 C24 47 28 41 34 37 C40 33 53 30 76 19 Q80 17 82 21 L89 36 Q91 40 87 42 L43 62Z\" fill=\"#B70E1D\" stroke=\"#B70E1D\" stroke-width=\"5\" stroke-linejoin=\"round\" transform=\"translate(0 1.25)\" opacity=\"0.06\"/><path d=\"M24 54 C24 47 28 41 34 37 C40 33 53 30 76 19 Q80 17 82 21 L89 36 Q91 40 87 42 L43 62Z\" fill=\"#B70E1D\" stroke=\"#B70E1D\" stroke-width=\"2.5\" stroke-linejoin=\"round\" transform=\"translate(0 1)\" opacity=\"0.095\"/><path d=\"M24 54 C24 47 28 41 34 37 C40 33 53 30 76 19 Q80 17 82 21 L89 36 Q91 40 87 42 L43 62Z\" fill=\"#B70E1D\" stroke=\"#B70E1D\" stroke-width=\"0.6\" stroke-linejoin=\"round\" transform=\"translate(0 0.7)\" opacity=\"0.13\"/><path d=\"M24 54 C24 47 28 41 34 37 C40 33 53 30 76 19 Q80 17 82 21 L89 36 Q91 40 87 42 L43 62Z\" fill=\"url(#tail)\"/></g><path d=\"M24 54 C24 47 28 41 34 37 C32 45 41 47 57 49 L79 52 C94 54 104 61 104 74 C104 81 100 87 94 91 C96 83 87 81 71 79 L49 76 C34 74 24 67 24 54Z\" fill=\"#A10012\" stroke=\"#A10012\" stroke-width=\"9\" stroke-linejoin=\"round\" transform=\"translate(0 3)\" opacity=\"0.035\"/><path d=\"M24 54 C24 47 28 41 34 37 C32 45 41 47 57 49 L79 52 C94 54 104 61 104 74 C104 81 100 87 94 91 C96 83 87 81 71 79 L49 76 C34 74 24 67 24 54Z\" fill=\"#A10012\" stroke=\"#A10012\" stroke-width=\"5\" stroke-linejoin=\"round\" transform=\"translate(0 2.5)\" opacity=\"0.06\"/><path d=\"M24 54 C24 47 28 41 34 37 C32 45 41 47 57 49 L79 52 C94 54 104 61 104 74 C104 81 100 87 94 91 C96 83 87 81 71 79 L49 76 C34 74 24 67 24 54Z\" fill=\"#A10012\" stroke=\"#A10012\" stroke-width=\"2.5\" stroke-linejoin=\"round\" transform=\"translate(0 2)\" opacity=\"0.095\"/><path d=\"M24 54 C24 47 28 41 34 37 C32 45 41 47 57 49 L79 52 C94 54 104 61 104 74 C104 81 100 87 94 91 C96 83 87 81 71 79 L49 76 C34 74 24 67 24 54Z\" fill=\"#A10012\" stroke=\"#A10012\" stroke-width=\"0.6\" stroke-linejoin=\"round\" transform=\"translate(0 1.4)\" opacity=\"0.13\"/><path d=\"M24 54 C24 47 28 41 34 37 C32 45 41 47 57 49 L79 52 C94 54 104 61 104 74 C104 81 100 87 94 91 C96 83 87 81 71 79 L49 76 C34 74 24 67 24 54Z\" fill=\"url(#silk)\"/><path d=\"M34 37 C32 45 41 47 57 49 L79 52 C94 54 104 61 104 74\" fill=\"none\" stroke=\"#FFFFFF\" stroke-width=\"0.95\" stroke-opacity=\"0.83\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/></g><rect x=\"4.7\" y=\"4.7\" width=\"118.6\" height=\"118.6\" rx=\"28.3\" fill=\"none\" stroke=\"url(#rim)\" stroke-width=\"1.4\"/></g></svg>",
-    "group": "叠色"
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 128 128\"><rect x=\"4\" y=\"4\" width=\"120\" height=\"120\" rx=\"34\" fill=\"#00BC76\"/><path fill=\"#FFFFFF\" d=\"M14 62L23 55C28 42 42 42 50 52L60 65L107 23L87 59L113 45L65 99Q60 104 54 98L28 67Z\"/><circle cx=\"34\" cy=\"56\" r=\"4.1\" fill=\"#083929\"/></svg>"
   },
   {
     "id": "jello",
+    "scene": "社交沟通",
     "title": "啵灵",
     "name": "跳起的蓝莓果冻精灵",
     "use": "语音聊天助手",
@@ -96,23 +165,189 @@
     "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 128 128\"><defs><radialGradient id=\"jb\" cx=\"0.36\" cy=\"0.19\" r=\"0.93\"><stop offset=\"0\" stop-color=\"#FFFFFF\"/><stop offset=\"0.55\" stop-color=\"#FFFDF8\"/><stop offset=\"1\" stop-color=\"#EDEBF9\"/></radialGradient><radialGradient id=\"js\"><stop stop-color=\"#5941E5\" stop-opacity=\"0.39\"/><stop offset=\"1\" stop-color=\"#816BFC\" stop-opacity=\"0\"/></radialGradient><radialGradient id=\"jg\" cx=\"0.35\" cy=\"0.2\" r=\"0.85\"><stop stop-color=\"#9DEAFF\"/><stop offset=\"0.28\" stop-color=\"#8DA9FF\"/><stop offset=\"0.55\" stop-color=\"#7161FF\"/><stop offset=\"0.83\" stop-color=\"#3931CF\"/><stop offset=\"0.94\" stop-color=\"#5453FF\"/><stop offset=\"1\" stop-color=\"#98C3FF\"/></radialGradient><radialGradient id=\"jj\" cx=\"0.27\" cy=\"0.18\" r=\"0.92\"><stop stop-color=\"#EAFFFF\"/><stop offset=\"0.31\" stop-color=\"#87EFFF\"/><stop offset=\"0.79\" stop-color=\"#5472FF\"/><stop offset=\"1\" stop-color=\"#958BFF\"/></radialGradient><linearGradient id=\"jh\" x2=\"0.2\" y2=\"1\"><stop stop-color=\"#FFFFFF\" stop-opacity=\"0.82\"/><stop offset=\"1\" stop-color=\"#FFFFFF\" stop-opacity=\"0\"/></linearGradient></defs><rect x=\"4\" y=\"4\" width=\"120\" height=\"120\" rx=\"29\" fill=\"url(#jb)\"/><ellipse cx=\"65\" cy=\"105\" rx=\"46\" ry=\"10\" fill=\"url(#js)\"/><circle cx=\"37\" cy=\"27\" r=\"7.7\" fill=\"url(#jj)\"/><circle cx=\"51\" cy=\"17\" r=\"3.6\" fill=\"url(#jj)\"/><path fill=\"url(#jg)\" d=\"M22 64C26 43 50 24 72 24C94 24 105 43 107 60C109 69 116 71 113 78C111 84 104 85 99 84C93 100 79 105 69 98Q59 104 47 99C34 106 24 97 25 85C14 84 10 74 22 64Z\"/><path fill=\"url(#jh)\" d=\"M27 62C32 43 55 26 73 26C87 26 95 35 98 44C83 36 61 40 51 51C42 62 34 70 27 62Z\"/><path d=\"M37 48Q43 41 52 37\" stroke=\"#FFFFFF\" stroke-width=\"4.5\" stroke-linecap=\"round\" opacity=\"0.82\" fill=\"none\"/><circle cx=\"31.5\" cy=\"55.5\" r=\"2.2\" fill=\"#FFFFFF\" opacity=\"0.76\"/><path d=\"M29 87Q31 98 42 97M77 99Q89 99 95 86\" stroke=\"#93CFFF\" stroke-width=\"2.7\" stroke-linecap=\"round\" opacity=\"0.63\" fill=\"none\"/><g transform=\"rotate(-18 67 63)\"><g fill=\"#4E2CD5\" opacity=\"0.38\"><rect x=\"53\" y=\"50\" width=\"10\" height=\"18\" rx=\"5\"/><rect x=\"77\" y=\"50\" width=\"10\" height=\"18\" rx=\"5\"/><path d=\"M60 76Q70 87 82 76\" stroke=\"#4E2CD5\" stroke-width=\"7.5\" fill=\"none\" stroke-linecap=\"round\"/></g><g fill=\"#FFFFFF\"><rect x=\"53\" y=\"48\" width=\"10\" height=\"18\" rx=\"5\"/><rect x=\"77\" y=\"48\" width=\"10\" height=\"18\" rx=\"5\"/><path d=\"M60 74Q70 85 82 74\" stroke=\"#FFFFFF\" stroke-width=\"7.5\" fill=\"none\" stroke-linecap=\"round\"/></g><ellipse cx=\"45\" cy=\"69\" rx=\"6.5\" ry=\"3.8\" fill=\"#FDA3E9\"/><ellipse cx=\"94\" cy=\"69\" rx=\"5.5\" ry=\"3.8\" fill=\"#FDA3E9\"/></g></svg>"
   },
   {
-    "id": "waxdeck",
-    "title": "蜡盘",
-    "name": "撞色黑胶唱机",
-    "use": "唱片收藏与播放",
-    "idea": "盘面从左边缘探出，橙红唱头正落在外圈细纹上。",
-    "tip": "唱片故意偏左，右侧空出一条窄窄的青绿机台安放转轴和指示灯。",
+    "id": "ln-tongueflip",
+    "title": "译面",
+    "name": "双色对转侧脸",
+    "group": "线性",
+    "scene": "实用工具",
+    "use": "翻译助手",
+    "idea": "两条侧脸线相差半圈，蓝色鼻尖下方的空隙刚好容下橘色鼻尖。",
+    "tip": "两种颜色各占一头，双向口译不必给某一种语言固定主位。",
     "palette": [
-      "#48AFA9",
-      "#100F19",
-      "#FF4C39",
-      "#F8DFC0"
+      "#FFFFFF",
+      "#E5EAF4",
+      "#244EFF",
+      "#FF5B36"
     ],
-    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 128 128\"><defs><clipPath id=\"waxdeck-frame\"><rect x=\"4\" y=\"4\" width=\"120\" height=\"120\" rx=\"29\" fill=\"#FFFFFF\"/></clipPath><linearGradient id=\"waxdeck-deck\" x2=\"1\" y2=\"1\"><stop offset=\"0.0\" stop-color=\"#A4E6DD\"/><stop offset=\"0.5\" stop-color=\"#48AFA9\"/><stop offset=\"1.0\" stop-color=\"#1E6767\"/></linearGradient><linearGradient id=\"waxdeck-lip\" x2=\"0\" y2=\"1\"><stop offset=\"0.0\" stop-color=\"#FFF3D6\"/><stop offset=\"0.5\" stop-color=\"#A78464\"/><stop offset=\"1.0\" stop-color=\"#594643\"/></linearGradient><linearGradient id=\"waxdeck-record\" x2=\"1\" y2=\"1\"><stop offset=\"0.0\" stop-color=\"#373447\"/><stop offset=\"0.5\" stop-color=\"#0E101A\"/><stop offset=\"1.0\" stop-color=\"#222633\"/></linearGradient><linearGradient id=\"waxdeck-label\" x2=\"1\" y2=\"1\"><stop offset=\"0.0\" stop-color=\"#FF9251\"/><stop offset=\"1.0\" stop-color=\"#FF4C39\"/></linearGradient><linearGradient id=\"waxdeck-pin\" x2=\"0\" y2=\"1\"><stop offset=\"0.0\" stop-color=\"#FFFBE9\"/><stop offset=\"1.0\" stop-color=\"#9DA7B2\"/></linearGradient><linearGradient id=\"waxdeck-hub\" x2=\"1\" y2=\"1\"><stop offset=\"0.0\" stop-color=\"#FFF7EA\"/><stop offset=\"0.5\" stop-color=\"#A99C8E\"/><stop offset=\"1.0\" stop-color=\"#6A5353\"/></linearGradient><linearGradient id=\"waxdeck-shell\" x2=\"1\" y2=\"0\"><stop offset=\"0.0\" stop-color=\"#FFAF69\"/><stop offset=\"0.5\" stop-color=\"#F24A38\"/><stop offset=\"1.0\" stop-color=\"#A7191D\"/></linearGradient></defs><g clip-path=\"url(#waxdeck-frame)\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"0\" y=\"0\" width=\"128\" height=\"128\" rx=\"0\" fill=\"url(#waxdeck-deck)\"/><circle cx=\"46\" cy=\"69\" r=\"56\" opacity=\"0.4\" fill=\"#114046\"/><circle cx=\"46\" cy=\"66\" r=\"55\" fill=\"url(#waxdeck-lip)\"/><circle cx=\"46\" cy=\"66\" r=\"53\" fill=\"#100F19\"/><circle cx=\"46\" cy=\"66\" r=\"50\" fill=\"url(#waxdeck-record)\"/><g transform=\"rotate(0 46 66)\"><path d=\"M46 66L17 25.3A50 50 0 0 1 44 16Z\" opacity=\"0.22\" fill=\"#DFE8FF\"/><path d=\"M46 66L33 17.8L38 16.8Z\" opacity=\"0.09\" fill=\"#FFFFFF\"/></g><g transform=\"rotate(180 46 66)\"><path d=\"M46 66L17 25.3A50 50 0 0 1 44 16Z\" opacity=\"0.17\" fill=\"#DFE8FF\"/><path d=\"M46 66L33 17.8L38 16.8Z\" opacity=\"0.09\" fill=\"#FFFFFF\"/></g><g transform=\"rotate(88 46 66)\"><path d=\"M46 66L17 25.3A50 50 0 0 1 44 16Z\" opacity=\"0.08\" fill=\"#DFE8FF\"/><path d=\"M46 66L33 17.8L38 16.8Z\" opacity=\"0.09\" fill=\"#FFFFFF\"/></g><g transform=\"rotate(268 46 66)\"><path d=\"M46 66L17 25.3A50 50 0 0 1 44 16Z\" opacity=\"0.11\" fill=\"#DFE8FF\"/><path d=\"M46 66L33 17.8L38 16.8Z\" opacity=\"0.09\" fill=\"#FFFFFF\"/></g><circle cx=\"46\" cy=\"66\" r=\"26\" stroke=\"#C9C4EC\" fill=\"none\" opacity=\".18\" stroke-width=\".65\"/><circle cx=\"46\" cy=\"66\" r=\"28\" stroke=\"#C9C4EC\" fill=\"none\" opacity=\".18\" stroke-width=\".65\"/><circle cx=\"46\" cy=\"66\" r=\"33\" stroke=\"#C9C4EC\" fill=\"none\" opacity=\".18\" stroke-width=\".65\"/><circle cx=\"46\" cy=\"66\" r=\"35\" stroke=\"#C9C4EC\" fill=\"none\" opacity=\".18\" stroke-width=\".65\"/><circle cx=\"46\" cy=\"66\" r=\"37\" stroke=\"#C9C4EC\" fill=\"none\" opacity=\".18\" stroke-width=\".65\"/><circle cx=\"46\" cy=\"66\" r=\"43\" stroke=\"#C9C4EC\" fill=\"none\" opacity=\".18\" stroke-width=\".65\"/><circle cx=\"46\" cy=\"66\" r=\"45\" stroke=\"#C9C4EC\" fill=\"none\" opacity=\".18\" stroke-width=\".65\"/><circle cx=\"46\" cy=\"66\" r=\"48\" stroke=\"#C9C4EC\" fill=\"none\" opacity=\".18\" stroke-width=\".65\"/><circle cx=\"46\" cy=\"66\" r=\"22\" fill=\"#090B16\"/><circle cx=\"46\" cy=\"66\" r=\"20\" fill=\"url(#waxdeck-label)\"/><path d=\"M29 76A20 20 0 0 0 66 66Q55 78 45 76Q34 74 29 76\" fill=\"#FFCE6A\"/><path d=\"M37 54Q45 47 54 53\" stroke=\"#FFDE9F\" stroke-width=\"2.8\" fill=\"none\"/><circle cx=\"46\" cy=\"66\" r=\"5\" fill=\"#492426\"/><circle cx=\"46\" cy=\"65\" r=\"3.7\" fill=\"url(#waxdeck-pin)\"/><circle cx=\"103\" cy=\"27\" r=\"13\" opacity=\"0.7\" fill=\"#17585B\"/><circle cx=\"103\" cy=\"25\" r=\"12\" fill=\"url(#waxdeck-hub)\"/><circle cx=\"103\" cy=\"25\" r=\"9\" fill=\"#21202A\"/><g transform=\"translate(1 3)\"><path d=\"M103 25L100 65Q100 72 94 78L79 93\" opacity=\"0.44\" stroke=\"#13151C\" stroke-width=\"9\" fill=\"none\"/></g><path d=\"M103 25L100 65Q100 72 94 78L79 93\" stroke=\"#534848\" stroke-width=\"8\" fill=\"none\"/><path d=\"M103 25L100 65Q100 72 94 78L79 93\" stroke=\"#F8DFC0\" stroke-width=\"6\" fill=\"none\"/><path d=\"M101 26L98 65Q98 71 93 76L79 90\" stroke=\"#FFFFFF\" stroke-width=\"2.1\" fill=\"none\"/><g transform=\"rotate(44 80 92)\"><rect x=\"72\" y=\"80\" width=\"16\" height=\"24\" rx=\"4\" fill=\"#120F19\"/><rect x=\"73\" y=\"80\" width=\"14\" height=\"20\" rx=\"3\" fill=\"url(#waxdeck-shell)\"/><rect x=\"75\" y=\"82\" width=\"2\" height=\"14\" rx=\"1\" opacity=\"0.6\" fill=\"#FFFFFF\"/></g><circle cx=\"107\" cy=\"103\" r=\"6.4\" fill=\"#194D4E\"/><circle cx=\"107\" cy=\"102\" r=\"4.3\" fill=\"#FFE090\"/></g></svg>",
-    "group": "物件"
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 128 128\"><rect x=\"4\" y=\"4\" width=\"120\" height=\"120\" rx=\"29\" fill=\"#FFFFFF\" stroke=\"#E5EAF4\" stroke-width=\"1.5\"/><g fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"7\"><path d=\"M26 78C15 47 29 24 51 24Q60 24 61 33L67 48Q70 55 63 55H55C55 67 51 72 40 70\" stroke=\"#244EFF\"/><path d=\"M102 50C113 81 99 104 77 104Q68 104 67 95L61 80Q58 73 65 73H73C73 61 77 56 88 58\" stroke=\"#FF5B36\"/></g><circle cx=\"44.5\" cy=\"45\" r=\"4.5\" fill=\"#244EFF\"/><circle cx=\"83.5\" cy=\"83\" r=\"4.5\" fill=\"#FF5B36\"/></svg>"
+  },
+  {
+    "id": "silksway",
+    "scene": "影音创作",
+    "title": "折声",
+    "name": "双折白绸带",
+    "use": "音频剪辑",
+    "idea": "白绸在正中横过，两端向背后折回时染上了底色的红。",
+    "tip": "转折处保留一点肉粉色，白绸的亮面就集中在中间一段。",
+    "palette": [
+      "#FF6522",
+      "#F60A24",
+      "#FFC0AD",
+      "#FFFFFF"
+    ],
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 128 128\"><defs><linearGradient id=\"ember\" gradientUnits=\"userSpaceOnUse\" x1=\"41\" y1=\"4\" x2=\"68\" y2=\"124\"><stop offset=\"0%\" stop-color=\"#FF6522\"/><stop offset=\"42%\" stop-color=\"#FF3713\"/><stop offset=\"82%\" stop-color=\"#F60A24\"/><stop offset=\"100%\" stop-color=\"#E50033\"/></linearGradient><clipPath id=\"bounds\"><rect x=\"4\" y=\"4\" width=\"120\" height=\"120\" rx=\"29\"/></clipPath><linearGradient id=\"tail\" gradientUnits=\"userSpaceOnUse\" x1=\"42\" y1=\"58\" x2=\"78\" y2=\"20\"><stop offset=\"0%\" stop-color=\"#D9262D\"/><stop offset=\"26%\" stop-color=\"#FF8179\"/><stop offset=\"62%\" stop-color=\"#FFC0AD\"/><stop offset=\"100%\" stop-color=\"#FFF7E9\"/></linearGradient><linearGradient id=\"silk\" gradientUnits=\"userSpaceOnUse\" x1=\"24\" y1=\"62\" x2=\"104\" y2=\"65\"><stop offset=\"0%\" stop-color=\"#FFAA91\"/><stop offset=\"13%\" stop-color=\"#FFE5D8\"/><stop offset=\"33%\" stop-color=\"#FFFFFF\"/><stop offset=\"67%\" stop-color=\"#FFFFFF\"/><stop offset=\"89%\" stop-color=\"#FFEADD\"/><stop offset=\"100%\" stop-color=\"#FFAD9F\"/></linearGradient><linearGradient id=\"rim\" gradientUnits=\"userSpaceOnUse\" x1=\"64\" y1=\"4\" x2=\"64\" y2=\"124\"><stop offset=\"0%\" stop-color=\"#FFFFFF\" stop-opacity=\".57\"/><stop offset=\"28%\" stop-color=\"#FFFFFF\" stop-opacity=\".08\"/><stop offset=\"70%\" stop-color=\"#FFFFFF\" stop-opacity=\"0\"/><stop offset=\"100%\" stop-color=\"#432354\" stop-opacity=\".13\"/></linearGradient></defs><g clip-path=\"url(#bounds)\"><rect x=\"0\" y=\"0\" width=\"128\" height=\"128\" fill=\"url(#ember)\"/><g transform=\"rotate(-5 64 64)\"><g transform=\"rotate(0 64 64)\"><path d=\"M24 54 C24 47 28 41 34 37 C40 33 53 30 76 19 Q80 17 82 21 L89 36 Q91 40 87 42 L43 62Z\" fill=\"#B70E1D\" stroke=\"#B70E1D\" stroke-width=\"9\" stroke-linejoin=\"round\" transform=\"translate(0 1.5)\" opacity=\"0.035\"/><path d=\"M24 54 C24 47 28 41 34 37 C40 33 53 30 76 19 Q80 17 82 21 L89 36 Q91 40 87 42 L43 62Z\" fill=\"#B70E1D\" stroke=\"#B70E1D\" stroke-width=\"5\" stroke-linejoin=\"round\" transform=\"translate(0 1.25)\" opacity=\"0.06\"/><path d=\"M24 54 C24 47 28 41 34 37 C40 33 53 30 76 19 Q80 17 82 21 L89 36 Q91 40 87 42 L43 62Z\" fill=\"#B70E1D\" stroke=\"#B70E1D\" stroke-width=\"2.5\" stroke-linejoin=\"round\" transform=\"translate(0 1)\" opacity=\"0.095\"/><path d=\"M24 54 C24 47 28 41 34 37 C40 33 53 30 76 19 Q80 17 82 21 L89 36 Q91 40 87 42 L43 62Z\" fill=\"#B70E1D\" stroke=\"#B70E1D\" stroke-width=\"0.6\" stroke-linejoin=\"round\" transform=\"translate(0 0.7)\" opacity=\"0.13\"/><path d=\"M24 54 C24 47 28 41 34 37 C40 33 53 30 76 19 Q80 17 82 21 L89 36 Q91 40 87 42 L43 62Z\" fill=\"url(#tail)\"/></g><g transform=\"rotate(180 64 64)\"><path d=\"M24 54 C24 47 28 41 34 37 C40 33 53 30 76 19 Q80 17 82 21 L89 36 Q91 40 87 42 L43 62Z\" fill=\"#B70E1D\" stroke=\"#B70E1D\" stroke-width=\"9\" stroke-linejoin=\"round\" transform=\"translate(0 1.5)\" opacity=\"0.035\"/><path d=\"M24 54 C24 47 28 41 34 37 C40 33 53 30 76 19 Q80 17 82 21 L89 36 Q91 40 87 42 L43 62Z\" fill=\"#B70E1D\" stroke=\"#B70E1D\" stroke-width=\"5\" stroke-linejoin=\"round\" transform=\"translate(0 1.25)\" opacity=\"0.06\"/><path d=\"M24 54 C24 47 28 41 34 37 C40 33 53 30 76 19 Q80 17 82 21 L89 36 Q91 40 87 42 L43 62Z\" fill=\"#B70E1D\" stroke=\"#B70E1D\" stroke-width=\"2.5\" stroke-linejoin=\"round\" transform=\"translate(0 1)\" opacity=\"0.095\"/><path d=\"M24 54 C24 47 28 41 34 37 C40 33 53 30 76 19 Q80 17 82 21 L89 36 Q91 40 87 42 L43 62Z\" fill=\"#B70E1D\" stroke=\"#B70E1D\" stroke-width=\"0.6\" stroke-linejoin=\"round\" transform=\"translate(0 0.7)\" opacity=\"0.13\"/><path d=\"M24 54 C24 47 28 41 34 37 C40 33 53 30 76 19 Q80 17 82 21 L89 36 Q91 40 87 42 L43 62Z\" fill=\"url(#tail)\"/></g><path d=\"M24 54 C24 47 28 41 34 37 C32 45 41 47 57 49 L79 52 C94 54 104 61 104 74 C104 81 100 87 94 91 C96 83 87 81 71 79 L49 76 C34 74 24 67 24 54Z\" fill=\"#A10012\" stroke=\"#A10012\" stroke-width=\"9\" stroke-linejoin=\"round\" transform=\"translate(0 3)\" opacity=\"0.035\"/><path d=\"M24 54 C24 47 28 41 34 37 C32 45 41 47 57 49 L79 52 C94 54 104 61 104 74 C104 81 100 87 94 91 C96 83 87 81 71 79 L49 76 C34 74 24 67 24 54Z\" fill=\"#A10012\" stroke=\"#A10012\" stroke-width=\"5\" stroke-linejoin=\"round\" transform=\"translate(0 2.5)\" opacity=\"0.06\"/><path d=\"M24 54 C24 47 28 41 34 37 C32 45 41 47 57 49 L79 52 C94 54 104 61 104 74 C104 81 100 87 94 91 C96 83 87 81 71 79 L49 76 C34 74 24 67 24 54Z\" fill=\"#A10012\" stroke=\"#A10012\" stroke-width=\"2.5\" stroke-linejoin=\"round\" transform=\"translate(0 2)\" opacity=\"0.095\"/><path d=\"M24 54 C24 47 28 41 34 37 C32 45 41 47 57 49 L79 52 C94 54 104 61 104 74 C104 81 100 87 94 91 C96 83 87 81 71 79 L49 76 C34 74 24 67 24 54Z\" fill=\"#A10012\" stroke=\"#A10012\" stroke-width=\"0.6\" stroke-linejoin=\"round\" transform=\"translate(0 1.4)\" opacity=\"0.13\"/><path d=\"M24 54 C24 47 28 41 34 37 C32 45 41 47 57 49 L79 52 C94 54 104 61 104 74 C104 81 100 87 94 91 C96 83 87 81 71 79 L49 76 C34 74 24 67 24 54Z\" fill=\"url(#silk)\"/><path d=\"M34 37 C32 45 41 47 57 49 L79 52 C94 54 104 61 104 74\" fill=\"none\" stroke=\"#FFFFFF\" stroke-width=\"0.95\" stroke-opacity=\"0.83\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/></g><rect x=\"4.7\" y=\"4.7\" width=\"118.6\" height=\"118.6\" rx=\"28.3\" fill=\"none\" stroke=\"url(#rim)\" stroke-width=\"1.4\"/></g></svg>",
+    "group": "叠色"
+  },
+  {
+    "id": "ln-whalefile",
+    "title": "鲸夹",
+    "name": "鲸尾档案夹",
+    "use": "文件归档",
+    "idea": "文件夹左肩凸出一枚索引签，右侧的轮廓收窄上翘，长出两瓣鲸尾。",
+    "tip": "夹口只露一层纸边，鲸腹留白，缩小后仍能认出归档用的标签。",
+    "palette": [
+      "#FFEB92",
+      "#191711",
+      "#FFFDF6"
+    ],
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 128 128\"><rect x=\"4\" y=\"4\" width=\"120\" height=\"120\" rx=\"35\" fill=\"#FFEB92\"/><g stroke=\"#191711\" stroke-width=\"4.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M23 66V40Q23 33 30 33H44L52 41H67Q72 41 72 47V69\" fill=\"none\"/><path d=\"M23 61Q23 52 32 52H65Q72 52 72 59V72H23Z\" fill=\"#FFFDF6\"/><path d=\"M23 64H69Q83 64 89 57Q77 51 85 34Q99 37 98 49Q102 41 112 43Q112 59 98 60Q90 95 55 95Q23 95 23 64Z\" fill=\"#FFEB92\"/></g><circle cx=\"40\" cy=\"76\" r=\"3.6\" fill=\"#191711\"/></svg>",
+    "group": "线性",
+    "scene": "效率工具"
+  },
+  {
+    "id": "fl-leafstack",
+    "title": "页森",
+    "name": "深蓝底三叶展开书",
+    "group": "扁平",
+    "scene": "效率工具",
+    "use": "知识库",
+    "idea": "两片浅色书页从同一条书脊展开，中间抽出一片竖直的青柠叶。",
+    "tip": "书脊的深缝一直通到底边，比逐条描画目录更适合知识库的小尺寸入口。",
+    "palette": [
+      "#101833",
+      "#C1F945",
+      "#F5FFEE",
+      "#40E9B4"
+    ],
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 128 128\"><rect x=\"4\" y=\"4\" width=\"120\" height=\"120\" rx=\"33\" fill=\"#101833\"/><path fill=\"#C1F945\" d=\"M64 17C84 39 83 51 64 69C45 51 44 39 64 17Z\"/><path fill=\"#F5FFEE\" d=\"M20 40Q39 44 54 63Q61 72 61 82V106L29 92Q20 88 20 78Z\"/><path fill=\"#40E9B4\" d=\"M108 40Q89 44 74 63Q67 72 67 82V106L99 92Q108 88 108 78Z\"/></svg>"
+  },
+  {
+    "id": "ln-inkhop",
+    "title": "跳笔",
+    "name": "飞奔的蓝线兔",
+    "group": "线性",
+    "scene": "影音创作",
+    "use": "随手画",
+    "idea": "耳朵是两个向后飞的长圈，兔尾绕成一团，后腿一撇就收了笔。",
+    "tip": "起笔的橘点和收笔的短撇都露在外面，保留速写的笔势，省去画具轮廓。",
+    "palette": [
+      "#FFFFFF",
+      "#E9E6E1",
+      "#193CCE",
+      "#FF6235"
+    ],
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 128 128\"><rect x=\"4\" y=\"4\" width=\"120\" height=\"120\" rx=\"30\" fill=\"#FFFFFF\" stroke=\"#E9E6E1\" stroke-width=\"1.5\"/><path d=\"M19 84C44 83 37 61 25 68C14 75 30 88 39 76Q48 62 69 60C28 53 25 31 65 46C38 21 62 15 81 46C105 39 119 68 91 69C118 80 99 90 80 80Q70 89 57 87C33 110 21 97 50 80\" fill=\"none\" stroke=\"#193CCE\" stroke-width=\"4.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><circle cx=\"89.5\" cy=\"56.5\" r=\"3.3\" fill=\"#193CCE\"/><circle cx=\"19\" cy=\"84\" r=\"5.5\" fill=\"#FF6235\"/></svg>"
+  },
+  {
+    "id": "fl-sandfruit",
+    "title": "柿刻",
+    "name": "斜叶红柿白沙漏",
+    "group": "扁平",
+    "scene": "效率工具",
+    "use": "专注计时",
+    "idea": "红柿的腰间掐出白沙漏，底部堆起一小丘橙红细沙。",
+    "tip": "绿叶代替计时器的顶钮，沙堆只表示一段专注，不暗示精确读秒。",
+    "palette": [
+      "#FF4627",
+      "#009B62",
+      "#FFF9EB"
+    ],
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 128 128\"><path fill=\"#009B62\" d=\"M60 26C61 9 76 3 99 4C96 19 81 27 60 26Z\"/><path fill=\"#FF4627\" d=\"M64 31C94 19 124 36 124 69C124 102 102 124 64 124C26 124 4 102 4 69C4 36 34 19 64 31Z\"/><path fill=\"#FFF9EB\" d=\"M37 47H91C91 62 84 69 72 75C84 81 91 90 91 104H37C37 90 44 81 56 75C44 69 37 62 37 47Z\"/><path fill=\"#FF4627\" d=\"M47 98Q64 77 81 98Z\"/></svg>"
+  },
+  {
+    "id": "ln-codetip",
+    "title": "尖括",
+    "name": "双尖括号钢笔尖",
+    "use": "代码编辑",
+    "idea": "两枚蓝色尖括号向下拉长，在底端合成笔尖，笔缝里嵌着一枚黑色圆孔。",
+    "tip": "上口断开，左右两折仍像一对代码定界符；下半截的笔形把编辑和只读预览区分开。",
+    "palette": [
+      "#FFFFFF",
+      "#224BEE",
+      "#121316"
+    ],
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 128 128\"><rect x=\"4\" y=\"4\" width=\"120\" height=\"120\" rx=\"28\" fill=\"#FFFFFF\"/><path d=\"M64 60V98\" stroke=\"#121316\" stroke-width=\"5\"/><path d=\"M51 29L26 54L64 99L102 54L77 29\" fill=\"none\" stroke=\"#224BEE\" stroke-width=\"12\" stroke-linejoin=\"bevel\"/><circle cx=\"64\" cy=\"57\" r=\"9\" fill=\"#121316\"/></svg>",
+    "group": "线性",
+    "scene": "开发工具"
+  },
+  {
+    "id": "sprat",
+    "scene": "生活健康",
+    "title": "馋喵",
+    "name": "仰头盯鱼的黑猫",
+    "use": "宠物喂食提醒",
+    "idea": "一尾小鱼游过两只耳朵之间，两道黑瞳都挤到了眼眶右上方。",
+    "tip": "猫脸一直铺到画框下沿，只有鼻尖下那截粉舌头露出了馋相。",
+    "palette": [
+      "#FF822D",
+      "#191725",
+      "#FFEA79",
+      "#FF8292"
+    ],
+    "group": "角色",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 128 128\"><defs><clipPath id=\"fc\"><rect x=\"4\" y=\"4\" width=\"120\" height=\"120\" rx=\"29\"/></clipPath></defs><g clip-path=\"url(#fc)\"><path fill=\"#FF822D\" d=\"M4 4H124V124H4Z\"/><g transform=\"rotate(-19 78 24)\"><path fill=\"#FFF4CF\" d=\"M69 24L60 17Q58 16 58 19V29Q58 32 60 31L69 25Q82 39 96 24Q82 9 69 24Z\"/><circle cx=\"87\" cy=\"23\" r=\"2\" fill=\"#191725\"/></g><path fill=\"#191725\" d=\"M-4 76L12 27Q14 20 20 23L49 42Q63 38 79 41L107 28Q113 25 115 32L127 76V130H-4Z\"/><path d=\"M22 36L34 45L18 51ZM106 40L109 53L94 47Z\" fill=\"#FF8292\"/><g fill=\"#FFEA79\"><ellipse cx=\"35\" cy=\"72\" rx=\"21\" ry=\"22\"/><ellipse cx=\"92\" cy=\"72\" rx=\"21\" ry=\"22\"/></g><g fill=\"#191725\"><ellipse cx=\"42\" cy=\"68\" rx=\"10.5\" ry=\"16.5\"/><ellipse cx=\"99\" cy=\"68\" rx=\"10.5\" ry=\"16.5\"/></g><g fill=\"#FFFFFF\"><circle cx=\"45\" cy=\"61\" r=\"3.3\"/><circle cx=\"102\" cy=\"61\" r=\"3.3\"/></g><path fill=\"#FF8292\" d=\"M57 87Q54 83 59 83H68Q73 83 70 87L66 91Q63.5 93.5 61 91ZM60 100C56 115 76 115 72 98Q67 95 64 95Z\"/><path d=\"M51 97Q59 102 63.5 94Q68 102 77 97M4 94L19 98M4 110L20 106M124 94L108 98M124 110L107 106\" fill=\"none\" stroke=\"#FFF4CF\" stroke-width=\"3.5\" stroke-linecap=\"round\"/></g></svg>"
+  },
+  {
+    "id": "fl-weekbend",
+    "title": "七曜弯",
+    "name": "双槽蓝七与黄日",
+    "group": "扁平",
+    "scene": "效率工具",
+    "use": "日程规划",
+    "idea": "白色七字的横划切出两处装订槽，弧形长撇把一轮黄日拢在右下。",
+    "tip": "黄日落在周末的位置，固定的七字更适合周计划，而非逐日翻动的日历。",
+    "palette": [
+      "#2151F4",
+      "#FFFFFF",
+      "#FFD631"
+    ],
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 128 128\"><rect x=\"4\" y=\"4\" width=\"120\" height=\"120\" rx=\"30\" fill=\"#2151F4\"/><path fill=\"#FFFFFF\" d=\"M24 29H39V38A5 5 0 0 0 49 38V29H76V38A5 5 0 0 0 86 38V29H104V48Q68 69 62 104H32Q39 72 70 51H24Z\"/><circle cx=\"92\" cy=\"89\" r=\"15\" fill=\"#FFD631\"/></svg>"
+  },
+  {
+    "id": "ln-loopbeat",
+    "title": "绕拍",
+    "name": "回环音符与青色切分点",
+    "group": "线性",
+    "scene": "影音创作",
+    "use": "音乐创作",
+    "idea": "一根白线先弹出两次波峰，再兜回符头，顺着长柄甩出一面小旗。",
+    "tip": "青点落在符头右上方，像给旋律添了一拍，比播放键更偏向编曲。",
+    "palette": [
+      "#4933EA",
+      "#FFFFFF",
+      "#5BFFDF"
+    ],
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 128 128\"><rect x=\"4\" y=\"4\" width=\"120\" height=\"120\" rx=\"29\" fill=\"#4933EA\"/><path d=\"M20 64C26 61 29 43 33 44C38 45 30 73 36 72C41 71 48 34 54 35C61 36 44 62 56 63C75 65 84 90 62 99C43 107 35 88 51 80C62 74 74 82 78 61L85 25Q89 39 103 45\" fill=\"none\" stroke=\"#FFFFFF\" stroke-width=\"7.5\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><circle cx=\"95\" cy=\"73\" r=\"6.5\" fill=\"#5BFFDF\"/></svg>"
+  },
+  {
+    "id": "fl-sproutfork",
+    "title": "歧芽",
+    "name": "蓝绿双环分叉枝",
+    "group": "扁平",
+    "scene": "开发工具",
+    "use": "分支管理",
+    "idea": "蓝色主干向左折起，薄荷绿侧枝沿斜切口接入，两端各留一枚圆孔。",
+    "tip": "主干一直延伸到下端，双色只区分主线和旁支，不把提交数量画进标志。",
+    "palette": [
+      "#3C55F4",
+      "#00BA8D",
+      "#FFFFFF"
+    ],
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 128 128\"><path fill=\"#3C55F4\" d=\"M17 36H46V49Q46 54 51 59L79 87V110A15 14 0 0 1 49 110V98Q49 93 45 89L28 72Q17 61 17 48Z\"/><circle cx=\"31\" cy=\"31\" r=\"27\" fill=\"#3C55F4\"/><path fill=\"#00BA8D\" d=\"M84 34H112V47Q112 59 101 70L85 86L64 65L80 49Q84 45 84 39Z\"/><circle cx=\"98\" cy=\"30\" r=\"26\" fill=\"#00BA8D\"/><g fill=\"#FFFFFF\"><circle cx=\"31\" cy=\"31\" r=\"10\"/><circle cx=\"98\" cy=\"30\" r=\"10\"/></g></svg>"
   },
   {
     "id": "floe",
+    "scene": "生活健康",
     "title": "沁水",
     "name": "浮冰折光水滴",
     "use": "饮水提醒",
@@ -128,7 +363,353 @@
     "group": "柔光"
   },
   {
+    "id": "ln-inkspark",
+    "title": "星草稿",
+    "name": "蓝墨连笔星芒",
+    "use": "灵感笔记",
+    "idea": "蓝色笔迹绕出一颗歪星，最后一笔兜过星脚，顺手带出下划线。",
+    "tip": "星尖有急转也有圆弯，保留随手记下念头的速度感，不画成规整的收藏星。",
+    "palette": [
+      "#FFF9E9",
+      "#164BFA"
+    ],
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 128 128\"><rect x=\"4\" y=\"4\" width=\"120\" height=\"120\" rx=\"34\" fill=\"#FFF9E9\"/><path d=\"M24 54C40 50 104 36 103 43C102 50 34 92 33 87C32 82 68 18 71 23C75 29 79 85 74 86C66 88 19 53 24 54M74 86C68 86 58 85 55 95C53 105 83 91 99 95\" fill=\"none\" stroke=\"#164BFA\" stroke-width=\"6.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>",
+    "group": "线性",
+    "scene": "效率工具"
+  },
+  {
+    "id": "milksnap",
+    "scene": "影音创作",
+    "title": "奶片",
+    "name": "奶油粉拍立得镜头",
+    "use": "即时成像相机",
+    "idea": "镜头底下露出三道糖果色条，像刚刚吐出的相纸。",
+    "tip": "机身直接铺到四角，奶油色镜圈占了机身宽度的七成。",
+    "palette": [
+      "#FFAABE",
+      "#FFEACB",
+      "#241A2B",
+      "#5EC2DF"
+    ],
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 128 128\"><defs><clipPath id=\"milksnap-frame\"><rect x=\"4\" y=\"4\" width=\"120\" height=\"120\" rx=\"29\" fill=\"#FFFFFF\"/></clipPath><linearGradient id=\"milksnap-body\" x2=\"1\" y2=\"1\"><stop offset=\"0.0\" stop-color=\"#FFE4E6\"/><stop offset=\"0.5\" stop-color=\"#FFAABE\"/><stop offset=\"1.0\" stop-color=\"#E86B91\"/></linearGradient><linearGradient id=\"milksnap-top\" x2=\"0\" y2=\"1\"><stop offset=\"0.0\" stop-color=\"#FFFEF3\"/><stop offset=\"1.0\" stop-color=\"#FFEACB\"/></linearGradient><linearGradient id=\"milksnap-shutter\" x2=\"0\" y2=\"1\"><stop offset=\"0.0\" stop-color=\"#FF8874\"/><stop offset=\"0.5\" stop-color=\"#F33443\"/><stop offset=\"1.0\" stop-color=\"#C70D3C\"/></linearGradient><linearGradient id=\"milksnap-view\" x2=\"1\" y2=\"1\"><stop offset=\"0.0\" stop-color=\"#23263B\"/><stop offset=\"0.5\" stop-color=\"#6976A1\"/><stop offset=\"1.0\" stop-color=\"#181825\"/></linearGradient><linearGradient id=\"milksnap-rim\" x2=\"1\" y2=\"1\"><stop offset=\"0.0\" stop-color=\"#FFFDF8\"/><stop offset=\"0.5\" stop-color=\"#FFEDCB\"/><stop offset=\"1.0\" stop-color=\"#FFD29F\"/></linearGradient><linearGradient id=\"milksnap-inset\" x2=\"0\" y2=\"1\"><stop offset=\"0.0\" stop-color=\"#DA8F73\"/><stop offset=\"1.0\" stop-color=\"#FFFFF1\"/></linearGradient><linearGradient id=\"milksnap-ring\" x2=\"0\" y2=\"1\"><stop offset=\"0.0\" stop-color=\"#FFA6B4\"/><stop offset=\"0.5\" stop-color=\"#FFCDD5\"/><stop offset=\"1.0\" stop-color=\"#DC5878\"/></linearGradient><linearGradient id=\"milksnap-barrel\" x2=\"1\" y2=\"1\"><stop offset=\"0.0\" stop-color=\"#1C1522\"/><stop offset=\"0.5\" stop-color=\"#4C4257\"/><stop offset=\"1.0\" stop-color=\"#241A2B\"/></linearGradient><radialGradient id=\"milksnap-glass\" cx=\".36\" cy=\".22\" r=\".85\"><stop offset=\"0.0\" stop-color=\"#A594FE\"/><stop offset=\"0.25\" stop-color=\"#493E86\"/><stop offset=\"0.5\" stop-color=\"#15142C\"/><stop offset=\"0.75\" stop-color=\"#1C2B5B\"/><stop offset=\"1.0\" stop-color=\"#5EC2DF\"/></radialGradient></defs><g clip-path=\"url(#milksnap-frame)\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"0\" y=\"0\" width=\"128\" height=\"128\" rx=\"0\" fill=\"url(#milksnap-body)\"/><rect x=\"0\" y=\"0\" width=\"128\" height=\"48\" rx=\"0\" fill=\"url(#milksnap-top)\"/><rect x=\"0\" y=\"47\" width=\"128\" height=\"1.8\" rx=\"0\" opacity=\"0.4\" fill=\"#BE5C71\"/><rect x=\"0\" y=\"49\" width=\"128\" height=\"1\" rx=\"0\" opacity=\"0.54\" fill=\"#FFFFFF\"/><rect x=\"53.0\" y=\"89\" width=\"7.5\" height=\"40\" rx=\"0\" fill=\"#F95862\"/><rect x=\"60.4\" y=\"89\" width=\"7.5\" height=\"40\" rx=\"0\" fill=\"#FFD065\"/><rect x=\"67.8\" y=\"89\" width=\"7.5\" height=\"40\" rx=\"0\" fill=\"#6AD7CE\"/><circle cx=\"25\" cy=\"30\" r=\"10\" fill=\"#D99A7B\"/><circle cx=\"25\" cy=\"28.5\" r=\"9.7\" fill=\"#FFFFFF\"/><circle cx=\"25\" cy=\"29\" r=\"8.2\" fill=\"url(#milksnap-shutter)\"/><path d=\"M20 26 Q22 22 26 23\" stroke=\"#FFDFD1\" stroke-width=\"1.6\" fill=\"none\"/><rect x=\"87\" y=\"14\" width=\"26\" height=\"21\" rx=\"6\" fill=\"#D4AF9B\"/><rect x=\"87\" y=\"13\" width=\"26\" height=\"20\" rx=\"6\" fill=\"#FFFDF4\"/><rect x=\"89\" y=\"15\" width=\"22\" height=\"16\" rx=\"4\" fill=\"#362F41\"/><rect x=\"92\" y=\"17\" width=\"16\" height=\"12\" rx=\"3\" fill=\"url(#milksnap-view)\"/><rect x=\"94\" y=\"18\" width=\"5\" height=\"2\" rx=\"1\" opacity=\"0.75\" fill=\"#FFFFFF\"/><circle cx=\"80\" cy=\"23\" r=\"2.6\" fill=\"#535067\"/><circle cx=\"80\" cy=\"23\" r=\"1.4\" fill=\"#201A2D\"/><circle cx=\"64\" cy=\"72\" r=\"44\" opacity=\"0.14\" fill=\"#B23957\"/><circle cx=\"64\" cy=\"71\" r=\"42.6\" opacity=\"0.3\" fill=\"#912343\"/><circle cx=\"64\" cy=\"68\" r=\"42.5\" opacity=\"1\" fill=\"#D9667D\"/><circle cx=\"64\" cy=\"66\" r=\"42\" opacity=\"1\" fill=\"url(#milksnap-rim)\"/><circle cx=\"64\" cy=\"66\" r=\"37.5\" opacity=\"1\" fill=\"url(#milksnap-inset)\"/><circle cx=\"64\" cy=\"66\" r=\"35.7\" opacity=\"1\" fill=\"url(#milksnap-ring)\"/><circle cx=\"64\" cy=\"66\" r=\"31\" opacity=\"1\" fill=\"#FFE9D6\"/><circle cx=\"64\" cy=\"66\" r=\"29.8\" opacity=\"1\" fill=\"url(#milksnap-barrel)\"/><circle cx=\"64\" cy=\"66\" r=\"25.6\" opacity=\"1\" fill=\"#110F20\"/><circle cx=\"64\" cy=\"66\" r=\"23.5\" opacity=\"1\" fill=\"url(#milksnap-glass)\"/><circle cx=\"64\" cy=\"66\" r=\"16.6\" opacity=\"0.72\" fill=\"#171027\"/><circle cx=\"64\" cy=\"66\" r=\"12.2\" opacity=\"1\" fill=\"#0E0A1E\"/><path d=\"M44 62C46 47 64 39 76 49C63 48 56 61 50 65Q43 70 44 62\" opacity=\"0.39\" fill=\"#DBD0FF\"/><g transform=\"rotate(-33 54 54)\"><ellipse cx=\"54\" cy=\"54\" rx=\"6.3\" ry=\"3.6\" opacity=\"0.91\" fill=\"#FFFFFF\"/></g><circle cx=\"62\" cy=\"59\" r=\"2.2\" opacity=\"0.78\" fill=\"#FFFFFF\"/><path d=\"M69 85Q80 82 83 73\" opacity=\"0.8\" stroke=\"#A4EDFF\" stroke-width=\"2.4\" fill=\"none\"/><path d=\"M34 46Q42 33 56 31\" opacity=\"0.8\" stroke=\"#FFFFFF\" stroke-width=\"1.8\" fill=\"none\"/></g></svg>",
+    "group": "物件"
+  },
+  {
+    "id": "fl-tabcoon",
+    "title": "藏狸",
+    "name": "双耳黄签浣熊档案夹",
+    "group": "扁平",
+    "scene": "效率工具",
+    "use": "文件归档",
+    "idea": "两只耳朵错开高度，左耳兼作卷宗标签，黑眼罩横跨整张封皮。",
+    "tip": "封口只露一条白纸边，归档入口靠狸脸辨认，不再叠加下载箭头。",
+    "palette": [
+      "#FFBE19",
+      "#18212B",
+      "#FFF9E8"
+    ],
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 128 128\"><path fill=\"#18212B\" d=\"M74 38L107 11Q119 4 119 20V60Z\"/><path fill=\"#FFBE19\" d=\"M4 20Q4 4 20 4H42Q50 4 55 11L66 27H102Q124 27 124 49V97Q124 124 97 124H31Q4 124 4 97Z\"/><path fill=\"#FFF9E8\" d=\"M19 23H41Q45 23 48 27L54 35H19Z\"/><path fill=\"#18212B\" d=\"M4 53H35Q45 53 53 59L64 67L75 59Q83 53 93 53H124V74L105 87Q91 97 80 89L64 78L48 89Q37 97 23 87L4 74Z\"/><g fill=\"#FFF9E8\"><circle cx=\"36\" cy=\"72\" r=\"8\"/><circle cx=\"92\" cy=\"72\" r=\"8\"/></g><path fill=\"#18212B\" d=\"M56 95H72Q78 95 74 101L68 107Q64 111 60 107L54 101Q50 95 56 95Z\"/></svg>"
+  },
+  {
+    "id": "ln-sunspill",
+    "title": "晴漏",
+    "name": "打盹的太阳雨",
+    "group": "线性",
+    "scene": "实用工具",
+    "use": "天气预报",
+    "idea": "金黄的太阳从云后探头，云底微微上翘，漏出三笔长短不一的雨丝。",
+    "tip": "晴光和阵雨分居云层上下，比单独一轮太阳更贴近日内天气变化。",
+    "palette": [
+      "#BFE9FF",
+      "#192944",
+      "#FFCB26",
+      "#FFFFFF",
+      "#2170F9"
+    ],
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 128 128\"><rect x=\"4\" y=\"4\" width=\"120\" height=\"120\" rx=\"31\" fill=\"#BFE9FF\"/><g stroke=\"#192944\" stroke-width=\"4.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M43 33L37 28M60 27L58 19M82 27L85 19M98 38L105 33M103 56H111\"/><circle cx=\"71\" cy=\"56\" r=\"23\" fill=\"#FFCB26\"/><path d=\"M39 89C15 90 14 60 33 58C37 36 67 35 74 58C100 48 111 84 85 87Q63 90 39 89Z\" fill=\"#FFFFFF\"/><path d=\"M39 68Q43 75 49 68M62 67Q67 74 72 66\" stroke-width=\"4\" fill=\"none\"/></g><path d=\"M43 99L40 104M62 98L56 109M81 97L78 102\" stroke=\"#2170F9\" stroke-width=\"5.5\" stroke-linecap=\"round\"/></svg>"
+  },
+  {
+    "id": "inkloop",
+    "scene": "效率工具",
+    "title": "洄墨",
+    "name": "银尖回墨钢笔",
+    "use": "手写笔记",
+    "idea": "一笔青蓝墨迹从银尖绕到右上，在收尾处散成两滴。",
+    "tip": "笔身裁在右下角，亮银笔尖的中缝一直通到深靛色气孔。",
+    "palette": [
+      "#3025AD",
+      "#D9EAFF",
+      "#61DCFF",
+      "#170958"
+    ],
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 128 128\"><defs><clipPath id=\"inkloop-frame\"><rect x=\"4\" y=\"4\" width=\"120\" height=\"120\" rx=\"29\" fill=\"#FFFFFF\"/></clipPath><linearGradient id=\"inkloop-indigo\" x2=\"1\" y2=\"1\"><stop offset=\"0.0\" stop-color=\"#564DEB\"/><stop offset=\"0.5\" stop-color=\"#3025AD\"/><stop offset=\"1.0\" stop-color=\"#170958\"/></linearGradient><linearGradient id=\"inkloop-shaft\" x2=\"0\" y2=\"1\"><stop offset=\"0.0\" stop-color=\"#292261\"/><stop offset=\"0.333\" stop-color=\"#776DFC\"/><stop offset=\"0.667\" stop-color=\"#2F2A96\"/><stop offset=\"1.0\" stop-color=\"#110C43\"/></linearGradient><linearGradient id=\"inkloop-steel\" x2=\"0\" y2=\"1\"><stop offset=\"0.0\" stop-color=\"#FBFFFF\"/><stop offset=\"0.25\" stop-color=\"#D9EAFF\"/><stop offset=\"0.5\" stop-color=\"#FFFFFF\"/><stop offset=\"0.75\" stop-color=\"#86A4FF\"/><stop offset=\"1.0\" stop-color=\"#B8D6FF\"/></linearGradient><linearGradient id=\"inkloop-collar\" x2=\"0\" y2=\"1\"><stop offset=\"0.0\" stop-color=\"#9CD4FF\"/><stop offset=\"0.333\" stop-color=\"#FFFFFF\"/><stop offset=\"0.667\" stop-color=\"#6F83FC\"/><stop offset=\"1.0\" stop-color=\"#222078\"/></linearGradient></defs><g clip-path=\"url(#inkloop-frame)\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"0\" y=\"0\" width=\"128\" height=\"128\" rx=\"0\" fill=\"url(#inkloop-indigo)\"/><path d=\"M28 48C21 24 44 12 69 13C92 14 110 25 110 41C110 51 103 57 93 56C115 43 99 22 69 22C50 22 32 31 28 48\" fill=\"#61DCFF\"/><circle cx=\"86\" cy=\"49\" r=\"3.5\" fill=\"#61DCFF\"/><circle cx=\"78\" cy=\"43\" r=\"1.6\" fill=\"#61DCFF\"/><g transform=\"translate(28 48) rotate(42) translate(-18 -65)\"><path d=\"M79 45H147V91H79Z\" fill=\"url(#inkloop-shaft)\"/><path d=\"M20 68Q43 58 61 39Q72 45 85 45V91Q72 91 61 97Q44 79 20 68Z\" opacity=\"0.45\" fill=\"#0C0956\"/><path d=\"M18 65Q43 55 61 36Q72 42 85 42V88Q72 88 61 94Q43 75 18 65Z\" fill=\"url(#inkloop-steel)\"/><path d=\"M18 65Q41 54 61 36L71 50Z\" opacity=\"0.83\" fill=\"#FFFFFF\"/><path d=\"M18 65L71 80L61 94Q42 75 18 65\" fill=\"#7599EE\"/><path d=\"M46 55L62 45M46 75L62 85\" stroke=\"#5782E1\" stroke-width=\"1.3\" fill=\"none\"/><path d=\"M17 65L58 62.5V67.5Z\" fill=\"#201561\"/><circle cx=\"56\" cy=\"65\" r=\"8\" fill=\"#201561\"/><circle cx=\"57\" cy=\"64\" r=\"4.4\" fill=\"#3627AD\"/><rect x=\"78\" y=\"39\" width=\"13\" height=\"52\" rx=\"4\" fill=\"url(#inkloop-collar)\"/><rect x=\"79\" y=\"40\" width=\"2\" height=\"50\" rx=\"1\" opacity=\"0.62\" fill=\"#FFFFFF\"/></g></g></svg>",
+    "group": "物件"
+  },
+  {
+    "id": "fl-splitcee",
+    "title": "断弧",
+    "name": "黑色切角 C 与蓝斜杠",
+    "group": "扁平",
+    "scene": "开发工具",
+    "use": "代码编辑",
+    "idea": "粗体 C 的左缘削平，字腔折出左尖括号，开口嵌入一笔蓝斜杠。",
+    "tip": "斜杠穿过字口却不碰黑边，小尺寸下仍能分清编辑器字标和终端提示符。",
+    "palette": [
+      "#EBEFF4",
+      "#090B10",
+      "#1261FF"
+    ],
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 128 128\"><rect x=\"4\" y=\"4\" width=\"120\" height=\"120\" rx=\"28\" fill=\"#EBEFF4\"/><path fill=\"#090B10\" d=\"M51 25H86L78 46H55L37 64L55 82H65L57 103H51L16 70V58Z\"/><path fill=\"#1261FF\" d=\"M94 25H113L83 103H64Z\"/></svg>"
+  },
+  {
+    "id": "ln-mewreply",
+    "title": "喵回",
+    "name": "吐舌猫耳话泡",
+    "group": "线性",
+    "scene": "社交沟通",
+    "use": "即时聊天",
+    "idea": "话泡上沿竖起两只猫耳，左下的尖角像猫咪说到一半甩出的尾巴。",
+    "tip": "一只眼眨成折线，舌尖只露半截，熟人闲聊的语气比消息条数更抢眼。",
+    "palette": [
+      "#DAFF52",
+      "#17171B",
+      "#FF6696"
+    ],
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 128 128\"><rect x=\"4\" y=\"4\" width=\"120\" height=\"120\" rx=\"28\" fill=\"#DAFF52\"/><g transform=\"rotate(-9 64 64)\" stroke=\"#17171B\" fill=\"none\" stroke-width=\"6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M27 56C25 46 26 25 31 25Q36 24 49 38Q63 34 78 38C86 29 94 22 97 26Q102 31 100 55C114 80 91 96 59 93Q48 101 33 102L38 87Q14 77 27 56Z\"/><path d=\"M43 54L51 59L43 64\"/><path d=\"M82 55V62\" stroke-width=\"8\"/><path d=\"M59 72Q59 85 67 84Q75 83 73 71\" fill=\"#FF6696\" stroke-width=\"4\"/><path d=\"M51 70Q58 77 64 68Q72 76 79 69\" stroke-width=\"5\"/></g></svg>"
+  },
+  {
+    "id": "waxdeck",
+    "scene": "影音创作",
+    "title": "蜡盘",
+    "name": "撞色黑胶唱机",
+    "use": "唱片收藏与播放",
+    "idea": "盘面从左边缘探出，橙红唱头正落在外圈细纹上。",
+    "tip": "唱片故意偏左，右侧空出一条窄窄的青绿机台安放转轴和指示灯。",
+    "palette": [
+      "#48AFA9",
+      "#100F19",
+      "#FF4C39",
+      "#F8DFC0"
+    ],
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 128 128\"><defs><clipPath id=\"waxdeck-frame\"><rect x=\"4\" y=\"4\" width=\"120\" height=\"120\" rx=\"29\" fill=\"#FFFFFF\"/></clipPath><linearGradient id=\"waxdeck-deck\" x2=\"1\" y2=\"1\"><stop offset=\"0.0\" stop-color=\"#A4E6DD\"/><stop offset=\"0.5\" stop-color=\"#48AFA9\"/><stop offset=\"1.0\" stop-color=\"#1E6767\"/></linearGradient><linearGradient id=\"waxdeck-lip\" x2=\"0\" y2=\"1\"><stop offset=\"0.0\" stop-color=\"#FFF3D6\"/><stop offset=\"0.5\" stop-color=\"#A78464\"/><stop offset=\"1.0\" stop-color=\"#594643\"/></linearGradient><linearGradient id=\"waxdeck-record\" x2=\"1\" y2=\"1\"><stop offset=\"0.0\" stop-color=\"#373447\"/><stop offset=\"0.5\" stop-color=\"#0E101A\"/><stop offset=\"1.0\" stop-color=\"#222633\"/></linearGradient><linearGradient id=\"waxdeck-label\" x2=\"1\" y2=\"1\"><stop offset=\"0.0\" stop-color=\"#FF9251\"/><stop offset=\"1.0\" stop-color=\"#FF4C39\"/></linearGradient><linearGradient id=\"waxdeck-pin\" x2=\"0\" y2=\"1\"><stop offset=\"0.0\" stop-color=\"#FFFBE9\"/><stop offset=\"1.0\" stop-color=\"#9DA7B2\"/></linearGradient><linearGradient id=\"waxdeck-hub\" x2=\"1\" y2=\"1\"><stop offset=\"0.0\" stop-color=\"#FFF7EA\"/><stop offset=\"0.5\" stop-color=\"#A99C8E\"/><stop offset=\"1.0\" stop-color=\"#6A5353\"/></linearGradient><linearGradient id=\"waxdeck-shell\" x2=\"1\" y2=\"0\"><stop offset=\"0.0\" stop-color=\"#FFAF69\"/><stop offset=\"0.5\" stop-color=\"#F24A38\"/><stop offset=\"1.0\" stop-color=\"#A7191D\"/></linearGradient></defs><g clip-path=\"url(#waxdeck-frame)\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"0\" y=\"0\" width=\"128\" height=\"128\" rx=\"0\" fill=\"url(#waxdeck-deck)\"/><circle cx=\"46\" cy=\"69\" r=\"56\" opacity=\"0.4\" fill=\"#114046\"/><circle cx=\"46\" cy=\"66\" r=\"55\" fill=\"url(#waxdeck-lip)\"/><circle cx=\"46\" cy=\"66\" r=\"53\" fill=\"#100F19\"/><circle cx=\"46\" cy=\"66\" r=\"50\" fill=\"url(#waxdeck-record)\"/><g transform=\"rotate(0 46 66)\"><path d=\"M46 66L17 25.3A50 50 0 0 1 44 16Z\" opacity=\"0.22\" fill=\"#DFE8FF\"/><path d=\"M46 66L33 17.8L38 16.8Z\" opacity=\"0.09\" fill=\"#FFFFFF\"/></g><g transform=\"rotate(180 46 66)\"><path d=\"M46 66L17 25.3A50 50 0 0 1 44 16Z\" opacity=\"0.17\" fill=\"#DFE8FF\"/><path d=\"M46 66L33 17.8L38 16.8Z\" opacity=\"0.09\" fill=\"#FFFFFF\"/></g><g transform=\"rotate(88 46 66)\"><path d=\"M46 66L17 25.3A50 50 0 0 1 44 16Z\" opacity=\"0.08\" fill=\"#DFE8FF\"/><path d=\"M46 66L33 17.8L38 16.8Z\" opacity=\"0.09\" fill=\"#FFFFFF\"/></g><g transform=\"rotate(268 46 66)\"><path d=\"M46 66L17 25.3A50 50 0 0 1 44 16Z\" opacity=\"0.11\" fill=\"#DFE8FF\"/><path d=\"M46 66L33 17.8L38 16.8Z\" opacity=\"0.09\" fill=\"#FFFFFF\"/></g><circle cx=\"46\" cy=\"66\" r=\"26\" stroke=\"#C9C4EC\" fill=\"none\" opacity=\".18\" stroke-width=\".65\"/><circle cx=\"46\" cy=\"66\" r=\"28\" stroke=\"#C9C4EC\" fill=\"none\" opacity=\".18\" stroke-width=\".65\"/><circle cx=\"46\" cy=\"66\" r=\"33\" stroke=\"#C9C4EC\" fill=\"none\" opacity=\".18\" stroke-width=\".65\"/><circle cx=\"46\" cy=\"66\" r=\"35\" stroke=\"#C9C4EC\" fill=\"none\" opacity=\".18\" stroke-width=\".65\"/><circle cx=\"46\" cy=\"66\" r=\"37\" stroke=\"#C9C4EC\" fill=\"none\" opacity=\".18\" stroke-width=\".65\"/><circle cx=\"46\" cy=\"66\" r=\"43\" stroke=\"#C9C4EC\" fill=\"none\" opacity=\".18\" stroke-width=\".65\"/><circle cx=\"46\" cy=\"66\" r=\"45\" stroke=\"#C9C4EC\" fill=\"none\" opacity=\".18\" stroke-width=\".65\"/><circle cx=\"46\" cy=\"66\" r=\"48\" stroke=\"#C9C4EC\" fill=\"none\" opacity=\".18\" stroke-width=\".65\"/><circle cx=\"46\" cy=\"66\" r=\"22\" fill=\"#090B16\"/><circle cx=\"46\" cy=\"66\" r=\"20\" fill=\"url(#waxdeck-label)\"/><path d=\"M29 76A20 20 0 0 0 66 66Q55 78 45 76Q34 74 29 76\" fill=\"#FFCE6A\"/><path d=\"M37 54Q45 47 54 53\" stroke=\"#FFDE9F\" stroke-width=\"2.8\" fill=\"none\"/><circle cx=\"46\" cy=\"66\" r=\"5\" fill=\"#492426\"/><circle cx=\"46\" cy=\"65\" r=\"3.7\" fill=\"url(#waxdeck-pin)\"/><circle cx=\"103\" cy=\"27\" r=\"13\" opacity=\"0.7\" fill=\"#17585B\"/><circle cx=\"103\" cy=\"25\" r=\"12\" fill=\"url(#waxdeck-hub)\"/><circle cx=\"103\" cy=\"25\" r=\"9\" fill=\"#21202A\"/><g transform=\"translate(1 3)\"><path d=\"M103 25L100 65Q100 72 94 78L79 93\" opacity=\"0.44\" stroke=\"#13151C\" stroke-width=\"9\" fill=\"none\"/></g><path d=\"M103 25L100 65Q100 72 94 78L79 93\" stroke=\"#534848\" stroke-width=\"8\" fill=\"none\"/><path d=\"M103 25L100 65Q100 72 94 78L79 93\" stroke=\"#F8DFC0\" stroke-width=\"6\" fill=\"none\"/><path d=\"M101 26L98 65Q98 71 93 76L79 90\" stroke=\"#FFFFFF\" stroke-width=\"2.1\" fill=\"none\"/><g transform=\"rotate(44 80 92)\"><rect x=\"72\" y=\"80\" width=\"16\" height=\"24\" rx=\"4\" fill=\"#120F19\"/><rect x=\"73\" y=\"80\" width=\"14\" height=\"20\" rx=\"3\" fill=\"url(#waxdeck-shell)\"/><rect x=\"75\" y=\"82\" width=\"2\" height=\"14\" rx=\"1\" opacity=\"0.6\" fill=\"#FFFFFF\"/></g><circle cx=\"107\" cy=\"103\" r=\"6.4\" fill=\"#194D4E\"/><circle cx=\"107\" cy=\"102\" r=\"4.3\" fill=\"#FFE090\"/></g></svg>",
+    "group": "物件"
+  },
+  {
+    "id": "ln-forkvine",
+    "title": "双蔓",
+    "name": "交错藤蔓提交图",
+    "use": "分支管理",
+    "idea": "两根浅绿藤蔓从同一枚圆环抽出，一根回卷，另一根越过交点向右舒展。",
+    "tip": "交叉处断开一小截，避免误读成合并节点；实心圆单独标出当前分支。",
+    "palette": [
+      "#0A2927",
+      "#AAFFD8"
+    ],
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 128 128\"><rect x=\"4\" y=\"4\" width=\"120\" height=\"120\" rx=\"32\" fill=\"#0A2927\"/><g fill=\"none\" stroke=\"#AAFFD8\" stroke-width=\"7\" stroke-linecap=\"round\"><path d=\"M48 88C48 69 81 66 81 42C81 19 49 19 49 42Q49 52 56 56M74 69Q95 78 100 62\"/><path d=\"M41 91C25 81 23 65 26 54\"/><circle cx=\"28\" cy=\"45\" r=\"9\"/><circle cx=\"48\" cy=\"97\" r=\"9\"/></g><circle cx=\"101\" cy=\"51\" r=\"10.5\" fill=\"#AAFFD8\"/></svg>",
+    "group": "线性",
+    "scene": "开发工具"
+  },
+  {
+    "id": "fl-sunwash",
+    "title": "晴汐",
+    "name": "橙日与横风云带",
+    "use": "天气预报",
+    "idea": "橙日从冰蓝底上升起，蓝云的右腰被一条浅色风带横向切开。",
+    "tip": "云脚下另留一截短蓝线，读作风而不是雨，适合以阴晴和风况为主的日预报。",
+    "palette": [
+      "#DDF5FF",
+      "#FF8B18",
+      "#1385F9"
+    ],
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 128 128\"><rect x=\"4\" y=\"4\" width=\"120\" height=\"120\" rx=\"33\" fill=\"#DDF5FF\"/><circle cx=\"77\" cy=\"50\" r=\"33\" fill=\"#FF8B18\"/><path fill=\"#DDF5FF\" d=\"M36 71C37 31 91 27 99 66H118V87H36Z\"/><path fill=\"#1385F9\" d=\"M32 90A16 16 0 0 1 32 58Q35 58 38 59C46 33 84 34 91 62H106A5 5 0 0 1 106 72H68A4 4 0 0 0 68 80H93A5 5 0 0 1 93 90ZM48 97H77A5 5 0 0 1 77 107H48A5 5 0 0 1 48 97Z\"/></svg>",
+    "group": "扁平",
+    "scene": "实用工具"
+  },
+  {
+    "id": "sherbet",
+    "scene": "生活健康",
+    "title": "糖圈",
+    "name": "斜置霓彩甜甜圈",
+    "use": "习惯打卡",
+    "idea": "桃红色从环孔里翻出来，到了右侧就成了透亮的柠檬黄。",
+    "tip": "斜放的糖圈只在低处投下一小片紫影，白瓷四角保持素净。",
+    "palette": [
+      "#F7F8FF",
+      "#7733F3",
+      "#FF285C",
+      "#FFD438"
+    ],
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 128 128\"><defs><linearGradient id=\"sherbet0\" gradientUnits=\"userSpaceOnUse\" x1=\"50\" y1=\"4\" x2=\"75\" y2=\"124\"><stop offset=\"0\" stop-color=\"#FFFFFF\"/><stop offset=\"0.333\" stop-color=\"#FDFDFF\"/><stop offset=\"0.667\" stop-color=\"#F7F8FF\"/><stop offset=\"1\" stop-color=\"#E6E6F1\"/></linearGradient><clipPath id=\"sherbet1\"><path d=\"M32 4H96C114 4 124 14 124 32V96C124 114 114 124 96 124H32C14 124 4 114 4 96V32C4 14 14 4 32 4Z\"/></clipPath><linearGradient id=\"sherbet2\" gradientUnits=\"userSpaceOnUse\" x1=\"64\" y1=\"4\" x2=\"64\" y2=\"124\"><stop offset=\"0\" stop-color=\"#E8ECF6\" stop-opacity=\"1\"/><stop offset=\"0.5\" stop-color=\"#FFFFFF\" stop-opacity=\"0\"/><stop offset=\"1\" stop-color=\"#C0C1D3\" stop-opacity=\".62\"/></linearGradient><radialGradient id=\"sherbet3\" gradientUnits=\"userSpaceOnUse\" cx=\"0\" cy=\"0\" r=\"1\" gradientTransform=\"translate(66 98) rotate(0) scale(50 18)\"><stop offset=\"0\" stop-color=\"#7945DF\"/><stop offset=\".45\" stop-color=\"#7945DF\" stop-opacity=\".56\"/><stop offset=\".75\" stop-color=\"#7945DF\" stop-opacity=\".15\"/><stop offset=\"1\" stop-color=\"#7945DF\" stop-opacity=\"0\"/></radialGradient><radialGradient id=\"sherbet4\" gradientUnits=\"userSpaceOnUse\" cx=\"0\" cy=\"0\" r=\"1\" gradientTransform=\"translate(57 103) rotate(0) scale(32 10)\"><stop offset=\"0\" stop-color=\"#B41370\"/><stop offset=\".45\" stop-color=\"#B41370\" stop-opacity=\".56\"/><stop offset=\".75\" stop-color=\"#B41370\" stop-opacity=\".15\"/><stop offset=\"1\" stop-color=\"#B41370\" stop-opacity=\"0\"/></radialGradient><radialGradient id=\"sherbet5\" gradientUnits=\"userSpaceOnUse\" cx=\"0\" cy=\"0\" r=\"1\" gradientTransform=\"translate(84 87) rotate(0) scale(37 20)\"><stop offset=\"0\" stop-color=\"#FF8037\"/><stop offset=\".45\" stop-color=\"#FF8037\" stop-opacity=\".56\"/><stop offset=\".75\" stop-color=\"#FF8037\" stop-opacity=\".15\"/><stop offset=\"1\" stop-color=\"#FF8037\" stop-opacity=\"0\"/></radialGradient><linearGradient id=\"sherbet6\" gradientUnits=\"userSpaceOnUse\" x1=\"23\" y1=\"41\" x2=\"103\" y2=\"87\"><stop offset=\"0\" stop-color=\"#7733F3\"/><stop offset=\".25\" stop-color=\"#EC28CB\"/><stop offset=\".51\" stop-color=\"#FF285C\"/><stop offset=\".75\" stop-color=\"#FF7628\"/><stop offset=\"1\" stop-color=\"#FFD438\"/></linearGradient><radialGradient id=\"sherbet7\" gradientUnits=\"userSpaceOnUse\" cx=\"0\" cy=\"0\" r=\"1\" gradientTransform=\"translate(69 31) rotate(0) scale(48 33)\"><stop offset=\"0\" stop-color=\"#FFF874\"/><stop offset=\"0.5\" stop-color=\"#FFAD2C\" stop-opacity=\".92\"/><stop offset=\"1\" stop-color=\"#FF4E33\" stop-opacity=\"0\"/></radialGradient><radialGradient id=\"sherbet8\" gradientUnits=\"userSpaceOnUse\" cx=\"0\" cy=\"0\" r=\"1\" gradientTransform=\"translate(34 74) rotate(0) scale(34 27)\"><stop offset=\"0\" stop-color=\"#553BFF\"/><stop offset=\"0.5\" stop-color=\"#803AFF\" stop-opacity=\".88\"/><stop offset=\"1\" stop-color=\"#F94DD0\" stop-opacity=\"0\"/></radialGradient><radialGradient id=\"sherbet9\" gradientUnits=\"userSpaceOnUse\" cx=\"0\" cy=\"0\" r=\"1\" gradientTransform=\"translate(93 65) rotate(0) scale(21 34)\"><stop offset=\"0\" stop-color=\"#FFF77D\"/><stop offset=\"0.5\" stop-color=\"#FFB62D\" stop-opacity=\".84\"/><stop offset=\"1\" stop-color=\"#FF6025\" stop-opacity=\"0\"/></radialGradient><radialGradient id=\"sherbet10\" gradientUnits=\"userSpaceOnUse\" cx=\"0\" cy=\"0\" r=\"1\" gradientTransform=\"translate(64 62) rotate(0) scale(48 41)\"><stop offset=\"0\" stop-color=\"#660335\" stop-opacity=\"0\"/><stop offset=\".32\" stop-color=\"#760033\" stop-opacity=\".28\"/><stop offset=\".47\" stop-color=\"#810739\" stop-opacity=\".1\"/><stop offset=\".69\" stop-color=\"#FFF5FA\" stop-opacity=\".23\"/><stop offset=\".83\" stop-color=\"#FFFFFF\" stop-opacity=\"0\"/><stop offset=\".95\" stop-color=\"#760639\" stop-opacity=\".22\"/><stop offset=\"1\" stop-color=\"#FFB9C7\" stop-opacity=\".43\"/></radialGradient><radialGradient id=\"sherbet11\" gradientUnits=\"userSpaceOnUse\" cx=\"0\" cy=\"0\" r=\"1\" gradientTransform=\"translate(64 64) rotate(0) scale(28 27)\"><stop offset=\"0\" stop-color=\"#A10C38\" stop-opacity=\"0\"/><stop offset=\".47\" stop-color=\"#610921\" stop-opacity=\".58\"/><stop offset=\".64\" stop-color=\"#991035\" stop-opacity=\".32\"/><stop offset=\"1\" stop-color=\"#BF090C\" stop-opacity=\"0\"/></radialGradient><radialGradient id=\"sherbet12\" gradientUnits=\"userSpaceOnUse\" cx=\"0\" cy=\"0\" r=\"1\" gradientTransform=\"translate(62 81) rotate(0) scale(35 14)\"><stop offset=\"0\" stop-color=\"#FFE0D7\" stop-opacity=\".55\"/><stop offset=\"0.5\" stop-color=\"#FFD3E8\" stop-opacity=\".38\"/><stop offset=\"1\" stop-color=\"#FF9ED9\" stop-opacity=\"0\"/></radialGradient><radialGradient id=\"sherbet13\" gradientUnits=\"userSpaceOnUse\" cx=\"0\" cy=\"0\" r=\"1\" gradientTransform=\"translate(41 37) rotate(-21) scale(22 12)\"><stop offset=\"0\" stop-color=\"#FFF7DE\"/><stop offset=\"0.5\" stop-color=\"#FFD5E5\" stop-opacity=\".54\"/><stop offset=\"1\" stop-color=\"#FFA3CF\" stop-opacity=\"0\"/></radialGradient><radialGradient id=\"sherbet14\" gradientUnits=\"userSpaceOnUse\" cx=\"0\" cy=\"0\" r=\"1\" gradientTransform=\"translate(91 41) rotate(33) scale(16 10)\"><stop offset=\"0\" stop-color=\"#FFFDEA\" stop-opacity=\".94\"/><stop offset=\"0.5\" stop-color=\"#FFFEB4\" stop-opacity=\".52\"/><stop offset=\"1\" stop-color=\"#FFF196\" stop-opacity=\"0\"/></radialGradient></defs><path d=\"M32 4H96C114 4 124 14 124 32V96C124 114 114 124 96 124H32C14 124 4 114 4 96V32C4 14 14 4 32 4Z\" fill=\"url(#sherbet0)\" opacity=\"1\"/><g clip-path=\"url(#sherbet1)\"><path d=\"M32 4H96C114 4 124 14 124 32V96C124 114 114 124 96 124H32C14 124 4 114 4 96V32C4 14 14 4 32 4Z\" fill=\"none\" stroke=\"url(#sherbet2)\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/><ellipse cx=\"66\" cy=\"98\" rx=\"50\" ry=\"18\" fill=\"url(#sherbet3)\" transform=\"rotate(-9 66 98)\" opacity=\"0.33\"/><ellipse cx=\"57\" cy=\"103\" rx=\"32\" ry=\"10\" fill=\"url(#sherbet4)\" transform=\"rotate(-6 57 103)\" opacity=\"0.34\"/><ellipse cx=\"84\" cy=\"87\" rx=\"37\" ry=\"20\" fill=\"url(#sherbet5)\" transform=\"rotate(-23 84 87)\" opacity=\"0.34\"/></g><g transform=\"rotate(-26 64 64)\"><path d=\"M16 62A48 41 0 1 0 112 62A48 41 0 1 0 16 62ZM45 60A19 13 0 1 0 83 60A19 13 0 1 0 45 60Z\" fill=\"url(#sherbet6)\" opacity=\"1\" fill-rule=\"evenodd\"/><path d=\"M16 62A48 41 0 1 0 112 62A48 41 0 1 0 16 62ZM45 60A19 13 0 1 0 83 60A19 13 0 1 0 45 60Z\" fill=\"url(#sherbet7)\" opacity=\"1\" fill-rule=\"evenodd\"/><path d=\"M16 62A48 41 0 1 0 112 62A48 41 0 1 0 16 62ZM45 60A19 13 0 1 0 83 60A19 13 0 1 0 45 60Z\" fill=\"url(#sherbet8)\" opacity=\"1\" fill-rule=\"evenodd\"/><path d=\"M16 62A48 41 0 1 0 112 62A48 41 0 1 0 16 62ZM45 60A19 13 0 1 0 83 60A19 13 0 1 0 45 60Z\" fill=\"url(#sherbet9)\" opacity=\"1\" fill-rule=\"evenodd\"/><path d=\"M16 62A48 41 0 1 0 112 62A48 41 0 1 0 16 62ZM45 60A19 13 0 1 0 83 60A19 13 0 1 0 45 60Z\" fill=\"url(#sherbet10)\" opacity=\"1\" fill-rule=\"evenodd\"/><path d=\"M16 62A48 41 0 1 0 112 62A48 41 0 1 0 16 62ZM45 60A19 13 0 1 0 83 60A19 13 0 1 0 45 60Z\" fill=\"url(#sherbet11)\" opacity=\"1\" fill-rule=\"evenodd\"/><path d=\"M16 62A48 41 0 1 0 112 62A48 41 0 1 0 16 62ZM45 60A19 13 0 1 0 83 60A19 13 0 1 0 45 60Z\" fill=\"url(#sherbet12)\" opacity=\"1\" fill-rule=\"evenodd\"/><path d=\"M16 62A48 41 0 1 0 112 62A48 41 0 1 0 16 62ZM45 60A19 13 0 1 0 83 60A19 13 0 1 0 45 60Z\" fill=\"url(#sherbet13)\" opacity=\"1\" fill-rule=\"evenodd\"/><path d=\"M16 62A48 41 0 1 0 112 62A48 41 0 1 0 16 62ZM45 60A19 13 0 1 0 83 60A19 13 0 1 0 45 60Z\" fill=\"url(#sherbet14)\" opacity=\"1\" fill-rule=\"evenodd\"/><path d=\"M27 53C30 39 45 29 61 30C45 32 34 41 27 53Z\" fill=\"#FFFFFF\" opacity=\"0.5\"/><path d=\"M48 68C55 75 72 75 80 68C74 76 55 77 48 68Z\" fill=\"#FFF7F2\" opacity=\"0.5\"/></g></svg>",
+    "group": "柔光"
+  },
+  {
+    "id": "ln-saddlebend",
+    "title": "隘行",
+    "name": "双岭日轮与折返山径",
+    "group": "线性",
+    "scene": "生活健康",
+    "use": "徒步路线",
+    "idea": "两道米白山脊错开高低，橘色小径从山口蜿蜒到近处，越走越宽。",
+    "tip": "折返线只留两道弯，缩小时仍看得清进山方向，山体没有多余的等高线。",
+    "palette": [
+      "#103E3F",
+      "#FAF6DD",
+      "#FFA660"
+    ],
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 128 128\"><rect x=\"4\" y=\"4\" width=\"120\" height=\"120\" rx=\"28\" fill=\"#103E3F\"/><circle cx=\"41\" cy=\"39\" r=\"10\" fill=\"#FFA660\"/><path d=\"M18 82L45 56L58 67L78 32L110 81M78 32L81 54L89 62\" fill=\"none\" stroke=\"#FAF6DD\" stroke-width=\"4.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M68 68C41 80 93 70 90 82C88 90 56 86 51 102C48 109 37 104 42 97C50 85 86 85 85 81C84 77 54 81 59 72Q61 69 68 68Z\" fill=\"#FFA660\"/></svg>"
+  },
+  {
+    "id": "fl-loopnib",
+    "title": "兜笔",
+    "name": "绕圈墨迹与朱红画笔",
+    "use": "随手画",
+    "idea": "粗墨线在奶油纸上绕出歪歪的活结，朱红铅笔的黑尖悬在线尾的弯里。",
+    "tip": "不规则的回环比直尺和格线更像随笔涂画，笔杆只留一整块红色，避免抢走墨迹的轮廓。",
+    "palette": [
+      "#FFF2D3",
+      "#201C2D",
+      "#FF4938",
+      "#FFB83B"
+    ],
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 128 128\"><rect x=\"4\" y=\"4\" width=\"120\" height=\"120\" rx=\"29\" fill=\"#FFF2D3\"/><path d=\"M21 51C40 15 65 18 51 54C41 81 14 97 21 75C29 53 63 53 48 80C30 111 53 112 83 98L97 92\" fill=\"none\" stroke=\"#201C2D\" stroke-width=\"8\" stroke-linecap=\"round\"/><g transform=\"rotate(34 83 55)\"><path fill=\"#FF4938\" d=\"M69 26Q69 18 77 18H89Q97 18 97 26V78H69Z\"/><path fill=\"#FFB83B\" d=\"M69 78L76 72L83 78L90 72L97 78L85 99H81Z\"/><path fill=\"#201C2D\" d=\"M76 90H90L85 99Q83 103 81 99Z\"/></g></svg>",
+    "group": "扁平",
+    "scene": "影音创作"
+  },
+  {
+    "id": "limewink",
+    "scene": "效率工具",
+    "title": "笑签",
+    "name": "眨眼卷角贴",
+    "use": "心情便签",
+    "idea": "荧光绿贴纸右下角向内卷起，刚好擦过笑脸右边的嘴角。",
+    "tip": "深墨绿同时落在表情和揭开的底纸上，卷边留给一线明黄。",
+    "palette": [
+      "#E6FF7B",
+      "#B6F33A",
+      "#70D732",
+      "#113937"
+    ],
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 128 128\"><defs><linearGradient id=\"base\" gradientUnits=\"userSpaceOnUse\" x1=\"59\" y1=\"70\" x2=\"96\" y2=\"126\"><stop offset=\"0%\" stop-color=\"#082731\"/><stop offset=\"100%\" stop-color=\"#155755\"/></linearGradient><clipPath id=\"bounds\"><rect x=\"4\" y=\"4\" width=\"120\" height=\"120\" rx=\"29\"/></clipPath><linearGradient id=\"citron\" gradientUnits=\"userSpaceOnUse\" x1=\"31\" y1=\"3\" x2=\"82\" y2=\"118\"><stop offset=\"0%\" stop-color=\"#E6FF7B\"/><stop offset=\"48%\" stop-color=\"#B6F33A\"/><stop offset=\"100%\" stop-color=\"#70D732\"/></linearGradient><linearGradient id=\"flip\" gradientUnits=\"userSpaceOnUse\" x1=\"78\" y1=\"79\" x2=\"99\" y2=\"101\"><stop offset=\"0%\" stop-color=\"#F9FFB3\"/><stop offset=\"33%\" stop-color=\"#E7FF83\"/><stop offset=\"57%\" stop-color=\"#AAEC45\"/><stop offset=\"78%\" stop-color=\"#6FBE21\"/><stop offset=\"100%\" stop-color=\"#2B8E28\"/></linearGradient><linearGradient id=\"rim\" gradientUnits=\"userSpaceOnUse\" x1=\"64\" y1=\"4\" x2=\"64\" y2=\"124\"><stop offset=\"0%\" stop-color=\"#FFFFFF\" stop-opacity=\".57\"/><stop offset=\"28%\" stop-color=\"#FFFFFF\" stop-opacity=\".08\"/><stop offset=\"70%\" stop-color=\"#FFFFFF\" stop-opacity=\"0\"/><stop offset=\"100%\" stop-color=\"#432354\" stop-opacity=\".13\"/></linearGradient></defs><g clip-path=\"url(#bounds)\"><rect x=\"0\" y=\"0\" width=\"128\" height=\"128\" fill=\"url(#base)\"/><path d=\"M0 0 H124 V57 C124 77 75 124 51 124 H0Z\" fill=\"url(#citron)\"/><path d=\"M124 57 C124 77 75 124 51 124 C72 120 74 104 74 91 Q74 75 90 76 C105 77 118 76 124 57Z\" fill=\"#284E07\" stroke=\"#284E07\" stroke-width=\"15.3\" stroke-linejoin=\"round\" transform=\"translate(-3 -3)\" opacity=\"0.035\"/><path d=\"M124 57 C124 77 75 124 51 124 C72 120 74 104 74 91 Q74 75 90 76 C105 77 118 76 124 57Z\" fill=\"#284E07\" stroke=\"#284E07\" stroke-width=\"8.5\" stroke-linejoin=\"round\" transform=\"translate(-2.5 -2.5)\" opacity=\"0.06\"/><path d=\"M124 57 C124 77 75 124 51 124 C72 120 74 104 74 91 Q74 75 90 76 C105 77 118 76 124 57Z\" fill=\"#284E07\" stroke=\"#284E07\" stroke-width=\"4.25\" stroke-linejoin=\"round\" transform=\"translate(-2 -2)\" opacity=\"0.095\"/><path d=\"M124 57 C124 77 75 124 51 124 C72 120 74 104 74 91 Q74 75 90 76 C105 77 118 76 124 57Z\" fill=\"#284E07\" stroke=\"#284E07\" stroke-width=\"1.02\" stroke-linejoin=\"round\" transform=\"translate(-1.4 -1.4)\" opacity=\"0.13\"/><path d=\"M124 57 C124 77 75 124 51 124 C72 120 74 104 74 91 Q74 75 90 76 C105 77 118 76 124 57Z\" fill=\"url(#flip)\"/><path d=\"M55 123 C72 119 74 104 74 91 Q74 75 90 76 C105 77 118 76 123 61\" fill=\"none\" stroke=\"#FFFFCE\" stroke-width=\"1\" stroke-opacity=\"0.65\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><g transform=\"rotate(-10 55 58)\"><rect x=\"30\" y=\"33\" width=\"11\" height=\"20\" rx=\"5.5\" fill=\"#113937\"/><path d=\"M65 45 Q75 32 85 45\" fill=\"none\" stroke=\"#113937\" stroke-width=\"9\" stroke-opacity=\"1\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M29 64 Q47 89 72 65\" fill=\"none\" stroke=\"#113937\" stroke-width=\"9\" stroke-opacity=\"1\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/></g><rect x=\"4.7\" y=\"4.7\" width=\"118.6\" height=\"118.6\" rx=\"28.3\" fill=\"none\" stroke=\"url(#rim)\" stroke-width=\"1.4\"/></g></svg>",
+    "group": "叠色"
+  },
+  {
+    "id": "ln-warmwire",
+    "title": "声弯",
+    "name": "笑弧听筒与三道声脉",
+    "group": "线性",
+    "scene": "社交沟通",
+    "use": "语音通话",
+    "idea": "听筒两头向上翻成笑弧，三道圆头短线在弧心起伏。",
+    "tip": "声脉悬在两端之间，保留通话双方的联系感，也和单人录音的麦克风有别。",
+    "palette": [
+      "#241B36",
+      "#FFF2E4",
+      "#FF806B"
+    ],
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 128 128\"><rect x=\"4\" y=\"4\" width=\"120\" height=\"120\" rx=\"32\" fill=\"#241B36\"/><path d=\"M23 62Q21 57 27 54L38 50Q44 48 46 55L49 65Q50 69 46 73L43 76Q64 91 85 76L82 73Q78 69 79 65L82 55Q84 48 90 50L101 54Q107 57 105 62C94 111 34 111 23 62Z\" fill=\"none\" stroke=\"#FFF2E4\" stroke-width=\"6.5\" stroke-linejoin=\"round\"/><path d=\"M49 32V36M64 23V53M79 30V38\" stroke=\"#FF806B\" stroke-width=\"8.5\" stroke-linecap=\"round\"/></svg>"
+  },
+  {
+    "id": "mintbuds",
+    "scene": "影音创作",
+    "title": "薄听",
+    "name": "交线白耳塞",
+    "use": "随身播客收听",
+    "idea": "左右耳塞错开一截，细白耳机线在底部交叉后滑出画面。",
+    "tip": "耳塞不加外轮廓，只用深青椭圆和两道短槽区分听筒与握柄。",
+    "palette": [
+      "#51E3B9",
+      "#049B9D",
+      "#FFFFFF",
+      "#087D79"
+    ],
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 128 128\"><defs><clipPath id=\"mintbuds-frame\"><rect x=\"4\" y=\"4\" width=\"120\" height=\"120\" rx=\"29\" fill=\"#FFFFFF\"/></clipPath><linearGradient id=\"mintbuds-mint\" x2=\"1\" y2=\"1\"><stop offset=\"0.0\" stop-color=\"#51E3B9\"/><stop offset=\"0.5\" stop-color=\"#12BDAB\"/><stop offset=\"1.0\" stop-color=\"#049B9D\"/></linearGradient></defs><g clip-path=\"url(#mintbuds-frame)\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"0\" y=\"0\" width=\"128\" height=\"128\" rx=\"0\" fill=\"url(#mintbuds-mint)\"/><path d=\"M49 78C49 94 84 102 74 131\" stroke=\"#FFFFFF\" stroke-width=\"4.6\" fill=\"none\"/><path d=\"M83 95C81 109 46 104 47 131\" opacity=\"0.35\" stroke=\"#068987\" stroke-width=\"8\" fill=\"none\"/><path d=\"M83 95C81 109 46 104 47 131\" stroke=\"#FFFFFF\" stroke-width=\"4.6\" fill=\"none\"/><g transform=\"translate(36 36) rotate(-17)\"><path d=\"M-20 -5C-20 -17 -10 -21 1 -20Q25 -18 23 1Q22 10 14 14Q9 17 9 22V39Q9 46 2 46H-3Q-9 46 -9 39V21Q-9 16 -14 13Q-21 10 -20 -5Z\" fill=\"#FFFFFF\"/><ellipse cx=\"-10\" cy=\"-3\" rx=\"5.4\" ry=\"11.6\" fill=\"#087D79\"/><ellipse cx=\"10\" cy=\"3\" rx=\"3.3\" ry=\"2.8\" fill=\"#0FAFA5\"/><rect x=\"-4\" y=\"35\" width=\"8\" height=\"3\" rx=\"1.5\" fill=\"#12BDAB\"/></g><g transform=\"translate(92 54) rotate(13) scale(-1 1)\"><path d=\"M-20 -5C-20 -17 -10 -21 1 -20Q25 -18 23 1Q22 10 14 14Q9 17 9 22V39Q9 46 2 46H-3Q-9 46 -9 39V21Q-9 16 -14 13Q-21 10 -20 -5Z\" fill=\"#FFFFFF\"/><ellipse cx=\"-10\" cy=\"-3\" rx=\"5.4\" ry=\"11.6\" fill=\"#087D79\"/><ellipse cx=\"10\" cy=\"3\" rx=\"3.3\" ry=\"2.8\" fill=\"#0FAFA5\"/><rect x=\"-4\" y=\"35\" width=\"8\" height=\"3\" rx=\"1.5\" fill=\"#12BDAB\"/></g><path d=\"M74 16L72 25M87 21L81 27\" stroke=\"#FFFFFF\" stroke-width=\"4\" fill=\"none\"/></g></svg>",
+    "group": "物件"
+  },
+  {
+    "id": "fl-weekbloom",
+    "title": "七日葵",
+    "name": "七瓣打卡花与白勾",
+    "use": "习惯记录",
+    "idea": "六枚西瓜红花瓣围住深红花心，正上方一瓣换成杏黄，七天绕成一圈。",
+    "tip": "白勾只标当天完成，花瓣提示每周重复，不把某个固定日期写进常驻图标。",
+    "palette": [
+      "#FF476B",
+      "#FFB722",
+      "#AE1247",
+      "#FFFFFF"
+    ],
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 128 128\"><g fill=\"#FF476B\"><circle cx=\"96\" cy=\"39\" r=\"20\"/><circle cx=\"104\" cy=\"73\" r=\"20\"/><circle cx=\"82\" cy=\"102\" r=\"20\"/><circle cx=\"46\" cy=\"102\" r=\"20\"/><circle cx=\"24\" cy=\"73\" r=\"20\"/><circle cx=\"32\" cy=\"39\" r=\"20\"/></g><circle cx=\"64\" cy=\"24\" r=\"20\" fill=\"#FFB722\"/><circle cx=\"64\" cy=\"65\" r=\"34\" fill=\"#AE1247\"/><path fill=\"#FFFFFF\" d=\"M41 65L49 57L60 68L80 47L88 55L60 84Z\"/></svg>",
+    "group": "扁平",
+    "scene": "生活健康"
+  },
+  {
+    "id": "ln-foliary",
+    "title": "卷萼",
+    "name": "五瓣书页花萼",
+    "use": "知识库",
+    "idea": "摊开的书脊是五瓣花的交点，外页平展，内页一层比一层高。",
+    "tip": "细白线在中缝汇拢，把分散的篇目收成一册，比单张文档更能体现资料的积累。",
+    "palette": [
+      "#0C1020",
+      "#F7F8FF"
+    ],
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 128 128\"><rect x=\"4\" y=\"4\" width=\"120\" height=\"120\" rx=\"28\" fill=\"#0C1020\"/><path d=\"M64 99Q45 85 21 86V48Q48 49 64 70Q80 49 107 48V86Q83 85 64 99ZM64 91Q57 77 37 70V33Q56 41 64 58Q72 41 91 33V70Q71 77 64 91ZM53 42Q56 32 64 21Q72 32 75 42M64 58V99\" fill=\"none\" stroke=\"#F7F8FF\" stroke-width=\"3.8\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/></svg>",
+    "group": "线性",
+    "scene": "效率工具"
+  },
+  {
+    "id": "pip",
+    "scene": "生活健康",
+    "title": "青团",
+    "name": "蜜露青果笑脸",
+    "use": "心情日记",
+    "idea": "青果顶端有个浅窝，一片亮绿小叶从窝里斜斜探出来。",
+    "tip": "果身横向铺满，笑脸只占中间一小块，两颊还藏得下两团橘色。",
+    "palette": [
+      "#D2F83B",
+      "#8EE724",
+      "#049A6D",
+      "#032B36"
+    ],
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 128 128\"><defs><radialGradient id=\"pip0\" gradientUnits=\"userSpaceOnUse\" cx=\"0\" cy=\"0\" r=\"1\" gradientTransform=\"translate(94 11) rotate(0) scale(42 38)\"><stop offset=\"0\" stop-color=\"#D6FF50\"/><stop offset=\"0.333\" stop-color=\"#80EC32\"/><stop offset=\"0.667\" stop-color=\"#0FBC67\"/><stop offset=\"1\" stop-color=\"#008662\"/></radialGradient><clipPath id=\"pip1\"><path d=\"M4 80C4 47 31 30 53 34Q63 37 73 34C100 27 124 49 124 78C124 111 97 129 74 122Q64 119 54 122C27 130 4 108 4 80Z\"/></clipPath><radialGradient id=\"pip2\" gradientUnits=\"userSpaceOnUse\" cx=\"0\" cy=\"0\" r=\"1\" gradientTransform=\"translate(50 53) rotate(0) scale(77 71)\"><stop offset=\"0\" stop-color=\"#F7FF98\"/><stop offset=\"0.25\" stop-color=\"#D2F83B\"/><stop offset=\"0.5\" stop-color=\"#8EE724\"/><stop offset=\"0.75\" stop-color=\"#2ECD63\"/><stop offset=\"1\" stop-color=\"#049A6D\"/></radialGradient><radialGradient id=\"pip3\" gradientUnits=\"userSpaceOnUse\" cx=\"0\" cy=\"0\" r=\"1\" gradientTransform=\"translate(39 46) rotate(0) scale(30 14)\"><stop offset=\"0\" stop-color=\"#FCFFE5\"/><stop offset=\".45\" stop-color=\"#FCFFE5\" stop-opacity=\".56\"/><stop offset=\".75\" stop-color=\"#FCFFE5\" stop-opacity=\".15\"/><stop offset=\"1\" stop-color=\"#FCFFE5\" stop-opacity=\"0\"/></radialGradient><radialGradient id=\"pip4\" gradientUnits=\"userSpaceOnUse\" cx=\"0\" cy=\"0\" r=\"1\" gradientTransform=\"translate(85 45) rotate(0) scale(23 14)\"><stop offset=\"0\" stop-color=\"#FEFFAC\"/><stop offset=\".45\" stop-color=\"#FEFFAC\" stop-opacity=\".56\"/><stop offset=\".75\" stop-color=\"#FEFFAC\" stop-opacity=\".15\"/><stop offset=\"1\" stop-color=\"#FEFFAC\" stop-opacity=\"0\"/></radialGradient><radialGradient id=\"pip5\" gradientUnits=\"userSpaceOnUse\" cx=\"0\" cy=\"0\" r=\"1\" gradientTransform=\"translate(64 39) rotate(0) scale(18 10)\"><stop offset=\"0\" stop-color=\"#67C51B\"/><stop offset=\".45\" stop-color=\"#67C51B\" stop-opacity=\".56\"/><stop offset=\".75\" stop-color=\"#67C51B\" stop-opacity=\".15\"/><stop offset=\"1\" stop-color=\"#67C51B\" stop-opacity=\"0\"/></radialGradient><radialGradient id=\"pip6\" gradientUnits=\"userSpaceOnUse\" cx=\"0\" cy=\"0\" r=\"1\" gradientTransform=\"translate(22 81) rotate(0) scale(20 36)\"><stop offset=\"0\" stop-color=\"#E5FF39\"/><stop offset=\".45\" stop-color=\"#E5FF39\" stop-opacity=\".56\"/><stop offset=\".75\" stop-color=\"#E5FF39\" stop-opacity=\".15\"/><stop offset=\"1\" stop-color=\"#E5FF39\" stop-opacity=\"0\"/></radialGradient><radialGradient id=\"pip7\" gradientUnits=\"userSpaceOnUse\" cx=\"0\" cy=\"0\" r=\"1\" gradientTransform=\"translate(111 69) rotate(0) scale(12 30)\"><stop offset=\"0\" stop-color=\"#CCFF85\"/><stop offset=\".45\" stop-color=\"#CCFF85\" stop-opacity=\".56\"/><stop offset=\".75\" stop-color=\"#CCFF85\" stop-opacity=\".15\"/><stop offset=\"1\" stop-color=\"#CCFF85\" stop-opacity=\"0\"/></radialGradient><radialGradient id=\"pip8\" gradientUnits=\"userSpaceOnUse\" cx=\"0\" cy=\"0\" r=\"1\" gradientTransform=\"translate(46 114) rotate(0) scale(24 10)\"><stop offset=\"0\" stop-color=\"#9AFF4D\"/><stop offset=\".45\" stop-color=\"#9AFF4D\" stop-opacity=\".56\"/><stop offset=\".75\" stop-color=\"#9AFF4D\" stop-opacity=\".15\"/><stop offset=\"1\" stop-color=\"#9AFF4D\" stop-opacity=\"0\"/></radialGradient><radialGradient id=\"pip9\" gradientUnits=\"userSpaceOnUse\" cx=\"0\" cy=\"0\" r=\"1\" gradientTransform=\"translate(83 116) rotate(0) scale(21 6)\"><stop offset=\"0\" stop-color=\"#9DFF6C\"/><stop offset=\".45\" stop-color=\"#9DFF6C\" stop-opacity=\".56\"/><stop offset=\".75\" stop-color=\"#9DFF6C\" stop-opacity=\".15\"/><stop offset=\"1\" stop-color=\"#9DFF6C\" stop-opacity=\"0\"/></radialGradient><linearGradient id=\"pip10\" gradientUnits=\"userSpaceOnUse\" x1=\"59\" y1=\"33\" x2=\"61\" y2=\"124\"><stop offset=\"0\" stop-color=\"#FFFFCB\"/><stop offset=\"0.5\" stop-color=\"#9EF179\" stop-opacity=\"0\"/><stop offset=\"1\" stop-color=\"#09A25D\" stop-opacity=\".45\"/></linearGradient><radialGradient id=\"pip11\" gradientUnits=\"userSpaceOnUse\" cx=\"0\" cy=\"0\" r=\"1\" gradientTransform=\"translate(30 89) rotate(0) scale(13 9)\"><stop offset=\"0\" stop-color=\"#FF942E\"/><stop offset=\".45\" stop-color=\"#FF942E\" stop-opacity=\".56\"/><stop offset=\".75\" stop-color=\"#FF942E\" stop-opacity=\".15\"/><stop offset=\"1\" stop-color=\"#FF942E\" stop-opacity=\"0\"/></radialGradient><radialGradient id=\"pip12\" gradientUnits=\"userSpaceOnUse\" cx=\"0\" cy=\"0\" r=\"1\" gradientTransform=\"translate(98 89) rotate(0) scale(13 9)\"><stop offset=\"0\" stop-color=\"#FF942E\"/><stop offset=\".45\" stop-color=\"#FF942E\" stop-opacity=\".56\"/><stop offset=\".75\" stop-color=\"#FF942E\" stop-opacity=\".15\"/><stop offset=\"1\" stop-color=\"#FF942E\" stop-opacity=\"0\"/></radialGradient><linearGradient id=\"pip13\" gradientUnits=\"userSpaceOnUse\" x1=\"43\" y1=\"67\" x2=\"43\" y2=\"85\"><stop offset=\"0\" stop-color=\"#194B3E\"/><stop offset=\"1\" stop-color=\"#032B36\"/></linearGradient><linearGradient id=\"pip14\" gradientUnits=\"userSpaceOnUse\" x1=\"85\" y1=\"67\" x2=\"85\" y2=\"85\"><stop offset=\"0\" stop-color=\"#194B3E\"/><stop offset=\"1\" stop-color=\"#032B36\"/></linearGradient></defs><path d=\"M60 49C63 19 77 4 105 4Q113 4 111 14C108 37 91 49 60 49Z\" fill=\"url(#pip0)\" opacity=\"1\"/><path d=\"M66 46Q73 23 102 11Q82 22 66 46Z\" fill=\"#F2FFBE\" opacity=\"0.71\"/><path d=\"M64 46C62 32 49 22 39 19\" fill=\"none\" stroke=\"#086C56\" stroke-width=\"8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/><path d=\"M62 39Q55 24 39 18\" fill=\"none\" stroke=\"#69CE5E\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/><g clip-path=\"url(#pip1)\"><path d=\"M4 80C4 47 31 30 53 34Q63 37 73 34C100 27 124 49 124 78C124 111 97 129 74 122Q64 119 54 122C27 130 4 108 4 80Z\" fill=\"url(#pip2)\" opacity=\"1\"/><ellipse cx=\"39\" cy=\"46\" rx=\"30\" ry=\"14\" fill=\"url(#pip3)\" transform=\"rotate(-17 39 46)\" opacity=\"0.98\"/><ellipse cx=\"85\" cy=\"45\" rx=\"23\" ry=\"14\" fill=\"url(#pip4)\" transform=\"rotate(9 85 45)\" opacity=\"0.88\"/><ellipse cx=\"64\" cy=\"39\" rx=\"18\" ry=\"10\" fill=\"url(#pip5)\" transform=\"rotate(0 64 39)\" opacity=\"0.51\"/><ellipse cx=\"22\" cy=\"81\" rx=\"20\" ry=\"36\" fill=\"url(#pip6)\" transform=\"rotate(0 22 81)\" opacity=\"0.7\"/><ellipse cx=\"111\" cy=\"69\" rx=\"12\" ry=\"30\" fill=\"url(#pip7)\" transform=\"rotate(-19 111 69)\" opacity=\"0.91\"/><ellipse cx=\"46\" cy=\"114\" rx=\"24\" ry=\"10\" fill=\"url(#pip8)\" transform=\"rotate(12 46 114)\" opacity=\"0.81\"/><ellipse cx=\"83\" cy=\"116\" rx=\"21\" ry=\"6\" fill=\"url(#pip9)\" transform=\"rotate(-15 83 116)\" opacity=\"0.74\"/><path d=\"M4 80C4 47 31 30 53 34Q63 37 73 34C100 27 124 49 124 78C124 111 97 129 74 122Q64 119 54 122C27 130 4 108 4 80Z\" fill=\"none\" stroke=\"url(#pip10)\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"0.72\"/></g><ellipse cx=\"30\" cy=\"89\" rx=\"13\" ry=\"9\" fill=\"url(#pip11)\" transform=\"rotate(0 30 89)\" opacity=\"0.89\"/><ellipse cx=\"98\" cy=\"89\" rx=\"13\" ry=\"9\" fill=\"url(#pip12)\" transform=\"rotate(0 98 89)\" opacity=\"0.89\"/><path d=\"M43 70v10\" fill=\"none\" stroke=\"url(#pip13)\" stroke-width=\"10\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/><ellipse cx=\"41.5\" cy=\"69\" rx=\"1.55\" ry=\"1.6\" fill=\"#FFFFFF\" transform=\"rotate(0 41.5 69)\" opacity=\"0.82\"/><path d=\"M85 70v10\" fill=\"none\" stroke=\"url(#pip14)\" stroke-width=\"10\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/><ellipse cx=\"83.5\" cy=\"69\" rx=\"1.55\" ry=\"1.6\" fill=\"#FFFFFF\" transform=\"rotate(0 83.5 69)\" opacity=\"0.82\"/><path d=\"M56 84C58 92 70 92 72 84\" fill=\"none\" stroke=\"#073632\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/></svg>",
+    "group": "柔光"
+  },
+  {
+    "id": "fl-fortepair",
+    "title": "重奏弧",
+    "name": "紫圆底强奏双 f 连字",
+    "use": "音乐创作",
+    "idea": "两个白色斜体 f 错开半拍，柠黄横杠从左到右抬高，把两个音符的长柄连起来。",
+    "tip": "乐谱里的 ff 表示很强，双钩和符头比播放三角更贴近编曲时的力度标记。",
+    "palette": [
+      "#6B3BFA",
+      "#FFFFFF",
+      "#EDFF4A"
+    ],
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 128 128\"><circle cx=\"64\" cy=\"64\" r=\"60\" fill=\"#6B3BFA\"/><path fill=\"#FFFFFF\" d=\"M28 81Q33 79 39 80L46 49C49 36 57 29 69 31L75 33L71 46Q61 42 59 52L51 88C48 101 22 106 20 94Q18 86 28 81ZM59 89Q64 87 70 88L80 42C83 28 92 22 104 27L100 40Q94 36 93 45L82 95C79 109 53 114 51 102Q49 94 59 89Z\"/><path fill=\"#EDFF4A\" d=\"M28 61L104 50L100 64L24 75Z\"/></svg>",
+    "group": "扁平",
+    "scene": "影音创作"
+  },
+  {
+    "id": "leaflit",
+    "scene": "效率工具",
+    "title": "青简",
+    "name": "错页透色书",
+    "use": "电子书阅读",
+    "idea": "右页低过左页，蓝绿两页相交的部分凝成一条深蓝书脊。",
+    "tip": "嫩黄的内页只在左上探头，让蓝绿色的书口保留一整条弧线。",
+    "palette": [
+      "#F8FCFF",
+      "#5EEF99",
+      "#248DFF",
+      "#1258D5"
+    ],
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 128 128\"><defs><linearGradient id=\"milk\" gradientUnits=\"userSpaceOnUse\" x1=\"28\" y1=\"6\" x2=\"98\" y2=\"124\"><stop offset=\"0%\" stop-color=\"#FFFFFF\"/><stop offset=\"54%\" stop-color=\"#F8FCFF\"/><stop offset=\"100%\" stop-color=\"#DFE8FA\"/></linearGradient><clipPath id=\"bounds\"><rect x=\"4\" y=\"4\" width=\"120\" height=\"120\" rx=\"29\"/></clipPath><linearGradient id=\"bud\" gradientUnits=\"userSpaceOnUse\" x1=\"30\" y1=\"20\" x2=\"45\" y2=\"45\"><stop offset=\"0%\" stop-color=\"#C0FA84\"/><stop offset=\"100%\" stop-color=\"#25D6A3\"/></linearGradient><linearGradient id=\"leaf\" gradientUnits=\"userSpaceOnUse\" x1=\"22\" y1=\"36\" x2=\"61\" y2=\"94\"><stop offset=\"0%\" stop-color=\"#5EEF99\"/><stop offset=\"49%\" stop-color=\"#1DD89B\"/><stop offset=\"100%\" stop-color=\"#00AD8D\"/></linearGradient><linearGradient id=\"blue\" gradientUnits=\"userSpaceOnUse\" x1=\"88\" y1=\"35\" x2=\"103\" y2=\"94\"><stop offset=\"0%\" stop-color=\"#4FCFFF\"/><stop offset=\"54%\" stop-color=\"#248DFF\"/><stop offset=\"100%\" stop-color=\"#294DF2\"/></linearGradient><clipPath id=\"overlap\"><path d=\"M17 34 Q17 30 21 30 C42 30 59 37 75 49 Q78 51 78 56 V88 Q78 94 73 92 C54 85 40 83 21 83 Q17 83 17 79Z\"/></clipPath><linearGradient id=\"spine\" gradientUnits=\"userSpaceOnUse\" x1=\"47\" y1=\"63\" x2=\"78\" y2=\"63\"><stop offset=\"0%\" stop-color=\"#0079E0\"/><stop offset=\"52%\" stop-color=\"#1258D5\"/><stop offset=\"100%\" stop-color=\"#003FB9\"/></linearGradient><linearGradient id=\"rim\" gradientUnits=\"userSpaceOnUse\" x1=\"64\" y1=\"4\" x2=\"64\" y2=\"124\"><stop offset=\"0%\" stop-color=\"#FFFFFF\" stop-opacity=\".57\"/><stop offset=\"28%\" stop-color=\"#FFFFFF\" stop-opacity=\".08\"/><stop offset=\"70%\" stop-color=\"#FFFFFF\" stop-opacity=\"0\"/><stop offset=\"100%\" stop-color=\"#432354\" stop-opacity=\".13\"/></linearGradient></defs><g clip-path=\"url(#bounds)\"><rect x=\"0\" y=\"0\" width=\"128\" height=\"128\" fill=\"url(#milk)\"/><path d=\"M27 33 L27 23 Q27 20 30 20 C48 23 59 30 67 42 L67 66 L27 61Z\" fill=\"url(#bud)\"/><path d=\"M17 34 Q17 30 21 30 C42 30 59 37 75 49 Q78 51 78 56 V88 Q78 94 73 92 C54 85 40 83 21 83 Q17 83 17 79Z\" fill=\"#116F69\" stroke=\"#116F69\" stroke-width=\"9\" stroke-linejoin=\"round\" transform=\"translate(0 3)\" opacity=\"0.035\"/><path d=\"M17 34 Q17 30 21 30 C42 30 59 37 75 49 Q78 51 78 56 V88 Q78 94 73 92 C54 85 40 83 21 83 Q17 83 17 79Z\" fill=\"#116F69\" stroke=\"#116F69\" stroke-width=\"5\" stroke-linejoin=\"round\" transform=\"translate(0 2.5)\" opacity=\"0.06\"/><path d=\"M17 34 Q17 30 21 30 C42 30 59 37 75 49 Q78 51 78 56 V88 Q78 94 73 92 C54 85 40 83 21 83 Q17 83 17 79Z\" fill=\"#116F69\" stroke=\"#116F69\" stroke-width=\"2.5\" stroke-linejoin=\"round\" transform=\"translate(0 2)\" opacity=\"0.095\"/><path d=\"M17 34 Q17 30 21 30 C42 30 59 37 75 49 Q78 51 78 56 V88 Q78 94 73 92 C54 85 40 83 21 83 Q17 83 17 79Z\" fill=\"#116F69\" stroke=\"#116F69\" stroke-width=\"0.6\" stroke-linejoin=\"round\" transform=\"translate(0 1.4)\" opacity=\"0.13\"/><path d=\"M17 34 Q17 30 21 30 C42 30 59 37 75 49 Q78 51 78 56 V88 Q78 94 73 92 C54 85 40 83 21 83 Q17 83 17 79Z\" fill=\"url(#leaf)\"/><path d=\"M18 34 Q18 31 21 31 C42 31 59 38 75 50\" fill=\"none\" stroke=\"#E0FFCD\" stroke-width=\"1.3\" stroke-opacity=\"0.72\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M47 59 Q47 55 51 52 C66 41 87 36 107 35 Q111 35 111 39 V84 Q111 88 107 88 C86 89 67 95 51 105 Q47 107 47 103Z\" fill=\"#143CA0\" stroke=\"#143CA0\" stroke-width=\"10.35\" stroke-linejoin=\"round\" transform=\"translate(0 3)\" opacity=\"0.035\"/><path d=\"M47 59 Q47 55 51 52 C66 41 87 36 107 35 Q111 35 111 39 V84 Q111 88 107 88 C86 89 67 95 51 105 Q47 107 47 103Z\" fill=\"#143CA0\" stroke=\"#143CA0\" stroke-width=\"5.75\" stroke-linejoin=\"round\" transform=\"translate(0 2.5)\" opacity=\"0.06\"/><path d=\"M47 59 Q47 55 51 52 C66 41 87 36 107 35 Q111 35 111 39 V84 Q111 88 107 88 C86 89 67 95 51 105 Q47 107 47 103Z\" fill=\"#143CA0\" stroke=\"#143CA0\" stroke-width=\"2.875\" stroke-linejoin=\"round\" transform=\"translate(0 2)\" opacity=\"0.095\"/><path d=\"M47 59 Q47 55 51 52 C66 41 87 36 107 35 Q111 35 111 39 V84 Q111 88 107 88 C86 89 67 95 51 105 Q47 107 47 103Z\" fill=\"#143CA0\" stroke=\"#143CA0\" stroke-width=\"0.69\" stroke-linejoin=\"round\" transform=\"translate(0 1.4)\" opacity=\"0.13\"/><path d=\"M47 59 Q47 55 51 52 C66 41 87 36 107 35 Q111 35 111 39 V84 Q111 88 107 88 C86 89 67 95 51 105 Q47 107 47 103Z\" fill=\"url(#blue)\" opacity=\".91\"/><path d=\"M47 59 Q47 55 51 52 C66 41 87 36 107 35 Q111 35 111 39 V84 Q111 88 107 88 C86 89 67 95 51 105 Q47 107 47 103Z\" fill=\"url(#spine)\" clip-path=\"url(#overlap)\" opacity=\".79\"/><path d=\"M48 59 Q48 55 51 53 C66 42 87 37 107 36\" fill=\"none\" stroke=\"#CAFDFF\" stroke-width=\"1.4\" stroke-opacity=\"0.76\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><rect x=\"4.7\" y=\"4.7\" width=\"118.6\" height=\"118.6\" rx=\"28.3\" fill=\"none\" stroke=\"url(#rim)\" stroke-width=\"1.4\"/></g></svg>",
+    "group": "叠色"
+  },
+  {
     "id": "gawk",
+    "scene": "实用工具",
     "title": "呆报",
     "name": "扁嘴翘毛的侧脸海鸥",
     "use": "每日趣闻速读",
@@ -144,7 +725,25 @@
     "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 128 128\"><defs><clipPath id=\"gc\"><rect x=\"4\" y=\"4\" width=\"120\" height=\"120\" rx=\"29\"/></clipPath></defs><g clip-path=\"url(#gc)\"><path d=\"M4 4H124V124H4Z\" fill=\"#7DF3C5\"/><g stroke=\"#161C21\" stroke-width=\"6.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path fill=\"#FFFFFF\" d=\"M34 131C31 114 37 99 47 89Q38 80 40 63C42 45 53 35 68 32Q63 25 56 19Q70 18 79 28L83 15Q92 22 90 33L104 29L97 41Q112 56 108 76C107 86 102 90 110 96Q125 104 133 114V132Z\"/><path d=\"M55 59C46 59 41 66 30 66L19 66Q9 66 14 77C18 88 43 90 54 85Q63 81 61 68Q60 61 55 59Z\" fill=\"#FFB62D\"/><path d=\"M15 75Q33 78 53 74\" stroke-width=\"4.8\" fill=\"none\"/></g><circle cx=\"76\" cy=\"57\" r=\"6.2\" fill=\"#161C21\"/><path d=\"M67 124C74 94 110 95 130 114V131H65Z\" fill=\"#161C21\"/><path d=\"M81 124L90 117M97 126L105 119\" fill=\"none\" stroke=\"#FFFFFF\" stroke-width=\"4.5\" stroke-linecap=\"round\"/></g></svg>"
   },
   {
+    "id": "fl-pipcall",
+    "title": "啾喂",
+    "name": "橘底开喙白鹦鹉",
+    "use": "语音通话",
+    "idea": "白鹦鹉从橘色底边探出头，墨紫鸟喙一张，右上方跳出两道白声纹。",
+    "tip": "侧脸朝外发声，和正面头像拉开区别；两道声纹只占右上角，给喙尖留下开口。",
+    "palette": [
+      "#FF681C",
+      "#FFF9E9",
+      "#2F1A42",
+      "#FFAE27"
+    ],
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 128 128\"><path fill=\"#FF681C\" d=\"M4 85V36A32 32 0 0 1 36 4H92A32 32 0 0 1 124 36V92A32 32 0 0 1 92 124H74L49 73Z\"/><path fill=\"#FFF9E9\" d=\"M4 92V80Q14 75 17 59C22 31 27 24 57 18Q57 24 52 29C74 29 84 48 79 67Q74 92 88 124H36A32 32 0 0 1 4 92Z\"/><path fill=\"#2F1A42\" d=\"M75 47Q101 46 102 73Q88 65 70 67Q70 54 75 47ZM70 72L94 84Q88 96 72 94Q68 83 70 72Z\"/><circle cx=\"51\" cy=\"54\" r=\"7\" fill=\"#2F1A42\"/><path fill=\"#FFAE27\" d=\"M13 107Q25 77 51 81Q47 106 21 114Z\"/><path fill=\"none\" stroke=\"#FFF9E9\" stroke-width=\"7\" stroke-linecap=\"round\" d=\"M91 36L97 25M103 46L114 41\"/></svg>",
+    "group": "扁平",
+    "scene": "社交沟通"
+  },
+  {
     "id": "vesper",
+    "scene": "实用工具",
     "title": "夜驰",
     "name": "青焰回旋彗尾",
     "use": "文件极速传输",
@@ -161,6 +760,7 @@
   },
   {
     "id": "peony",
+    "scene": "影音创作",
     "title": "绽颜",
     "name": "五瓣旋卷花",
     "use": "人像调色",
@@ -176,55 +776,42 @@
     "group": "叠色"
   },
   {
-    "id": "limewink",
-    "title": "笑签",
-    "name": "眨眼卷角贴",
-    "use": "心情便签",
-    "idea": "荧光绿贴纸右下角向内卷起，刚好擦过笑脸右边的嘴角。",
-    "tip": "深墨绿同时落在表情和揭开的底纸上，卷边留给一线明黄。",
+    "id": "ln-daybloom",
+    "title": "日芽",
+    "name": "长出对勾的花茎",
+    "group": "线性",
+    "scene": "生活健康",
+    "use": "习惯记录",
+    "idea": "草绿的对勾把长边伸成花茎，顶端开出一朵橙红小花。",
+    "tip": "短边保留打勾的转折，长边有生长的弧度，分别对应今天完成和长期坚持。",
     "palette": [
-      "#E6FF7B",
-      "#B6F33A",
-      "#70D732",
-      "#113937"
+      "#FFF4D4",
+      "#137553",
+      "#F4512D",
+      "#FFBE20"
     ],
-    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 128 128\"><defs><linearGradient id=\"base\" gradientUnits=\"userSpaceOnUse\" x1=\"59\" y1=\"70\" x2=\"96\" y2=\"126\"><stop offset=\"0%\" stop-color=\"#082731\"/><stop offset=\"100%\" stop-color=\"#155755\"/></linearGradient><clipPath id=\"bounds\"><rect x=\"4\" y=\"4\" width=\"120\" height=\"120\" rx=\"29\"/></clipPath><linearGradient id=\"citron\" gradientUnits=\"userSpaceOnUse\" x1=\"31\" y1=\"3\" x2=\"82\" y2=\"118\"><stop offset=\"0%\" stop-color=\"#E6FF7B\"/><stop offset=\"48%\" stop-color=\"#B6F33A\"/><stop offset=\"100%\" stop-color=\"#70D732\"/></linearGradient><linearGradient id=\"flip\" gradientUnits=\"userSpaceOnUse\" x1=\"78\" y1=\"79\" x2=\"99\" y2=\"101\"><stop offset=\"0%\" stop-color=\"#F9FFB3\"/><stop offset=\"33%\" stop-color=\"#E7FF83\"/><stop offset=\"57%\" stop-color=\"#AAEC45\"/><stop offset=\"78%\" stop-color=\"#6FBE21\"/><stop offset=\"100%\" stop-color=\"#2B8E28\"/></linearGradient><linearGradient id=\"rim\" gradientUnits=\"userSpaceOnUse\" x1=\"64\" y1=\"4\" x2=\"64\" y2=\"124\"><stop offset=\"0%\" stop-color=\"#FFFFFF\" stop-opacity=\".57\"/><stop offset=\"28%\" stop-color=\"#FFFFFF\" stop-opacity=\".08\"/><stop offset=\"70%\" stop-color=\"#FFFFFF\" stop-opacity=\"0\"/><stop offset=\"100%\" stop-color=\"#432354\" stop-opacity=\".13\"/></linearGradient></defs><g clip-path=\"url(#bounds)\"><rect x=\"0\" y=\"0\" width=\"128\" height=\"128\" fill=\"url(#base)\"/><path d=\"M0 0 H124 V57 C124 77 75 124 51 124 H0Z\" fill=\"url(#citron)\"/><path d=\"M124 57 C124 77 75 124 51 124 C72 120 74 104 74 91 Q74 75 90 76 C105 77 118 76 124 57Z\" fill=\"#284E07\" stroke=\"#284E07\" stroke-width=\"15.3\" stroke-linejoin=\"round\" transform=\"translate(-3 -3)\" opacity=\"0.035\"/><path d=\"M124 57 C124 77 75 124 51 124 C72 120 74 104 74 91 Q74 75 90 76 C105 77 118 76 124 57Z\" fill=\"#284E07\" stroke=\"#284E07\" stroke-width=\"8.5\" stroke-linejoin=\"round\" transform=\"translate(-2.5 -2.5)\" opacity=\"0.06\"/><path d=\"M124 57 C124 77 75 124 51 124 C72 120 74 104 74 91 Q74 75 90 76 C105 77 118 76 124 57Z\" fill=\"#284E07\" stroke=\"#284E07\" stroke-width=\"4.25\" stroke-linejoin=\"round\" transform=\"translate(-2 -2)\" opacity=\"0.095\"/><path d=\"M124 57 C124 77 75 124 51 124 C72 120 74 104 74 91 Q74 75 90 76 C105 77 118 76 124 57Z\" fill=\"#284E07\" stroke=\"#284E07\" stroke-width=\"1.02\" stroke-linejoin=\"round\" transform=\"translate(-1.4 -1.4)\" opacity=\"0.13\"/><path d=\"M124 57 C124 77 75 124 51 124 C72 120 74 104 74 91 Q74 75 90 76 C105 77 118 76 124 57Z\" fill=\"url(#flip)\"/><path d=\"M55 123 C72 119 74 104 74 91 Q74 75 90 76 C105 77 118 76 123 61\" fill=\"none\" stroke=\"#FFFFCE\" stroke-width=\"1\" stroke-opacity=\"0.65\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><g transform=\"rotate(-10 55 58)\"><rect x=\"30\" y=\"33\" width=\"11\" height=\"20\" rx=\"5.5\" fill=\"#113937\"/><path d=\"M65 45 Q75 32 85 45\" fill=\"none\" stroke=\"#113937\" stroke-width=\"9\" stroke-opacity=\"1\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M29 64 Q47 89 72 65\" fill=\"none\" stroke=\"#113937\" stroke-width=\"9\" stroke-opacity=\"1\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/></g><rect x=\"4.7\" y=\"4.7\" width=\"118.6\" height=\"118.6\" rx=\"28.3\" fill=\"none\" stroke=\"url(#rim)\" stroke-width=\"1.4\"/></g></svg>",
-    "group": "叠色"
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 128 128\"><rect x=\"4\" y=\"4\" width=\"120\" height=\"120\" rx=\"30\" fill=\"#FFF4D4\"/><path d=\"M25 72Q37 80 48 99Q54 68 73 49\" fill=\"none\" stroke=\"#137553\" stroke-width=\"9\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M64 88Q70 70 95 73Q87 95 64 88Z\" fill=\"none\" stroke=\"#137553\" stroke-width=\"5.5\" stroke-linejoin=\"round\"/><path d=\"M66 34C58 18 79 12 82 29C94 15 107 32 92 40C110 47 96 65 83 52C84 70 61 64 67 48C49 54 47 31 66 34Z\" fill=\"#FFF4D4\" stroke=\"#F4512D\" stroke-width=\"5.5\" stroke-linejoin=\"round\"/><circle cx=\"76\" cy=\"40\" r=\"5\" fill=\"#FFBE20\"/></svg>"
   },
   {
-    "id": "inkloop",
-    "title": "洄墨",
-    "name": "银尖回墨钢笔",
-    "use": "手写笔记",
-    "idea": "一笔青蓝墨迹从银尖绕到右上，在收尾处散成两滴。",
-    "tip": "笔身裁在右下角，亮银笔尖的中缝一直通到深靛色气孔。",
+    "id": "fl-ridgebend",
+    "title": "岭回",
+    "name": "松绿双峰与折返山径",
+    "use": "徒步路线",
+    "idea": "松绿天幕里嵌着黄日，薄荷色山脊一高一低，白色小径在坡脚折回两次。",
+    "tip": "近处的路面比山顶宽得多，视线顺着留白上山，强调徒步走向而非精确定位。",
     "palette": [
-      "#3025AD",
-      "#D9EAFF",
-      "#61DCFF",
-      "#170958"
+      "#008663",
+      "#FFDC48",
+      "#70EE9E",
+      "#FFFFFF"
     ],
-    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 128 128\"><defs><clipPath id=\"inkloop-frame\"><rect x=\"4\" y=\"4\" width=\"120\" height=\"120\" rx=\"29\" fill=\"#FFFFFF\"/></clipPath><linearGradient id=\"inkloop-indigo\" x2=\"1\" y2=\"1\"><stop offset=\"0.0\" stop-color=\"#564DEB\"/><stop offset=\"0.5\" stop-color=\"#3025AD\"/><stop offset=\"1.0\" stop-color=\"#170958\"/></linearGradient><linearGradient id=\"inkloop-shaft\" x2=\"0\" y2=\"1\"><stop offset=\"0.0\" stop-color=\"#292261\"/><stop offset=\"0.333\" stop-color=\"#776DFC\"/><stop offset=\"0.667\" stop-color=\"#2F2A96\"/><stop offset=\"1.0\" stop-color=\"#110C43\"/></linearGradient><linearGradient id=\"inkloop-steel\" x2=\"0\" y2=\"1\"><stop offset=\"0.0\" stop-color=\"#FBFFFF\"/><stop offset=\"0.25\" stop-color=\"#D9EAFF\"/><stop offset=\"0.5\" stop-color=\"#FFFFFF\"/><stop offset=\"0.75\" stop-color=\"#86A4FF\"/><stop offset=\"1.0\" stop-color=\"#B8D6FF\"/></linearGradient><linearGradient id=\"inkloop-collar\" x2=\"0\" y2=\"1\"><stop offset=\"0.0\" stop-color=\"#9CD4FF\"/><stop offset=\"0.333\" stop-color=\"#FFFFFF\"/><stop offset=\"0.667\" stop-color=\"#6F83FC\"/><stop offset=\"1.0\" stop-color=\"#222078\"/></linearGradient></defs><g clip-path=\"url(#inkloop-frame)\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"0\" y=\"0\" width=\"128\" height=\"128\" rx=\"0\" fill=\"url(#inkloop-indigo)\"/><path d=\"M28 48C21 24 44 12 69 13C92 14 110 25 110 41C110 51 103 57 93 56C115 43 99 22 69 22C50 22 32 31 28 48\" fill=\"#61DCFF\"/><circle cx=\"86\" cy=\"49\" r=\"3.5\" fill=\"#61DCFF\"/><circle cx=\"78\" cy=\"43\" r=\"1.6\" fill=\"#61DCFF\"/><g transform=\"translate(28 48) rotate(42) translate(-18 -65)\"><path d=\"M79 45H147V91H79Z\" fill=\"url(#inkloop-shaft)\"/><path d=\"M20 68Q43 58 61 39Q72 45 85 45V91Q72 91 61 97Q44 79 20 68Z\" opacity=\"0.45\" fill=\"#0C0956\"/><path d=\"M18 65Q43 55 61 36Q72 42 85 42V88Q72 88 61 94Q43 75 18 65Z\" fill=\"url(#inkloop-steel)\"/><path d=\"M18 65Q41 54 61 36L71 50Z\" opacity=\"0.83\" fill=\"#FFFFFF\"/><path d=\"M18 65L71 80L61 94Q42 75 18 65\" fill=\"#7599EE\"/><path d=\"M46 55L62 45M46 75L62 85\" stroke=\"#5782E1\" stroke-width=\"1.3\" fill=\"none\"/><path d=\"M17 65L58 62.5V67.5Z\" fill=\"#201561\"/><circle cx=\"56\" cy=\"65\" r=\"8\" fill=\"#201561\"/><circle cx=\"57\" cy=\"64\" r=\"4.4\" fill=\"#3627AD\"/><rect x=\"78\" y=\"39\" width=\"13\" height=\"52\" rx=\"4\" fill=\"url(#inkloop-collar)\"/><rect x=\"79\" y=\"40\" width=\"2\" height=\"50\" rx=\"1\" opacity=\"0.62\" fill=\"#FFFFFF\"/></g></g></svg>",
-    "group": "物件"
-  },
-  {
-    "id": "tuck",
-    "title": "被窝",
-    "name": "扒着粉被角的垂耳兔",
-    "use": "睡前故事电台",
-    "idea": "一只耳朵还竖着听故事，另一只已经软软地搭在了额边。",
-    "tip": "被子挡住了小半张脸，两颗爪子和一颗门牙挨在同一道弧线上。",
-    "palette": [
-      "#FFCEDA",
-      "#FFF9EC",
-      "#754034",
-      "#E95388"
-    ],
-    "group": "角色",
-    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 128 128\"><defs><clipPath id=\"tc\"><rect x=\"4\" y=\"4\" width=\"120\" height=\"120\" rx=\"29\"/></clipPath><linearGradient id=\"tp\" x2=\"0.2\" y2=\"1\"><stop stop-color=\"#FFCEDA\"/><stop offset=\"1\" stop-color=\"#FF80AC\"/></linearGradient><radialGradient id=\"tf\" cx=\"0.45\" cy=\"0.24\" r=\"0.75\"><stop stop-color=\"#FFFFFF\"/><stop offset=\"0.75\" stop-color=\"#FFF9EC\"/><stop offset=\"1\" stop-color=\"#FFD6C4\"/></radialGradient><radialGradient id=\"tr\"><stop stop-color=\"#FF8194\"/><stop offset=\"1\" stop-color=\"#FF9A92\" stop-opacity=\"0\"/></radialGradient><linearGradient id=\"tq\" x2=\"0\" y2=\"1\"><stop stop-color=\"#FFA3B5\"/><stop offset=\"1\" stop-color=\"#E95388\"/></linearGradient></defs><g clip-path=\"url(#tc)\"><path fill=\"url(#tp)\" d=\"M4 4H124V124H4Z\"/><path fill=\"#E95388\" opacity=\"0.28\" d=\"M27 63C7 17 40 2 55 43Q68 40 79 44C92 18 124 31 114 70C121 89 115 111 89 118H35C8 111 8 80 27 63Z\"/><path fill=\"url(#tf)\" d=\"M29 63C-1 6 39 -11 55 47Z\"/><path fill=\"#FFABB4\" d=\"M34 57C14 19 32 10 45 49Z\"/><path fill=\"url(#tf)\" d=\"M70 52C82 10 122 14 112 57L103 76Z\"/><path fill=\"url(#tf)\" d=\"M12 86C12 59 33 39 61 39C91 39 114 59 114 87C114 110 90 118 64 118C36 118 12 108 12 86Z\"/><path d=\"M75 41C86 36 98 47 89 61C97 68 109 65 112 57C103 49 94 31 75 41Z\" fill=\"#F5BEAE\"/><path fill=\"url(#tf)\" d=\"M77 36C98 29 89 58 97 61C112 69 124 43 106 28Q91 17 77 36Z\"/><path d=\"M79 40Q91 38 92 51Q85 46 79 40Z\" fill=\"#FFABB4\"/><ellipse cx=\"31\" cy=\"85\" rx=\"14\" ry=\"10\" fill=\"url(#tr)\"/><ellipse cx=\"94\" cy=\"85\" rx=\"14\" ry=\"10\" fill=\"url(#tr)\"/><path d=\"M33 73Q40 80 47 73M78 73Q85 80 92 73\" stroke=\"#754034\" stroke-width=\"4.8\" stroke-linecap=\"round\" fill=\"none\"/><rect x=\"59\" y=\"86\" width=\"8\" height=\"9\" rx=\"2.5\" fill=\"#FFFFFF\" stroke=\"#C38375\" stroke-width=\"2.3\"/><path d=\"M54 86Q59 90 63 84Q67 90 72 86\" fill=\"none\" stroke=\"#754034\" stroke-linecap=\"round\" stroke-width=\"3.3\"/><path d=\"M58 81C56 77 62 76 63 79C65 76 70 77 68 81L63 85Z\" fill=\"#EF7780\"/><path d=\"M1 94Q32 90 63 99Q104 90 127 94V128H1Z\" fill=\"url(#tq)\"/><path d=\"M1 95Q32 91 63 100Q104 91 127 95\" fill=\"none\" stroke=\"#FFD2D7\" stroke-width=\"4\"/><g fill=\"#BE406C\" opacity=\"0.36\"><ellipse cx=\"36\" cy=\"104\" rx=\"13\" ry=\"6\"/><ellipse cx=\"90\" cy=\"104\" rx=\"13\" ry=\"6\"/></g><path fill=\"url(#tf)\" d=\"M22 98C22 82 47 83 47 98C47 111 22 111 22 98ZM77 98C77 84 102 82 102 98C102 111 77 111 77 98Z\"/><path d=\"M31 104V100M38 104V100M86 104V100M93 104V100\" fill=\"none\" stroke=\"#EDB8A6\" stroke-width=\"2.5\" stroke-linecap=\"round\"/></g></svg>"
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 128 128\"><rect x=\"4\" y=\"4\" width=\"120\" height=\"120\" rx=\"32\" fill=\"#008663\"/><circle cx=\"90\" cy=\"36\" r=\"14\" fill=\"#FFDC48\"/><path fill=\"#70EE9E\" d=\"M4 89L45 28Q48 23 52 28L81 71L92 57Q95 53 99 58L124 88V92A32 32 0 0 1 92 124H36A32 32 0 0 1 4 92Z\"/><path fill=\"#FFFFFF\" d=\"M34 124C37 103 78 98 78 93C78 86 31 94 31 80Q31 71 65 58C50 68 43 73 45 75C49 81 101 73 101 91C101 104 72 111 70 124Z\"/></svg>",
+    "group": "扁平",
+    "scene": "生活健康"
   },
   {
     "id": "tock",
+    "scene": "影音创作",
     "title": "摆点",
     "name": "偏摆机械节拍器",
     "use": "乐器节奏训练",
@@ -240,39 +827,59 @@
     "group": "物件"
   },
   {
-    "id": "sherbet",
-    "title": "糖圈",
-    "name": "斜置霓彩甜甜圈",
-    "use": "习惯打卡",
-    "idea": "桃红色从环孔里翻出来，到了右侧就成了透亮的柠檬黄。",
-    "tip": "斜放的糖圈只在低处投下一小片紫影，白瓷四角保持素净。",
+    "id": "tuck",
+    "scene": "生活健康",
+    "title": "被窝",
+    "name": "扒着粉被角的垂耳兔",
+    "use": "睡前故事电台",
+    "idea": "一只耳朵还竖着听故事，另一只已经软软地搭在了额边。",
+    "tip": "被子挡住了小半张脸，两颗爪子和一颗门牙挨在同一道弧线上。",
     "palette": [
-      "#F7F8FF",
-      "#7733F3",
-      "#FF285C",
-      "#FFD438"
+      "#FFCEDA",
+      "#FFF9EC",
+      "#754034",
+      "#E95388"
     ],
-    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 128 128\"><defs><linearGradient id=\"sherbet0\" gradientUnits=\"userSpaceOnUse\" x1=\"50\" y1=\"4\" x2=\"75\" y2=\"124\"><stop offset=\"0\" stop-color=\"#FFFFFF\"/><stop offset=\"0.333\" stop-color=\"#FDFDFF\"/><stop offset=\"0.667\" stop-color=\"#F7F8FF\"/><stop offset=\"1\" stop-color=\"#E6E6F1\"/></linearGradient><clipPath id=\"sherbet1\"><path d=\"M32 4H96C114 4 124 14 124 32V96C124 114 114 124 96 124H32C14 124 4 114 4 96V32C4 14 14 4 32 4Z\"/></clipPath><linearGradient id=\"sherbet2\" gradientUnits=\"userSpaceOnUse\" x1=\"64\" y1=\"4\" x2=\"64\" y2=\"124\"><stop offset=\"0\" stop-color=\"#E8ECF6\" stop-opacity=\"1\"/><stop offset=\"0.5\" stop-color=\"#FFFFFF\" stop-opacity=\"0\"/><stop offset=\"1\" stop-color=\"#C0C1D3\" stop-opacity=\".62\"/></linearGradient><radialGradient id=\"sherbet3\" gradientUnits=\"userSpaceOnUse\" cx=\"0\" cy=\"0\" r=\"1\" gradientTransform=\"translate(66 98) rotate(0) scale(50 18)\"><stop offset=\"0\" stop-color=\"#7945DF\"/><stop offset=\".45\" stop-color=\"#7945DF\" stop-opacity=\".56\"/><stop offset=\".75\" stop-color=\"#7945DF\" stop-opacity=\".15\"/><stop offset=\"1\" stop-color=\"#7945DF\" stop-opacity=\"0\"/></radialGradient><radialGradient id=\"sherbet4\" gradientUnits=\"userSpaceOnUse\" cx=\"0\" cy=\"0\" r=\"1\" gradientTransform=\"translate(57 103) rotate(0) scale(32 10)\"><stop offset=\"0\" stop-color=\"#B41370\"/><stop offset=\".45\" stop-color=\"#B41370\" stop-opacity=\".56\"/><stop offset=\".75\" stop-color=\"#B41370\" stop-opacity=\".15\"/><stop offset=\"1\" stop-color=\"#B41370\" stop-opacity=\"0\"/></radialGradient><radialGradient id=\"sherbet5\" gradientUnits=\"userSpaceOnUse\" cx=\"0\" cy=\"0\" r=\"1\" gradientTransform=\"translate(84 87) rotate(0) scale(37 20)\"><stop offset=\"0\" stop-color=\"#FF8037\"/><stop offset=\".45\" stop-color=\"#FF8037\" stop-opacity=\".56\"/><stop offset=\".75\" stop-color=\"#FF8037\" stop-opacity=\".15\"/><stop offset=\"1\" stop-color=\"#FF8037\" stop-opacity=\"0\"/></radialGradient><linearGradient id=\"sherbet6\" gradientUnits=\"userSpaceOnUse\" x1=\"23\" y1=\"41\" x2=\"103\" y2=\"87\"><stop offset=\"0\" stop-color=\"#7733F3\"/><stop offset=\".25\" stop-color=\"#EC28CB\"/><stop offset=\".51\" stop-color=\"#FF285C\"/><stop offset=\".75\" stop-color=\"#FF7628\"/><stop offset=\"1\" stop-color=\"#FFD438\"/></linearGradient><radialGradient id=\"sherbet7\" gradientUnits=\"userSpaceOnUse\" cx=\"0\" cy=\"0\" r=\"1\" gradientTransform=\"translate(69 31) rotate(0) scale(48 33)\"><stop offset=\"0\" stop-color=\"#FFF874\"/><stop offset=\"0.5\" stop-color=\"#FFAD2C\" stop-opacity=\".92\"/><stop offset=\"1\" stop-color=\"#FF4E33\" stop-opacity=\"0\"/></radialGradient><radialGradient id=\"sherbet8\" gradientUnits=\"userSpaceOnUse\" cx=\"0\" cy=\"0\" r=\"1\" gradientTransform=\"translate(34 74) rotate(0) scale(34 27)\"><stop offset=\"0\" stop-color=\"#553BFF\"/><stop offset=\"0.5\" stop-color=\"#803AFF\" stop-opacity=\".88\"/><stop offset=\"1\" stop-color=\"#F94DD0\" stop-opacity=\"0\"/></radialGradient><radialGradient id=\"sherbet9\" gradientUnits=\"userSpaceOnUse\" cx=\"0\" cy=\"0\" r=\"1\" gradientTransform=\"translate(93 65) rotate(0) scale(21 34)\"><stop offset=\"0\" stop-color=\"#FFF77D\"/><stop offset=\"0.5\" stop-color=\"#FFB62D\" stop-opacity=\".84\"/><stop offset=\"1\" stop-color=\"#FF6025\" stop-opacity=\"0\"/></radialGradient><radialGradient id=\"sherbet10\" gradientUnits=\"userSpaceOnUse\" cx=\"0\" cy=\"0\" r=\"1\" gradientTransform=\"translate(64 62) rotate(0) scale(48 41)\"><stop offset=\"0\" stop-color=\"#660335\" stop-opacity=\"0\"/><stop offset=\".32\" stop-color=\"#760033\" stop-opacity=\".28\"/><stop offset=\".47\" stop-color=\"#810739\" stop-opacity=\".1\"/><stop offset=\".69\" stop-color=\"#FFF5FA\" stop-opacity=\".23\"/><stop offset=\".83\" stop-color=\"#FFFFFF\" stop-opacity=\"0\"/><stop offset=\".95\" stop-color=\"#760639\" stop-opacity=\".22\"/><stop offset=\"1\" stop-color=\"#FFB9C7\" stop-opacity=\".43\"/></radialGradient><radialGradient id=\"sherbet11\" gradientUnits=\"userSpaceOnUse\" cx=\"0\" cy=\"0\" r=\"1\" gradientTransform=\"translate(64 64) rotate(0) scale(28 27)\"><stop offset=\"0\" stop-color=\"#A10C38\" stop-opacity=\"0\"/><stop offset=\".47\" stop-color=\"#610921\" stop-opacity=\".58\"/><stop offset=\".64\" stop-color=\"#991035\" stop-opacity=\".32\"/><stop offset=\"1\" stop-color=\"#BF090C\" stop-opacity=\"0\"/></radialGradient><radialGradient id=\"sherbet12\" gradientUnits=\"userSpaceOnUse\" cx=\"0\" cy=\"0\" r=\"1\" gradientTransform=\"translate(62 81) rotate(0) scale(35 14)\"><stop offset=\"0\" stop-color=\"#FFE0D7\" stop-opacity=\".55\"/><stop offset=\"0.5\" stop-color=\"#FFD3E8\" stop-opacity=\".38\"/><stop offset=\"1\" stop-color=\"#FF9ED9\" stop-opacity=\"0\"/></radialGradient><radialGradient id=\"sherbet13\" gradientUnits=\"userSpaceOnUse\" cx=\"0\" cy=\"0\" r=\"1\" gradientTransform=\"translate(41 37) rotate(-21) scale(22 12)\"><stop offset=\"0\" stop-color=\"#FFF7DE\"/><stop offset=\"0.5\" stop-color=\"#FFD5E5\" stop-opacity=\".54\"/><stop offset=\"1\" stop-color=\"#FFA3CF\" stop-opacity=\"0\"/></radialGradient><radialGradient id=\"sherbet14\" gradientUnits=\"userSpaceOnUse\" cx=\"0\" cy=\"0\" r=\"1\" gradientTransform=\"translate(91 41) rotate(33) scale(16 10)\"><stop offset=\"0\" stop-color=\"#FFFDEA\" stop-opacity=\".94\"/><stop offset=\"0.5\" stop-color=\"#FFFEB4\" stop-opacity=\".52\"/><stop offset=\"1\" stop-color=\"#FFF196\" stop-opacity=\"0\"/></radialGradient></defs><path d=\"M32 4H96C114 4 124 14 124 32V96C124 114 114 124 96 124H32C14 124 4 114 4 96V32C4 14 14 4 32 4Z\" fill=\"url(#sherbet0)\" opacity=\"1\"/><g clip-path=\"url(#sherbet1)\"><path d=\"M32 4H96C114 4 124 14 124 32V96C124 114 114 124 96 124H32C14 124 4 114 4 96V32C4 14 14 4 32 4Z\" fill=\"none\" stroke=\"url(#sherbet2)\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/><ellipse cx=\"66\" cy=\"98\" rx=\"50\" ry=\"18\" fill=\"url(#sherbet3)\" transform=\"rotate(-9 66 98)\" opacity=\"0.33\"/><ellipse cx=\"57\" cy=\"103\" rx=\"32\" ry=\"10\" fill=\"url(#sherbet4)\" transform=\"rotate(-6 57 103)\" opacity=\"0.34\"/><ellipse cx=\"84\" cy=\"87\" rx=\"37\" ry=\"20\" fill=\"url(#sherbet5)\" transform=\"rotate(-23 84 87)\" opacity=\"0.34\"/></g><g transform=\"rotate(-26 64 64)\"><path d=\"M16 62A48 41 0 1 0 112 62A48 41 0 1 0 16 62ZM45 60A19 13 0 1 0 83 60A19 13 0 1 0 45 60Z\" fill=\"url(#sherbet6)\" opacity=\"1\" fill-rule=\"evenodd\"/><path d=\"M16 62A48 41 0 1 0 112 62A48 41 0 1 0 16 62ZM45 60A19 13 0 1 0 83 60A19 13 0 1 0 45 60Z\" fill=\"url(#sherbet7)\" opacity=\"1\" fill-rule=\"evenodd\"/><path d=\"M16 62A48 41 0 1 0 112 62A48 41 0 1 0 16 62ZM45 60A19 13 0 1 0 83 60A19 13 0 1 0 45 60Z\" fill=\"url(#sherbet8)\" opacity=\"1\" fill-rule=\"evenodd\"/><path d=\"M16 62A48 41 0 1 0 112 62A48 41 0 1 0 16 62ZM45 60A19 13 0 1 0 83 60A19 13 0 1 0 45 60Z\" fill=\"url(#sherbet9)\" opacity=\"1\" fill-rule=\"evenodd\"/><path d=\"M16 62A48 41 0 1 0 112 62A48 41 0 1 0 16 62ZM45 60A19 13 0 1 0 83 60A19 13 0 1 0 45 60Z\" fill=\"url(#sherbet10)\" opacity=\"1\" fill-rule=\"evenodd\"/><path d=\"M16 62A48 41 0 1 0 112 62A48 41 0 1 0 16 62ZM45 60A19 13 0 1 0 83 60A19 13 0 1 0 45 60Z\" fill=\"url(#sherbet11)\" opacity=\"1\" fill-rule=\"evenodd\"/><path d=\"M16 62A48 41 0 1 0 112 62A48 41 0 1 0 16 62ZM45 60A19 13 0 1 0 83 60A19 13 0 1 0 45 60Z\" fill=\"url(#sherbet12)\" opacity=\"1\" fill-rule=\"evenodd\"/><path d=\"M16 62A48 41 0 1 0 112 62A48 41 0 1 0 16 62ZM45 60A19 13 0 1 0 83 60A19 13 0 1 0 45 60Z\" fill=\"url(#sherbet13)\" opacity=\"1\" fill-rule=\"evenodd\"/><path d=\"M16 62A48 41 0 1 0 112 62A48 41 0 1 0 16 62ZM45 60A19 13 0 1 0 83 60A19 13 0 1 0 45 60Z\" fill=\"url(#sherbet14)\" opacity=\"1\" fill-rule=\"evenodd\"/><path d=\"M27 53C30 39 45 29 61 30C45 32 34 41 27 53Z\" fill=\"#FFFFFF\" opacity=\"0.5\"/><path d=\"M48 68C55 75 72 75 80 68C74 76 55 77 48 68Z\" fill=\"#FFF7F2\" opacity=\"0.5\"/></g></svg>",
-    "group": "柔光"
+    "group": "角色",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 128 128\"><defs><clipPath id=\"tc\"><rect x=\"4\" y=\"4\" width=\"120\" height=\"120\" rx=\"29\"/></clipPath><linearGradient id=\"tp\" x2=\"0.2\" y2=\"1\"><stop stop-color=\"#FFCEDA\"/><stop offset=\"1\" stop-color=\"#FF80AC\"/></linearGradient><radialGradient id=\"tf\" cx=\"0.45\" cy=\"0.24\" r=\"0.75\"><stop stop-color=\"#FFFFFF\"/><stop offset=\"0.75\" stop-color=\"#FFF9EC\"/><stop offset=\"1\" stop-color=\"#FFD6C4\"/></radialGradient><radialGradient id=\"tr\"><stop stop-color=\"#FF8194\"/><stop offset=\"1\" stop-color=\"#FF9A92\" stop-opacity=\"0\"/></radialGradient><linearGradient id=\"tq\" x2=\"0\" y2=\"1\"><stop stop-color=\"#FFA3B5\"/><stop offset=\"1\" stop-color=\"#E95388\"/></linearGradient></defs><g clip-path=\"url(#tc)\"><path fill=\"url(#tp)\" d=\"M4 4H124V124H4Z\"/><path fill=\"#E95388\" opacity=\"0.28\" d=\"M27 63C7 17 40 2 55 43Q68 40 79 44C92 18 124 31 114 70C121 89 115 111 89 118H35C8 111 8 80 27 63Z\"/><path fill=\"url(#tf)\" d=\"M29 63C-1 6 39 -11 55 47Z\"/><path fill=\"#FFABB4\" d=\"M34 57C14 19 32 10 45 49Z\"/><path fill=\"url(#tf)\" d=\"M70 52C82 10 122 14 112 57L103 76Z\"/><path fill=\"url(#tf)\" d=\"M12 86C12 59 33 39 61 39C91 39 114 59 114 87C114 110 90 118 64 118C36 118 12 108 12 86Z\"/><path d=\"M75 41C86 36 98 47 89 61C97 68 109 65 112 57C103 49 94 31 75 41Z\" fill=\"#F5BEAE\"/><path fill=\"url(#tf)\" d=\"M77 36C98 29 89 58 97 61C112 69 124 43 106 28Q91 17 77 36Z\"/><path d=\"M79 40Q91 38 92 51Q85 46 79 40Z\" fill=\"#FFABB4\"/><ellipse cx=\"31\" cy=\"85\" rx=\"14\" ry=\"10\" fill=\"url(#tr)\"/><ellipse cx=\"94\" cy=\"85\" rx=\"14\" ry=\"10\" fill=\"url(#tr)\"/><path d=\"M33 73Q40 80 47 73M78 73Q85 80 92 73\" stroke=\"#754034\" stroke-width=\"4.8\" stroke-linecap=\"round\" fill=\"none\"/><rect x=\"59\" y=\"86\" width=\"8\" height=\"9\" rx=\"2.5\" fill=\"#FFFFFF\" stroke=\"#C38375\" stroke-width=\"2.3\"/><path d=\"M54 86Q59 90 63 84Q67 90 72 86\" fill=\"none\" stroke=\"#754034\" stroke-linecap=\"round\" stroke-width=\"3.3\"/><path d=\"M58 81C56 77 62 76 63 79C65 76 70 77 68 81L63 85Z\" fill=\"#EF7780\"/><path d=\"M1 94Q32 90 63 99Q104 90 127 94V128H1Z\" fill=\"url(#tq)\"/><path d=\"M1 95Q32 91 63 100Q104 91 127 95\" fill=\"none\" stroke=\"#FFD2D7\" stroke-width=\"4\"/><g fill=\"#BE406C\" opacity=\"0.36\"><ellipse cx=\"36\" cy=\"104\" rx=\"13\" ry=\"6\"/><ellipse cx=\"90\" cy=\"104\" rx=\"13\" ry=\"6\"/></g><path fill=\"url(#tf)\" d=\"M22 98C22 82 47 83 47 98C47 111 22 111 22 98ZM77 98C77 84 102 82 102 98C102 111 77 111 77 98Z\"/><path d=\"M31 104V100M38 104V100M86 104V100M93 104V100\" fill=\"none\" stroke=\"#EDB8A6\" stroke-width=\"2.5\" stroke-linecap=\"round\"/></g></svg>"
   },
   {
-    "id": "leaflit",
-    "title": "青简",
-    "name": "错页透色书",
-    "use": "电子书阅读",
-    "idea": "右页低过左页，蓝绿两页相交的部分凝成一条深蓝书脊。",
-    "tip": "嫩黄的内页只在左上探头，让蓝绿色的书口保留一整条弧线。",
+    "id": "lumideck",
+    "scene": "影音创作",
+    "title": "层光",
+    "name": "悬浮三色方片",
+    "use": "图层合成",
+    "idea": "三张圆角方片错开高度，底部两张在阴影外各露出一圈亮边。",
+    "tip": "顶片用整面金黄接光，下方的蓝紫色慢慢沉入夜色。",
     "palette": [
-      "#F8FCFF",
-      "#5EEF99",
-      "#248DFF",
-      "#1258D5"
+      "#25194E",
+      "#FFBD42",
+      "#FF3878",
+      "#5575FF"
     ],
-    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 128 128\"><defs><linearGradient id=\"milk\" gradientUnits=\"userSpaceOnUse\" x1=\"28\" y1=\"6\" x2=\"98\" y2=\"124\"><stop offset=\"0%\" stop-color=\"#FFFFFF\"/><stop offset=\"54%\" stop-color=\"#F8FCFF\"/><stop offset=\"100%\" stop-color=\"#DFE8FA\"/></linearGradient><clipPath id=\"bounds\"><rect x=\"4\" y=\"4\" width=\"120\" height=\"120\" rx=\"29\"/></clipPath><linearGradient id=\"bud\" gradientUnits=\"userSpaceOnUse\" x1=\"30\" y1=\"20\" x2=\"45\" y2=\"45\"><stop offset=\"0%\" stop-color=\"#C0FA84\"/><stop offset=\"100%\" stop-color=\"#25D6A3\"/></linearGradient><linearGradient id=\"leaf\" gradientUnits=\"userSpaceOnUse\" x1=\"22\" y1=\"36\" x2=\"61\" y2=\"94\"><stop offset=\"0%\" stop-color=\"#5EEF99\"/><stop offset=\"49%\" stop-color=\"#1DD89B\"/><stop offset=\"100%\" stop-color=\"#00AD8D\"/></linearGradient><linearGradient id=\"blue\" gradientUnits=\"userSpaceOnUse\" x1=\"88\" y1=\"35\" x2=\"103\" y2=\"94\"><stop offset=\"0%\" stop-color=\"#4FCFFF\"/><stop offset=\"54%\" stop-color=\"#248DFF\"/><stop offset=\"100%\" stop-color=\"#294DF2\"/></linearGradient><clipPath id=\"overlap\"><path d=\"M17 34 Q17 30 21 30 C42 30 59 37 75 49 Q78 51 78 56 V88 Q78 94 73 92 C54 85 40 83 21 83 Q17 83 17 79Z\"/></clipPath><linearGradient id=\"spine\" gradientUnits=\"userSpaceOnUse\" x1=\"47\" y1=\"63\" x2=\"78\" y2=\"63\"><stop offset=\"0%\" stop-color=\"#0079E0\"/><stop offset=\"52%\" stop-color=\"#1258D5\"/><stop offset=\"100%\" stop-color=\"#003FB9\"/></linearGradient><linearGradient id=\"rim\" gradientUnits=\"userSpaceOnUse\" x1=\"64\" y1=\"4\" x2=\"64\" y2=\"124\"><stop offset=\"0%\" stop-color=\"#FFFFFF\" stop-opacity=\".57\"/><stop offset=\"28%\" stop-color=\"#FFFFFF\" stop-opacity=\".08\"/><stop offset=\"70%\" stop-color=\"#FFFFFF\" stop-opacity=\"0\"/><stop offset=\"100%\" stop-color=\"#432354\" stop-opacity=\".13\"/></linearGradient></defs><g clip-path=\"url(#bounds)\"><rect x=\"0\" y=\"0\" width=\"128\" height=\"128\" fill=\"url(#milk)\"/><path d=\"M27 33 L27 23 Q27 20 30 20 C48 23 59 30 67 42 L67 66 L27 61Z\" fill=\"url(#bud)\"/><path d=\"M17 34 Q17 30 21 30 C42 30 59 37 75 49 Q78 51 78 56 V88 Q78 94 73 92 C54 85 40 83 21 83 Q17 83 17 79Z\" fill=\"#116F69\" stroke=\"#116F69\" stroke-width=\"9\" stroke-linejoin=\"round\" transform=\"translate(0 3)\" opacity=\"0.035\"/><path d=\"M17 34 Q17 30 21 30 C42 30 59 37 75 49 Q78 51 78 56 V88 Q78 94 73 92 C54 85 40 83 21 83 Q17 83 17 79Z\" fill=\"#116F69\" stroke=\"#116F69\" stroke-width=\"5\" stroke-linejoin=\"round\" transform=\"translate(0 2.5)\" opacity=\"0.06\"/><path d=\"M17 34 Q17 30 21 30 C42 30 59 37 75 49 Q78 51 78 56 V88 Q78 94 73 92 C54 85 40 83 21 83 Q17 83 17 79Z\" fill=\"#116F69\" stroke=\"#116F69\" stroke-width=\"2.5\" stroke-linejoin=\"round\" transform=\"translate(0 2)\" opacity=\"0.095\"/><path d=\"M17 34 Q17 30 21 30 C42 30 59 37 75 49 Q78 51 78 56 V88 Q78 94 73 92 C54 85 40 83 21 83 Q17 83 17 79Z\" fill=\"#116F69\" stroke=\"#116F69\" stroke-width=\"0.6\" stroke-linejoin=\"round\" transform=\"translate(0 1.4)\" opacity=\"0.13\"/><path d=\"M17 34 Q17 30 21 30 C42 30 59 37 75 49 Q78 51 78 56 V88 Q78 94 73 92 C54 85 40 83 21 83 Q17 83 17 79Z\" fill=\"url(#leaf)\"/><path d=\"M18 34 Q18 31 21 31 C42 31 59 38 75 50\" fill=\"none\" stroke=\"#E0FFCD\" stroke-width=\"1.3\" stroke-opacity=\"0.72\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M47 59 Q47 55 51 52 C66 41 87 36 107 35 Q111 35 111 39 V84 Q111 88 107 88 C86 89 67 95 51 105 Q47 107 47 103Z\" fill=\"#143CA0\" stroke=\"#143CA0\" stroke-width=\"10.35\" stroke-linejoin=\"round\" transform=\"translate(0 3)\" opacity=\"0.035\"/><path d=\"M47 59 Q47 55 51 52 C66 41 87 36 107 35 Q111 35 111 39 V84 Q111 88 107 88 C86 89 67 95 51 105 Q47 107 47 103Z\" fill=\"#143CA0\" stroke=\"#143CA0\" stroke-width=\"5.75\" stroke-linejoin=\"round\" transform=\"translate(0 2.5)\" opacity=\"0.06\"/><path d=\"M47 59 Q47 55 51 52 C66 41 87 36 107 35 Q111 35 111 39 V84 Q111 88 107 88 C86 89 67 95 51 105 Q47 107 47 103Z\" fill=\"#143CA0\" stroke=\"#143CA0\" stroke-width=\"2.875\" stroke-linejoin=\"round\" transform=\"translate(0 2)\" opacity=\"0.095\"/><path d=\"M47 59 Q47 55 51 52 C66 41 87 36 107 35 Q111 35 111 39 V84 Q111 88 107 88 C86 89 67 95 51 105 Q47 107 47 103Z\" fill=\"#143CA0\" stroke=\"#143CA0\" stroke-width=\"0.69\" stroke-linejoin=\"round\" transform=\"translate(0 1.4)\" opacity=\"0.13\"/><path d=\"M47 59 Q47 55 51 52 C66 41 87 36 107 35 Q111 35 111 39 V84 Q111 88 107 88 C86 89 67 95 51 105 Q47 107 47 103Z\" fill=\"url(#blue)\" opacity=\".91\"/><path d=\"M47 59 Q47 55 51 52 C66 41 87 36 107 35 Q111 35 111 39 V84 Q111 88 107 88 C86 89 67 95 51 105 Q47 107 47 103Z\" fill=\"url(#spine)\" clip-path=\"url(#overlap)\" opacity=\".79\"/><path d=\"M48 59 Q48 55 51 53 C66 42 87 37 107 36\" fill=\"none\" stroke=\"#CAFDFF\" stroke-width=\"1.4\" stroke-opacity=\"0.76\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><rect x=\"4.7\" y=\"4.7\" width=\"118.6\" height=\"118.6\" rx=\"28.3\" fill=\"none\" stroke=\"url(#rim)\" stroke-width=\"1.4\"/></g></svg>",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 128 128\"><defs><linearGradient id=\"midnight\" gradientUnits=\"userSpaceOnUse\" x1=\"16\" y1=\"5\" x2=\"90\" y2=\"122\"><stop offset=\"0%\" stop-color=\"#4C337C\"/><stop offset=\"56%\" stop-color=\"#25194E\"/><stop offset=\"100%\" stop-color=\"#160E35\"/></linearGradient><clipPath id=\"bounds\"><rect x=\"4\" y=\"4\" width=\"120\" height=\"120\" rx=\"29\"/></clipPath><linearGradient id=\"layer51\" gradientUnits=\"userSpaceOnUse\" x1=\"30\" y1=\"25\" x2=\"93\" y2=\"60\"><stop offset=\"0%\" stop-color=\"#9AE5FF\"/><stop offset=\"43%\" stop-color=\"#5575FF\"/><stop offset=\"100%\" stop-color=\"#5520F9\"/></linearGradient><linearGradient id=\"gloss51\" gradientUnits=\"userSpaceOnUse\" x1=\"64\" y1=\"37\" x2=\"64\" y2=\"62\"><stop offset=\"0%\" stop-color=\"#FFFFFF\" stop-opacity=\"0\"/><stop offset=\"100%\" stop-color=\"#FFFFFF\" stop-opacity=\".25\"/></linearGradient><linearGradient id=\"edge51\" gradientUnits=\"userSpaceOnUse\" x1=\"18\" y1=\"40\" x2=\"110\" y2=\"40\"><stop offset=\"0%\" stop-color=\"#C2F6FF\"/><stop offset=\"56%\" stop-color=\"#82A5FF\"/><stop offset=\"100%\" stop-color=\"#9266FF\"/></linearGradient><linearGradient id=\"layer26\" gradientUnits=\"userSpaceOnUse\" x1=\"30\" y1=\"25\" x2=\"93\" y2=\"60\"><stop offset=\"0%\" stop-color=\"#FF87AF\"/><stop offset=\"53%\" stop-color=\"#FF3878\"/><stop offset=\"100%\" stop-color=\"#B62AF4\"/></linearGradient><linearGradient id=\"gloss26\" gradientUnits=\"userSpaceOnUse\" x1=\"64\" y1=\"37\" x2=\"64\" y2=\"62\"><stop offset=\"0%\" stop-color=\"#FFFFFF\" stop-opacity=\"0\"/><stop offset=\"100%\" stop-color=\"#FFFFFF\" stop-opacity=\".25\"/></linearGradient><linearGradient id=\"edge26\" gradientUnits=\"userSpaceOnUse\" x1=\"18\" y1=\"40\" x2=\"110\" y2=\"40\"><stop offset=\"0%\" stop-color=\"#FFDAF3\"/><stop offset=\"50%\" stop-color=\"#FF8BA9\"/><stop offset=\"100%\" stop-color=\"#F27EFF\"/></linearGradient><linearGradient id=\"layer0\" gradientUnits=\"userSpaceOnUse\" x1=\"30\" y1=\"25\" x2=\"93\" y2=\"60\"><stop offset=\"0%\" stop-color=\"#FFF6A2\"/><stop offset=\"54%\" stop-color=\"#FFBD42\"/><stop offset=\"100%\" stop-color=\"#FF7639\"/></linearGradient><linearGradient id=\"gloss0\" gradientUnits=\"userSpaceOnUse\" x1=\"64\" y1=\"37\" x2=\"64\" y2=\"62\"><stop offset=\"0%\" stop-color=\"#FFFFFF\" stop-opacity=\"0\"/><stop offset=\"100%\" stop-color=\"#FFFFFF\" stop-opacity=\".25\"/></linearGradient><linearGradient id=\"edge0\" gradientUnits=\"userSpaceOnUse\" x1=\"18\" y1=\"40\" x2=\"110\" y2=\"40\"><stop offset=\"0%\" stop-color=\"#FFFDE1\"/><stop offset=\"60%\" stop-color=\"#FFEEAC\"/><stop offset=\"100%\" stop-color=\"#FFB373\"/></linearGradient><linearGradient id=\"rim\" gradientUnits=\"userSpaceOnUse\" x1=\"64\" y1=\"4\" x2=\"64\" y2=\"124\"><stop offset=\"0%\" stop-color=\"#FFFFFF\" stop-opacity=\".57\"/><stop offset=\"28%\" stop-color=\"#FFFFFF\" stop-opacity=\".08\"/><stop offset=\"70%\" stop-color=\"#FFFFFF\" stop-opacity=\"0\"/><stop offset=\"100%\" stop-color=\"#432354\" stop-opacity=\".13\"/></linearGradient></defs><g clip-path=\"url(#bounds)\"><rect x=\"0\" y=\"0\" width=\"128\" height=\"128\" fill=\"url(#midnight)\"/><g transform=\"translate(0 51)\"><path d=\"M21 42 Q13 38 21 33 L54 17 Q64 12 74 17 L107 33 Q115 37.5 107 42 L74 59 Q64 64 54 59Z\" fill=\"#0E0037\" stroke=\"#0E0037\" stroke-width=\"15.3\" stroke-linejoin=\"round\" transform=\"translate(0 6)\" opacity=\"0.035\"/><path d=\"M21 42 Q13 38 21 33 L54 17 Q64 12 74 17 L107 33 Q115 37.5 107 42 L74 59 Q64 64 54 59Z\" fill=\"#0E0037\" stroke=\"#0E0037\" stroke-width=\"8.5\" stroke-linejoin=\"round\" transform=\"translate(0 5)\" opacity=\"0.06\"/><path d=\"M21 42 Q13 38 21 33 L54 17 Q64 12 74 17 L107 33 Q115 37.5 107 42 L74 59 Q64 64 54 59Z\" fill=\"#0E0037\" stroke=\"#0E0037\" stroke-width=\"4.25\" stroke-linejoin=\"round\" transform=\"translate(0 4)\" opacity=\"0.095\"/><path d=\"M21 42 Q13 38 21 33 L54 17 Q64 12 74 17 L107 33 Q115 37.5 107 42 L74 59 Q64 64 54 59Z\" fill=\"#0E0037\" stroke=\"#0E0037\" stroke-width=\"1.02\" stroke-linejoin=\"round\" transform=\"translate(0 2.8)\" opacity=\"0.13\"/><path d=\"M21 42 Q13 38 21 33 L54 17 Q64 12 74 17 L107 33 Q115 37.5 107 42 L74 59 Q64 64 54 59Z\" fill=\"url(#layer51)\"/><path d=\"M21 42 Q13 38 21 33 L54 17 Q64 12 74 17 L107 33 Q115 37.5 107 42 L74 59 Q64 64 54 59Z\" fill=\"url(#gloss51)\"/><path d=\"M18 39 Q18.7 40.6 21 42 L54 59 Q64 64 74 59 L107 42 Q109 41 110 39\" fill=\"none\" stroke=\"url(#edge51)\" stroke-width=\"1.45\" stroke-opacity=\"1\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/></g><g transform=\"translate(0 26)\"><path d=\"M21 42 Q13 38 21 33 L54 17 Q64 12 74 17 L107 33 Q115 37.5 107 42 L74 59 Q64 64 54 59Z\" fill=\"#0E0037\" stroke=\"#0E0037\" stroke-width=\"15.3\" stroke-linejoin=\"round\" transform=\"translate(0 6)\" opacity=\"0.035\"/><path d=\"M21 42 Q13 38 21 33 L54 17 Q64 12 74 17 L107 33 Q115 37.5 107 42 L74 59 Q64 64 54 59Z\" fill=\"#0E0037\" stroke=\"#0E0037\" stroke-width=\"8.5\" stroke-linejoin=\"round\" transform=\"translate(0 5)\" opacity=\"0.06\"/><path d=\"M21 42 Q13 38 21 33 L54 17 Q64 12 74 17 L107 33 Q115 37.5 107 42 L74 59 Q64 64 54 59Z\" fill=\"#0E0037\" stroke=\"#0E0037\" stroke-width=\"4.25\" stroke-linejoin=\"round\" transform=\"translate(0 4)\" opacity=\"0.095\"/><path d=\"M21 42 Q13 38 21 33 L54 17 Q64 12 74 17 L107 33 Q115 37.5 107 42 L74 59 Q64 64 54 59Z\" fill=\"#0E0037\" stroke=\"#0E0037\" stroke-width=\"1.02\" stroke-linejoin=\"round\" transform=\"translate(0 2.8)\" opacity=\"0.13\"/><path d=\"M21 42 Q13 38 21 33 L54 17 Q64 12 74 17 L107 33 Q115 37.5 107 42 L74 59 Q64 64 54 59Z\" fill=\"url(#layer26)\"/><path d=\"M21 42 Q13 38 21 33 L54 17 Q64 12 74 17 L107 33 Q115 37.5 107 42 L74 59 Q64 64 54 59Z\" fill=\"url(#gloss26)\"/><path d=\"M18 39 Q18.7 40.6 21 42 L54 59 Q64 64 74 59 L107 42 Q109 41 110 39\" fill=\"none\" stroke=\"url(#edge26)\" stroke-width=\"1.45\" stroke-opacity=\"1\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/></g><g transform=\"translate(0 0)\"><path d=\"M21 42 Q13 38 21 33 L54 17 Q64 12 74 17 L107 33 Q115 37.5 107 42 L74 59 Q64 64 54 59Z\" fill=\"#0E0037\" stroke=\"#0E0037\" stroke-width=\"15.3\" stroke-linejoin=\"round\" transform=\"translate(0 6)\" opacity=\"0.035\"/><path d=\"M21 42 Q13 38 21 33 L54 17 Q64 12 74 17 L107 33 Q115 37.5 107 42 L74 59 Q64 64 54 59Z\" fill=\"#0E0037\" stroke=\"#0E0037\" stroke-width=\"8.5\" stroke-linejoin=\"round\" transform=\"translate(0 5)\" opacity=\"0.06\"/><path d=\"M21 42 Q13 38 21 33 L54 17 Q64 12 74 17 L107 33 Q115 37.5 107 42 L74 59 Q64 64 54 59Z\" fill=\"#0E0037\" stroke=\"#0E0037\" stroke-width=\"4.25\" stroke-linejoin=\"round\" transform=\"translate(0 4)\" opacity=\"0.095\"/><path d=\"M21 42 Q13 38 21 33 L54 17 Q64 12 74 17 L107 33 Q115 37.5 107 42 L74 59 Q64 64 54 59Z\" fill=\"#0E0037\" stroke=\"#0E0037\" stroke-width=\"1.02\" stroke-linejoin=\"round\" transform=\"translate(0 2.8)\" opacity=\"0.13\"/><path d=\"M21 42 Q13 38 21 33 L54 17 Q64 12 74 17 L107 33 Q115 37.5 107 42 L74 59 Q64 64 54 59Z\" fill=\"url(#layer0)\"/><path d=\"M21 42 Q13 38 21 33 L54 17 Q64 12 74 17 L107 33 Q115 37.5 107 42 L74 59 Q64 64 54 59Z\" fill=\"url(#gloss0)\"/><path d=\"M18 39 Q18.7 40.6 21 42 L54 59 Q64 64 74 59 L107 42 Q109 41 110 39\" fill=\"none\" stroke=\"url(#edge0)\" stroke-width=\"1.45\" stroke-opacity=\"1\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/></g><rect x=\"4.7\" y=\"4.7\" width=\"118.6\" height=\"118.6\" rx=\"28.3\" fill=\"none\" stroke=\"url(#rim)\" stroke-width=\"1.4\"/></g></svg>",
     "group": "叠色"
   },
   {
+    "id": "doze",
+    "scene": "生活健康",
+    "title": "晚安曲",
+    "name": "含着哈欠的弯月",
+    "use": "助眠音乐与定时关闭",
+    "idea": "弯月抿成一张侧脸，嘴边的一颗小星星像是刚被哈欠吹出来。",
+    "tip": "月牙的内弧在鼻尖处拐了一下，淡紫色云团托住了还没合上的嘴。",
+    "palette": [
+      "#15113F",
+      "#FFDA68",
+      "#FFF4AD",
+      "#AAA5FF"
+    ],
+    "group": "角色",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 128 128\"><defs><clipPath id=\"dc\"><rect x=\"4\" y=\"4\" width=\"120\" height=\"120\" rx=\"29\"/></clipPath><linearGradient id=\"db\" x2=\"0.4\" y2=\"1\"><stop stop-color=\"#15113F\"/><stop offset=\"1\" stop-color=\"#403881\"/></linearGradient><linearGradient id=\"dm\" x1=\"0.4\" y1=\"0.1\" x2=\"0.2\" y2=\"1\"><stop stop-color=\"#FFF4AD\"/><stop offset=\"0.64\" stop-color=\"#FFDA68\"/><stop offset=\"1\" stop-color=\"#F79453\"/></linearGradient><linearGradient id=\"dl\" x2=\"0\" y2=\"1\"><stop stop-color=\"#DAD4FF\"/><stop offset=\"1\" stop-color=\"#938AF6\"/></linearGradient></defs><g clip-path=\"url(#dc)\"><path d=\"M4 4H124V124H4Z\" fill=\"url(#db)\"/><path fill=\"#6965CF\" d=\"M4 84Q14 80 23 86L84 96Q103 82 111 77Q118 73 124 76V126H4Z\"/><path fill=\"url(#dm)\" d=\"M67 16C36 12 13 34 13 65C13 92 35 112 63 112Q94 112 110 83Q112 78 106 80C90 86 75 80 68 68Q82 62 72 56Q59 49 61 36Q62 27 69 21Q74 17 67 16Z\"/><path d=\"M25 48Q30 32 48 25\" fill=\"none\" stroke=\"#FFFCDD\" stroke-width=\"4.5\" stroke-linecap=\"round\" opacity=\"0.75\"/><path d=\"M39 50Q47 60 55 50\" fill=\"none\" stroke=\"#442543\" stroke-linecap=\"round\" stroke-width=\"5.5\"/><ellipse cx=\"54\" cy=\"74\" rx=\"7.8\" ry=\"10.5\" transform=\"rotate(-17 54 74)\" fill=\"#442543\"/><path d=\"M50 79Q54 74 60 77Q58 88 50 79Z\" fill=\"#FF958F\"/><ellipse cx=\"34\" cy=\"65\" rx=\"8\" ry=\"5.5\" fill=\"#FF9974\"/><path d=\"M91 39Q92 32 95 39Q97 48 105 50Q112 52 105 55Q97 57 95 67Q93 74 91 67Q89 57 81 55Q74 53 81 50Q89 48 91 39Z\" fill=\"#FFF4AD\"/><path d=\"M83 18Q84 26 91 27Q84 28 83 36Q82 28 75 27Q82 26 83 18Z\" fill=\"#AAA5FF\"/><circle cx=\"106\" cy=\"29\" r=\"2.8\" fill=\"#FFF4AD\"/><circle cx=\"78\" cy=\"71\" r=\"2.7\" fill=\"#FFF4AD\"/><path d=\"M-4 94Q9 84 23 96C34 80 54 87 60 100Q73 93 81 99C94 79 117 83 130 96V129H-4Z\" fill=\"url(#dl)\"/><path d=\"M-2 111Q20 100 33 115C39 102 56 101 65 113Q80 100 95 109Q112 91 131 109V132H-2Z\" fill=\"#7873D9\"/></g></svg>"
+  },
+  {
     "id": "octave",
+    "scene": "影音创作",
     "title": "八拍",
     "name": "戴耳机打拍子的橘章鱼",
     "use": "节奏练习与跟拍",
@@ -289,6 +896,7 @@
   },
   {
     "id": "flick",
+    "scene": "社交沟通",
     "title": "耶咔",
     "name": "剪刀手贴纸",
     "use": "聊天贴纸制作",
@@ -303,71 +911,8 @@
     "group": "物件"
   },
   {
-    "id": "doze",
-    "title": "晚安曲",
-    "name": "含着哈欠的弯月",
-    "use": "助眠音乐与定时关闭",
-    "idea": "弯月抿成一张侧脸，嘴边的一颗小星星像是刚被哈欠吹出来。",
-    "tip": "月牙的内弧在鼻尖处拐了一下，淡紫色云团托住了还没合上的嘴。",
-    "palette": [
-      "#15113F",
-      "#FFDA68",
-      "#FFF4AD",
-      "#AAA5FF"
-    ],
-    "group": "角色",
-    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 128 128\"><defs><clipPath id=\"dc\"><rect x=\"4\" y=\"4\" width=\"120\" height=\"120\" rx=\"29\"/></clipPath><linearGradient id=\"db\" x2=\"0.4\" y2=\"1\"><stop stop-color=\"#15113F\"/><stop offset=\"1\" stop-color=\"#403881\"/></linearGradient><linearGradient id=\"dm\" x1=\"0.4\" y1=\"0.1\" x2=\"0.2\" y2=\"1\"><stop stop-color=\"#FFF4AD\"/><stop offset=\"0.64\" stop-color=\"#FFDA68\"/><stop offset=\"1\" stop-color=\"#F79453\"/></linearGradient><linearGradient id=\"dl\" x2=\"0\" y2=\"1\"><stop stop-color=\"#DAD4FF\"/><stop offset=\"1\" stop-color=\"#938AF6\"/></linearGradient></defs><g clip-path=\"url(#dc)\"><path d=\"M4 4H124V124H4Z\" fill=\"url(#db)\"/><path fill=\"#6965CF\" d=\"M4 84Q14 80 23 86L84 96Q103 82 111 77Q118 73 124 76V126H4Z\"/><path fill=\"url(#dm)\" d=\"M67 16C36 12 13 34 13 65C13 92 35 112 63 112Q94 112 110 83Q112 78 106 80C90 86 75 80 68 68Q82 62 72 56Q59 49 61 36Q62 27 69 21Q74 17 67 16Z\"/><path d=\"M25 48Q30 32 48 25\" fill=\"none\" stroke=\"#FFFCDD\" stroke-width=\"4.5\" stroke-linecap=\"round\" opacity=\"0.75\"/><path d=\"M39 50Q47 60 55 50\" fill=\"none\" stroke=\"#442543\" stroke-linecap=\"round\" stroke-width=\"5.5\"/><ellipse cx=\"54\" cy=\"74\" rx=\"7.8\" ry=\"10.5\" transform=\"rotate(-17 54 74)\" fill=\"#442543\"/><path d=\"M50 79Q54 74 60 77Q58 88 50 79Z\" fill=\"#FF958F\"/><ellipse cx=\"34\" cy=\"65\" rx=\"8\" ry=\"5.5\" fill=\"#FF9974\"/><path d=\"M91 39Q92 32 95 39Q97 48 105 50Q112 52 105 55Q97 57 95 67Q93 74 91 67Q89 57 81 55Q74 53 81 50Q89 48 91 39Z\" fill=\"#FFF4AD\"/><path d=\"M83 18Q84 26 91 27Q84 28 83 36Q82 28 75 27Q82 26 83 18Z\" fill=\"#AAA5FF\"/><circle cx=\"106\" cy=\"29\" r=\"2.8\" fill=\"#FFF4AD\"/><circle cx=\"78\" cy=\"71\" r=\"2.7\" fill=\"#FFF4AD\"/><path d=\"M-4 94Q9 84 23 96C34 80 54 87 60 100Q73 93 81 99C94 79 117 83 130 96V129H-4Z\" fill=\"url(#dl)\"/><path d=\"M-2 111Q20 100 33 115C39 102 56 101 65 113Q80 100 95 109Q112 91 131 109V132H-2Z\" fill=\"#7873D9\"/></g></svg>"
-  },
-  {
-    "id": "mintbuds",
-    "title": "薄听",
-    "name": "交线白耳塞",
-    "use": "随身播客收听",
-    "idea": "左右耳塞错开一截，细白耳机线在底部交叉后滑出画面。",
-    "tip": "耳塞不加外轮廓，只用深青椭圆和两道短槽区分听筒与握柄。",
-    "palette": [
-      "#51E3B9",
-      "#049B9D",
-      "#FFFFFF",
-      "#087D79"
-    ],
-    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 128 128\"><defs><clipPath id=\"mintbuds-frame\"><rect x=\"4\" y=\"4\" width=\"120\" height=\"120\" rx=\"29\" fill=\"#FFFFFF\"/></clipPath><linearGradient id=\"mintbuds-mint\" x2=\"1\" y2=\"1\"><stop offset=\"0.0\" stop-color=\"#51E3B9\"/><stop offset=\"0.5\" stop-color=\"#12BDAB\"/><stop offset=\"1.0\" stop-color=\"#049B9D\"/></linearGradient></defs><g clip-path=\"url(#mintbuds-frame)\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"0\" y=\"0\" width=\"128\" height=\"128\" rx=\"0\" fill=\"url(#mintbuds-mint)\"/><path d=\"M49 78C49 94 84 102 74 131\" stroke=\"#FFFFFF\" stroke-width=\"4.6\" fill=\"none\"/><path d=\"M83 95C81 109 46 104 47 131\" opacity=\"0.35\" stroke=\"#068987\" stroke-width=\"8\" fill=\"none\"/><path d=\"M83 95C81 109 46 104 47 131\" stroke=\"#FFFFFF\" stroke-width=\"4.6\" fill=\"none\"/><g transform=\"translate(36 36) rotate(-17)\"><path d=\"M-20 -5C-20 -17 -10 -21 1 -20Q25 -18 23 1Q22 10 14 14Q9 17 9 22V39Q9 46 2 46H-3Q-9 46 -9 39V21Q-9 16 -14 13Q-21 10 -20 -5Z\" fill=\"#FFFFFF\"/><ellipse cx=\"-10\" cy=\"-3\" rx=\"5.4\" ry=\"11.6\" fill=\"#087D79\"/><ellipse cx=\"10\" cy=\"3\" rx=\"3.3\" ry=\"2.8\" fill=\"#0FAFA5\"/><rect x=\"-4\" y=\"35\" width=\"8\" height=\"3\" rx=\"1.5\" fill=\"#12BDAB\"/></g><g transform=\"translate(92 54) rotate(13) scale(-1 1)\"><path d=\"M-20 -5C-20 -17 -10 -21 1 -20Q25 -18 23 1Q22 10 14 14Q9 17 9 22V39Q9 46 2 46H-3Q-9 46 -9 39V21Q-9 16 -14 13Q-21 10 -20 -5Z\" fill=\"#FFFFFF\"/><ellipse cx=\"-10\" cy=\"-3\" rx=\"5.4\" ry=\"11.6\" fill=\"#087D79\"/><ellipse cx=\"10\" cy=\"3\" rx=\"3.3\" ry=\"2.8\" fill=\"#0FAFA5\"/><rect x=\"-4\" y=\"35\" width=\"8\" height=\"3\" rx=\"1.5\" fill=\"#12BDAB\"/></g><path d=\"M74 16L72 25M87 21L81 27\" stroke=\"#FFFFFF\" stroke-width=\"4\" fill=\"none\"/></g></svg>",
-    "group": "物件"
-  },
-  {
-    "id": "lumideck",
-    "title": "层光",
-    "name": "悬浮三色方片",
-    "use": "图层合成",
-    "idea": "三张圆角方片错开高度，底部两张在阴影外各露出一圈亮边。",
-    "tip": "顶片用整面金黄接光，下方的蓝紫色慢慢沉入夜色。",
-    "palette": [
-      "#25194E",
-      "#FFBD42",
-      "#FF3878",
-      "#5575FF"
-    ],
-    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 128 128\"><defs><linearGradient id=\"midnight\" gradientUnits=\"userSpaceOnUse\" x1=\"16\" y1=\"5\" x2=\"90\" y2=\"122\"><stop offset=\"0%\" stop-color=\"#4C337C\"/><stop offset=\"56%\" stop-color=\"#25194E\"/><stop offset=\"100%\" stop-color=\"#160E35\"/></linearGradient><clipPath id=\"bounds\"><rect x=\"4\" y=\"4\" width=\"120\" height=\"120\" rx=\"29\"/></clipPath><linearGradient id=\"layer51\" gradientUnits=\"userSpaceOnUse\" x1=\"30\" y1=\"25\" x2=\"93\" y2=\"60\"><stop offset=\"0%\" stop-color=\"#9AE5FF\"/><stop offset=\"43%\" stop-color=\"#5575FF\"/><stop offset=\"100%\" stop-color=\"#5520F9\"/></linearGradient><linearGradient id=\"gloss51\" gradientUnits=\"userSpaceOnUse\" x1=\"64\" y1=\"37\" x2=\"64\" y2=\"62\"><stop offset=\"0%\" stop-color=\"#FFFFFF\" stop-opacity=\"0\"/><stop offset=\"100%\" stop-color=\"#FFFFFF\" stop-opacity=\".25\"/></linearGradient><linearGradient id=\"edge51\" gradientUnits=\"userSpaceOnUse\" x1=\"18\" y1=\"40\" x2=\"110\" y2=\"40\"><stop offset=\"0%\" stop-color=\"#C2F6FF\"/><stop offset=\"56%\" stop-color=\"#82A5FF\"/><stop offset=\"100%\" stop-color=\"#9266FF\"/></linearGradient><linearGradient id=\"layer26\" gradientUnits=\"userSpaceOnUse\" x1=\"30\" y1=\"25\" x2=\"93\" y2=\"60\"><stop offset=\"0%\" stop-color=\"#FF87AF\"/><stop offset=\"53%\" stop-color=\"#FF3878\"/><stop offset=\"100%\" stop-color=\"#B62AF4\"/></linearGradient><linearGradient id=\"gloss26\" gradientUnits=\"userSpaceOnUse\" x1=\"64\" y1=\"37\" x2=\"64\" y2=\"62\"><stop offset=\"0%\" stop-color=\"#FFFFFF\" stop-opacity=\"0\"/><stop offset=\"100%\" stop-color=\"#FFFFFF\" stop-opacity=\".25\"/></linearGradient><linearGradient id=\"edge26\" gradientUnits=\"userSpaceOnUse\" x1=\"18\" y1=\"40\" x2=\"110\" y2=\"40\"><stop offset=\"0%\" stop-color=\"#FFDAF3\"/><stop offset=\"50%\" stop-color=\"#FF8BA9\"/><stop offset=\"100%\" stop-color=\"#F27EFF\"/></linearGradient><linearGradient id=\"layer0\" gradientUnits=\"userSpaceOnUse\" x1=\"30\" y1=\"25\" x2=\"93\" y2=\"60\"><stop offset=\"0%\" stop-color=\"#FFF6A2\"/><stop offset=\"54%\" stop-color=\"#FFBD42\"/><stop offset=\"100%\" stop-color=\"#FF7639\"/></linearGradient><linearGradient id=\"gloss0\" gradientUnits=\"userSpaceOnUse\" x1=\"64\" y1=\"37\" x2=\"64\" y2=\"62\"><stop offset=\"0%\" stop-color=\"#FFFFFF\" stop-opacity=\"0\"/><stop offset=\"100%\" stop-color=\"#FFFFFF\" stop-opacity=\".25\"/></linearGradient><linearGradient id=\"edge0\" gradientUnits=\"userSpaceOnUse\" x1=\"18\" y1=\"40\" x2=\"110\" y2=\"40\"><stop offset=\"0%\" stop-color=\"#FFFDE1\"/><stop offset=\"60%\" stop-color=\"#FFEEAC\"/><stop offset=\"100%\" stop-color=\"#FFB373\"/></linearGradient><linearGradient id=\"rim\" gradientUnits=\"userSpaceOnUse\" x1=\"64\" y1=\"4\" x2=\"64\" y2=\"124\"><stop offset=\"0%\" stop-color=\"#FFFFFF\" stop-opacity=\".57\"/><stop offset=\"28%\" stop-color=\"#FFFFFF\" stop-opacity=\".08\"/><stop offset=\"70%\" stop-color=\"#FFFFFF\" stop-opacity=\"0\"/><stop offset=\"100%\" stop-color=\"#432354\" stop-opacity=\".13\"/></linearGradient></defs><g clip-path=\"url(#bounds)\"><rect x=\"0\" y=\"0\" width=\"128\" height=\"128\" fill=\"url(#midnight)\"/><g transform=\"translate(0 51)\"><path d=\"M21 42 Q13 38 21 33 L54 17 Q64 12 74 17 L107 33 Q115 37.5 107 42 L74 59 Q64 64 54 59Z\" fill=\"#0E0037\" stroke=\"#0E0037\" stroke-width=\"15.3\" stroke-linejoin=\"round\" transform=\"translate(0 6)\" opacity=\"0.035\"/><path d=\"M21 42 Q13 38 21 33 L54 17 Q64 12 74 17 L107 33 Q115 37.5 107 42 L74 59 Q64 64 54 59Z\" fill=\"#0E0037\" stroke=\"#0E0037\" stroke-width=\"8.5\" stroke-linejoin=\"round\" transform=\"translate(0 5)\" opacity=\"0.06\"/><path d=\"M21 42 Q13 38 21 33 L54 17 Q64 12 74 17 L107 33 Q115 37.5 107 42 L74 59 Q64 64 54 59Z\" fill=\"#0E0037\" stroke=\"#0E0037\" stroke-width=\"4.25\" stroke-linejoin=\"round\" transform=\"translate(0 4)\" opacity=\"0.095\"/><path d=\"M21 42 Q13 38 21 33 L54 17 Q64 12 74 17 L107 33 Q115 37.5 107 42 L74 59 Q64 64 54 59Z\" fill=\"#0E0037\" stroke=\"#0E0037\" stroke-width=\"1.02\" stroke-linejoin=\"round\" transform=\"translate(0 2.8)\" opacity=\"0.13\"/><path d=\"M21 42 Q13 38 21 33 L54 17 Q64 12 74 17 L107 33 Q115 37.5 107 42 L74 59 Q64 64 54 59Z\" fill=\"url(#layer51)\"/><path d=\"M21 42 Q13 38 21 33 L54 17 Q64 12 74 17 L107 33 Q115 37.5 107 42 L74 59 Q64 64 54 59Z\" fill=\"url(#gloss51)\"/><path d=\"M18 39 Q18.7 40.6 21 42 L54 59 Q64 64 74 59 L107 42 Q109 41 110 39\" fill=\"none\" stroke=\"url(#edge51)\" stroke-width=\"1.45\" stroke-opacity=\"1\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/></g><g transform=\"translate(0 26)\"><path d=\"M21 42 Q13 38 21 33 L54 17 Q64 12 74 17 L107 33 Q115 37.5 107 42 L74 59 Q64 64 54 59Z\" fill=\"#0E0037\" stroke=\"#0E0037\" stroke-width=\"15.3\" stroke-linejoin=\"round\" transform=\"translate(0 6)\" opacity=\"0.035\"/><path d=\"M21 42 Q13 38 21 33 L54 17 Q64 12 74 17 L107 33 Q115 37.5 107 42 L74 59 Q64 64 54 59Z\" fill=\"#0E0037\" stroke=\"#0E0037\" stroke-width=\"8.5\" stroke-linejoin=\"round\" transform=\"translate(0 5)\" opacity=\"0.06\"/><path d=\"M21 42 Q13 38 21 33 L54 17 Q64 12 74 17 L107 33 Q115 37.5 107 42 L74 59 Q64 64 54 59Z\" fill=\"#0E0037\" stroke=\"#0E0037\" stroke-width=\"4.25\" stroke-linejoin=\"round\" transform=\"translate(0 4)\" opacity=\"0.095\"/><path d=\"M21 42 Q13 38 21 33 L54 17 Q64 12 74 17 L107 33 Q115 37.5 107 42 L74 59 Q64 64 54 59Z\" fill=\"#0E0037\" stroke=\"#0E0037\" stroke-width=\"1.02\" stroke-linejoin=\"round\" transform=\"translate(0 2.8)\" opacity=\"0.13\"/><path d=\"M21 42 Q13 38 21 33 L54 17 Q64 12 74 17 L107 33 Q115 37.5 107 42 L74 59 Q64 64 54 59Z\" fill=\"url(#layer26)\"/><path d=\"M21 42 Q13 38 21 33 L54 17 Q64 12 74 17 L107 33 Q115 37.5 107 42 L74 59 Q64 64 54 59Z\" fill=\"url(#gloss26)\"/><path d=\"M18 39 Q18.7 40.6 21 42 L54 59 Q64 64 74 59 L107 42 Q109 41 110 39\" fill=\"none\" stroke=\"url(#edge26)\" stroke-width=\"1.45\" stroke-opacity=\"1\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/></g><g transform=\"translate(0 0)\"><path d=\"M21 42 Q13 38 21 33 L54 17 Q64 12 74 17 L107 33 Q115 37.5 107 42 L74 59 Q64 64 54 59Z\" fill=\"#0E0037\" stroke=\"#0E0037\" stroke-width=\"15.3\" stroke-linejoin=\"round\" transform=\"translate(0 6)\" opacity=\"0.035\"/><path d=\"M21 42 Q13 38 21 33 L54 17 Q64 12 74 17 L107 33 Q115 37.5 107 42 L74 59 Q64 64 54 59Z\" fill=\"#0E0037\" stroke=\"#0E0037\" stroke-width=\"8.5\" stroke-linejoin=\"round\" transform=\"translate(0 5)\" opacity=\"0.06\"/><path d=\"M21 42 Q13 38 21 33 L54 17 Q64 12 74 17 L107 33 Q115 37.5 107 42 L74 59 Q64 64 54 59Z\" fill=\"#0E0037\" stroke=\"#0E0037\" stroke-width=\"4.25\" stroke-linejoin=\"round\" transform=\"translate(0 4)\" opacity=\"0.095\"/><path d=\"M21 42 Q13 38 21 33 L54 17 Q64 12 74 17 L107 33 Q115 37.5 107 42 L74 59 Q64 64 54 59Z\" fill=\"#0E0037\" stroke=\"#0E0037\" stroke-width=\"1.02\" stroke-linejoin=\"round\" transform=\"translate(0 2.8)\" opacity=\"0.13\"/><path d=\"M21 42 Q13 38 21 33 L54 17 Q64 12 74 17 L107 33 Q115 37.5 107 42 L74 59 Q64 64 54 59Z\" fill=\"url(#layer0)\"/><path d=\"M21 42 Q13 38 21 33 L54 17 Q64 12 74 17 L107 33 Q115 37.5 107 42 L74 59 Q64 64 54 59Z\" fill=\"url(#gloss0)\"/><path d=\"M18 39 Q18.7 40.6 21 42 L54 59 Q64 64 74 59 L107 42 Q109 41 110 39\" fill=\"none\" stroke=\"url(#edge0)\" stroke-width=\"1.45\" stroke-opacity=\"1\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/></g><rect x=\"4.7\" y=\"4.7\" width=\"118.6\" height=\"118.6\" rx=\"28.3\" fill=\"none\" stroke=\"url(#rim)\" stroke-width=\"1.4\"/></g></svg>",
-    "group": "叠色"
-  },
-  {
-    "id": "pip",
-    "title": "青团",
-    "name": "蜜露青果笑脸",
-    "use": "心情日记",
-    "idea": "青果顶端有个浅窝，一片亮绿小叶从窝里斜斜探出来。",
-    "tip": "果身横向铺满，笑脸只占中间一小块，两颊还藏得下两团橘色。",
-    "palette": [
-      "#D2F83B",
-      "#8EE724",
-      "#049A6D",
-      "#032B36"
-    ],
-    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 128 128\"><defs><radialGradient id=\"pip0\" gradientUnits=\"userSpaceOnUse\" cx=\"0\" cy=\"0\" r=\"1\" gradientTransform=\"translate(94 11) rotate(0) scale(42 38)\"><stop offset=\"0\" stop-color=\"#D6FF50\"/><stop offset=\"0.333\" stop-color=\"#80EC32\"/><stop offset=\"0.667\" stop-color=\"#0FBC67\"/><stop offset=\"1\" stop-color=\"#008662\"/></radialGradient><clipPath id=\"pip1\"><path d=\"M4 80C4 47 31 30 53 34Q63 37 73 34C100 27 124 49 124 78C124 111 97 129 74 122Q64 119 54 122C27 130 4 108 4 80Z\"/></clipPath><radialGradient id=\"pip2\" gradientUnits=\"userSpaceOnUse\" cx=\"0\" cy=\"0\" r=\"1\" gradientTransform=\"translate(50 53) rotate(0) scale(77 71)\"><stop offset=\"0\" stop-color=\"#F7FF98\"/><stop offset=\"0.25\" stop-color=\"#D2F83B\"/><stop offset=\"0.5\" stop-color=\"#8EE724\"/><stop offset=\"0.75\" stop-color=\"#2ECD63\"/><stop offset=\"1\" stop-color=\"#049A6D\"/></radialGradient><radialGradient id=\"pip3\" gradientUnits=\"userSpaceOnUse\" cx=\"0\" cy=\"0\" r=\"1\" gradientTransform=\"translate(39 46) rotate(0) scale(30 14)\"><stop offset=\"0\" stop-color=\"#FCFFE5\"/><stop offset=\".45\" stop-color=\"#FCFFE5\" stop-opacity=\".56\"/><stop offset=\".75\" stop-color=\"#FCFFE5\" stop-opacity=\".15\"/><stop offset=\"1\" stop-color=\"#FCFFE5\" stop-opacity=\"0\"/></radialGradient><radialGradient id=\"pip4\" gradientUnits=\"userSpaceOnUse\" cx=\"0\" cy=\"0\" r=\"1\" gradientTransform=\"translate(85 45) rotate(0) scale(23 14)\"><stop offset=\"0\" stop-color=\"#FEFFAC\"/><stop offset=\".45\" stop-color=\"#FEFFAC\" stop-opacity=\".56\"/><stop offset=\".75\" stop-color=\"#FEFFAC\" stop-opacity=\".15\"/><stop offset=\"1\" stop-color=\"#FEFFAC\" stop-opacity=\"0\"/></radialGradient><radialGradient id=\"pip5\" gradientUnits=\"userSpaceOnUse\" cx=\"0\" cy=\"0\" r=\"1\" gradientTransform=\"translate(64 39) rotate(0) scale(18 10)\"><stop offset=\"0\" stop-color=\"#67C51B\"/><stop offset=\".45\" stop-color=\"#67C51B\" stop-opacity=\".56\"/><stop offset=\".75\" stop-color=\"#67C51B\" stop-opacity=\".15\"/><stop offset=\"1\" stop-color=\"#67C51B\" stop-opacity=\"0\"/></radialGradient><radialGradient id=\"pip6\" gradientUnits=\"userSpaceOnUse\" cx=\"0\" cy=\"0\" r=\"1\" gradientTransform=\"translate(22 81) rotate(0) scale(20 36)\"><stop offset=\"0\" stop-color=\"#E5FF39\"/><stop offset=\".45\" stop-color=\"#E5FF39\" stop-opacity=\".56\"/><stop offset=\".75\" stop-color=\"#E5FF39\" stop-opacity=\".15\"/><stop offset=\"1\" stop-color=\"#E5FF39\" stop-opacity=\"0\"/></radialGradient><radialGradient id=\"pip7\" gradientUnits=\"userSpaceOnUse\" cx=\"0\" cy=\"0\" r=\"1\" gradientTransform=\"translate(111 69) rotate(0) scale(12 30)\"><stop offset=\"0\" stop-color=\"#CCFF85\"/><stop offset=\".45\" stop-color=\"#CCFF85\" stop-opacity=\".56\"/><stop offset=\".75\" stop-color=\"#CCFF85\" stop-opacity=\".15\"/><stop offset=\"1\" stop-color=\"#CCFF85\" stop-opacity=\"0\"/></radialGradient><radialGradient id=\"pip8\" gradientUnits=\"userSpaceOnUse\" cx=\"0\" cy=\"0\" r=\"1\" gradientTransform=\"translate(46 114) rotate(0) scale(24 10)\"><stop offset=\"0\" stop-color=\"#9AFF4D\"/><stop offset=\".45\" stop-color=\"#9AFF4D\" stop-opacity=\".56\"/><stop offset=\".75\" stop-color=\"#9AFF4D\" stop-opacity=\".15\"/><stop offset=\"1\" stop-color=\"#9AFF4D\" stop-opacity=\"0\"/></radialGradient><radialGradient id=\"pip9\" gradientUnits=\"userSpaceOnUse\" cx=\"0\" cy=\"0\" r=\"1\" gradientTransform=\"translate(83 116) rotate(0) scale(21 6)\"><stop offset=\"0\" stop-color=\"#9DFF6C\"/><stop offset=\".45\" stop-color=\"#9DFF6C\" stop-opacity=\".56\"/><stop offset=\".75\" stop-color=\"#9DFF6C\" stop-opacity=\".15\"/><stop offset=\"1\" stop-color=\"#9DFF6C\" stop-opacity=\"0\"/></radialGradient><linearGradient id=\"pip10\" gradientUnits=\"userSpaceOnUse\" x1=\"59\" y1=\"33\" x2=\"61\" y2=\"124\"><stop offset=\"0\" stop-color=\"#FFFFCB\"/><stop offset=\"0.5\" stop-color=\"#9EF179\" stop-opacity=\"0\"/><stop offset=\"1\" stop-color=\"#09A25D\" stop-opacity=\".45\"/></linearGradient><radialGradient id=\"pip11\" gradientUnits=\"userSpaceOnUse\" cx=\"0\" cy=\"0\" r=\"1\" gradientTransform=\"translate(30 89) rotate(0) scale(13 9)\"><stop offset=\"0\" stop-color=\"#FF942E\"/><stop offset=\".45\" stop-color=\"#FF942E\" stop-opacity=\".56\"/><stop offset=\".75\" stop-color=\"#FF942E\" stop-opacity=\".15\"/><stop offset=\"1\" stop-color=\"#FF942E\" stop-opacity=\"0\"/></radialGradient><radialGradient id=\"pip12\" gradientUnits=\"userSpaceOnUse\" cx=\"0\" cy=\"0\" r=\"1\" gradientTransform=\"translate(98 89) rotate(0) scale(13 9)\"><stop offset=\"0\" stop-color=\"#FF942E\"/><stop offset=\".45\" stop-color=\"#FF942E\" stop-opacity=\".56\"/><stop offset=\".75\" stop-color=\"#FF942E\" stop-opacity=\".15\"/><stop offset=\"1\" stop-color=\"#FF942E\" stop-opacity=\"0\"/></radialGradient><linearGradient id=\"pip13\" gradientUnits=\"userSpaceOnUse\" x1=\"43\" y1=\"67\" x2=\"43\" y2=\"85\"><stop offset=\"0\" stop-color=\"#194B3E\"/><stop offset=\"1\" stop-color=\"#032B36\"/></linearGradient><linearGradient id=\"pip14\" gradientUnits=\"userSpaceOnUse\" x1=\"85\" y1=\"67\" x2=\"85\" y2=\"85\"><stop offset=\"0\" stop-color=\"#194B3E\"/><stop offset=\"1\" stop-color=\"#032B36\"/></linearGradient></defs><path d=\"M60 49C63 19 77 4 105 4Q113 4 111 14C108 37 91 49 60 49Z\" fill=\"url(#pip0)\" opacity=\"1\"/><path d=\"M66 46Q73 23 102 11Q82 22 66 46Z\" fill=\"#F2FFBE\" opacity=\"0.71\"/><path d=\"M64 46C62 32 49 22 39 19\" fill=\"none\" stroke=\"#086C56\" stroke-width=\"8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/><path d=\"M62 39Q55 24 39 18\" fill=\"none\" stroke=\"#69CE5E\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/><g clip-path=\"url(#pip1)\"><path d=\"M4 80C4 47 31 30 53 34Q63 37 73 34C100 27 124 49 124 78C124 111 97 129 74 122Q64 119 54 122C27 130 4 108 4 80Z\" fill=\"url(#pip2)\" opacity=\"1\"/><ellipse cx=\"39\" cy=\"46\" rx=\"30\" ry=\"14\" fill=\"url(#pip3)\" transform=\"rotate(-17 39 46)\" opacity=\"0.98\"/><ellipse cx=\"85\" cy=\"45\" rx=\"23\" ry=\"14\" fill=\"url(#pip4)\" transform=\"rotate(9 85 45)\" opacity=\"0.88\"/><ellipse cx=\"64\" cy=\"39\" rx=\"18\" ry=\"10\" fill=\"url(#pip5)\" transform=\"rotate(0 64 39)\" opacity=\"0.51\"/><ellipse cx=\"22\" cy=\"81\" rx=\"20\" ry=\"36\" fill=\"url(#pip6)\" transform=\"rotate(0 22 81)\" opacity=\"0.7\"/><ellipse cx=\"111\" cy=\"69\" rx=\"12\" ry=\"30\" fill=\"url(#pip7)\" transform=\"rotate(-19 111 69)\" opacity=\"0.91\"/><ellipse cx=\"46\" cy=\"114\" rx=\"24\" ry=\"10\" fill=\"url(#pip8)\" transform=\"rotate(12 46 114)\" opacity=\"0.81\"/><ellipse cx=\"83\" cy=\"116\" rx=\"21\" ry=\"6\" fill=\"url(#pip9)\" transform=\"rotate(-15 83 116)\" opacity=\"0.74\"/><path d=\"M4 80C4 47 31 30 53 34Q63 37 73 34C100 27 124 49 124 78C124 111 97 129 74 122Q64 119 54 122C27 130 4 108 4 80Z\" fill=\"none\" stroke=\"url(#pip10)\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"0.72\"/></g><ellipse cx=\"30\" cy=\"89\" rx=\"13\" ry=\"9\" fill=\"url(#pip11)\" transform=\"rotate(0 30 89)\" opacity=\"0.89\"/><ellipse cx=\"98\" cy=\"89\" rx=\"13\" ry=\"9\" fill=\"url(#pip12)\" transform=\"rotate(0 98 89)\" opacity=\"0.89\"/><path d=\"M43 70v10\" fill=\"none\" stroke=\"url(#pip13)\" stroke-width=\"10\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/><ellipse cx=\"41.5\" cy=\"69\" rx=\"1.55\" ry=\"1.6\" fill=\"#FFFFFF\" transform=\"rotate(0 41.5 69)\" opacity=\"0.82\"/><path d=\"M85 70v10\" fill=\"none\" stroke=\"url(#pip14)\" stroke-width=\"10\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/><ellipse cx=\"83.5\" cy=\"69\" rx=\"1.55\" ry=\"1.6\" fill=\"#FFFFFF\" transform=\"rotate(0 83.5 69)\" opacity=\"0.82\"/><path d=\"M56 84C58 92 70 92 72 84\" fill=\"none\" stroke=\"#073632\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/></svg>",
-    "group": "柔光"
-  },
-  {
     "id": "poppy",
+    "scene": "生活健康",
     "title": "花信",
     "name": "透光郁金香",
     "use": "花期与养护日历",

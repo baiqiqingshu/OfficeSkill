@@ -99,11 +99,29 @@ $('save-sheet').onclick = async () => {
 const tone = $('wall-tone')
 tone.onclick = () => tone.setAttribute('aria-pressed', tone.getAttribute('aria-pressed') !== 'true')
 
-function showIcon(items, index) {
-  const { title, name, use, idea, tip, palette, svg, id } = items[index]
+function showIcon(items, index, icon = items[index]) {
+  const { title, name, scene, group, use, idea, tip, palette, svg, id, variant } = icon
   $('icon-title').textContent = title
-  $('position').textContent = `${index + 1} / ${items.length}`
-  $('icon-meta').textContent = `${name} · ${use}`
+  const outside = icon !== items[index]
+  $('position').textContent = outside ? '对照稿' : `${index + 1} / ${items.length}`
+  $('position').title = outside ? `前后切换从「${items[index].title}」继续` : ''
+  $('icon-meta').textContent = name
+  $('scene-fact').hidden = !scene
+  $('icon-scene').textContent = scene
+  $('icon-group').textContent = group
+  $('icon-use').textContent = use
+  const swap = $('variant')
+  swap.hidden = !variant
+  if (variant) {
+    swap.querySelector('img').src = uri(variant.svg)
+    swap.querySelector('span').textContent = `看${variant.group}版`
+    swap.title = `${variant.title} · ${variant.name}`
+    swap.onclick = () => {
+      // 另一稿在结果中时按它的位置浏览，否则保留原稿的前后邻居。
+      const target = items.indexOf(variant)
+      showIcon(items, target < 0 ? index : target, variant)
+    }
+  }
   $('idea').textContent = idea
   $('tip').textContent = tip
   $('large-icon').src = uri(svg)
@@ -126,7 +144,7 @@ function showIcon(items, index) {
   $('next').onclick = () => step(1)
   $('join').onclick = () => {
     viewer.close()
-    add({ name: title, svg })
+    add({ name: variant ? `${title} · ${group}` : title, svg })
   }
   $('save-icon').onclick = () => download(new Blob([svg], { type: 'image/svg+xml' }), `${fileName(id)}.svg`)
   if (!viewer.open) viewer.showModal()
@@ -150,29 +168,68 @@ async function loadGallery() {
     ...meta, svg: validateSVG(svg),
     search: Object.values(meta).flat().join(' ').toLowerCase(),
   }))
-  let group = ''
+  const pairedGroups = ['线性', '扁平']
+  const pairs = new Map()
+  for (const icon of icons) {
+    if (!icon.use || !pairedGroups.includes(icon.group)) continue
+    const key = `${icon.scene}:${icon.use}`
+    const other = pairs.get(key)
+    if (other && other.group !== icon.group) {
+      icon.variant = other
+      other.variant = icon
+    } else pairs.set(key, icon)
+  }
+  const selected = { scene: '', group: '' }
   let visible = []
+  function choices(row, field, priority) {
+    const options = new Set(icons.map(icon => icon[field]).filter(Boolean))
+    row.hidden = $(`${field}-label`).hidden = !options.size
+    const ordered = [...new Set([...priority, ...options])].filter(value => options.has(value))
+    for (const value of ['', ...ordered]) {
+      const button = node(row, 'button', value || '全部')
+      node(button, 'span')
+      button.value = value
+      button.onclick = () => {
+        selected[field] = value
+        filter()
+        button.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+      }
+    }
+  }
+  choices($('scenes'), 'scene', ['效率工具', '开发工具', '实用工具', '社交沟通', '影音创作', '生活健康'])
+  choices($('groups'), 'group', pairedGroups)
+
+  function updateCounts(row, field, candidates) {
+    const counts = new Map()
+    for (const icon of candidates) counts.set(icon[field], (counts.get(icon[field]) || 0) + 1)
+    for (const button of row.children) {
+      button.setAttribute('aria-pressed', button.value === selected[field])
+      button.lastElementChild.textContent = button.value ? counts.get(button.value) || 0 : candidates.length
+    }
+  }
   function filter() {
     const terms = $('query').value.trim().toLowerCase().split(/\s+/)
-    visible = icons.filter(icon => {
-      const match = (!group || group === icon.group) && terms.every(term => icon.search.includes(term))
-      icon.button.hidden = !match
-      return match
-    })
-    for (const button of $('groups').children) {
-      button.setAttribute('aria-pressed', button.value === group)
+    const scenes = [], groups = []
+    visible = []
+    for (const icon of icons) {
+      const match = terms.every(term => icon.search.includes(term))
+      const inScene = !selected.scene || selected.scene === icon.scene
+      const inGroup = !selected.group || selected.group === icon.group
+      // 每行数量只受关键词和另一行限制，显示改选后的结果数。
+      if (match && inGroup) scenes.push(icon)
+      if (match && inScene) groups.push(icon)
+      icon.button.hidden = !(match && inScene && inGroup)
+      if (!icon.button.hidden) visible.push(icon)
     }
-    $('wall-message').textContent = visible.length ? '' : '没有匹配的图标，试试其他分组或关键词。'
+    updateCounts($('scenes'), 'scene', scenes)
+    updateCounts($('groups'), 'group', groups)
+    $('wall-message').textContent = visible.length ? '' : '没有匹配的图标，试试其他场景、画法或关键词。'
     $('wall-reset').hidden = Boolean(visible.length)
-  }
-  for (const value of ['', ...new Set(icons.map(icon => icon.group).filter(Boolean))]) {
-    const button = node($('groups'), 'button', value || '全部')
-    button.value = value
-    button.onclick = () => { group = value; filter() }
   }
   for (const icon of icons) {
     const button = node($('gallery'), 'button')
     button.setAttribute('aria-haspopup', 'dialog')
+    button.setAttribute('aria-label', [icon.title, icon.scene, icon.group, icon.use].filter(Boolean).join('，'))
     illustration(button, icon.svg, '')
     node(button, 'span', icon.title)
     button.onclick = () => showIcon(visible, visible.indexOf(icon))
@@ -180,7 +237,8 @@ async function loadGallery() {
   }
   $('query').oninput = filter
   $('wall-reset').onclick = () => {
-    $('query').value = group = ''
+    $('query').value = selected.scene = selected.group = ''
+    $('scenes').scrollLeft = $('groups').scrollLeft = 0
     filter()
     $('query').focus()
   }

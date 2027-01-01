@@ -46,7 +46,12 @@
     </section>
     <section id="styles" aria-label="图标墙">
       <div class="wall-tools">
-        <div id="groups" role="group" aria-label="图标分组"></div>
+        <div class="wall-filters">
+          <span id="scene-label">场景</span>
+          <div class="choices" id="scenes" role="group" aria-labelledby="scene-label"></div>
+          <span id="group-label">画法</span>
+          <div class="choices" id="groups" role="group" aria-labelledby="group-label"></div>
+        </div>
         <label class="wall-search">
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg>
           <input type="search" id="query" aria-label="搜索图标" placeholder="搜索名称、用途或配色" autocomplete="off">
@@ -81,7 +86,15 @@
             <div id="actual-sizes" role="group" aria-label="实际尺寸"></div>
           </div>
           <div class="icon-info">
-            <strong id="icon-meta"></strong>
+            <div class="icon-summary">
+              <strong id="icon-meta"></strong>
+              <button id="variant" hidden><img alt="" width="32" height="32"><span></span></button>
+            </div>
+            <dl class="icon-facts">
+              <div id="scene-fact"><dt>场景</dt><dd id="icon-scene"></dd></div>
+              <div><dt>画法</dt><dd id="icon-group"></dd></div>
+              <div><dt>用途</dt><dd id="icon-use"></dd></div>
+            </dl>
             <p id="idea"></p>
             <p id="tip"></p>
             <div id="swatches" role="group" aria-label="色板"></div>

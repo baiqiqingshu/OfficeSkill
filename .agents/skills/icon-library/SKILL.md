@@ -45,23 +45,24 @@ python scripts/icons.py export lucide:server -o server.svg
 
 ## 设计程序图标
 
-按用户的偏好、用途和品牌限制创作独立 SVG。让人认出它的，可能是歪着笑的神情、从边缘探进来的半张脸，也可能只是曲面上的一抹光。图标不一定要解释产品功能。参考图用来了解用户喜欢什么，不描摹或换色冒充原创。
+先看用户在做什么、图标出现在哪里、旁边有哪些容易混淆的图标。比如效率工具里的清单，侧栏入口要和「完成」按钮区分，可用空圈和短横排出列表；任务栏里要一眼找到应用，可让粗勾切开整块色面。做多稿时换一种识别线索，不只换色。
 
-有用户参考图时以它为准。想找灵感，可直接看[随包图标墙](references/图标墙.png)，图下是可导出的案例 ID。按需翻看[构图与表情](references/程序图标设计.md)、[色彩与光泽](references/配色与隐喻.md)。
+按用户参考图和品牌限制创作独立 SVG。看清用户喜欢的是线条、字形、材质还是神情，不描摹或换色冒充原创。按需看[场景与构图](references/程序图标设计.md)、[画法与配色](references/配色与隐喻.md)或[随包图标墙总览](references/图标墙.png)，图下是可导出的案例 ID。
 
 ```sh
 python scripts/design.py styles
+python scripts/design.py styles "效率工具 线性"
 python scripts/design.py styles 终端 --json
 python scripts/design.py example mist -o mist.svg
 python scripts/preview.py A.svg -o single.html
 python scripts/design.py compare A.svg B.svg -o review.html
 ```
 
-`styles` 可列出或检索图标，`example` 按 ID 导出。`preview.py` 预览单个 SVG，`compare` 每次并排显示两个或三个 SVG，可对比改稿前后。生成的 HTML 可离线查看。输出请用新文件名。
+`styles` 可组合检索场景和画法，`--json` 中 `scene` 是场景，`group` 是画法。`example` 按 ID 导出。`preview.py` 预览单个 SVG，`compare` 每次并排显示两个或三个 SVG，可对比改稿前后。生成的 HTML 可离线查看。输出请用新文件名。
 
 ### 本机设计工作台
 
-启动 `studio.py` 后点「设计工作台」，默认进入[图标墙](http://127.0.0.1:47873/design#styles)。墙上有 24 枚原创图标，涵盖角色、柔光、叠色、物件。点图看详情，感兴趣再加入评审。另有[知屿六稿](http://127.0.0.1:47873/design#directions)可单独查看。自定义端口时替换链接中的端口。
+启动 `studio.py` 后点「设计工作台」，默认进入[图标墙](http://127.0.0.1:47873/design#styles)。共 56 枚原创图标：保留原有 24 枚角色、柔光、叠色和物件，新增 16 对同用途的线性稿与扁平稿。场景和画法可叠加筛选，点开成对案例的详情可切换到同用途另一稿，再选稿加入评审。另有[知屿六稿](http://127.0.0.1:47873/design#directions)可单独查看。自定义端口时替换链接中的端口。
 
 也可直接「导入方案」，评审区最多容纳三个 SVG。使用带命名空间和 `viewBox` 的基础矢量图形与渐变，六位十六进制色值便于调色，避免 CSS、滤镜和外部资源。
 
