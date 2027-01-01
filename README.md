@@ -23,7 +23,7 @@ OfficeSkill 是一个集中维护的 **AI Agent 技能库**。你可以让 Agent
 | 文档 | [docx](.agents/skills/docx/SKILL.md) | 读取、生成和修改 Word、Excel、PowerPoint 文件 |
 | 演示 | [pptx-builder](.agents/skills/pptx-builder/SKILL.md) | 离线制作并检查可编辑的 PowerPoint 演示文稿 |
 | 绘图 | [uml-studio](.agents/skills/uml-studio/SKILL.md) | 从结构化数据生成 UML、架构图、鱼骨图和里程碑图，导出 HTML 或图片 |
-| 图标 | [icon-library](.agents/skills/icon-library/SKILL.md) | 在内网按名称或中文用途查找技术图标、导出 SVG，设计并预览原创程序图标 |
+| 图标 | [icon-library](.agents/skills/icon-library/SKILL.md) | 双击 `启动图标库.cmd` 浏览离线图库，按中文用途搜索、批量导出 SVG / PNG / ICO，预览原创程序图标 |
 | 海报 | [tech-poster](.agents/skills/tech-poster/SKILL.md) | 把技术分享排成离线长图，导出 PNG 和分段卡片 |
 | 原型 | [ucd-studio](.agents/skills/ucd-studio/SKILL.md) | 设计半导体工厂业务界面和可交互原型 |
 | 看板 | [project-board](.agents/skills/project-board/SKILL.md) | 用 Excel 或数据库数据创建项目看板和工业大屏 |
