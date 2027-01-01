@@ -1,9 +1,45 @@
 ---
 name: code-intelligence
-description: 通过 IDE Index MCP Server 按需打开、切换和复用 IDEA 工程。跨文件改动、分析超长方法、查定义/引用/实现、追踪调用链、重构、同步外部改动时主动使用。也用于安装插件、配置 OpenBitFun MCP 或排查索引连接。简单文案和排版不启动工程。
+description: 用内置 CodeGraph CLI 在 Windows 本地索引 Java/Spring Boot、Vue、C++ 等工程，无需 IDEA 或 MCP。跨文件改动、分析超长方法、查定义/引用/实现、追踪调用链、变更影响和上下文提取时主动使用。可选 IDEA Index MCP 复核重构、切换和同步工程，也用于安装插件、配置 OpenBitFun MCP 或排障。
 ---
 
-# IDEA 辅助编码
+# 本地代码索引与可选 IDEA 复核
+
+简单文案、排版不启动索引。默认只走本地 CLI，不探测 MCP、不打开 IDE。用户明确指定 IDEA、插件接入或需要精确语义时，按下方 IDEA 流程处理；不要为了 CLI 查询要求安装插件。
+
+## 本地 CLI（Windows x64）
+
+`CG` 指向**本次加载的 SKILL.md 所在目录**下的 `bin/codegraph.exe`，不要从目标仓库或 PATH 猜程序。`ROOT` 是目标工作树内最小完整工程的真实绝对路径；跨仓逐个绑定，不索引公共父目录。先核对 `--version`（0.59.0）。以下为 Git Bash 示例，替换两个路径和查询词；PowerShell 用 `$env:CODEGRAPH_NO_DAEMON='1'` 和 `& $CG ...`。
+
+```bash
+CG='D:/技能目录/code-intelligence/bin/codegraph.exe'
+ROOT='D:/目标工程'
+export CODEGRAPH_NO_DAEMON=1
+"$CG" --version
+```
+
+只查状态时仅对已有索引运行 `"$CG" status "$ROOT"`，不初始化或同步。普通查询会在工程根写入 `.codegraph/`（包含源码信息）；禁止写入、涉及敏感目录或未获授权时改用只读源码搜索。不要提交缓存。首次在可信工程使用时，确认无 `.codegraph` 后运行第一条；已有本工具索引只运行第二条。遇到未知目录、锁冲突或版本不兼容，保留现场，不删除、不强制重建。
+
+```bash
+"$CG" init --local-only --target none "$ROOT"
+"$CG" sync "$ROOT"
+```
+
+按问题选命令，不全量执行。生命周期命令用位置路径，查询命令用 `-p`。先看前 5 个候选，以路径、限定名、签名和实际声明消歧。
+
+```bash
+"$CG" search 'PermissionService' -p "$ROOT"
+"$CG" callers 'PermissionService.query' -p "$ROOT"
+"$CG" callees 'PermissionController.query' -p "$ROOT"
+"$CG" impact 'PermissionService.query' -p "$ROOT"
+"$CG" context 'PermissionService' -p "$ROOT" -n 5 --no-code
+```
+
+`context` 先用符号或路由关键词看结构，需要源码再去掉 `--no-code`。`impact` 包含起点，不把结果数当作调用方数量。查证方法见 [Java / Spring](references/Java索引.md)、[Vue](references/Vue索引.md)、[C++](references/C++索引.md)。
+
+调用图是静态候选，不代表所有引用或真实运行路径。对关键关系回读源码；空结果不能证明没有调用方。改前回读目标，改后 `sync`、复查新旧符号并运行针对性构建或测试。精确重构按需使用语言工具或下方 IDEA 流程；没有可用服务时用源码、编译和测试取证，标注覆盖缺口。非适配平台、CLI 缺失或同步失败时也如此，不使用过期结果作结论。
+
+## 可选：IDEA Index MCP
 
 先按任务选择一条路径，只执行需要的步骤：
 

@@ -18,9 +18,9 @@
 - 任意发布范围内的 skill 或发布配置变更推送到 `master` 后，GitHub Actions 自动递增 patch 版本并发布全量包；也可手动执行 `workflow_dispatch` 并指定版本。
 - 发布范围配置：[release/office-skills-bundle.json](release/office-skills-bundle.json)；本地构建脚本：`node scripts/release/build-office-skills-bundle.mjs --version 1.0.0`。
 
-## IDEA 跨工程辅助编码（code-intelligence）
+## 本地代码索引（code-intelligence）
 
-[code-intelligence](.agents/skills/code-intelligence/SKILL.md) 配合第三方 IDE Index MCP Server 按需打开可信工程、按工作树切换查询目标、追踪调用关系并同步外部编辑。详见[插件离线安装、OpenBitFun 连接与验收](.agents/skills/code-intelligence/接入与验收.md)。
+[code-intelligence](.agents/skills/code-intelligence/SKILL.md) 内置 Windows x64 CodeGraph CLI，无需 IDEA 或 MCP 即可查询调用关系、分析变更影响和提取上下文。索引保存在目标工程的 `.codegraph/`。精确重构可选用 [IDEA 插件与 OpenBitFun MCP](.agents/skills/code-intelligence/接入与验收.md)。
 
 ## 功能用例树（case-map）
 

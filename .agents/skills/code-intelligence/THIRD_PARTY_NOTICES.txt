@@ -1,0 +1,29 @@
+CodeGraph Rust 0.59.0 (Windows x86_64 MSVC)
+Unmodified file: bin/codegraph.exe
+Source: https://github.com/sunerpy/codegraph-rust/tree/v0.59.0
+Release: https://github.com/sunerpy/codegraph-rust/releases/download/v0.59.0/codegraph-0.59.0-x86_64-pc-windows-msvc.zip
+ZIP SHA-256: 2df09f9925c9cde63ef05f793eee5b47bc9e707cf08a81a53faca8e925632193
+EXE SHA-256: 1291c2a42f5e07d8428d922ba2ffbf13351f947ff30647a2cfce7a2357b7fd72
+Upstream LICENSE-MIT:
+
+MIT License
+
+Copyright (c) 2026 sunerpy
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
