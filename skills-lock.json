@@ -24,6 +24,13 @@
       "sourceType": "github",
       "skillPath": ".claude/skills/ui-ux-pro-max/SKILL.md",
       "computedHash": "bf7fef75af567d1f5be7bcb98b4af1f9b38a68ad26d71b513f629896747ee190"
+    },
+    "lanshu-html-ppt-templates": {
+      "commit": "94888ee8fc36ddfa7945bdfc4a33f695f3396f9e",
+      "computedHash": "bca039c47eca07edc6e99841408747b44288e3f8539026888f43f5d37d7b9754",
+      "skillPath": "SKILL.md",
+      "source": "cclank/lanshu-html-ppt-templates",
+      "sourceType": "github"
     }
   }
 }

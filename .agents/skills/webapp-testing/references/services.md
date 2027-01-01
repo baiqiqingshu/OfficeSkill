@@ -10,7 +10,7 @@
 python SKILL_DIR/scripts/webtest.py run --suite cases/suite.json --frontend-url http://127.0.0.1:5173
 ```
 
-推荐环境变量 `WEBTEST_TOKEN`，避免命令历史存储；未传 CLI token 时执行器读取它。`auth` 定义 `mode`（token/none）、`header`、`prefix`。无需鉴权时显式设 `mode: none`，不要用假 token。
+默认 `mode: token`，可定义 `header`、`prefix`。推荐环境变量 `WEBTEST_TOKEN`，避免命令历史存储；未传 CLI token 时执行器读取它。无需鉴权时显式设 `mode: none`。隔离测试环境支持 [mock 自动换取令牌](测试身份接入.md)，使用固定 Bearer 头和显式 API 地址。
 
 HTTP 步骤按 auth 注入业务请求头。浏览器可用 `browser.storage.localStorage` 或 `sessionStorage` 设置 `${token}`，按实际 Vue 项目的 token 键及序列化格式修改；也可用页面登录流程。不同后端的注入时机如下：
 

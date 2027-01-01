@@ -162,8 +162,12 @@ def validate_suite(suite, base):
     auth = suite.get("auth", {"mode": "token"})
     if suite.get("isolation", "suite") not in ("case", "suite"):
         raise SuiteError("isolation must be case or suite")
-    if not isinstance(auth, dict) or auth.get("mode", "token") not in {"token", "none"}:
-        raise SuiteError("auth.mode must be token or none")
+    if not isinstance(auth, dict) or auth.get("mode", "token") not in {"token", "none", "mock"}:
+        raise SuiteError("auth.mode must be token, mock or none")
+    if auth.get("mode") == "mock" and (set(auth) != {"mode", "user"}
+                                      or not isinstance(auth["user"], str)
+                                      or not re.fullmatch(r"wt-[A-Za-z0-9_.-]{1,60}", auth["user"])):
+        raise SuiteError("Mock auth requires only mode and a wt- test user")
     for name in ("variables", "databases", "services", "browser"):
         if not isinstance(suite.get(name, {}), dict):
             raise SuiteError(f"{name} must be an object")
@@ -303,7 +307,7 @@ def http_step(step, api_url, auth, token, variables, redactor):
     if query:
         url += ("&" if "?" in url else "?") + parse.urlencode(query, doseq=True)
     headers = {str(key): str(value) for key, value in step.get("headers", {}).items()}
-    if auth.get("mode", "token") == "token" and step.get("auth", True):
+    if auth.get("mode", "token") != "none" and step.get("auth", True):
         if _origin(url) != _origin(api_url):
             raise SuiteError("Refusing to send suite authentication to another origin")
         headers[auth.get("header", "Authorization")] = auth.get("prefix", "Bearer ") + token
@@ -627,6 +631,31 @@ def _write_report(report, output, redactor):
     return report
 
 
+def _mock_token(api_url, auth, environment, redactor):
+    name = (f"WEBTEST_{environment.upper()}_" if environment else "WEBTEST_") + "MOCK_SECRET"
+    secret = os.getenv(name, "")
+    if not re.fullmatch(r"[!-~]{32,256}", secret):
+        raise SuiteError(f"Set {name} to a 32-256 character test secret")
+    redactor.secrets.add(secret)
+    captured = {}
+    stage = "token issuance"
+    try:
+        http_step({"method": "POST", "path": "/__webtest/token", "auth": False,
+                   "headers": {"X-Webtest-Secret": secret}, "capture": {"token": "$.token"}},
+                  api_url, auth, "", captured, redactor)
+        token = captured["token"]
+        if not isinstance(token, str) or not re.fullmatch(r"wt_[A-Za-z0-9_-]{43}", token):
+            raise SuiteError("Invalid test token")
+        redactor.secrets.add(token)
+        stage = "current user verification"
+        http_step({"path": "/__webtest/me", "expect": {"json": {"$.username": auth["user"]}}},
+                  api_url, auth, token, {}, redactor)
+        return token
+    except Exception:
+        # Never include issuer responses or credential-bearing request errors in reports.
+        raise SuiteError(f"Mock authentication failed during {stage}: check test mode, secret and expected user") from None
+
+
 def _profile(suite, environment):
     if environment not in ("local", "dev", "test", "qa", "ci"):
         raise SuiteError("Unknown environment")
@@ -671,15 +700,26 @@ def run_suite(suite_path, frontend_url=None, token=None, api_url=None, output=No
         from browser import validate_config
         validate_config(browser_config, allow_variables=True)
     frontend_url = normalize_url(frontend_url)
-    api_url = normalize_url(api_url) if api_url else _join(frontend_url, suite.get("api_base", "/api"))
-    token = token if token is not None else os.getenv("WEBTEST_TOKEN", "")
     auth = suite.get("auth", {"mode": "token"})
+    mock = auth.get("mode") == "mock"
+    if mock and (not api_url or token):
+        raise SuiteError("Mock auth requires an explicit API_URL or --api-url and no --token")
+    api_url = normalize_url(api_url) if api_url else _join(frontend_url, suite.get("api_base", "/api"))
+    if mock:
+        for url in (frontend_url, api_url):
+            parts = parse.urlsplit(url)
+            if parts.query or parts.fragment or (parts.scheme != "https" and parts.hostname not in {"localhost", "127.0.0.1", "::1"}):
+                raise SuiteError("Mock auth requires HTTPS or loopback URLs without query or fragment")
+        token = ""
+    elif token is None:
+        token = os.getenv("WEBTEST_TOKEN", "")
     if auth.get("mode", "token") == "token" and not token:
         raise SuiteError("Authentication token required: use --token or WEBTEST_TOKEN, or explicitly set auth.mode=none for an authorized test service")
     run_id = uuid.uuid4().hex
     variables = {**suite.get("variables", {}), "token": token, "frontend_url": frontend_url, "api_url": api_url,
                  "environment": environment or "manual", "run_id": run_id}
-    variables = interpolate(variables, variables)
+    if not mock:
+        variables = interpolate(variables, variables)
     redactor = Redactor(suite, token)
     databases = Databases(suite.get("databases", {}), suite_path.parent, redactor)
     browser_session = None
@@ -731,6 +771,10 @@ def run_suite(suite_path, frontend_url=None, token=None, api_url=None, output=No
     try:
         if start_services:
             report["services"] = service_command("start", suite_path, state_dir)
+        if mock:
+            token = _mock_token(api_url, auth, environment, redactor)
+            variables["token"] = token
+            variables = interpolate(variables, variables)
         report["setup"] = group("setup", suite.get("setup", []))
         skip = report["setup"]["status"] != "pass"
         isolated = suite.get("isolation") == "case" or bool(environment) or bool(suite["_factories"])
@@ -784,7 +828,8 @@ def run_suite(suite_path, frontend_url=None, token=None, api_url=None, output=No
     except Exception as exc:
         report["status"], report["error"] = "error", f"{type(exc).__name__}: {exc}"
     finally:
-        report["teardown"] = group("teardown", suite.get("teardown", []), continue_on_error=True)
+        if not mock or report["setup"]["status"] != "skipped":
+            report["teardown"] = group("teardown", suite.get("teardown", []), continue_on_error=True)
         cleanup_errors = []
         for close in ([browser_session.close] if browser_session is not None else []) + [databases.close]:
             try:

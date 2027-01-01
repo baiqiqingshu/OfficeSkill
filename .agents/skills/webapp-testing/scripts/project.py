@@ -197,7 +197,7 @@ def _check_secrets(value, trail="suite"):
             if key == "capture":
                 # These values are JSONPath declarations, not credentials.
                 continue
-            if key.lower() in {"password", "passwd", "secret", "token", "authorization", "api_key", "access_token", "refresh_token"} and isinstance(child, str) and child and not re.search(r"\$\{[\w.]+\}", child):
+            if key.lower() in {"password", "passwd", "secret", "token", "authorization", "api_key", "access_token", "refresh_token", "x-webtest-secret"} and isinstance(child, str) and child and not re.search(r"\$\{[\w.]+\}", child):
                 raise ValueError(f"Refusing to export a literal credential at {trail}.{key}; use a runtime variable")
             _check_secrets(child, trail + "." + key)
     elif isinstance(value, list):
@@ -268,6 +268,8 @@ python run.py --frontend-url http://HOST:5173
 ```
 
 推荐 `python run.py --env qa`，配置 WEBTEST_QA_FRONTEND_URL、可选 WEBTEST_QA_API_URL、测试身份提供的 WEBTEST_QA_TOKEN 或 WEBTEST_QA_TOKEN_FILE。数据库 url_env 也加 WEBTEST_QA_ 前缀。环境模式连接已启动服务，逐例隔离变量及浏览器，不混用手工参数。手工模式使用 WEBTEST_TOKEN 和原 url_env。先审阅 suite：setup 预处理、cases 执行、用例及套件 teardown 定向清理；SQL 不自动回滚。报告在 .webtest/runs，失败返回非零。
+
+若 `auth.mode` 为 `mock`，不需要 TOKEN；必须显式设置 WEBTEST_QA_API_URL（含 /api）和 WEBTEST_QA_MOCK_SECRET，手工模式使用 --api-url 和 WEBTEST_MOCK_SECRET。仅连接已启用测试身份接口的隔离服务，前后端均使用 HTTPS 或回环地址。执行器先签发并核对 auth.user，失败不执行业务步骤。
 
 ## 默认：内置 obscura 原生 MCP
 
