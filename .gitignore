@@ -1,38 +1,48 @@
-
-
-
+# 本地工作区、交接与构建输出
 temp/
 /assets/
-# 大文件
 临时/*.zip
+skills_hub/
+handoffs/
+/docs/
+/dist/
+/s.name
+/nul
+.codegraph/
+.venv/
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+*.log
+*.tmp
+*.bak
+~$*
+.env
+.env.*
+!.env.example
 
-
-# Python 缓存
+# 依赖和测试缓存；不要全局忽略技能内随包交付的 dist、bin、assets
 __pycache__/
 *.pyc
-
-# UML Studio dependencies and development caches
+.pytest_cache/
 node_modules/
 .vite/
 test-results/
 playwright-report/
-
-# Web functional verification reports, process state and service logs
 .webtest/
 
-skills_hub/
-handoffs/
-
-# 本地安装的设计技能（不入库）
+# Agent 的本机映射和个人安装，不重复提交技能
+/.agents/AGENTS.md
+/.claude/skills/
+/.claude/settings.local.json
 .agents/skills/huashu-design/
 .agents/skills/lanshu-html-ppt-templates/
-# Project Board skill build artifacts
-project-board-src/web/node_modules/
+
+# 运行数据和本机构建
 project-board-src/web/dist/
-# Project Board demo 运行产生的数据目录（不入库）
 .agents/skills/project-board/demo/*.data/
-
-# AI Study 演示项目：忽略运行时数据和本地知识库
 .agents/skills/ai-study/demo/
-
 /WincRename/WincRename.exe
+/scripts/WincRename/WincRename.exe
+/vbs/
