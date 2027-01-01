@@ -41,7 +41,23 @@
 
 ## 命令行生成与修改
 
-以下命令在 `ucd-studio` 的上级目录运行，需要 Python 3.10+。`--deliver`、`--check` 和命令行 SVG 另需 Node.js 18+，浏览器导出不需要。`--from-spec` 接受文件、内联 JSON 或 `-`（标准输入）；`--html` 读取可编辑 HTML，不读纯演示版。
+以下命令在 `ucd-studio` 的上级目录运行，需要 Python 3.10+。`--review` 只需 Python；`--deliver`、`--check` 和命令行 SVG 另需 Node.js 18+，浏览器导出不需要。`--from-spec` 接受文件、内联 JSON 或 `-`（标准输入）；`--html` 读取可编辑 HTML，不读纯演示版。
+
+### 审查交互
+
+只想找问题时不必生成文件。先按[交互设计与审查](DESIGN.md#交互设计与审查)明确岗位和目标，再对照静态结果。需求文字、截图或其他来源的界面只做材料允许的评审，不直接传给命令。
+
+```text
+python ucd-studio/scripts/ucd.py canvas --from-spec ucd-studio/examples/workspace.json --review
+python ucd-studio/scripts/ucd.py canvas --html design.html --review
+python ucd-studio/scripts/ucd.py canvas --from-spec design.json --check --out design.html
+```
+
+- `--review` 在展开模板、片段和应用修改后检查交互。`--check`、`--deliver` 自动包含这项审查，不必重复指定。交付首页展开「交互审查」，点画板名进入对应演示。
+- 检查按钮、表格链接和操作列的事件覆盖，典型控件的 `part` 越界、表格控件缺少联动、本板必填项缺少校验入口、取消按钮上不会执行的动作。对「提交」「批准」「确认」等主操作只关闭浮层的情况提示复核反馈。已有跨板导航时，按 `--board` 或默认入口检查 `navigate` 可达性，不把演示工具栏当业务入口。
+- `issues` 中 `code` 以 `ux-` 开头的是交互提示，含 `board`、`node`、`message`、`severity`（优先级）、`principle`（设计原则）、`suggestion`（改进建议）。`node` 为 `null` 表示整板。`ok:true` 表示命令完成，不表示任务通过。
+- 例：采购示例的「待我审批」有 12 个审批入口，但只有首行绑定弹窗。若只演示首行，请明确范围并去掉其他行的链接暗示；若都应可操作，逐行匹配对应单据，不能把所有行都指向 PO-128。复核时搜索 PO-127，打开审批并核对单号、金额，取消后检查筛选状态。
+- 静态提示不是浏览器操作记录。整层绑定不意味着每行打开了正确的对象；独立展示板也可能有意不接业务导航。只在本地演示中核实，不把未测项或示意状态说成实测结果。
 
 ### 整套交付与单板导出
 
@@ -65,7 +81,7 @@ python ucd-studio/scripts/ucd.py canvas --html package/workspace.html --check --
 python ucd-studio/scripts/ucd.py canvas --html approve.html --set title=待办 --out approve.html --overwrite
 ```
 
-- `--check` 默认检查全部画板，与单板 HTML 导出同用时只检查导出板的布局。`issues` 按 `board/node/code/message` 报告空板、越界、重叠、潜在截断；提示不阻止交付，配置错误会中止。
+- `--check` 默认检查全部画板的交互与布局。布局提示按 `board/node/code/message` 报告空板、越界、重叠、潜在截断。单板 HTML 导出时，`--check` 和 `--review` 只检查移除跨板事件后的导出板。提示不阻止交付，配置错误会中止。
 - `--diff 旧JSON或可编辑HTML` 比较展开片段后的配置，单板 HTML 导出时以裁剪后的配置为新版。按键和数组下标返回 `added/removed/changed`（JSON Pointer 路径），不是截图对比。
 - `--out` 默认拒绝覆盖。获准后加 `--overwrite`，先在同目录备份已有文件，再替换，返回 `backup` 路径。不能用它覆盖交付目录。
 

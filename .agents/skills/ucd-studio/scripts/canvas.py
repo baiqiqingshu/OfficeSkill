@@ -4,6 +4,7 @@ import math
 import re
 from pathlib import Path
 
+from canvas_review import review_pages
 from canvas_templates import CONTAINERS, bindings, compose, expand, layers
 from canvas_io import apply_mutations, local_root, require
 
@@ -446,9 +447,12 @@ def run(source, args):
         old_path = local_root(diff)
         old = extract(old_path) if old_path.suffix.lower() in ('.html', '.htm') else read_json(old_path)
         report['diff'] = diff_sources(expand_fragments(old), source)
-    if getattr(args, 'check', False) or delivery:
+    check_layout = getattr(args, 'check', False) or delivery
+    if check_layout:
         from canvas_check import check_pages
         report['issues'] = check_pages(source, pages, themes)
+    if check_layout or getattr(args, 'review', False):
+        report.setdefault('issues', []).extend(review_pages(pages, index))
     if delivery:
         from canvas_delivery import deliver
         return {**deliver(local_root(delivery), source, pages, themes, index, report['issues']), **report}

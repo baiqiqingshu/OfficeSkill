@@ -1,13 +1,30 @@
 ---
 name: ucd-studio
-description: 设计或修改半导体晶圆厂 UCD 界面、效果图和可点击原型，适用于机台管理、设备树、采集配置、审批、生产门户、监控和仪表盘。用模板和本地组件库制作离线多画板 HTML，演示搜索筛选、分页、表单校验、跳转、浮层和标签联动，交付可编辑工作区、纯演示 HTML 或 SVG/PNG。
+description: 设计、修改或审查半导体晶圆厂 UCD 界面、效果图和可点击原型。适用于机台管理、设备树、采集配置、审批、生产门户、监控和仪表盘。评审需求、截图或已有原型的可用性，按岗位走查任务，识别交互断点、误操作风险与反馈缺失，给出改进方案。用本地模板和组件交付离线多画板 HTML、纯演示 HTML 或 SVG/PNG。
 ---
 
 # UCD Studio
 
-## 先选交付方式
+## 先审任务，再画界面
 
-用户要原型、效果图、界面设计时用 `canvas`。只编写紧凑 JSON，**不要读取或改写大段 HTML、SVG、渲染库源码**。每屏一个画板，相关页面放进同一份 `artboards`。要演示操作就加点击事件，交付 HTML 并说明预览路径；不接后台、不真实提交数据。接手已有稿时直接看下方「接手用户保存的 HTML」。
+设计、修改和单独评审都先读[交互设计与审查](DESIGN.md#交互设计与审查)。不用等用户说「审查」。从现有材料提取**谁，在什么场景，对哪个对象做什么，怎样确认完成**。区分首次使用者和高频岗位，优先解决错对象、不可恢复和主路径中断，不用视觉偏好替代可用性判断。
+
+- **新设计**：先检查需求本身。明确主任务、操作范围和成功/取消/失败后的去向，再选模板。例如「保存参数」与「下发机台」不是同一结果；若未说明是否立即生效，分开展示并说明待确认项。低风险优化直接纳入设计并解释，不能暗改权限、审批规则或生产语义。
+- **修改**：以最新稿为准，先审受影响的入口、上下游及返回状态，保留无关手工调整。修改后复查同一路径，比较修复前后的证据。
+- **只审查**：先给问题，不改稿。需求/截图可做专家评审，不能断言点击结果；本技能的 JSON 或可编辑 HTML 再跑静态检查。独立形成专家判断，再与程序提示去重，筛掉已声明的纯展示范围。没有可验证输入时指出缺的证据，不虚构实测。
+
+```text
+python <skill>/scripts/ucd.py canvas --from-spec design.json --review
+python <skill>/scripts/ucd.py canvas --html design.html --check
+```
+
+**交付前**：生成或修改时带 `--check`，无 Node.js 用 `--review`，`--deliver` 已含两项。按十原则复核 `issues`，再用新手和熟练岗视角逐步问：想做什么、能找到吗、会选对吗、能确认结果吗？可运行时在离线预览走主路径及取消、失败恢复分支；表格至少换一行、筛选后重试，核对单号/机台号始终一致。不要在真实系统执行生产操作。
+
+**反馈**：按影响先报最重要的问题，列出「优先级 · 画板/控件 · 步骤与证据 · 对用户的影响 · 修改建议与复核方式」。区分已优化、仍需决策和未验证；只展示必要的结论，不逐条抄检查表。`ok:true` 只表示命令执行成功，零提示不代表通过。静态审查不能证明提交成功、后台权限或真实设备状态。
+
+## 选择交付方式
+
+用户要原型、效果图、界面设计时用 `canvas`。只编写紧凑 JSON，**不要读取或改写大段 HTML、SVG、渲染库源码**。每屏一个画板，相关页面放进同一份 `artboards`。要演示操作就加点击事件，交付 HTML 并说明预览路径；不接后台、不真实提交数据。接手已有稿时见下方「接手用户保存的 HTML」。
 
 以下在 `ucd-studio` 上级目录执行。Python 3.10+；`--deliver`、`--check`、命令行 SVG 另需 Node.js 18+，无需 npm。无 Node 时生成 HTML，在浏览器导出 SVG/PNG。
 
@@ -32,7 +49,7 @@ python ucd-studio/scripts/ucd.py canvas --html review/workspace.html --board app
 - 技能目录总文件数不超过 100。命令中的 `<skill>` 是技能路径；在技能目录外的用户项目中执行，用户配置、工作区和导出文件都存放在技能目录外。
 
 ```text
-python <skill>/scripts/ucd.py canvas --from-spec design.json --out design.html
+python <skill>/scripts/ucd.py canvas --from-spec design.json --check --out design.html
 python <skill>/scripts/ucd.py canvas --html design.html --demo --out review.html
 python <skill>/scripts/ucd.py canvas --html design.html --out design.svg
 ```

@@ -56,12 +56,43 @@ def render_svg(source, page, spec, themes) -> str:
     return proc.stdout
 
 
+def _interaction_review(issues, board_links):
+    groups = {level: [] for level in ('P1', 'P2', 'P3')}
+    for issue in issues:
+        if issue.get('code', '').startswith('ux-'):
+            groups[issue['severity']].append(issue)
+
+    note = '<p class="review-note">交互静态检查不等于实测，零交互提示也不代表通过。请在演示中验证关键流程。</p>'
+    counts, rows = [], []
+    for level, items in groups.items():
+        if not items:
+            continue
+        counts.append(f'<span class="{level}">{level} · {len(items)}</span>')
+        for item in items:
+            board = board_links[item['board']]
+            node = '画板级' if item['node'] is None else f'节点 <code>{escape(str(item["node"]))}</code>'
+            rows.append(f'''<li>
+<div><span class="{level}">{level}</span>{board}<small>{node}</small></div>
+<p><b>证据：</b>{escape(item["message"])}</p>
+<p><b>原则：</b>{escape(item["principle"])}</p>
+<p><b>建议：</b>{escape(item["suggestion"])}</p>
+</li>''')
+    if not rows:
+        return note
+    return f'''<details>
+<summary><strong>交互审查 · {len(rows)} 条提示</strong> {''.join(counts)} 问题与建议</summary>
+<ul>{''.join(rows)}</ul>
+</details>{note}'''
+
+
 def _index(manifest):
     title = escape(manifest['title'])
     cards = []
+    board_links = {}
     for board in manifest['boards']:
         label = escape(f'{board["number"]} · {board["title"]}')
         demo, clean, svg = (escape(board[key]) for key in ('demo', 'clean', 'svg'))
+        board_links[board['id']] = f'<a href="{demo}">{label}</a>'
         cards.append(f'''<article>
 <a href="{demo}"><img src="{svg}" alt="" loading="lazy"><h2>{label}</h2></a>
 <nav><a href="{demo}">交互演示</a><a href="{clean}">纯净预览</a><a href="{svg}">SVG</a></nav>
@@ -75,13 +106,25 @@ body{{margin:4vw;background:#f4f6fa;color:#192b45;font:16px/1.5 system-ui;overfl
 nav{{display:flex;gap:1rem;flex-wrap:wrap}}
 a{{color:#2056a7}}
 main{{margin-top:2rem;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:1rem}}
-article{{background:white;border-radius:12px;padding:1rem}}
+article,details{{background:white;border-radius:12px;padding:1rem}}
+details{{margin-top:1.5rem}}
+summary{{cursor:pointer;color:#2056a7}}
+details span{{display:inline-block;margin:.2rem;padding:.1rem .55rem;border-radius:1rem;font-size:.875rem;font-weight:600}}
+.P1{{color:#a42727;background:#ffeded}}
+.P2{{color:#864700;background:#fff2d9}}
+.P3{{color:#2056a7;background:#eaf2ff}}
+details ul{{list-style:none;margin:0;padding:0}}
+details li{{margin-top:1rem;padding-top:1rem;border-top:1px solid #e2e8f0}}
+details div{{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem}}
+details p,.review-note{{margin:.4rem 0 0}}
+details small,.review-note{{color:#536681;font-size:.9rem}}
 img{{width:100%;aspect-ratio:16/9;object-fit:contain;background:#f4f6fa}}
 h2{{font-size:1.1rem}}
 </style>
 <h1>{title}</h1>
 <nav><a href="demo.html">开始演示</a><a href="workspace.html">编辑工作区</a>
 <a href="source.json">源 JSON</a><a href="manifest.json">交付清单 · {len(manifest['issues'])} 条校验提示</a></nav>
+{_interaction_review(manifest['issues'], board_links)}
 <main>{''.join(cards)}</main></html>'''
 
 

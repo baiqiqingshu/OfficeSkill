@@ -25,7 +25,7 @@ OfficeSkill 是一个集中维护的 **AI Agent 技能库**。你可以让 Agent
 | 绘图 | [uml-studio](.agents/skills/uml-studio/SKILL.md) | 从结构化数据生成 UML、架构图、鱼骨图和里程碑图，导出 HTML 或图片 |
 | 图标 | [icon-library](.agents/skills/icon-library/SKILL.md) | 双击 `启动图标库.cmd` 浏览离线图库，按场景和画法筛选 56 枚原创应用图标、对比线性与扁平方案、管理品牌资产并导出 Windows / Wails 图标包 |
 | 海报 | [tech-poster](.agents/skills/tech-poster/SKILL.md) | 把技术分享排成离线长图，导出 PNG 和分段卡片 |
-| 原型 | [ucd-studio](.agents/skills/ucd-studio/SKILL.md) | 设计半导体工厂业务界面和可交互原型 |
+| 原型 | [ucd-studio](.agents/skills/ucd-studio/SKILL.md) | 设计半导体工厂交互原型，走查岗位任务，审查可用性及交互断点 |
 | 看板 | [project-board](.agents/skills/project-board/SKILL.md) | 用 Excel 或数据库数据创建项目看板和工业大屏 |
 | 代码 | [code-intelligence](.agents/skills/code-intelligence/SKILL.md) | 在本地建立代码索引，追踪调用链和变更影响 |
 | 验收 | [case-map](.agents/skills/case-map/SKILL.md) | 根据代码差异生成可编辑的功能用例脑图 |
