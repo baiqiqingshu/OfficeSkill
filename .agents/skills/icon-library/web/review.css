@@ -116,7 +116,7 @@
   background: var(--rv-blue);
 }
 .rv-clock { position: absolute; right: 10px; font-size: 11px; }
-.rv-scene + .rv-heading { margin-top: 8px; }
+.rv-diagnostics { margin-block: 8px 12px; }
 .rv-size {
   padding: 3px 5px;
   border: 1px solid #d6e0fa;
@@ -132,8 +132,4 @@
 .rv-label, .rv-help { color: var(--rv-muted); }
 .rv-value { margin: 0; text-align: right; font-weight: 600; }
 .rv-explain { margin-bottom: 3px; }
-.rv-notice {
-  padding-left: 9px;
-  border-left: 2px solid #9db5f6;
-  overflow-wrap: anywhere;
-}
+.rv-notice { color: #a21a13; overflow-wrap: anywhere; }

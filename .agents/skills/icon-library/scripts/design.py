@@ -1,4 +1,4 @@
-"""查询原创风格案例，导出 SVG 或生成离线改稿对照页。"""
+"""搜索图标墙的原创案例，导出 SVG 或生成离线改稿对照页。"""
 
 import argparse
 import base64
@@ -17,7 +17,7 @@ def load_styles() -> list[dict]:
     styles = json.loads(STYLES.read_text(encoding="utf-8-sig"))
     if not isinstance(styles, list):
         raise ValueError("styles.json 顶层应为数组")
-    fields = ("id", "name", "title", "use", "idea", "tip", "svg")
+    fields = ("id", "group", "name", "title", "use", "idea", "tip", "svg")
     for index, item in enumerate(styles, 1):
         if not (
             isinstance(item, dict)
@@ -30,12 +30,12 @@ def load_styles() -> list[dict]:
 
 
 def list_styles(query: str, as_json: bool) -> None:
-    query = query.strip().casefold()
+    terms = query.casefold().split()
     matches = []
     for item in load_styles():
         del item["svg"]
         text = " ".join(str(value) for value in item.values()).casefold()
-        if query in text:
+        if all(term in text for term in terms):
             matches.append(item)
     if as_json:
         print(json.dumps(matches, ensure_ascii=False, indent=2))
@@ -43,7 +43,7 @@ def list_styles(query: str, as_json: bool) -> None:
         print("未找到匹配的案例")
     else:
         for item in matches:
-            print("{id}\t{name} · {title}\t{use}".format(**item))
+            print("{id}\t{group} · {title}\t{name} · {use}".format(**item))
 
 
 def checked_svg(data: bytes) -> bytes:
@@ -57,7 +57,7 @@ def example(style_id: str) -> bytes:
     for item in load_styles():
         if item["id"] == style_id:
             return checked_svg(item["svg"].encode("utf-8"))
-    raise ValueError(f"未找到案例 ID：{style_id}")
+    raise ValueError(f"未找到案例 ID：{style_id}，请用 styles 查看当前图标墙。")
 
 
 def compare(paths: list[Path]) -> bytes:
@@ -108,7 +108,7 @@ img {{ display: block; margin: auto; }}
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
-    styles = commands.add_parser("styles", help="列出或搜索风格案例")
+    styles = commands.add_parser("styles", help="列出或搜索图标墙案例")
     styles.add_argument("query", nargs="?", default="")
     styles.add_argument("--json", action="store_true", help="输出案例信息，不含 SVG")
     export = commands.add_parser("example", help="按 ID 导出原创 SVG")

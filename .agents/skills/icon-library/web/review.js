@@ -2,7 +2,7 @@ import { encode } from './export.js'
 
 const sizes = [16, 24, 32, 48, 64]
 const backgrounds = [[255, 255, 255], [28, 35, 50]]
-const method = '占用按透明度加权，留白按不透明度 ≥10% 的边界计算。重心按像素不透明度估算，右、下为正。可见率为与浅底 / 深底合成后对比度 ≥3:1 的前景权重占比。'
+const method = '占用和重心按不透明度加权，向右、向下为正。留白以不透明度 ≥10% 为边界。对比占比统计合成后与背景对比度 ≥3:1 的像素权重，包含图标底板，不反映图案与底板之间的对比。'
 
 async function raster(svg, size) {
   const url = URL.createObjectURL(await encode(svg, 'svg', size))
@@ -62,25 +62,6 @@ function measure(canvas) {
   }
 }
 
-function warnings(rows) {
-  const messages = []
-  function flag(test, message) {
-    const hits = rows.filter(test)
-    if (!hits.length) return
-    const scope = hits.length === rows.length ? '全部尺寸' : hits.map(r => r.n).join('/') + ' px'
-    messages.push(`${scope}：${message}`)
-  }
-  flag(r => !r.gaps, '没有不透明度达 10% 的像素，检查视框、透明度和蒙版。')
-  flag(r => r.gaps && r.coverage < 0.15, '占用不足 15%，可放大主体或加粗细线。')
-  flag(r => r.gaps?.includes(0), '图形触边，非满版设计建议向内收边。')
-  flag(r => r.gaps && Math.hypot(r.dx, r.dy) > r.n * 0.08, '重心偏离超过边长 8%，可沿偏移反向微调。')
-  ;['浅', '深'].forEach((label, i) => {
-    flag(r => r.gaps && r.visibility[i] < 0.6,
-      `${label}底可见率低于 60%，可${i ? '提亮' : '压暗'}主色或增加对比描边。`)
-  })
-  return messages.length ? messages : ['未触发像素预警。']
-}
-
 const percent = value => value === null ? '—' : `${(value * 100).toFixed(1)}%`
 const offset = value => (value > 0 ? '+' : '') + value.toFixed(1)
 
@@ -89,7 +70,7 @@ function metrics(r) {
     ['占用率', percent(r.coverage)],
     ['留白 · 上右下左', r.gaps ? `${r.gaps.join(' / ')} px` : '—'],
     ['重心偏移 · X / Y', r.dx === null ? '—' : `${offset(r.dx)} / ${offset(r.dy)} px`],
-    ['可见率 · 浅 / 深', r.visibility.map(percent).join(' / ')],
+    ['对比占比 · 浅 / 深', r.visibility.map(percent).join(' / ')],
   ]
 }
 
@@ -118,8 +99,9 @@ function desktop(frames, name) {
   return scene
 }
 
-function diagnostics(root, rows, messages) {
-  const header = node('div', 'heading', '原色检测')
+function diagnostics(root, rows) {
+  const details = node('details', 'diagnostics')
+  const header = node('div', 'heading', '原色尺寸')
   const select = node('select', 'size')
   select.setAttribute('aria-label', '查看检测尺寸')
   for (const { n } of rows) select.add(new Option(`${n} px`, n))
@@ -132,10 +114,8 @@ function diagnostics(root, rows, messages) {
   select.value = '32'
   select.addEventListener('change', update)
   update()
-  const help = node('details', 'help')
-  help.append(node('summary', 'explain', '测量方法'), method)
-  root.append(header, summary, help)
-  for (const message of messages) root.append(node('div', 'notice', message))
+  details.append(node('summary', 'explain', '像素数据'), header, summary, node('p', 'help', method))
+  root.append(details)
 }
 
 const current = new WeakMap()
@@ -146,7 +126,8 @@ export async function renderReview(host, svg, name) {
   const title = String(name || '图标').replace(/[\r\n\t]+/g, ' ')
   const frames = new Map(await Promise.all(sizes.map(async n => [n, await raster(svg, n)])))
   const rows = Array.from(frames.values(), measure)
-  const messages = warnings(rows)
+  const blank = rows.filter(row => !row.coverage).map(row => row.n)
+  const messages = blank.length ? [`${blank.join(' / ')} px 渲染结果全透明，请检查视框、透明度和蒙版。`] : []
   const header = node('div', 'heading', '实际尺寸 · px')
   const toggle = node('label', 'toggle')
   const check = node('input', 'gray')
@@ -166,7 +147,8 @@ export async function renderReview(host, svg, name) {
     root.append(strip)
   })
   root.append(node('div', 'caption', 'Windows 模拟 · 桌面 48 / 任务栏 24 px'), desktop(frames, title))
-  diagnostics(root, rows, messages)
+  for (const message of messages) root.append(node('div', 'notice', message))
+  diagnostics(root, rows)
   if (current.get(host) === root) host.replaceChildren(root)
   return [
     `${title} · 原色像素检测`,

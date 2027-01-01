@@ -4,7 +4,7 @@ import { mountBrands } from '/brands.js'
 
 const $ = id => document.getElementById(id)
 const drafts = []
-const rubric = { 轮廓: 20, 构图: 15, 配色: 15, 小尺寸: 15, 创意: 15, 细节: 10, 工程: 10 }
+const viewer = $('viewer')
 let toastTimer
 
 function notify(message) {
@@ -41,6 +41,7 @@ function illustration(parent, svg, title) {
 
 function switchTab() {
   const tab = ['#brands', '#compare', '#directions'].includes(location.hash) ? location.hash.slice(1) : 'styles'
+  if (viewer.open && tab !== 'styles') viewer.close()
   for (const link of document.querySelectorAll('.top nav a')) {
     const id = link.hash.slice(1)
     $(id).hidden = id !== tab
@@ -64,22 +65,15 @@ async function loadDirections() {
     const svg = validateSVG(source)
     const tile = node(grid, 'article')
     const art = node(tile, 'div', null, 'direction-art')
-    node(art, 'b', id)
-    illustration(art, svg, `知屿 ${id}`)
-    const strip = node(tile, 'div', null, 'task-strip')
-    for (const size of [16, 24, 32, 48]) {
-      const img = node(strip, 'img')
-      Object.assign(img, { src: uri(svg), width: size, height: size, alt: `${size} px` })
-      img.title = `${size} px`
-    }
+    illustration(art, svg, `知屿 ${id} ${name}`)
     const text = node(tile, 'div', null, 'direction-text')
-    node(text, 'h2', name)
+    node(text, 'h2', `${id} · ${name}`)
     node(text, 'p', idea)
     const tools = node(tile, 'div', null, 'direction-tools')
     const save = node(tools, 'a', '下载 SVG')
     save.href = uri(svg)
     save.download = `知屿-${id}.svg`
-    action(tools, '加入评审', () => add({ name: `知屿 ${id}`, svg }))
+    action(tools, '加入评审', () => add({ name: `知屿 ${id} · ${name}`, svg }))
   }
   $('save-sheet').disabled = false
 }
@@ -90,6 +84,7 @@ $('save-sheet').onclick = async () => {
     const sheet = $('directions').cloneNode(true)
     sheet.hidden = false
     sheet.querySelectorAll('button').forEach(button => button.remove())
+    sheet.querySelectorAll('input').forEach(input => input.toggleAttribute('checked', input.checked))
     const css = await fetch('/design.css')
     if (!css.ok) throw new Error('无法读取对照页样式')
     const html = `<!doctype html><html lang="zh-CN"><meta charset="utf-8">
@@ -101,45 +96,99 @@ $('save-sheet').onclick = async () => {
   } catch (error) { notify(error.message) }
 }
 
+const tone = $('wall-tone')
+tone.onclick = () => tone.setAttribute('aria-pressed', tone.getAttribute('aria-pressed') !== 'true')
+
+function showIcon(items, index) {
+  const { title, name, use, idea, tip, palette, svg, id } = items[index]
+  $('icon-title').textContent = title
+  $('position').textContent = `${index + 1} / ${items.length}`
+  $('icon-meta').textContent = `${name} · ${use}`
+  $('idea').textContent = idea
+  $('tip').textContent = tip
+  $('large-icon').src = uri(svg)
+  $('actual-sizes').replaceChildren()
+  for (const size of [16, 24, 32, 48]) {
+    const sample = node($('actual-sizes'), 'span')
+    const img = node(sample, 'img')
+    Object.assign(img, { src: $('large-icon').src, width: size, height: size, alt: '' })
+    sample.append(`${size} px`)
+  }
+  $('swatches').replaceChildren()
+  for (const color of palette) {
+    const chip = node($('swatches'), 'span')
+    node(chip, 'i').style.backgroundColor = color
+    chip.append(color)
+  }
+  const step = delta => showIcon(items, (index + delta + items.length) % items.length)
+  $('previous').disabled = $('next').disabled = items.length === 1
+  $('previous').onclick = () => step(-1)
+  $('next').onclick = () => step(1)
+  $('join').onclick = () => {
+    viewer.close()
+    add({ name: title, svg })
+  }
+  $('save-icon').onclick = () => download(new Blob([svg], { type: 'image/svg+xml' }), `${fileName(id)}.svg`)
+  if (!viewer.open) viewer.showModal()
+}
+
+$('close-viewer').onclick = () => viewer.close()
+viewer.onkeydown = event => {
+  if (event.altKey || event.ctrlKey || event.metaKey) return
+  if (event.key === 'ArrowLeft') $('previous').click()
+  else if (event.key === 'ArrowRight') $('next').click()
+  else return
+  event.preventDefault()
+}
+
 async function loadGallery() {
   const response = await fetch('/styles.json')
-  if (!response.ok) throw new Error('读取案例失败，请检查本机服务。')
+  if (!response.ok) throw new Error('读取图标失败，请检查本机服务。')
   const styles = await response.json()
-  const gallery = $('gallery')
-  gallery.replaceChildren()
-  for (const style of styles) {
-    const svg = validateSVG(style.svg)
-    const card = node(gallery, 'article', null, 'sample')
-    const art = node(card, 'div', null, 'art')
-    illustration(art, svg, style.title)
-    const info = node(card, 'div', null, 'info')
-    node(info, 'h2', style.name)
-    node(info, 'p', `${style.title} · ${style.use}`, 'purpose')
-    const swatches = node(info, 'div', null, 'swatches')
-    for (const color of style.palette) {
-      const chip = node(swatches, 'span')
-      chip.style.backgroundColor = color
-      chip.title = color
+  if (!styles.length) throw new Error('图标墙暂无图标。')
+  const icons = styles.map(({ svg, ...meta }) => ({
+    ...meta, svg: validateSVG(svg),
+    search: Object.values(meta).flat().join(' ').toLowerCase(),
+  }))
+  let group = ''
+  let visible = []
+  function filter() {
+    const terms = $('query').value.trim().toLowerCase().split(/\s+/)
+    visible = icons.filter(icon => {
+      const match = (!group || group === icon.group) && terms.every(term => icon.search.includes(term))
+      icon.button.hidden = !match
+      return match
+    })
+    for (const button of $('groups').children) {
+      button.setAttribute('aria-pressed', button.value === group)
     }
-    const details = node(info, 'details')
-    node(details, 'summary', '构图与配色')
-    node(details, 'p', style.idea)
-    node(details, 'p', style.tip)
-    node(details, 'code', style.palette.join('  '))
-    const buttons = node(info, 'div', null, 'actions')
-    action(buttons, '加入评审', () => add({ name: style.title, svg }), 'primary')
-    action(buttons, 'SVG', () => download(new Blob([svg], { type: 'image/svg+xml' }), `${style.id}.svg`))
+    $('wall-message').textContent = visible.length ? '' : '没有匹配的图标，试试其他分组或关键词。'
+    $('wall-reset').hidden = Boolean(visible.length)
   }
-  $('query').oninput = () => {
-    const term = $('query').value.trim().toLowerCase()
-    for (const card of gallery.children) card.hidden = !card.textContent.toLowerCase().includes(term)
-    gallery.classList.toggle('empty', !gallery.querySelector('article:not([hidden])'))
+  for (const value of ['', ...new Set(icons.map(icon => icon.group).filter(Boolean))]) {
+    const button = node($('groups'), 'button', value || '全部')
+    button.value = value
+    button.onclick = () => { group = value; filter() }
   }
-  $('query').oninput()
+  for (const icon of icons) {
+    const button = node($('gallery'), 'button')
+    button.setAttribute('aria-haspopup', 'dialog')
+    illustration(button, icon.svg, '')
+    node(button, 'span', icon.title)
+    button.onclick = () => showIcon(visible, visible.indexOf(icon))
+    icon.button = button
+  }
+  $('query').oninput = filter
+  $('wall-reset').onclick = () => {
+    $('query').value = group = ''
+    filter()
+    $('query').focus()
+  }
+  filter()
 }
 
 function revision(svg) {
-  return { svg: validateSVG(svg), scores: {}, note: '' }
+  return { svg: validateSVG(svg), note: '' }
 }
 
 function add({ name, svg }) {
@@ -219,40 +268,19 @@ function edit(draft) {
 }
 $('cancel').onclick = () => $('editor').close()
 
-function total(version) {
-  const values = Object.values(version.scores)
-  return values.length === Object.keys(rubric).length
-    ? `${values.reduce((sum, value) => sum + value, 0)} / 100` : '未评完'
-}
-
 function feedback(parent, version) {
-  const details = node(parent, 'details', null, 'feedback')
-  const summary = node(details, 'summary')
-  const update = () => { summary.textContent = `人工评分 · ${total(version)}` }
-  update()
-  for (const [key, max] of Object.entries(rubric)) {
-    const label = node(details, 'label', `${key} / ${max}`)
-    const input = node(label, 'input')
-    Object.assign(input, { type: 'number', min: 0, max, value: version.scores[key] ?? '' })
-    input.oninput = () => {
-      if (input.validity.valid && input.value !== '') version.scores[key] = input.valueAsNumber
-      else delete version.scores[key]
-      update()
-    }
-  }
   const note = node(parent, 'textarea')
   note.setAttribute('aria-label', '评审意见')
-  note.placeholder = '记录发现、修改建议和复核结论'
+  note.placeholder = '评审意见（可选）'
   note.value = version.note
   note.oninput = () => { version.note = note.value }
 }
 
 async function record(draft, index) {
   const v = draft.versions[index]
-  const scores = Object.entries(v.scores).map(([key, n]) => `${key} ${n}/${rubric[key]}`)
   return [
     `${draft.name} v${index + 1}${v.from ? `（基于 v${v.from}）` : ''}`,
-    await v.report, `人工评分：${total(v)} ${scores.join('；')}`, `意见：${v.note || '未填写'}`,
+    await v.report, `意见：${v.note || '未填写'}`,
   ].join('\n')
 }
 
@@ -268,7 +296,7 @@ function drawDraft(draft) {
   select.value = index
   select.onchange = () => { draft.index = Number(select.value); drawBoard() }
   action(head, '移除', () => {
-    if ((versions.length > 1 || v.note || Object.keys(v.scores).length) &&
+    if ((versions.length > 1 || v.note) &&
         !confirm('移除后本页的版本和评语将丢失。确认移除？')) return
     drafts.splice(drafts.indexOf(draft), 1)
     drawBoard()
@@ -310,7 +338,7 @@ function drawBoard() {
   $('report').disabled = !drafts.length
   if (drafts.length < 3) {
     const empty = node($('board'), 'div', null, 'slot')
-    action(empty, '从风格案例挑选', () => { location.hash = 'styles' })
+    action(empty, '从图标墙挑选', () => { location.hash = 'styles' })
     action(empty, '导入 SVG 方案', () => $('files').click())
   }
 }
@@ -322,4 +350,4 @@ $('report').onclick = async () => {
 window.addEventListener('hashchange', switchTab)
 drawBoard()
 switchTab()
-loadGallery().catch(error => { $('gallery').textContent = error.message })
+loadGallery().catch(error => { $('wall-message').textContent = error.message })
