@@ -1,0 +1,176 @@
+[
+  {
+    "id": "fluent",
+    "name": "Fluent多层渐变",
+    "title": "潮汐初照",
+    "use": "冥想与白噪音播放器",
+    "idea": "把呼吸节奏画成卷起又舒展的潮头。暖日悬在浪窝上方，三层冷色曲面从左下向右上交接。",
+    "tip": "日轮半径 18，浪尖收在 (86,37)。缩至 24 像素时把日轮右移 3 单位，合并最底两层蓝色。",
+    "palette": [
+      "#23E5DD",
+      "#129BFF",
+      "#3831C5",
+      "#FF9753"
+    ],
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 128 128\"><defs><linearGradient id=\"a\" x2=\"1\" y2=\"1\"><stop offset=\"0\" stop-color=\"#FFF684\"/><stop offset=\"0.5\" stop-color=\"#FF9753\"/><stop offset=\"1\" stop-color=\"#FF5264\"/></linearGradient><linearGradient id=\"b\" x2=\"1\" y2=\"1\"><stop offset=\"0\" stop-color=\"#23E5DD\"/><stop offset=\"0.5\" stop-color=\"#129BFF\"/><stop offset=\"1\" stop-color=\"#3831C5\"/></linearGradient><linearGradient id=\"c\" x1=\"0\" y1=\"1\" x2=\"1\" y2=\"0\"><stop offset=\"0\" stop-color=\"#3242DA\"/><stop offset=\"0.5\" stop-color=\"#086EDC\"/><stop offset=\"1\" stop-color=\"#0AE7F5\"/></linearGradient><linearGradient id=\"d\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#00B3FF\"/><stop offset=\"0.5\" stop-color=\"#3934DC\"/><stop offset=\"1\" stop-color=\"#39238D\"/></linearGradient><linearGradient id=\"e\" x2=\"1\" y2=\"1\"><stop offset=\"0\" stop-color=\"#B3FFF5\"/><stop offset=\"0.5\" stop-color=\"#23E5DD\"/><stop offset=\"1\" stop-color=\"#098FE1\"/></linearGradient></defs><circle fill=\"url(#a)\" cx=\"102\" cy=\"24\" r=\"18\"/><path fill=\"url(#b)\" d=\"M11 79C4 32 50 2 86 37C62 27 38 59 62 78L37 105Q17 101 11 79\" /><path fill=\"url(#d)\" d=\"M10 69C41 95 85 69 118 52C121 89 96 116 63 116Q18 115 10 69\" /><path fill=\"url(#c)\" d=\"M11 79C15 48 53 26 86 37C57 39 46 72 77 81Q42 113 11 79\" /><path fill=\"url(#e)\" d=\"M10 68C35 105 81 57 118 52C102 94 39 135 11 79Z\" /></svg>"
+  },
+  {
+    "id": "radio",
+    "name": "精致拟物",
+    "title": "焦糖电台",
+    "use": "播客与网络收音机",
+    "idea": "黄铜旋钮和横向调频窗还原转动调台的手感。深色网罩占据左侧，右侧留给大号调音旋钮。",
+    "tip": "机壳圆角 17，网孔按 4 单位错行排列。32 像素以下改用纯深棕网面，保留红色游标。",
+    "palette": [
+      "#FFAA51",
+      "#A5411C",
+      "#FFE4AB",
+      "#51404A"
+    ],
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 128 128\"><defs><linearGradient id=\"a\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#FFAA51\"/><stop offset=\"0.5\" stop-color=\"#C45922\"/><stop offset=\"1\" stop-color=\"#A5411C\"/></linearGradient><linearGradient id=\"b\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#FFF4CD\"/><stop offset=\"0.3333333333333333\" stop-color=\"#C68143\"/><stop offset=\"0.6666666666666666\" stop-color=\"#754326\"/><stop offset=\"1\" stop-color=\"#FFE4AB\"/></linearGradient><radialGradient id=\"c\" cx=\".35\" cy=\".2\" r=\".84\"><stop offset=\"0\" stop-color=\"#51404A\"/><stop offset=\"1\" stop-color=\"#261B20\"/></radialGradient><linearGradient id=\"d\" x2=\"1\" y2=\"1\"><stop offset=\"0\" stop-color=\"#FFFFF0\"/><stop offset=\"0.3333333333333333\" stop-color=\"#FFE4AB\"/><stop offset=\"0.6666666666666666\" stop-color=\"#BE7738\"/><stop offset=\"1\" stop-color=\"#FFE4AB\"/></linearGradient><linearGradient id=\"e\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#773118\"/><stop offset=\"1\" stop-color=\"#381920\"/></linearGradient></defs><path fill=\"url(#e)\" d=\"M28 29V24Q28 12 40 12H88Q100 12 100 24V29H92V24Q92 20 88 20H40Q36 20 36 24V29Z\" /><rect fill=\"url(#e)\" x=\"9\" y=\"30\" width=\"110\" height=\"84\" rx=\"17\"/><rect fill=\"url(#a)\" x=\"9\" y=\"27\" width=\"110\" height=\"82\" rx=\"17\"/><path fill=\"none\" d=\"M14 40Q17 30 28 30H100Q110 30 114 40\" stroke=\"#FFCE81\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><rect fill=\"url(#b)\" x=\"17\" y=\"36\" width=\"94\" height=\"21\" rx=\"6\"/><rect fill=\"url(#c)\" x=\"20\" y=\"39\" width=\"88\" height=\"15\" rx=\"4\"/><rect fill=\"#FFDA8C\" x=\"24\" y=\"42\" width=\"1\" height=\"6\" rx=\"0\"/><rect fill=\"#FFDA8C\" x=\"28\" y=\"42\" width=\"1\" height=\"3\" rx=\"0\"/><rect fill=\"#FFDA8C\" x=\"32\" y=\"42\" width=\"1\" height=\"3\" rx=\"0\"/><rect fill=\"#FFDA8C\" x=\"36\" y=\"42\" width=\"1\" height=\"3\" rx=\"0\"/><rect fill=\"#FFDA8C\" x=\"40\" y=\"42\" width=\"1\" height=\"3\" rx=\"0\"/><rect fill=\"#FFDA8C\" x=\"44\" y=\"42\" width=\"1\" height=\"6\" rx=\"0\"/><rect fill=\"#FFDA8C\" x=\"48\" y=\"42\" width=\"1\" height=\"3\" rx=\"0\"/><rect fill=\"#FFDA8C\" x=\"52\" y=\"42\" width=\"1\" height=\"3\" rx=\"0\"/><rect fill=\"#FFDA8C\" x=\"56\" y=\"42\" width=\"1\" height=\"3\" rx=\"0\"/><rect fill=\"#FFDA8C\" x=\"60\" y=\"42\" width=\"1\" height=\"3\" rx=\"0\"/><rect fill=\"#FFDA8C\" x=\"64\" y=\"42\" width=\"1\" height=\"6\" rx=\"0\"/><rect fill=\"#FFDA8C\" x=\"68\" y=\"42\" width=\"1\" height=\"3\" rx=\"0\"/><rect fill=\"#FFDA8C\" x=\"72\" y=\"42\" width=\"1\" height=\"3\" rx=\"0\"/><rect fill=\"#FFDA8C\" x=\"76\" y=\"42\" width=\"1\" height=\"3\" rx=\"0\"/><rect fill=\"#FFDA8C\" x=\"80\" y=\"42\" width=\"1\" height=\"3\" rx=\"0\"/><rect fill=\"#FFDA8C\" x=\"84\" y=\"42\" width=\"1\" height=\"6\" rx=\"0\"/><rect fill=\"#FFDA8C\" x=\"88\" y=\"42\" width=\"1\" height=\"3\" rx=\"0\"/><rect fill=\"#FFDA8C\" x=\"92\" y=\"42\" width=\"1\" height=\"3\" rx=\"0\"/><rect fill=\"#FFDA8C\" x=\"96\" y=\"42\" width=\"1\" height=\"3\" rx=\"0\"/><rect fill=\"#FFDA8C\" x=\"100\" y=\"42\" width=\"1\" height=\"3\" rx=\"0\"/><rect fill=\"#FFDA8C\" x=\"104\" y=\"42\" width=\"1\" height=\"6\" rx=\"0\"/><rect fill=\"#FF6144\" x=\"74\" y=\"40\" width=\"3\" height=\"13\" rx=\"0\"/><rect fill=\"url(#b)\" x=\"17\" y=\"61\" width=\"57\" height=\"41\" rx=\"10\"/><rect fill=\"url(#c)\" x=\"20\" y=\"64\" width=\"51\" height=\"35\" rx=\"8\"/><circle fill=\"#160F18\" cx=\"24\" cy=\"68\" r=\"1.35\"/><circle fill=\"#160F18\" cx=\"28\" cy=\"68\" r=\"1.35\"/><circle fill=\"#160F18\" cx=\"32\" cy=\"68\" r=\"1.35\"/><circle fill=\"#160F18\" cx=\"36\" cy=\"68\" r=\"1.35\"/><circle fill=\"#160F18\" cx=\"40\" cy=\"68\" r=\"1.35\"/><circle fill=\"#160F18\" cx=\"44\" cy=\"68\" r=\"1.35\"/><circle fill=\"#160F18\" cx=\"48\" cy=\"68\" r=\"1.35\"/><circle fill=\"#160F18\" cx=\"52\" cy=\"68\" r=\"1.35\"/><circle fill=\"#160F18\" cx=\"56\" cy=\"68\" r=\"1.35\"/><circle fill=\"#160F18\" cx=\"60\" cy=\"68\" r=\"1.35\"/><circle fill=\"#160F18\" cx=\"64\" cy=\"68\" r=\"1.35\"/><circle fill=\"#160F18\" cx=\"26\" cy=\"72\" r=\"1.35\"/><circle fill=\"#160F18\" cx=\"30\" cy=\"72\" r=\"1.35\"/><circle fill=\"#160F18\" cx=\"34\" cy=\"72\" r=\"1.35\"/><circle fill=\"#160F18\" cx=\"38\" cy=\"72\" r=\"1.35\"/><circle fill=\"#160F18\" cx=\"42\" cy=\"72\" r=\"1.35\"/><circle fill=\"#160F18\" cx=\"46\" cy=\"72\" r=\"1.35\"/><circle fill=\"#160F18\" cx=\"50\" cy=\"72\" r=\"1.35\"/><circle fill=\"#160F18\" cx=\"54\" cy=\"72\" r=\"1.35\"/><circle fill=\"#160F18\" cx=\"58\" cy=\"72\" r=\"1.35\"/><circle fill=\"#160F18\" cx=\"62\" cy=\"72\" r=\"1.35\"/><circle fill=\"#160F18\" cx=\"66\" cy=\"72\" r=\"1.35\"/><circle fill=\"#160F18\" cx=\"24\" cy=\"76\" r=\"1.35\"/><circle fill=\"#160F18\" cx=\"28\" cy=\"76\" r=\"1.35\"/><circle fill=\"#160F18\" cx=\"32\" cy=\"76\" r=\"1.35\"/><circle fill=\"#160F18\" cx=\"36\" cy=\"76\" r=\"1.35\"/><circle fill=\"#160F18\" cx=\"40\" cy=\"76\" r=\"1.35\"/><circle fill=\"#160F18\" cx=\"44\" cy=\"76\" r=\"1.35\"/><circle fill=\"#160F18\" cx=\"48\" cy=\"76\" r=\"1.35\"/><circle fill=\"#160F18\" cx=\"52\" cy=\"76\" r=\"1.35\"/><circle fill=\"#160F18\" cx=\"56\" cy=\"76\" r=\"1.35\"/><circle fill=\"#160F18\" cx=\"60\" cy=\"76\" r=\"1.35\"/><circle fill=\"#160F18\" cx=\"64\" cy=\"76\" r=\"1.35\"/><circle fill=\"#160F18\" cx=\"26\" cy=\"80\" r=\"1.35\"/><circle fill=\"#160F18\" cx=\"30\" cy=\"80\" r=\"1.35\"/><circle fill=\"#160F18\" cx=\"34\" cy=\"80\" r=\"1.35\"/><circle fill=\"#160F18\" cx=\"38\" cy=\"80\" r=\"1.35\"/><circle fill=\"#160F18\" cx=\"42\" cy=\"80\" r=\"1.35\"/><circle fill=\"#160F18\" cx=\"46\" cy=\"80\" r=\"1.35\"/><circle fill=\"#160F18\" cx=\"50\" cy=\"80\" r=\"1.35\"/><circle fill=\"#160F18\" cx=\"54\" cy=\"80\" r=\"1.35\"/><circle fill=\"#160F18\" cx=\"58\" cy=\"80\" r=\"1.35\"/><circle fill=\"#160F18\" cx=\"62\" cy=\"80\" r=\"1.35\"/><circle fill=\"#160F18\" cx=\"66\" cy=\"80\" r=\"1.35\"/><circle fill=\"#160F18\" cx=\"24\" cy=\"84\" r=\"1.35\"/><circle fill=\"#160F18\" cx=\"28\" cy=\"84\" r=\"1.35\"/><circle fill=\"#160F18\" cx=\"32\" cy=\"84\" r=\"1.35\"/><circle fill=\"#160F18\" cx=\"36\" cy=\"84\" r=\"1.35\"/><circle fill=\"#160F18\" cx=\"40\" cy=\"84\" r=\"1.35\"/><circle fill=\"#160F18\" cx=\"44\" cy=\"84\" r=\"1.35\"/><circle fill=\"#160F18\" cx=\"48\" cy=\"84\" r=\"1.35\"/><circle fill=\"#160F18\" cx=\"52\" cy=\"84\" r=\"1.35\"/><circle fill=\"#160F18\" cx=\"56\" cy=\"84\" r=\"1.35\"/><circle fill=\"#160F18\" cx=\"60\" cy=\"84\" r=\"1.35\"/><circle fill=\"#160F18\" cx=\"64\" cy=\"84\" r=\"1.35\"/><circle fill=\"#160F18\" cx=\"26\" cy=\"88\" r=\"1.35\"/><circle fill=\"#160F18\" cx=\"30\" cy=\"88\" r=\"1.35\"/><circle fill=\"#160F18\" cx=\"34\" cy=\"88\" r=\"1.35\"/><circle fill=\"#160F18\" cx=\"38\" cy=\"88\" r=\"1.35\"/><circle fill=\"#160F18\" cx=\"42\" cy=\"88\" r=\"1.35\"/><circle fill=\"#160F18\" cx=\"46\" cy=\"88\" r=\"1.35\"/><circle fill=\"#160F18\" cx=\"50\" cy=\"88\" r=\"1.35\"/><circle fill=\"#160F18\" cx=\"54\" cy=\"88\" r=\"1.35\"/><circle fill=\"#160F18\" cx=\"58\" cy=\"88\" r=\"1.35\"/><circle fill=\"#160F18\" cx=\"62\" cy=\"88\" r=\"1.35\"/><circle fill=\"#160F18\" cx=\"66\" cy=\"88\" r=\"1.35\"/><circle fill=\"#160F18\" cx=\"24\" cy=\"92\" r=\"1.35\"/><circle fill=\"#160F18\" cx=\"28\" cy=\"92\" r=\"1.35\"/><circle fill=\"#160F18\" cx=\"32\" cy=\"92\" r=\"1.35\"/><circle fill=\"#160F18\" cx=\"36\" cy=\"92\" r=\"1.35\"/><circle fill=\"#160F18\" cx=\"40\" cy=\"92\" r=\"1.35\"/><circle fill=\"#160F18\" cx=\"44\" cy=\"92\" r=\"1.35\"/><circle fill=\"#160F18\" cx=\"48\" cy=\"92\" r=\"1.35\"/><circle fill=\"#160F18\" cx=\"52\" cy=\"92\" r=\"1.35\"/><circle fill=\"#160F18\" cx=\"56\" cy=\"92\" r=\"1.35\"/><circle fill=\"#160F18\" cx=\"60\" cy=\"92\" r=\"1.35\"/><circle fill=\"#160F18\" cx=\"64\" cy=\"92\" r=\"1.35\"/><circle fill=\"#160F18\" cx=\"26\" cy=\"96\" r=\"1.35\"/><circle fill=\"#160F18\" cx=\"30\" cy=\"96\" r=\"1.35\"/><circle fill=\"#160F18\" cx=\"34\" cy=\"96\" r=\"1.35\"/><circle fill=\"#160F18\" cx=\"38\" cy=\"96\" r=\"1.35\"/><circle fill=\"#160F18\" cx=\"42\" cy=\"96\" r=\"1.35\"/><circle fill=\"#160F18\" cx=\"46\" cy=\"96\" r=\"1.35\"/><circle fill=\"#160F18\" cx=\"50\" cy=\"96\" r=\"1.35\"/><circle fill=\"#160F18\" cx=\"54\" cy=\"96\" r=\"1.35\"/><circle fill=\"#160F18\" cx=\"58\" cy=\"96\" r=\"1.35\"/><circle fill=\"#160F18\" cx=\"62\" cy=\"96\" r=\"1.35\"/><circle fill=\"#160F18\" cx=\"66\" cy=\"96\" r=\"1.35\"/><circle fill=\"url(#e)\" cx=\"93\" cy=\"82\" r=\"18\"/><circle fill=\"url(#b)\" cx=\"93\" cy=\"80\" r=\"17\"/><circle fill=\"url(#d)\" cx=\"93\" cy=\"80\" r=\"14\"/><path fill=\"none\" d=\"M93 70V75\" stroke=\"#6F3720\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>"
+  },
+  {
+    "id": "arch",
+    "name": "极简几何",
+    "title": "午后回廊",
+    "use": "建筑作品集与空间预约",
+    "idea": "两道同心半圆围出通道，橘色圆点落在入口，像走入庭院的一束日光。",
+    "tip": "外半径 49、内半径 25，左右柱宽 24。16 像素时双柱对齐 3 像素，圆点直径取 4 像素。",
+    "palette": [
+      "#162149",
+      "#303E79",
+      "#FF632F"
+    ],
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 128 128\"><defs><linearGradient id=\"a\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#303E79\"/><stop offset=\"1\" stop-color=\"#162149\"/></linearGradient></defs><path fill=\"url(#a)\" d=\"M15 110V64A49 49 0 0 1 113 64V110H89V64A25 25 0 0 0 39 64V110Z\" /><circle fill=\"#FF632F\" cx=\"64\" cy=\"94\" r=\"16\"/></svg>"
+  },
+  {
+    "id": "cut",
+    "name": "负空间设计",
+    "title": "藏钥笔尖",
+    "use": "加密笔记与私密日记",
+    "idea": "把钢笔中缝拓成锁孔，书写与保密共用同一处透明镂空。顶部独立横块暗示笔握。",
+    "tip": "笔尖两翼展开 94 单位，锁眼半径 12。24 像素以下将锁颈加宽至 10 单位，笔握间距增至 8。",
+    "palette": [
+      "#193C39",
+      "#058978",
+      "#F3AD32"
+    ],
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 128 128\"><defs><linearGradient id=\"a\" x2=\"1\" y2=\"1\"><stop offset=\"0\" stop-color=\"#058978\"/><stop offset=\"1\" stop-color=\"#193C39\"/></linearGradient></defs><rect fill=\"#F3AD32\" x=\"32\" y=\"10\" width=\"64\" height=\"18\" rx=\"5\"/><path fill=\"url(#a)\" d=\"M32 35H96L111 69L68 116V76A12 12 0 1 0 60 76V116L17 69Z\" /></svg>"
+  },
+  {
+    "id": "glass",
+    "name": "玻璃质感",
+    "title": "浮光唱片",
+    "use": "云端音乐与音频剪辑",
+    "idea": "让紫色唱片从冰蓝玻璃套后探出。透明封套压低下半圈的对比，前景白色音符像丝印。",
+    "tip": "唱片半径 41，封套不透明度 0.72，上沿亮线宽 2。缩至 24 像素去掉唱片细纹，音符杆加粗至 8。",
+    "palette": [
+      "#5533E4",
+      "#CE68FF",
+      "#38BEEB",
+      "#D4FFFF"
+    ],
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 128 128\"><defs><linearGradient id=\"a\" x2=\"1\" y2=\"1\"><stop offset=\"0\" stop-color=\"#F89CF8\"/><stop offset=\"0.5\" stop-color=\"#9233F1\"/><stop offset=\"1\" stop-color=\"#3923C7\"/></linearGradient><linearGradient id=\"b\" x2=\"1\" y2=\"1\"><stop offset=\"0\" stop-color=\"#D4FFFF\"/><stop offset=\"0.5\" stop-color=\"#38BEEB\"/><stop offset=\"1\" stop-color=\"#3460F8\"/></linearGradient><linearGradient id=\"c\" x2=\"1\" y2=\"1\"><stop offset=\"0\" stop-color=\"#FFFFFF\"/><stop offset=\"0.5\" stop-color=\"#93DFFF\"/><stop offset=\"1\" stop-color=\"#777BFF\"/></linearGradient><linearGradient id=\"d\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#FFFFFF\"/><stop offset=\"1\" stop-color=\"#D4FFFF\"/></linearGradient></defs><circle fill=\"url(#a)\" cx=\"76\" cy=\"51\" r=\"41\"/><circle cx=\"76\" cy=\"51\" r=\"31\" fill=\"none\" stroke=\"#FFFFFF\" opacity=\".22\"/><circle cx=\"76\" cy=\"51\" r=\"35\" fill=\"none\" stroke=\"#FFFFFF\" opacity=\".22\"/><circle fill=\"#5533E4\" cx=\"76\" cy=\"51\" r=\"15\"/><circle fill=\"#FFC3FF\" cx=\"76\" cy=\"51\" r=\"6\"/><g opacity=\".72\"><rect fill=\"url(#b)\" x=\"11\" y=\"39\" width=\"88\" height=\"78\" rx=\"17\"/></g><rect x=\"11\" y=\"39\" width=\"88\" height=\"78\" rx=\"17\" fill=\"none\" stroke=\"url(#c)\" stroke-width=\"2\"/><path fill=\"url(#d)\" d=\"M42 66L76 57V88C76 100 55 102 56 91Q57 83 69 83V71L49 76V94C49 106 27 107 29 96Q30 89 42 89Z\" /><path fill=\"none\" d=\"M18 58Q18 46 30 46H42\" stroke=\"#FFFFFF\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>"
+  },
+  {
+    "id": "iso",
+    "name": "立体等距",
+    "title": "云栈方舟",
+    "use": "容器管理与云存储",
+    "idea": "两层悬浮机箱共享同一条竖轴，青色指示灯沿左侧排列，顶板凹槽嵌入一枚数据块。",
+    "tip": "等距斜率取 0.5，层高 23，层间露出 8 单位。16 像素时合并每排双灯并删除侧面刻槽。",
+    "palette": [
+      "#C5EBFF",
+      "#548CFF",
+      "#233CAC",
+      "#47FFE3"
+    ],
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 128 128\"><defs><linearGradient id=\"a\" x2=\"1\" y2=\"1\"><stop offset=\"0\" stop-color=\"#EAF9FF\"/><stop offset=\"1\" stop-color=\"#92C7FF\"/></linearGradient><linearGradient id=\"b\" x2=\"1\" y2=\"1\"><stop offset=\"0\" stop-color=\"#548CFF\"/><stop offset=\"1\" stop-color=\"#3549D2\"/></linearGradient><linearGradient id=\"c\" x2=\"1\" y2=\"1\"><stop offset=\"0\" stop-color=\"#233CAC\"/><stop offset=\"1\" stop-color=\"#142067\"/></linearGradient><linearGradient id=\"d\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#47FFE3\"/><stop offset=\"1\" stop-color=\"#00BBDD\"/></linearGradient></defs><g transform=\"translate(0 31)\"><path fill=\"url(#a)\" d=\"M14 34L64 9L114 34L64 59Z\" /><path fill=\"url(#b)\" d=\"M14 34L64 59V82L14 57Z\" /><path fill=\"url(#c)\" d=\"M64 59L114 34V57L64 82Z\" /><path fill=\"none\" d=\"M24 50L29 52.5M39 57.5L44 60\" stroke=\"#47FFE3\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path fill=\"none\" d=\"M78 63L103 50.5\" stroke=\"#101E66\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></g><g transform=\"translate(0 0)\"><path fill=\"url(#a)\" d=\"M14 34L64 9L114 34L64 59Z\" /><path fill=\"url(#b)\" d=\"M14 34L64 59V82L14 57Z\" /><path fill=\"url(#c)\" d=\"M64 59L114 34V57L64 82Z\" /><path fill=\"none\" d=\"M24 50L29 52.5M39 57.5L44 60\" stroke=\"#47FFE3\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path fill=\"none\" d=\"M78 63L103 50.5\" stroke=\"#101E66\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></g><path fill=\"url(#c)\" d=\"M38 34L64 21L90 34L64 47Z\" /><path fill=\"url(#d)\" d=\"M44 37L64 27L84 37L64 47Z\" /></svg>"
+  },
+  {
+    "id": "duo",
+    "name": "扁平双色",
+    "title": "芒果巨嘴鸟",
+    "use": "语言启蒙与跟读练习",
+    "idea": "用夸张的喙强调发音。头部向下延展成弧形胸口，眼圈与翅尖直接露出背景。",
+    "tip": "鸟喙高 38，眼圈半径 11。缩至 20 像素时把瞳孔扩大到半径 6，抹平翅尖窄缝。",
+    "palette": [
+      "#152948",
+      "#FF8528"
+    ],
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 128 128\"><defs><linearGradient id=\"a\" x2=\"1\" y2=\"0\"><stop offset=\"0\" stop-color=\"#FF8528\"/><stop offset=\"1\" stop-color=\"#FF9028\"/></linearGradient></defs><path fill=\"#152948\" d=\"M15 111V55A37 37 0 0 1 52 18H63V58Q62 80 86 85Q73 111 43 111H32Q53 101 58 82Q44 103 15 111ZM51 42A11 11 0 1 1 29 42A11 11 0 1 1 51 42\" fill-rule=\"evenodd\"/><circle fill=\"#152948\" cx=\"42\" cy=\"42\" r=\"5\"/><path fill=\"url(#a)\" d=\"M63 18H80Q118 18 118 56H63Z\" /><path fill=\"#152948\" d=\"M97 32Q118 31 118 56H107Q107 41 97 32\" /><path fill=\"#FF8528\" d=\"M65 62H103Q94 75 74 75Z\" /></svg>"
+  },
+  {
+    "id": "mono",
+    "name": "字母标志",
+    "title": "星刻",
+    "use": "创意工作室与字体管理",
+    "idea": "将大写 K 的上臂拆出一颗四芒星，以倾斜切口呼应刻刀。下臂落在宽平基线上，稳住重心。",
+    "tip": "主干宽 23，星心设在 (94,30)。24 像素以下放大星核，确保星尖与斜臂至少隔 1 像素。",
+    "palette": [
+      "#361354",
+      "#7523AB",
+      "#F25578"
+    ],
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 128 128\"><defs><linearGradient id=\"a\" x1=\"0\" y1=\"1\" x2=\"1\" y2=\"0\"><stop offset=\"0\" stop-color=\"#361354\"/><stop offset=\"1\" stop-color=\"#7523AB\"/></linearGradient></defs><path fill=\"url(#a)\" d=\"M17 20H48V60L71 33L85 48L70 65L112 109H78L48 75V109H25V30Z\" /><path fill=\"#F25578\" d=\"M94 7Q97 26 117 30Q97 34 94 53Q90 34 71 30Q90 26 94 7\" /></svg>"
+  },
+  {
+    "id": "fold",
+    "name": "折纸",
+    "title": "月下纸兔",
+    "use": "亲子故事与手工课堂",
+    "idea": "两枚尖耳从肩部反向折出，三角后腿压在胸前。用纸面明暗区分折叠顺序，不描外轮廓。",
+    "tip": "折线汇于 (66,65)，眼点半径 3。24 像素以下将眼点扩至 4，后腿只保留两块色面。",
+    "palette": [
+      "#FC9787",
+      "#EF5265",
+      "#AA235D",
+      "#FFD5A7"
+    ],
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 128 128\"><defs><linearGradient id=\"a\" x2=\"1\" y2=\"1\"><stop offset=\"0\" stop-color=\"#FFD5A7\"/><stop offset=\"1\" stop-color=\"#FC9787\"/></linearGradient><linearGradient id=\"b\" x2=\"1\" y2=\"1\"><stop offset=\"0\" stop-color=\"#FF846D\"/><stop offset=\"1\" stop-color=\"#EF5265\"/></linearGradient></defs><path fill=\"#AA235D\" d=\"M33 67L8 60L23 87Z\" /><path fill=\"url(#b)\" d=\"M17 81L39 54L66 65L88 107H30Z\" /><path fill=\"#AA235D\" d=\"M66 65L95 66L87 107H63Z\" /><path fill=\"#EF5265\" d=\"M80 53L78 7L98 43Z\" /><path fill=\"url(#a)\" d=\"M74 58L39 11L75 28L90 55Z\" /><path fill=\"#EF5265\" d=\"M39 11L75 28L90 55Z\" /><path fill=\"url(#a)\" d=\"M66 65L93 39L119 66L93 78Z\" /><path fill=\"#FC6562\" d=\"M66 65L93 78L87 107Z\" /><path fill=\"url(#a)\" d=\"M17 81L39 54L66 65L30 107Z\" /><path fill=\"#EF5265\" d=\"M30 107L66 65L54 96L72 107Z\" /><circle fill=\"#59194E\" cx=\"98\" cy=\"58\" r=\"3\"/></svg>"
+  },
+  {
+    "id": "ribbon",
+    "name": "渐变丝带",
+    "title": "回旋脉冲",
+    "use": "运动轨迹与习惯追踪",
+    "idea": "一条宽带绕过两处弯心，从暖黄翻到玫红。背面压暗，交叠处便能读出前后的运动方向。",
+    "tip": "中段带宽约 24，首尾切口沿斜线收束。16 像素时扩大两处弯心，避免内缘闭合成色块。",
+    "palette": [
+      "#FFCE38",
+      "#FF5829",
+      "#EE1766",
+      "#7D1593"
+    ],
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 128 128\"><defs><linearGradient id=\"a\" x2=\"1\" y2=\"1\"><stop offset=\"0\" stop-color=\"#FFCE38\"/><stop offset=\"0.5\" stop-color=\"#FF5829\"/><stop offset=\"1\" stop-color=\"#EE1766\"/></linearGradient><linearGradient id=\"b\" x2=\"1\" y2=\"0\"><stop offset=\"0\" stop-color=\"#7D1593\"/><stop offset=\"0.3333333333333333\" stop-color=\"#EE1766\"/><stop offset=\"0.6666666666666666\" stop-color=\"#FF5829\"/><stop offset=\"1\" stop-color=\"#7D1593\"/></linearGradient><linearGradient id=\"c\" x1=\"0\" y1=\"1\" x2=\"1\" y2=\"0\"><stop offset=\"0\" stop-color=\"#7D1593\"/><stop offset=\"0.5\" stop-color=\"#EE1766\"/><stop offset=\"1\" stop-color=\"#FF9234\"/></linearGradient></defs><path fill=\"url(#b)\" d=\"M36 72C18 53 31 35 54 35Q49 35 40 39C53 46 73 49 92 56C110 75 97 93 74 93Q79 93 88 89C75 82 55 79 36 72Z\" /><path fill=\"url(#a)\" d=\"M36 72C-3 58 12 10 56 10H106L84 35H54C31 35 18 53 36 72\" /><path fill=\"url(#c)\" d=\"M92 56C131 70 116 118 72 118H22L44 93H74C97 93 110 75 92 56\" /></svg>"
+  },
+  {
+    "id": "tech",
+    "name": "线性科技",
+    "title": "轨道中枢",
+    "use": "物联网设备与网络监控",
+    "idea": "六边形外环分成三段独立线路，圆形端点向内接入同一枚芯核，表现分布式设备的协作。",
+    "tip": "主线宽 6，端点半径 6，中心圆半径 12。24 像素时线宽提高到 8，端点放大到半径 7。",
+    "palette": [
+      "#111D42",
+      "#42FBE2",
+      "#4597FF"
+    ],
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 128 128\"><defs><linearGradient id=\"a\" x2=\"1\" y2=\"1\"><stop offset=\"0\" stop-color=\"#42FBE2\"/><stop offset=\"1\" stop-color=\"#4597FF\"/></linearGradient><linearGradient id=\"b\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#1B3260\"/><stop offset=\"1\" stop-color=\"#111D42\"/></linearGradient></defs><rect fill=\"url(#b)\" x=\"6\" y=\"6\" width=\"116\" height=\"116\" rx=\"32\"/><g transform=\"rotate(0 64 64)\"><path fill=\"none\" d=\"M28 55V43L64 22L82 32M64 22V38\" stroke=\"url(#a)\" stroke-width=\"6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><circle fill=\"#42FBE2\" cx=\"64\" cy=\"38\" r=\"6\"/></g><g transform=\"rotate(120 64 64)\"><path fill=\"none\" d=\"M28 55V43L64 22L82 32M64 22V38\" stroke=\"url(#a)\" stroke-width=\"6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><circle fill=\"#42FBE2\" cx=\"64\" cy=\"38\" r=\"6\"/></g><g transform=\"rotate(240 64 64)\"><path fill=\"none\" d=\"M28 55V43L64 22L82 32M64 22V38\" stroke=\"url(#a)\" stroke-width=\"6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><circle fill=\"#42FBE2\" cx=\"64\" cy=\"38\" r=\"6\"/></g><circle cx=\"64\" cy=\"64\" r=\"12\" fill=\"none\" stroke=\"url(#a)\" stroke-width=\"6\"/></svg>"
+  },
+  {
+    "id": "scene",
+    "name": "微缩场景",
+    "title": "落日守望台",
+    "use": "旅行日志与沿海天气",
+    "idea": "以圆形舷窗框住海岬，灯塔在右、夕阳在左。近岸剪影遮住塔脚，三道浪光把视线引回海面。",
+    "tip": "舷窗半径 56，地平线高 77，塔身下宽 27。32 像素以下删除飞鸟和细浪，将灯室并为一块亮黄。",
+    "palette": [
+      "#FF8668",
+      "#FFE79D",
+      "#2A9CA4",
+      "#192648"
+    ],
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 128 128\"><defs><linearGradient id=\"a\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#8365BE\"/><stop offset=\"0.5\" stop-color=\"#FF8668\"/><stop offset=\"1\" stop-color=\"#FFE79D\"/></linearGradient><linearGradient id=\"b\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#2A9CA4\"/><stop offset=\"1\" stop-color=\"#185681\"/></linearGradient><linearGradient id=\"c\" x2=\"1\" y2=\"0\"><stop offset=\"0\" stop-color=\"#FFF9DC\"/><stop offset=\"1\" stop-color=\"#FFB78A\"/></linearGradient></defs><clipPath id=\"h\"><circle cx=\"64\" cy=\"64\" r=\"56\"/></clipPath><g clip-path=\"url(#h)\"><circle fill=\"url(#a)\" cx=\"64\" cy=\"64\" r=\"56\"/><circle fill=\"#FFE79D\" cx=\"40\" cy=\"65\" r=\"19\"/><path fill=\"#766198\" d=\"M5 61L24 75L55 71L80 77H5Z\" /><rect fill=\"url(#b)\" x=\"5\" y=\"77\" width=\"118\" height=\"45\" rx=\"0\"/><path fill=\"none\" d=\"M26 82H56M32 88H48M37 94H44\" stroke=\"#FFDE97\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path fill=\"none\" d=\"M31 36Q35 35 38 39Q39 34 44 33M48 28Q51 28 53 31Q54 27 57 27\" stroke=\"#122440\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path fill=\"url(#c)\" d=\"M74 50H90L96 91H69Z\" /><path fill=\"#E64545\" d=\"M73 60H92L94 71H71Z\" /><rect fill=\"#122440\" x=\"71\" y=\"35\" width=\"22\" height=\"16\" rx=\"0\"/><rect fill=\"#FFE79D\" x=\"75\" y=\"37\" width=\"14\" height=\"11\" rx=\"0\"/><rect fill=\"#122440\" x=\"67\" y=\"48\" width=\"30\" height=\"5\" rx=\"2\"/><path fill=\"#122440\" d=\"M68 35L82 24L96 35Z\" /><rect fill=\"#122440\" x=\"80\" y=\"19\" width=\"4\" height=\"10\" rx=\"2\"/><rect fill=\"#122440\" x=\"80\" y=\"76\" width=\"5\" height=\"10\" rx=\"2\"/><path fill=\"#32416B\" d=\"M128 72L101 84L70 82L46 104L108 122Z\" /><path fill=\"#122440\" d=\"M128 80L102 87L89 98L68 97L52 108L20 114V128H128Z\" /></g></svg>"
+  }
+]

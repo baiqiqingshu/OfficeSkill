@@ -172,6 +172,58 @@ async function zip(files) {
   return new Blob(parts.concat(directory, end), { type: 'application/zip' })
 }
 
+function projectPreview(svg, name) {
+  const title = String(name || '图标').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
+  const src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`
+  const samples = [16, 20, 24, 32, 48, 64, 128, 256].map(size =>
+    `<figure><img src="${src}" width="${size}" height="${size}" alt=""><figcaption>${size} px</figcaption></figure>`
+  ).join('')
+  return `<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${title} · 图标预览</title>
+<style>
+body{margin:2rem auto;padding:0 1rem;max-width:960px;font:16px system-ui;background:#eef1f5;color:#17202e}
+h1{overflow-wrap:anywhere}section{padding:1rem;margin:1rem 0;border-radius:12px;background:white}
+.dark{background:#17202e;color:white}h2{margin:0;font-size:1rem}
+div{display:flex;align-items:end;justify-content:center;flex-wrap:wrap;gap:1rem}
+figure{margin:0;text-align:center}figcaption{margin-top:.5rem;font-size:13px}
+</style>
+<h1>${title}</h1>
+<section><h2>浅色背景</h2><div>${samples}</div></section>
+<section class="dark"><h2>深色背景</h2><div>${samples}</div></section>
+</html>`
+}
+
+export async function projectPack(svg, name, report = '') {
+  const source = validateSVG(svg)
+  const ico = await encode(source, 'ico', 256)
+  const files = [
+    ['source/icon.svg', new Blob([source], { type: SVG_TYPE })],
+    ['windows/icon.ico', ico],
+    ['build/windows/icon.ico', ico],
+    ['web/favicon.svg', await encode(source, 'svg', 512)],
+    ['web/favicon.ico', ico],
+  ]
+  for (const size of [16, 20, 24, 32, 48, 64, 128, 192, 256, 512, 1024]) {
+    const image = await encode(source, 'png', size)
+    if (size !== 192) files.push([`png/${size}.png`, image])
+    if (size === 192 || size === 512) files.push([`web/icon-${size}.png`, image])
+    if (size === 1024) files.push(['build/appicon.png', image])
+  }
+  files.push(['preview.html', new Blob([projectPreview(source, name)], { type: 'text/html;charset=utf-8' })])
+  files.push(['使用说明.txt', new Blob([`请先解压到独立目录，离线打开 preview.html 检查深浅底效果。此包不会自动修改项目，请备份后按需手动复制，不要直接覆盖整个目录。
+
+源文件：source/icon.svg 可重新导入图标库。png/ 下的文件按像素边长命名。
+Windows：windows/icon.ico 包含 16、20、24、32、48、64、128、256 像素图层。
+Wails v2：build/appicon.png（1024 像素）和 build/windows/icon.ico 是常用路径。不同 Wails 版本、模板或构建配置的目录及图标生成规则可能不同，请核对本项目配置和已有资源，按需替换后重新构建。
+Web：将 web/ 中所需文件复制到站点静态资源目录，在网页中用 link rel="icon" 引用 favicon.svg 或 favicon.ico。在 PWA 清单的 icons 中添加 icon-192.png 和 icon-512.png，分别设置 sizes 为 192x192 和 512x512，type 为 image/png，路径按部署位置调整。
+`])])
+  if (report) files.push(['report.txt', new Blob([report], { type: 'text/plain;charset=utf-8' })])
+  return zip(files)
+}
+
 async function read(url) {
   const response = await fetch(url, { redirect: 'error' })
   if (!response.ok) throw new Error(`读取 ${url} 失败（${response.status}）`)

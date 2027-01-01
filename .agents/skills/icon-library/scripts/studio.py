@@ -20,6 +20,13 @@ FILES = {
     "/detail.js": (WEB / "detail.js", "text/javascript"),
     "/detail.css": (WEB / "detail.css", "text/css"),
     "/export.js": (WEB / "export.js", "text/javascript"),
+    "/design": (WEB / "design.html", "text/html"),
+    "/styles.json": (WEB / "styles.json", "application/json"),
+    **{
+        f"/{name}.{ext}": (WEB / f"{name}.{ext}", mime)
+        for name in ("design", "review", "brands")
+        for ext, mime in (("js", "text/javascript"), ("css", "text/css"))
+    },
     "/notices": (ROOT / "THIRD_PARTY_NOTICES.txt", "text/plain"),
 }
 CSP = (

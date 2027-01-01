@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="zh-CN" translate="no">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>设计工作台 · 图标工坊</title>
+  <link rel="stylesheet" href="/design.css">
+  <link rel="stylesheet" href="/review.css">
+  <link rel="stylesheet" href="/brands.css">
+  <script type="module" src="/design.js"></script>
+</head>
+<body spellcheck="false">
+  <header class="top">
+    <a href="/" target="_blank" rel="noopener" title="在新标签打开图库">
+      <svg viewBox="0 0 36 36" aria-hidden="true"><path fill="#2358df" d="M2 9 16 1v15L2 24zM20 20l14-8v15l-14 8z"/><path fill="#739dff" d="M20 1l12 7-12 7zM16 21v14L4 28z"/></svg>
+      图标工坊
+    </a>
+    <nav aria-label="设计工作台">
+      <a href="#styles">风格案例</a>
+      <a href="#compare">方案评审 <span id="count">0/3</span></a>
+      <a href="#brands">品牌资产</a>
+    </nav>
+    <button class="primary" id="upload">导入方案</button>
+    <input type="file" accept=".svg,image/svg+xml" multiple hidden id="files">
+  </header>
+  <main>
+    <section id="styles">
+      <div class="intro">
+        <div><h1>程序图标设计</h1><p>从轮廓、配色与材质找灵感。选择最多三款案例评审，或导入自己的 SVG。</p></div>
+        <input type="search" id="query" aria-label="筛选风格" placeholder="搜索风格、用途或意象" autocomplete="off">
+      </div>
+      <div id="gallery">正在读取本地案例…</div>
+    </section>
+    <section id="compare" hidden>
+      <div class="intro">
+        <div><h1>方案评审</h1><p>并排检查实际像素，写下意见后可导入改稿。方案和评语仅在本页保留，刷新前请导出。</p></div>
+        <button id="report">导出评审记录</button>
+      </div>
+      <div id="board"></div>
+    </section>
+    <section id="brands" hidden></section>
+  </main>
+  <dialog id="editor">
+    <form id="edit-form">
+      <h2>修改 SVG</h2>
+      <p>调色或直接编辑源码。应用后生成新版本，保留旧稿和评语。</p>
+      <div id="edit-preview"><img alt="改稿预览"><div id="colors"></div></div>
+      <textarea id="code" aria-label="SVG 源码" required></textarea>
+      <p id="issue" role="alert"></p>
+      <div class="actions"><button type="button" id="cancel">取消</button><button class="primary">应用改稿</button></div>
+    </form>
+  </dialog>
+  <div id="toast" role="status" hidden></div>
+</body>
+</html>

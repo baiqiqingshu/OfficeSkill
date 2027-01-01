@@ -1,6 +1,6 @@
 ---
 name: icon-library
-description: 内网离线图标库。打开图标浏览器、按分类挑选或批量导出 SVG、PNG、ICO，查找软件、编程语言和部署图标（如 Nginx、K8s、Docker、Java、数据库），设计、改进和预览原创程序图标、应用图标、favicon。
+description: 内网离线图库与程序图标设计。查找软件、语言和部署图标（Nginx、K8s 等），浏览导出 SVG、PNG、ICO；为应用、favicon 设计原创图标，比较多稿、检查实际像素、管理本机品牌资产、导出 Windows / Wails 图标包。
 ---
 
 # 内网图标库
@@ -45,10 +45,25 @@ python scripts/icons.py export lucide:server -o server.svg
 
 ## 设计程序图标
 
-阅读[程序图标设计指南](references/程序图标设计.md)。根据程序用途、投放平台、现有品牌和最小显示尺寸确定一个可辨识的轮廓，绘制独立的原创 SVG。库内图形可用于理解常用隐喻，不把第三方标志套上色块充当自有应用标志。
+先读[程序图标设计指南](references/程序图标设计.md)和[配色与隐喻](references/配色与隐喻.md)。明确核心动作、投放平台、最小尺寸和品牌限制。用 `styles` 从 12 个案例中找参考；不要把已有产品标志或参考图换色冒充原创。根据需求由 Agent 直接绘制三份不同轮廓的独立 SVG，不依赖外部生成服务。针对已选稿的修改或用户只要一稿时按需缩减。
 
 ```sh
-python scripts/preview.py app.svg -o app-preview.html
+python scripts/design.py styles
+python scripts/design.py styles 容器 --json
+python scripts/design.py example iso -o reference.svg
+python scripts/design.py compare A.svg B.svg C.svg -o review.html
+python scripts/preview.py A.svg -o single.html
 ```
 
-检查深浅背景及小尺寸，尤其是负空间是否粘连、视觉重心是否偏移。必要时单独绘制小尺寸版。交付 SVG 源文件、预览页及简短的选型理由；区分已实际目检和仅生成预览。需要 ICO 或 PNG 时，将 SVG 导入图标浏览器转换。平台资产包仍需按目标平台要求打包。
+`compare` 支持两至三稿，输出无需服务的自包含 HTML。也可比较改稿前后的两份 SVG。所有输出使用新文件名。检查实际渲染而不是只读源码；没有目检时标记待评审，不编造审美得分。
+
+### 本机设计工作台
+
+启动浏览器后点「设计工作台」或打开 http://127.0.0.1:47873/design 。使用自定义端口时相应替换。
+
+1. 在「风格案例」查看构图、配色和小尺寸建议，或「导入方案」一次选择最多三份 SVG。源码尽量使用 `viewBox`、基础图形和渐变，元素色值用六位十六进制，避免 CSS、滤镜和外部资源。
+2. 在「方案评审」对照深浅底、灰度、Windows 模拟和像素检测。占用、透明度重心、留白和可见率用于找问题，不是审美评分。按指南逐项填写人工评分和意见，先解决小尺寸误读。
+3. 用「编辑 SVG」调色或修改路径，也可导入改稿。切换版本复核，最多建议三轮。评审状态仅保留在当前页面，离开前保存选中稿并导出评审记录。
+4. 交付选中 SVG、对比页和选型理由。工程资源包包含 Windows 多尺寸 ICO、Wails v2 常用路径、Web 图标、PNG 和预览。默认不附评语。所有尺寸均从所选版本生成；若小尺寸另画，需单独交付并核对集成。先解压到独立目录，不直接覆盖项目。
+
+「品牌资产」只导入有权使用的 SVG。名称、分组、色值、授权备注及 SVG 存在当前浏览器和端口的 IndexedDB，可单独备份、恢复、加入评审。备份是含原图的明文 JSON，应按内部资料保护，不放入公共技能包。更换浏览器或端口前先备份。
