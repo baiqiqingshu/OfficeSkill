@@ -19,6 +19,10 @@
       "path": ".agents/skills/tech-poster"
     },
     {
+      "name": "icon-library",
+      "path": ".agents/skills/icon-library"
+    },
+    {
       "name": "ucd-studio",
       "path": ".agents/skills/ucd-studio",
       "maxFiles": 100

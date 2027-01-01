@@ -9,6 +9,7 @@ on:
       - .agents/skills/project-board/**
       - .agents/skills/ssh-configuration/**
       - .agents/skills/tech-poster/**
+      - .agents/skills/icon-library/**
       - .agents/skills/ucd-studio/**
       - .agents/skills/uml-studio/**
       - .agents/skills/webapp-testing/**
