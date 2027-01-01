@@ -22,6 +22,7 @@ FILES = {
     "/export.js": (WEB / "export.js", "text/javascript"),
     "/design": (WEB / "design.html", "text/html"),
     "/styles.json": (WEB / "styles.json", "application/json"),
+    "/directions.json": (WEB / "directions.json", "application/json"),
     **{
         f"/{name}.{ext}": (WEB / f"{name}.{ext}", mime)
         for name in ("design", "review", "brands")

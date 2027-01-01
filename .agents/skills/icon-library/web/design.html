@@ -17,6 +17,7 @@
     </a>
     <nav aria-label="设计工作台">
       <a href="#styles">风格案例</a>
+      <a href="#directions">六稿选型</a>
       <a href="#compare">方案评审 <span id="count">0/3</span></a>
       <a href="#brands">品牌资产</a>
     </nav>
@@ -24,6 +25,21 @@
     <input type="file" accept=".svg,image/svg+xml" multiple hidden id="files">
   </header>
   <main>
+    <section id="directions" hidden>
+      <div class="intro">
+        <div>
+          <h1>知屿 · AI 知识库</h1>
+          <p>同一款桌面应用，六种识别方式。先看轮廓，再比较任务栏里的辨识度。</p>
+        </div>
+        <button id="save-sheet" disabled>保存离线对照页</button>
+      </div>
+      <div class="view-options">
+        <label><input type="checkbox" id="night"> 深色背景</label>
+        <label><input type="checkbox" id="mono"> 灰度检查</label>
+        <label><input type="checkbox" id="blind"> 隐藏说明</label>
+      </div>
+      <div id="proposals">正在加载六份原稿…</div>
+    </section>
     <section id="styles">
       <div class="intro">
         <div><h1>程序图标设计</h1><p>从轮廓、配色与材质找灵感。选择最多三款案例评审，或导入自己的 SVG。</p></div>

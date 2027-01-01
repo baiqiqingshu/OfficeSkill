@@ -53,6 +53,50 @@ h1 { font-size: clamp(22px, 2vw, 30px); letter-spacing: -.02em; }
 h2 { font-size: 18px; overflow-wrap: anywhere; }
 p { color: var(--muted); margin-top: 5px; }
 #query { width: min(100%, 320px); }
+.view-options, .direction-tools, .task-strip {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(12px, 2vw, 30px);
+}
+.view-options { justify-content: start; margin-bottom: 18px; color: var(--muted); flex-wrap: wrap; }
+.view-options label { cursor: pointer; }
+.view-options input { margin: 0 2px 0 0; vertical-align: middle; }
+#proposals {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  gap: 1px;
+  background: var(--line);
+  overflow: hidden;
+}
+#proposals article { background: white; }
+.direction-art { position: relative; display: grid; place-items: center; padding: 14px; color: var(--muted); background: #fdfdfd; }
+.direction-art b { position: absolute; top: 18px; left: 20px; font-size: 17px; }
+.direction-art img { width: clamp(120px, 15vh, 180px); aspect-ratio: 1; }
+.task-strip { background: #222b3a; height: 58px; }
+#directions:has(#night:checked) .direction-art { background: #171e2c; color: white; }
+#directions:has(#night:checked) .task-strip { background: #eff2f7; }
+#directions:has(#mono:checked) img { filter: grayscale(1); }
+#directions:has(#blind:checked) .direction-text { display: none; }
+.direction-text { text-align: center; padding: 14px 12px 0; }
+.direction-text h2 { font-size: 16px; }
+.direction-text p { font-size: 13px; }
+.direction-tools { padding: 12px; }
+.direction-tools button, .direction-tools a { font: inherit; color: var(--blue); background: transparent; border: none; padding: 4px; text-decoration: none; }
+.direction-tools :is(button,a):hover { text-decoration: underline; }
+@media (min-width: 901px) and (max-height: 950px) {
+  main:has(#directions:not([hidden])) { margin: 16px auto; }
+  #directions .intro, .view-options { margin-bottom: 12px; }
+  .direction-text { padding-top: 10px; }
+  .direction-tools { padding: 6px; }
+}
+@media (max-width: 900px) { #proposals { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) {
+  #proposals { grid-template-columns: 1fr; }
+  .view-options { font-size: 13px; }
+}
 #gallery, #board { display: grid; gap: 20px; align-items: start; }
 #gallery { grid-template-columns: repeat(auto-fit, minmax(min(100%, 275px), 1fr)); }
 #gallery.empty::before { content: "未找到相关案例，试试其他关键词。"; }

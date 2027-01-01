@@ -40,7 +40,7 @@ function illustration(parent, svg, title) {
 }
 
 function switchTab() {
-  const tab = ['#brands', '#compare'].includes(location.hash) ? location.hash.slice(1) : 'styles'
+  const tab = ['#brands', '#compare', '#directions'].includes(location.hash) ? location.hash.slice(1) : 'styles'
   for (const link of document.querySelectorAll('.top nav a')) {
     const id = link.hash.slice(1)
     $(id).hidden = id !== tab
@@ -48,7 +48,57 @@ function switchTab() {
     else link.removeAttribute('aria-current')
   }
   if (tab === 'brands' && !$('brands').childElementCount) mountBrands($('brands'), add, notify)
+  if (tab === 'directions' && !$('proposals').childElementCount) {
+    loadDirections().catch(error => { $('proposals').textContent = error.message })
+  }
   window.scrollTo(0, 0)
+}
+
+async function loadDirections() {
+  const response = await fetch('/directions.json')
+  if (!response.ok) throw new Error('无法读取选型稿，请重启本机图标工坊。')
+  const proposals = await response.json()
+  const grid = $('proposals')
+  grid.replaceChildren()
+  for (const { id, name, idea, svg: source } of proposals) {
+    const svg = validateSVG(source)
+    const tile = node(grid, 'article')
+    const art = node(tile, 'div', null, 'direction-art')
+    node(art, 'b', id)
+    illustration(art, svg, `知屿 ${id}`)
+    const strip = node(tile, 'div', null, 'task-strip')
+    for (const size of [16, 24, 32, 48]) {
+      const img = node(strip, 'img')
+      Object.assign(img, { src: uri(svg), width: size, height: size, alt: `${size} px` })
+      img.title = `${size} px`
+    }
+    const text = node(tile, 'div', null, 'direction-text')
+    node(text, 'h2', name)
+    node(text, 'p', idea)
+    const tools = node(tile, 'div', null, 'direction-tools')
+    const save = node(tools, 'a', '下载 SVG')
+    save.href = uri(svg)
+    save.download = `知屿-${id}.svg`
+    action(tools, '加入评审', () => add({ name: `知屿 ${id}`, svg }))
+  }
+  $('save-sheet').disabled = false
+}
+
+$('save-sheet').onclick = async () => {
+  try {
+    // 只导出公开的六稿，不包含品牌库、当前改稿或评审意见。
+    const sheet = $('directions').cloneNode(true)
+    sheet.hidden = false
+    sheet.querySelectorAll('button').forEach(button => button.remove())
+    const css = await fetch('/design.css')
+    if (!css.ok) throw new Error('无法读取对照页样式')
+    const html = `<!doctype html><html lang="zh-CN"><meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:">
+      <title>知屿 · 程序图标六稿选型</title><style>${await css.text()}</style>
+      <main>${sheet.outerHTML}</main></html>`
+    download(new Blob([html], { type: 'text/html;charset=utf-8' }), '知屿-六稿选型.html')
+  } catch (error) { notify(error.message) }
 }
 
 async function loadGallery() {
