@@ -16,7 +16,7 @@ OfficeSkill 是一个集中维护的 **AI Agent 技能库**。你可以让 Agent
 
 ## 按任务选技能
 
-仓库收录 **18 个入口**。下表中的 13 个技能和 1 个兼容入口随统一包发布；另外 4 个可从仓库单独安装。
+仓库收录 **17 个技能**。下表中的 13 个技能随统一包发布；另外 4 个可从仓库单独安装。
 
 | 场景 | Skill | 可以交给它的任务 |
 | --- | --- | --- |
@@ -33,7 +33,6 @@ OfficeSkill 是一个集中维护的 **AI Agent 技能库**。你可以让 Agent
 | 学习 | [ai-study](.agents/skills/ai-study/SKILL.md) | 按专题整理本地知识库、笔记和学习总结 |
 | 协作 | [task-handoff](.agents/skills/task-handoff/SKILL.md) | 手动调用 `/task-handoff`，生成本地交接文档 |
 | 协作 | [task-resume](.agents/skills/task-resume/SKILL.md) | 在新会话中用 `/task-resume` 读取交接文档，核对现场后继续任务 |
-| 兼容 | [factory-board](.agents/skills/factory-board/SKILL.md) | 保留旧看板命令，需同时安装 `project-board`；新项目直接使用后者 |
 
 ### 仅从仓库安装
 

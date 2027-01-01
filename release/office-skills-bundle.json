@@ -11,10 +11,6 @@
       "path": ".agents/skills/project-board"
     },
     {
-      "name": "factory-board",
-      "path": ".agents/skills/factory-board"
-    },
-    {
       "name": "ssh-configuration",
       "path": ".agents/skills/ssh-configuration"
     },
