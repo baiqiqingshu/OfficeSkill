@@ -147,6 +147,20 @@ func (cfg catalogConfig) discover() catalogView {
 	return view
 }
 
+func readCatalogConfig(file string) (catalogConfig, error) {
+	cfg := &catalogConfig{[]string{}, []string{}, []string{}}
+	if err := readJSON(file, &cfg); err != nil && !os.IsNotExist(err) {
+		return catalogConfig{}, err
+	}
+	if cfg == nil {
+		return catalogConfig{}, errors.New("catalog.json 必须是 JSON 对象")
+	}
+	if cfg.Scans == nil {
+		cfg.Scans = []string{}
+	}
+	return *cfg, nil
+}
+
 // Serialize read-modify-replace across processes as well as goroutines.
 // Only publish a fresh immutable view once the config change has succeeded.
 func (c *catalog) update(op, arg string) (catalogView, error) {
@@ -158,12 +172,9 @@ func (c *catalog) update(op, arg string) (catalogView, error) {
 	}
 	defer lock.Close()
 	file := filepath.Join(c.dir, "catalog.json")
-	cfg := catalogConfig{[]string{}, []string{}, []string{}}
-	if err := readJSON(file, &cfg); err != nil && !os.IsNotExist(err) {
+	cfg, err := readCatalogConfig(file)
+	if err != nil {
 		return catalogView{}, err
-	}
-	if cfg.Scans == nil {
-		cfg.Scans = []string{}
 	}
 	selected := ""
 	switch op {

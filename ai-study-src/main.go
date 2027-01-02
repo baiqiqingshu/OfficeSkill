@@ -21,6 +21,7 @@ const usage = `用法:
   ai-study.exe init DIR [--demo]                      在新目录或空目录创建知识库
   ai-study.exe [start | serve | --desktop] [--root DIR] [--scan DIR ...] [--port N]
   ai-study.exe stop
+  ai-study.exe libraries                              离线只读列出当前用户的知识库（JSON，无参数）
   ai-study.exe --root DIR state
   ai-study.exe --root DIR migrate                     备份 v1/v2 并迁移到 v3 Markdown
   ai-study.exe --root DIR apply [UTF8文件]
@@ -158,6 +159,22 @@ func run(args []string) error {
 		command = args[2]
 	}
 	switch command {
+	case "libraries":
+		if len(args) != 1 {
+			return errors.New(usage)
+		}
+		dir, err := serviceDirPath()
+		if err != nil {
+			return err
+		}
+		if err := checkDir(dir); err != nil && !os.IsNotExist(err) {
+			return err
+		}
+		cfg, err := readCatalogConfig(filepath.Join(dir, "catalog.json"))
+		if err != nil {
+			return err
+		}
+		return json.NewEncoder(os.Stdout).Encode(map[string][]library{"libraries": cfg.discover().Libraries})
 	case "state", "migrate", "apply", "search", "doctor":
 	default:
 		return runService(args)

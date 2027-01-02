@@ -21,12 +21,19 @@ type instance struct {
 	Token string `json:"token"`
 }
 
-func serviceDir() (string, error) {
+func serviceDirPath() (string, error) {
 	base, err := os.UserConfigDir()
 	if err != nil {
 		return "", err
 	}
-	dir := filepath.Join(base, "ai-study")
+	return filepath.Join(base, "ai-study"), nil
+}
+
+func serviceDir() (string, error) {
+	dir, err := serviceDirPath()
+	if err != nil {
+		return "", err
+	}
 	if err := os.MkdirAll(dir, 0700); err != nil {
 		return "", err
 	}
