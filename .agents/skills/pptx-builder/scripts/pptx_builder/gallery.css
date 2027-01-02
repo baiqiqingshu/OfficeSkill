@@ -66,10 +66,9 @@ figcaption b { min-width:0; overflow:hidden; white-space:nowrap; text-overflow:e
 .surface table { table-layout:fixed; border-collapse:collapse }
 .surface td,.surface th { padding:0; white-space:pre-wrap; overflow-wrap:anywhere }
 .surface img { display:block }
-.canvas.grid {
-  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
-  background-size:18px 18px; box-shadow:0 0 0 1px var(--canvas-line);
-}
+.canvas.comp-page { background:#fff; border-radius:0 }
+.component-focus { position:absolute; pointer-events:none; outline:3px dashed #3271c2; outline-offset:7px; visibility:hidden }
+.slide-open:is(:hover,:focus-visible) .component-focus, dialog .component-focus { visibility:visible }
 .tabs { display:flex; margin-bottom:20px }
 .tab { display:flex; align-items:center; text-align:left; overflow-wrap:anywhere }
 .tab .n { white-space:nowrap }
@@ -82,14 +81,14 @@ h2 { font-size:18px }
 .find { display:flex; flex-wrap:wrap; align-items:center; gap:8px 16px; margin-bottom:18px }
 input[type=search] { background:white; border:1px solid var(--edge); padding:8px 12px; border-radius:5px; width:min(100%,290px) }
 .lib-group { margin-bottom:36px }
-.comp-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr)); gap:20px }
-.comp-card { background:white; padding:18px; box-shadow:var(--shadow); border-radius:4px; display:flex; flex-direction:column; gap:12px; overflow-wrap:anywhere; min-width:0 }
+.comp-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,430px),1fr)); gap:28px 22px }
+.comp-card { display:flex; flex-direction:column; gap:9px; overflow-wrap:anywhere; min-width:0 }
+.comp-card .slide-open { order:-1; border-radius:0; aspect-ratio:16/9; grid-template-rows:minmax(0,1fr) }
 .comp-head { display:flex; gap:8px; align-items:baseline; flex-wrap:wrap }
 .comp-name { font-weight:600 }
 .comp-size { margin-left:auto }
 .comp-sig { font-family:var(--mono) }
 .req { color:#b3372f }
-.fit { min-height:96px; display:flex; align-items:center; justify-content:center; overflow:hidden; flex:1 }
 summary { cursor:pointer }
 pre { max-height:240px; overflow:auto; background:#f5f7fa; padding:10px }
 .copy { color:var(--blue); font-size:13px; font-weight:600 }

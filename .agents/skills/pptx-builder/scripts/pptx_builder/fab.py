@@ -18,13 +18,14 @@ PAGES = (
     "architecture", "tradeoff", "sequence", "trace", "evidence",
     "metrics", "milestones", "risks", "decision", "ucd", "uml", "compare",
     "matrix", "rollout", "contract",
+    "briefing", "rules", "budget", "retro", "layers",
 )
 SCENES = {
-    "walkthrough": ("cover", "flow", "console", "exceptions", "ucd", "compare", "trace", "evidence"),
-    "requirements": ("cover", "scope", "flow", "matrix", "exceptions", "ucd", "acceptance", "decision"),
-    "solution": ("cover", "architecture", "tradeoff", "contract", "uml", "sequence", "compare", "exceptions", "decision"),
-    "progress": ("cover", "metrics", "milestones", "evidence", "risks", "rollout", "decision"),
-    "sharing": ("cover", "flow", "compare", "uml", "sequence", "trace", "tradeoff", "evidence"),
+    "walkthrough": ("cover", "briefing", "flow", "console", "exceptions", "ucd", "compare", "trace", "evidence"),
+    "requirements": ("cover", "scope", "flow", "rules", "matrix", "exceptions", "ucd", "acceptance", "decision"),
+    "solution": ("cover", "architecture", "tradeoff", "budget", "contract", "uml", "sequence", "compare", "exceptions", "decision"),
+    "progress": ("cover", "metrics", "milestones", "evidence", "retro", "risks", "rollout", "decision"),
+    "sharing": ("cover", "flow", "compare", "uml", "sequence", "trace", "layers", "tradeoff", "evidence"),
     "all": PAGES,
 }
 TITLES = {

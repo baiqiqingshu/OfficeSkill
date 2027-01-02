@@ -731,3 +731,98 @@
   </main>
   <footer>500 ms 适用于放行指令回执，不是放行前的设备状态查询时限（30 秒）。首发列展示 EAP 台账记录，并非 MES 已收到回执。</footer>
 </section>
+<!-- page: briefing -->
+<section class="slide">
+  <header><div>需求串讲 / 5W1H</div><div>$page</div></header>
+  <h1 data-role="title">刻蚀进站时，谁来拦下配方错配的批次？</h1>
+  <main class="fb-brief">
+    <div class="fb-questions">
+      <div><b>WHY　为什么拦截</b><p>工单核准 ET-A03，机台却加载了<br>ET-A02，继续加工会用错配方。</p></div>
+      <div><b>WHAT　拦截什么</b><p>锁定批次 W240618 的 25 片晶圆，<br>禁止下发放行指令。</p></div>
+      <div><b>WHO　谁来处理</b><p>操作员登记现场情况，工艺组纠正<br>配方，质量授权人发起复核。</p></div>
+    </div>
+    <div class="fb-hub"><div><div>配方不符</div><b>H02</b><div>保持 Hold</div></div></div>
+    <div class="fb-questions">
+      <div><b>WHERE　在哪里校验</b><p>MES 刻蚀站放行台，当前工序为<br>ETCH03，目标机台为 ET-07。</p></div>
+      <div><b>WHEN　何时校验</b><p>扫码进站后、机台启动前校验。<br>纠正配方后，复核时再查一次。</p></div>
+      <div><b>HOW　怎样恢复</b><p>MES 重新读取机台状态与配方，<br>全部匹配才写入放行流水。</p></div>
+    </div>
+  </main>
+  <footer><b>验收线索</b>　｜　从异常单 Q0618-17 查看错配时的两个版本，再核对复核请求是否关联原单。</footer>
+</section>
+<!-- page: rules -->
+<section class="slide">
+  <header><div>需求评审 / DECISION TABLE</div><div>$page</div></header>
+  <h1 data-role="title">按顺序检查四个条件，首个失败项决定锁批原因</h1>
+  <main class="fb-rules">
+    <div class="rv-between"><b class="rv-key">进站判定　/　每列为一条路径</b><div class="rv-label">自上而下检查　　通过 → 继续　　失败 → 停止　　— 未检查</div></div>
+    <div class="fb-tests">
+      <b>检查顺序</b><b>工序错误</b><b>查询超时</b><b>未就绪</b><b>配方错配</b><b>全部通过</b>
+      <div>01　工序为 ETCH03</div><strong>失败</strong><span>通过</span><span>通过</span><span>通过</span><span>通过</span>
+      <div>02　限时内收到状态回执</div><div>—</div><strong>失败</strong><span>通过</span><span>通过</span><span>通过</span>
+      <div>03　机台 ET-07 已就绪</div><div>—</div><div>—</div><strong>失败</strong><span>通过</span><span>通过</span>
+      <div>04　实读配方为 ET-A03</div><div>—</div><div>—</div><div>—</div><strong>失败</strong><span>通过</span>
+      <b>判定结果</b><b>H01</b><b>H03</b><b>H04</b><b>H02</b><b>放行</b>
+    </div>
+    <div><b class="rv-stop">边界用例　</b>第 30 秒仍无回执，按 H03 锁批。第 31 秒即使收到匹配配方，也不能改判为放行。</div>
+  </main>
+  <footer>本表假定批次与机台已绑定。H01 不发起设备查询；H03、H04 均不再比较配方。所有失败路径的放行流水均为 0 条。</footer>
+</section>
+<!-- page: budget -->
+<section class="slide">
+  <header><div>方案评审 / LATENCY BUDGET</div><div>$page</div></header>
+  <h1 data-role="title">启用台账后，峰值请求的 P95 还剩 12 ms 余量</h1>
+  <main class="fb-budget">
+    <div class="rv-between"><b>端到端延时预算　/　毫秒</b><div class="rv-label">模拟 ET-07　　200 请求 / 秒　　每组 120,000 次首发</div></div>
+    <div class="fb-equation">
+      <div><b>100</b><div>评审上限</div></div><div>−</div>
+      <div><b>82</b><div>关闭台账的 P95</div></div><div>−</div>
+      <div><b>6</b><div>启用前后之差</div></div><div>=</div>
+      <div class="rv-key"><b>12</b><div>剩余预算</div></div>
+    </div>
+    <div class="fb-scale"><div>0</div><div>82</div><div>88</div><div>100 ms</div></div>
+    <div class="fb-track"><div>基线　82%</div><div>6%</div><div>余量　12%</div></div>
+    <div class="fb-reading">
+      <div><b>如何计算增量</b><p>启用台账后 P95 为 88 ms，比基线多 6 ms。<br>这是两组分位数的差值，不是单次写库耗时。</p></div>
+      <div><b>何时需要重测</b><p>若增加同步校验，须按同一负载重测端到端 P95，<br>确认从 MES 首发到收到回执仍不超过 100 ms。</p></div>
+    </div>
+  </main>
+  <footer>模拟实验未注入超时。100 ms 是性能评审目标；500 ms 是 MES 等待放行回执的超时阈值，不能纳入可用预算。</footer>
+</section>
+<!-- page: retro -->
+<section class="slide">
+  <header><div>进度复盘 / KPT</div><div>$page</div></header>
+  <h1 data-role="title">保留逐批核对，W22 重点回放 12 批异常</h1>
+  <main class="fb-retro">
+    <aside>
+      <div>KEEP　/　保留</div>
+      <b>97.5%</b>
+      <div>第 5 轮自动放行率</div>
+      <div class="fb-ratio"><i></i></div>
+      <div>468 批放行　/　共 480 批</div>
+      <p>继续按批次号核对 MES 状态与机台日志，单独追踪未自动放行的批次。</p>
+    </aside>
+    <div class="fb-actions">
+      <b>PROBLEM　/　风险</b><div></div><b class="rv-key">TRY　/　下轮验证</b>
+      <div><b>8 批查询超时</b><p>迟到回执可能覆盖锁批状态。</p></div><div>→</div>
+      <div><b>自动化组　/　R-01</b><p>在锁批后补入成功回执，核对<br>8 批是否全部保持 Hold。</p></div>
+      <div class="rv-rule"></div>
+      <div><b>4 批配方错配</b><p>机台可能按旧版配方启动。</p></div><div>→</div>
+      <div><b>工艺组　/　R-02</b><p>逐批比对工单与配方版本，查<br>启动日志，确认 4 批均未启动。</p></div>
+    </div>
+  </main>
+  <footer><b>W22 复核</b>　｜　质量组逐批签认回放结果。两项 P1 全部销项后，才能提交 W23 厂务会审议扩线。</footer>
+</section>
+<!-- page: layers -->
+<section class="slide">
+  <header><div>技术分享 / DIKW</div><div>$page</div></header>
+  <h1 data-role="title">从两次请求的日志判断：是否还要下发机台指令？</h1>
+  <main class="fb-layers">
+    <div class="rv-between"><b class="rv-key">自下而上读取　↑　从原始事件到操作决策</b><div class="rv-label">指令键　W240618 : ETCH03 : 02</div></div>
+    <div class="fb-level"><b>W　决策</b><div>如何处置</div><p>向 MES 返回原回执 ACK-09，不再下发 CMD-37。</p></div>
+    <div class="fb-level"><b>K　知识</b><div>为何能复用</div><p>台账已提交成功回执。相同指令键的重试可直接读取结果。</p></div>
+    <div class="fb-level"><b>I　信息</b><div>关联后发现什么</div><p>REQ-81 和 REQ-82 共用一个指令键，机台只执行了一次。</p></div>
+    <div class="fb-level"><b>D　数据</b><div>日志记录了什么</div><p>+076 ms　机台回报 ACK-09　　+082 ms　台账保存成功<br>+500 ms　MES 等待超时　　　 +501 ms　发起 REQ-82</p></div>
+  </main>
+  <footer><b>决策边界</b>　｜　若台账仍显示处理中，不能推断机台已成功执行。先查机台状态，再决定后续处置。</footer>
+</section>

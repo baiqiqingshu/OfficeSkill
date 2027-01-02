@@ -797,3 +797,117 @@ body.blueprint {
   background: var(--soft);
   font-size: 18px;
 }
+
+.fb-brief {
+  display: grid;
+  grid-template-columns: 360px 432px 360px;
+  align-items: center;
+}
+.fb-questions { display: grid; gap: 38px; }
+.fb-questions:first-child { text-align: right; }
+.fb-questions b, .fb-reading b {
+  display: block;
+  color: var(--accent);
+  font-size: 22px;
+  line-height: 42px;
+}
+.fb-questions p, .fb-reading p, .fb-actions p { font-size: 19px; line-height: 31px; }
+.fb-hub, .fb-hub > div {
+  display: grid;
+  place-content: center;
+  border-radius: 50%;
+  text-align: center;
+}
+.fb-hub { width: 340px; height: 340px; margin: auto; background: var(--soft); }
+.fb-hub > div { width: 236px; height: 236px; background: var(--band); color: #fff; }
+.fb-hub b { font: bold 68px/86px Arial, sans-serif; }
+
+.fb-rules { display: grid; grid-template-rows: 54px 362px 64px; align-items: center; }
+.fb-tests {
+  display: grid;
+  grid-template-columns: 292px repeat(5, 172px);
+  grid-template-rows: repeat(6, 58px);
+  text-align: center;
+  line-height: 58px;
+}
+.fb-tests > :nth-child(6n+1) { text-align: left; padding-left: 16px; }
+.fb-tests b { background: var(--panel); }
+.fb-tests b:nth-child(-n+6) { background: var(--ink); color: var(--paper); }
+.fb-tests span { color: var(--accent); background: var(--soft); }
+.fb-tests strong { background: var(--warn); color: #fff; }
+.fb-tests b:last-child { background: var(--accent); color: #fff; }
+
+.fb-budget { display: grid; grid-template-rows: 48px 162px 40px 58px 172px; }
+.fb-equation {
+  display: grid;
+  grid-template-columns: 240px 64px 240px 64px 240px 64px 240px;
+  align-items: center;
+  text-align: center;
+}
+.fb-equation > div:nth-child(even) { font: 48px Arial, sans-serif; color: var(--muted); }
+.fb-equation b { display: block; font: bold 66px/84px Arial, sans-serif; }
+.fb-scale, .fb-track {
+  width: 1100px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: 902px 66px 132px;
+}
+.fb-scale {
+  grid-template-columns: 892px 66px 66px 76px;
+  font: 18px/40px Consolas, monospace;
+  color: var(--muted);
+}
+.fb-scale > div:last-child { text-align: right; }
+.fb-track { line-height: 58px; text-align: center; font-weight: 700; color: #fff; }
+.fb-track > div:first-child { background: var(--ink); }
+.fb-track > div:nth-child(2) { background: var(--accent); }
+.fb-track > div:last-child { background: var(--soft); color: var(--accent); }
+.fb-reading {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 56px;
+  align-items: center;
+  padding: 0 26px;
+}
+
+.fb-retro { display: grid; grid-template-columns: 360px 744px; gap: 48px; padding: 16px 0; }
+.fb-retro aside { background: var(--band); color: #fff; padding: 32px; }
+.fb-retro aside b { display: block; margin-top: 20px; font: bold 76px/92px Arial, sans-serif; }
+.fb-ratio { height: 10px; margin: 22px 0 12px; background: var(--signal); }
+.fb-ratio i { display: block; width: 97.5%; height: 10px; background: var(--light); }
+.fb-retro aside p { margin-top: 36px; font-size: 19px; line-height: 32px; }
+.fb-actions {
+  display: grid;
+  grid-template-columns: 280px 104px 360px;
+  grid-template-rows: 65px 191px 1px 191px;
+  align-items: center;
+}
+.fb-actions .rv-rule { grid-column: 1 / -1; }
+.fb-actions > div > b { display: block; font-size: 24px; line-height: 50px; }
+.fb-actions > div:nth-child(5), .fb-actions > div:nth-child(9) {
+  color: var(--accent);
+  font-size: 42px;
+  text-align: center;
+}
+
+.fb-layers { display: grid; grid-template-rows: 60px repeat(4, 105px); }
+.fb-level {
+  display: grid;
+  grid-template-columns: 320px 216px 616px;
+  align-items: center;
+}
+.fb-level b {
+  margin-left: auto;
+  width: 310px;
+  text-align: right;
+  padding-right: 30px;
+  line-height: 94px;
+  background: var(--panel);
+  font-size: 24px;
+}
+.fb-level:nth-child(2) b { width: 154px; background: var(--accent); color: #fff; }
+.fb-level:nth-child(3) b { width: 206px; background: var(--ink); color: #fff; }
+.fb-level:nth-child(4) b { width: 258px; background: var(--soft); }
+.fb-level > div { padding-left: 32px; font-weight: 700; }
+.fb-level p { font-size: 19px; line-height: 34px; }
+.fb-level:nth-child(2) p { color: var(--accent); font-weight: 700; }

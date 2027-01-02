@@ -283,6 +283,48 @@
       "html": "<div style='position:absolute;left:0;top:0;width:100%;height:100%;background-color:#F5F8FB'><div data-slot='stage' style='position:absolute;left:20px;top:14px;width:320px;height:34px;font-size:18px;color:#17324D;font-weight:bold'></div><div data-slot='share' style='position:absolute;left:20px;top:50px;width:320px;height:78px;font-family:Arial;font-size:54px;color:#145D93;font-weight:bold'></div><div data-slot='scope' style='position:absolute;left:20px;top:132px;width:320px;height:34px;font-size:19px;color:#17324D;font-weight:bold'></div><div style='position:absolute;left:20px;top:172px;width:320px;height:2px;background-color:#C5D3DF'></div><div data-slot='gate' style='position:absolute;left:20px;top:186px;width:320px;height:62px;font-size:17px;color:#17324D;line-height:1.45'></div></div>"
     },
     {
+      "id": "fab-rate",
+      "name": "比例计算式",
+      "description": "比例口径（1152×216）：深色结果块 = 分子 / 分母 × 100%，右侧标注统计范围。各项独立编辑，结果需自行计算。",
+      "size": {"width": 1152, "height": 216},
+      "inputs": {
+        "metric": {"type": "text", "required": true, "description": "指标名，≤10 字"},
+        "rate": {"type": "text", "required": true, "description": "计算结果，含百分号，如 96.0%"},
+        "numerator": {"type": "text", "required": true, "description": "分子名称及数量，≤15 字"},
+        "denominator": {"type": "text", "required": true, "description": "分母名称及数量，≤15 字"},
+        "scope": {"type": "text", "required": true, "description": "统计范围，≤14 字"},
+        "note": {"type": "richtext", "required": true, "description": "去重或排除规则，≤42 字"}
+      },
+      "html": "<section style='position:absolute;left:0;top:0;width:100%;height:100%;background-color:#F5F8FB'><div style='position:absolute;left:0;top:0;width:256px;height:216px;background-color:#145D93'></div><div data-slot='metric' style='position:absolute;left:12px;top:42px;width:232px;height:36px;font-size:19px;font-weight:bold;color:#FFFFFF;text-align:center;vertical-align:middle'></div><div data-slot='rate' style='position:absolute;left:8px;top:80px;width:240px;height:90px;font-family:Arial;font-size:56px;font-weight:bold;color:#FFFFFF;text-align:center;vertical-align:middle'></div><div style='position:absolute;left:266px;top:68px;width:64px;height:80px;font-size:44px;color:#145D93;text-align:center;vertical-align:middle'>=</div><div data-slot='numerator' style='position:absolute;left:340px;top:36px;width:332px;height:60px;font-size:20px;font-weight:bold;color:#145D93;text-align:center;vertical-align:middle'></div><div style='position:absolute;left:340px;top:106px;width:332px;height:3px;background-color:#1476B9'></div><div data-slot='denominator' style='position:absolute;left:340px;top:120px;width:332px;height:60px;font-size:20px;color:#17324D;text-align:center;vertical-align:middle'></div><div style='position:absolute;left:684px;top:72px;width:148px;height:72px;font-family:Arial;font-size:32px;font-weight:bold;color:#145D93;text-align:center;vertical-align:middle'>× 100%</div><div style='position:absolute;left:848px;top:30px;width:2px;height:156px;background-color:#C5D3DF'></div><div data-slot='scope' style='position:absolute;left:874px;top:34px;width:260px;height:36px;font-size:17px;font-weight:bold;color:#145D93'></div><div data-slot='note' style='position:absolute;left:874px;top:82px;width:260px;height:104px;font-size:17px;color:#17324D;line-height:1.5'></div></section>"
+    },
+    {
+      "id": "fab-kpt",
+      "name": "KPT 班次复盘",
+      "description": "复盘图（1152×312）：左侧 K、P 两节点汇入 T，右侧逐行对应保留做法、问题证据与下班次试验。适合单一异常的交接。",
+      "size": {"width": 1152, "height": 312},
+      "inputs": {
+        "keep": {"type": "richtext", "required": true, "description": "保留的有效做法及结果，≤52 字"},
+        "problem": {"type": "richtext", "required": true, "description": "问题及影响，≤52 字"},
+        "trial": {"type": "richtext", "required": true, "description": "谁在何时试什么、如何验收，≤52 字"}
+      },
+      "html": "<section style='position:absolute;left:0;top:0;width:100%;height:100%'><div style='position:absolute;left:0;top:0;width:344px;height:312px;background-color:#F5F8FB'></div><div style='position:absolute;left:84px;top:112px;width:4px;height:42px;background-color:#3F92CC'></div><div style='position:absolute;left:256px;top:112px;width:4px;height:42px;background-color:#3F92CC'></div><div style='position:absolute;left:84px;top:154px;width:176px;height:4px;background-color:#3F92CC'></div><div style='position:absolute;left:170px;top:158px;width:4px;height:30px;background-color:#3F92CC'></div><div style='position:absolute;left:42px;top:24px;width:88px;height:88px;border-radius:44px;background-color:#E4EFF8;font-family:Arial;font-size:42px;font-weight:bold;color:#145D93;text-align:center;vertical-align:middle'>K</div><div style='position:absolute;left:214px;top:24px;width:88px;height:88px;border-radius:44px;background-color:#F9E9E7;font-family:Arial;font-size:42px;font-weight:bold;color:#B3372F;text-align:center;vertical-align:middle'>P</div><div style='position:absolute;left:122px;top:188px;width:100px;height:100px;border-radius:50px;background-color:#145D93;font-family:Arial;font-size:48px;font-weight:bold;color:#FFFFFF;text-align:center;vertical-align:middle'>T</div><div style='position:absolute;left:376px;top:0;width:154px;height:100px;font-size:19px;font-weight:bold;color:#145D93;vertical-align:middle'>Keep　保留</div><div data-slot='keep' style='position:absolute;left:542px;top:10px;width:594px;height:80px;font-size:18px;color:#17324D;line-height:1.45;vertical-align:middle'></div><div style='position:absolute;left:376px;top:102px;width:776px;height:2px;background-color:#C5D3DF'></div><div style='position:absolute;left:376px;top:106px;width:154px;height:100px;font-size:19px;font-weight:bold;color:#B3372F;vertical-align:middle'>Problem　问题</div><div data-slot='problem' style='position:absolute;left:542px;top:116px;width:594px;height:80px;font-size:18px;color:#17324D;line-height:1.45;vertical-align:middle'></div><div style='position:absolute;left:376px;top:208px;width:776px;height:2px;background-color:#C5D3DF'></div><div style='position:absolute;left:376px;top:212px;width:154px;height:100px;font-size:19px;font-weight:bold;color:#145D93;vertical-align:middle'>Try　试行</div><div data-slot='trial' style='position:absolute;left:542px;top:222px;width:594px;height:80px;font-size:18px;color:#17324D;line-height:1.45;vertical-align:middle'></div></section>"
+    },
+    {
+      "id": "fab-stairs",
+      "name": "三级放行阶梯",
+      "description": "三级递进条件（1152×360）：自左向右抬升的三级台阶，台面上标责任人或证据，阶内写动作。适合展示必须逐级满足的条件，不表示数量。",
+      "size": {"width": 1152, "height": 360},
+      "inputs": {
+        "first": {"type": "text", "required": true, "description": "第一级责任人与环节，≤14 字"},
+        "firstGate": {"type": "richtext", "required": true, "description": "基础条件，≤32 字"},
+        "second": {"type": "text", "required": true, "description": "第二级责任人与环节，≤14 字"},
+        "secondGate": {"type": "richtext", "required": true, "description": "复核条件，≤32 字"},
+        "third": {"type": "text", "required": true, "description": "第三级责任人与环节，≤14 字"},
+        "thirdGate": {"type": "richtext", "required": true, "description": "最终执行条件，≤32 字"}
+      },
+      "html": "<section style='position:absolute;left:0;top:0;width:100%;height:100%'><div data-slot='first' style='position:absolute;left:20px;top:178px;width:344px;height:44px;font-size:21px;font-weight:bold;color:#145D93;vertical-align:middle'></div><div style='position:absolute;left:0;top:232px;width:384px;height:128px;background-color:#E4EFF8'></div><div data-slot='firstGate' style='position:absolute;left:20px;top:246px;width:344px;height:70px;font-size:18px;color:#17324D;line-height:1.45'></div><div style='position:absolute;left:20px;top:316px;width:80px;height:42px;font-family:Arial;font-size:28px;font-weight:bold;color:#145D93'>01</div><div data-slot='second' style='position:absolute;left:404px;top:94px;width:344px;height:44px;font-size:21px;font-weight:bold;color:#145D93;vertical-align:middle'></div><div style='position:absolute;left:384px;top:148px;width:384px;height:212px;background-color:#1476B9'></div><div data-slot='secondGate' style='position:absolute;left:404px;top:162px;width:344px;height:70px;font-size:18px;color:#FFFFFF;line-height:1.45'></div><div style='position:absolute;left:404px;top:274px;width:110px;height:80px;font-family:Arial;font-size:54px;font-weight:bold;color:#FFFFFF'>02</div><div data-slot='third' style='position:absolute;left:788px;top:10px;width:344px;height:44px;font-size:21px;font-weight:bold;color:#145D93;vertical-align:middle'></div><div style='position:absolute;left:768px;top:64px;width:384px;height:296px;background-color:#145D93'></div><div data-slot='thirdGate' style='position:absolute;left:788px;top:78px;width:344px;height:70px;font-size:18px;color:#FFFFFF;line-height:1.45'></div><div style='position:absolute;left:788px;top:232px;width:160px;height:120px;font-family:Arial;font-size:80px;font-weight:bold;color:#FFFFFF'>03</div></section>"
+    },
+    {
       "id": "honor-item",
       "name": "成果条目",
       "description": "获奖/成果陈列行（1152×116）：左侧 64px 图标位 + 20px 成果名 + 15px 说明，右侧等级胶囊（淡红底红字）+ 右下元信息。纵向叠 2–4 条；icon 可传 images/icons/award.png 等；title ≤24 字，text ≤48 字，level ≤6 字，meta ≤24 字。",

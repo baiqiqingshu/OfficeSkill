@@ -40,7 +40,7 @@
       if (contentRect.width) scale(target.querySelector(".canvas"), contentRect.width);
     }
   });
-  all(".slide-open,.fit").forEach(el => observer.observe(el));
+  all(".slide-open").forEach(el => observer.observe(el));
 
   function press(selector, current) {
     all(selector).forEach(button => button.setAttribute("aria-pressed", button === current));
@@ -99,13 +99,19 @@
   });
 
   // Only legacy previews use the component library's canonical hex substitution.
-  const nodes = all("#legacy .surface [style]").map(node => [node, node.getAttribute("style")]);
+  const nodes = all("#legacy .surface [style]").map(node => [node, node.getAttribute("style"), !!node.closest(".comp-page")]);
   function theme(id) {
-    const palette = new Map(Object.entries(base).map(([token, hex]) => [hex, themes[id].colors[token]]));
-    for (const [node, original] of nodes) {
+    const colors = themes[id].colors;
+    const palette = new Map(Object.entries(base).map(([token, hex]) => [hex, colors[token]]));
+    // Graphite's light text is designed for dark slides. Use its darker fills on white paper.
+    const paper = id === "graphite" ? new Map([
+      [base.INK, colors.BG_SOFT], [base.ACCENT, colors.ACCENT_FILL], [base.ACCENT_D, colors.ACCENT_FILL_D],
+      [base.ACCENT_FILL, colors.ACCENT_FILL], [base.ACCENT_FILL_D, colors.ACCENT_FILL_D]
+    ]) : palette;
+    for (const [node, original, component] of nodes) {
       node.setAttribute("style", original.replace(/#[a-f\d]{6}\b|#[a-f\d]{3}\b/gi, hex => {
         const full = hex.length === 4 ? hex.replace(/[^#]/g, "$&$&") : hex;
-        return palette.get(full.toUpperCase()) || hex;
+        return (component ? paper : palette).get(full.toUpperCase()) || hex;
       }));
     }
     document.body.dataset.theme = id;

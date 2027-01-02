@@ -1,0 +1,139 @@
+{
+  "schemaVersion": 1,
+  "title": "刻蚀站配方错配复盘｜6 月 18 日早班",
+  "theme": "navy",
+  "libraries": ["studio"],
+  "pageCount": 3,
+  "masterRegions": {"detect": true, "titleHeight": 104, "footerHeight": 32},
+  "pages": [
+    {
+      "id": "first-pass",
+      "masterSlide": 1,
+      "elements": [
+        {
+          "id": "head",
+          "component": "studio/num-header",
+          "region": "title",
+          "box": {"x": 64, "y": 16, "w": 1152, "h": 84},
+          "inputs": {"num": "01", "title": "刻蚀站首检拦截两批配方错配晶圆", "meta": "6 月 18 日早班　/　虚构案例"}
+        },
+        {
+          "id": "rate",
+          "component": "studio/fab-rate",
+          "box": {"x": 64, "y": 124, "w": 1152, "h": 216},
+          "inputs": {
+            "metric": "首检放行率",
+            "rate": "96.0%",
+            "numerator": "首次校验通过 48 批",
+            "denominator": "提交校验 50 批",
+            "scope": "ETCH03　/　08:00–16:00",
+            "note": "每个批号只统计首次校验。纠正配方后的重试不计入分母，也不改变首检结果。"
+          }
+        },
+        {
+          "id": "lot-a",
+          "component": "studio/batch-status",
+          "box": {"x": 64, "y": 364, "w": 1152, "h": 88},
+          "inputs": {
+            "batch": "W240618",
+            "product": "PMIC-A1　/　25 片",
+            "version": "实读 ET-A02",
+            "stage": "ET-07 · 08:42",
+            "status": [{"text": "H02 拦截", "color": "#B3372F"}]
+          }
+        },
+        {
+          "id": "lot-b",
+          "component": "studio/batch-status",
+          "box": {"x": 64, "y": 468, "w": 1152, "h": 88},
+          "inputs": {
+            "batch": "W240623",
+            "product": "PMIC-A1　/　24 片",
+            "version": "实读 ET-A02",
+            "stage": "ET-09 · 10:16",
+            "status": [{"text": "H02 拦截", "color": "#B3372F"}]
+          }
+        },
+        {
+          "id": "finding",
+          "component": "studio/conclusion-band",
+          "box": {"x": 64, "y": 588, "w": 1152, "h": 76},
+          "inputs": {"text": "两批工单均指定 ET-A03，系统在开机前拦截，49 片晶圆未按旧版加工。"}
+        }
+      ]
+    },
+    {
+      "id": "shift-review",
+      "masterSlide": 1,
+      "elements": [
+        {
+          "id": "head",
+          "component": "studio/num-header",
+          "region": "title",
+          "box": {"x": 64, "y": 16, "w": 1152, "h": 84},
+          "inputs": {"num": "02", "title": "首批拦截后，定位版本差异用了 9 分钟", "meta": "KPT 班次复盘　/　虚构案例"}
+        },
+        {
+          "id": "timeline",
+          "component": "studio/statement",
+          "box": {"x": 64, "y": 124, "w": 1152, "h": 64},
+          "inputs": {"label": "Q0618-17", "text": "08:42　ET-07 报 H02　　→　　08:46　调取工单　　→　　08:51　查到机台回读记录"}
+        },
+        {
+          "id": "kpt",
+          "component": "studio/fab-kpt",
+          "box": {"x": 64, "y": 232, "w": 1152, "h": 312},
+          "inputs": {
+            "keep": "保留开机前的配方回读。两台机均返回旧版 ET-A02，MES 均未下发开机指令。",
+            "problem": "异常单只列 H02，未列版本号。值班员要分别查工单和设备日志，才能确认哪一版需要替换。",
+            "trial": "夜班由 MES 工程师在测试环境并列显示核准版和实读版，用早班两起异常逐一回放。"
+          }
+        },
+        {
+          "id": "acceptance",
+          "component": "studio/conclusion-band",
+          "box": {"x": 64, "y": 588, "w": 1152, "h": 76},
+          "inputs": {"text": "验收标准：两次回放均须在 60 秒内指出版本差异，且系统仍能拦截开机。"}
+        }
+      ]
+    },
+    {
+      "id": "release-gates",
+      "masterSlide": 1,
+      "elements": [
+        {
+          "id": "head",
+          "component": "studio/num-header",
+          "region": "title",
+          "box": {"x": 64, "y": 16, "w": 1152, "h": 84},
+          "inputs": {"num": "03", "title": "更换配方后，复核与重检缺一不可", "meta": "W240618　/　虚构案例"}
+        },
+        {
+          "id": "record",
+          "component": "studio/statement",
+          "box": {"x": 64, "y": 124, "w": 1152, "h": 64},
+          "inputs": {"label": "放行记录", "text": "异常单 Q0618-17　　批号 W240618　　机台 ET-07　　核准配方 ET-A03　　晶圆 25 片"}
+        },
+        {
+          "id": "stairs",
+          "component": "studio/fab-stairs",
+          "box": {"x": 64, "y": 206, "w": 1152, "h": 360},
+          "inputs": {
+            "first": "08:55　工艺纠正",
+            "firstGate": "工艺员加载 ET-A03，将机台回读记录附到异常单。",
+            "second": "09:02　质量复核",
+            "secondGate": "质量员核对批号、工单及回读版本，确认一致后签核。",
+            "third": "09:04　系统放行",
+            "thirdGate": "MES 核验签核记录并重跑开机校验，全部通过后下发指令。"
+          }
+        },
+        {
+          "id": "stop-rule",
+          "component": "studio/conclusion-band",
+          "box": {"x": 64, "y": 588, "w": 1152, "h": 76},
+          "inputs": {"text": "缺少回读记录、质量未签核或重检不通过，任一项成立就保持锁定。"}
+        }
+      ]
+    }
+  ]
+}

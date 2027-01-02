@@ -91,7 +91,7 @@ def _prepare_element(element, libraries, base):
     return element, base
 
 
-def _canvas(nodes, width, height, fallback_width, grid):
+def _canvas(nodes, width, height, fallback_width, *, component_page=False, focus=None):
     """Scaled scene: a clipped canvas whose .surface is transformed to fit.
 
     Inline sizes are a no-JS fallback; the page script recomputes them from the
@@ -99,7 +99,10 @@ def _canvas(nodes, width, height, fallback_width, grid):
     """
     scale = min(1.0, fallback_width / width)
     body = "".join(components._preview_node_html(node) for node in nodes)
-    css_class = "canvas grid" if grid else "canvas"
+    if focus:
+        body += (f'<div class="component-focus" aria-hidden="true" style="left:{focus["x"]:g}px;'
+                 f'top:{focus["y"]:g}px;width:{focus["w"]:g}px;height:{focus["h"]:g}px"></div>')
+    css_class = "canvas comp-page" if component_page else "canvas"
     return (f'<div class="{css_class}" data-w="{width:g}" data-h="{height:g}" data-max="1" '
             f'style="width:{width * scale:.1f}px;height:{height * scale:.1f}px">'
             f'<div class="surface" style="width:{width:g}px;height:{height:g}px;'
@@ -121,13 +124,254 @@ def _element_snippet(component, key, inputs):
             "inputs": inputs}
 
 
-def _component_card(key, component):
+def _component_page(key, element, base, libraries, samples):
+    """Compose a review slide using native instances. Keep the copied element unplaced."""
+    component = libraries[key]
+    builtin = component["libraryId"] == "builtin"
+    kind = component["id"] if builtin else key
+    nodes = []
+    focus = None
+
+    def place(component_id, x, y, scale=1, **overrides):
+        nonlocal focus
+        if component_id == kind and not overrides:
+            item, root = element, base
+        else:
+            ref = component_id if "/" in component_id else "builtin/" + component_id
+            definition = libraries[ref]
+            item = _element_snippet(definition, ref, {**samples[ref], **overrides})
+            item, root = _prepare_element(item, libraries, definition["_root"])
+        box = item["box"]
+        placed = {**item, "box": dict(x=x, y=y, w=box["w"] * scale, h=box["h"] * scale)}
+        if component_id == kind and not overrides:
+            focus = placed["box"]
+        nodes.extend(components.compile_element(placed, libraries, root, DEFAULT_PAGE_SIZE))
+
+    def heading(text):
+        place("title", 64, 42, text=text)
+
+    def row(y, *names):
+        widths = [libraries["builtin/" + name]["size"]["width"] for name in names]
+        gap = (1152 - sum(widths)) / max(1, len(names) - 1)
+        x = 64
+        for name, width in zip(names, widths):
+            place(name, x, y)
+            x += width + gap
+
+    if Path(component["_root"]).resolve() == (BUILTIN_LIBRARY.parent.parent / "studio").resolve():
+        _studio_page(component["id"], place)
+    elif not builtin:
+        heading(component.get("name") or key)
+        w, h = element["box"]["w"], element["box"]["h"]
+        scale = min(1152 / w, 514 / h, 2)
+        place(kind, (1280 - w * scale) / 2, 394 - h * scale / 2, scale)
+    elif kind in {"cover", "cover-dark", "thanks", "section-break"}:
+        if kind == "cover-dark":
+            heading("年度方案评审 · 统一身份平台")
+            place(kind, 160, 142, .75)
+        elif kind == "cover":
+            place(kind, 64, 48)
+            place("process-4step", 64, 488)
+        else:
+            heading("统一认证平台 · 方案评审")
+            place(kind, 64, 164)
+            place("highlight-quote" if kind == "thanks" else "milestone-strip", 64, 510)
+    elif kind in {"title", "eyebrow", "section-title", "ar-header", "header-bar", "divider", "caption", "footnote"}:
+        if kind not in {"ar-header", "header-bar", "title"}:
+            place("eyebrow", 64, 26)
+        top = kind if kind in {"section-title", "ar-header", "header-bar"} else "title"
+        place(top, 64, 60)
+        place("lead", 64, 178)
+        if kind in {"section-title", "ar-header", "caption"}:
+            row(294, "feature-card", "capability-tile", "value-card")
+        else:
+            place("pillars", 64, 272)
+        if kind == "divider":
+            place(kind, 64, 628)
+        place("caption" if kind == "caption" else "footnote", 64, 648)
+    elif kind in {"image", "image-frame", "ui-frame", "figure", "funnel"}:
+        funnel = kind == "funnel"
+        heading("需求从评审到投产" if funnel else "统一认证平台 · 运行视图")
+        place(kind, 64, 405 - element["box"]["h"] / 2)
+        if funnel:
+            for i, (label, value) in enumerate([("进入方案设计", "88 项"), ("最终上线", "30 项"), ("整体投产率", "9.1%")]):
+                place("metric", 820, 158 + i * 170, label=label, value=value)
+        else:
+            place("feature-card", 840, 154)
+            place("metric", 840, 422)
+            place("footnote", 64, 650)
+    elif kind in {"matrix2x2", "swot"}:
+        heading("统一认证平台 · " + ("战略分析" if kind == "swot" else "需求优先级"))
+        place(kind, 64, 148)
+    elif kind in {"agenda-item", "api-item", "status-row", "scorecard", "layer", "comparison-row"}:
+        title, variants = {
+            "agenda-item": ("方案评审议程", [
+                dict(num="01", title="建设背景", desc="接入现状与改造目标"),
+                dict(num="02", title="总体架构", desc="服务分层与部署边界"), {},
+                dict(num="04", title="上线计划", desc="灰度范围与验收标准")]),
+            "api-item": ("认证网关 · 核心接口", [{},
+                dict(method="GET", path="/api/v1/auth/user", desc="读取当前账户与权限范围"),
+                dict(method="POST", path="/api/v1/auth/refresh", desc="刷新会话并签发新令牌"),
+                dict(method="POST", path="/api/v1/auth/logout", desc="注销当前账户的全部会话")]),
+            "status-row": ("平台建设进度", [{},
+                dict(num="02", name="账号中心改造", note="已完成字段映射"),
+                dict(num="03", name="审计报表", note="进入联调阶段"),
+                dict(num="04", name="容灾演练", note="回退脚本已就绪")]),
+            "scorecard": ("接入能力成熟度", [{},
+                dict(name="协议兼容性", rating="●●●○○", note="3/5 需扩展"),
+                dict(name="故障恢复能力", rating="●●●●●", note="5/5 已验证"),
+                dict(name="审计覆盖度", rating="●●●●○", note="4/5 较成熟")]),
+            "layer": ("统一认证平台 · 分层架构", [{},
+                dict(name="服务层", text="身份认证 / 会话管理 / 权限校验"),
+                dict(name="数据层", text="账号目录 / 缓存 / 审计日志")]),
+            "comparison-row": ("统一接入前后对比", [{},
+                dict(label="权限审计", before="登录记录分散，需要逐个系统导出。", after="按用户统一检索登录与授权记录。"),
+                dict(label="异常处理", before="逐个通知业务管理员冻结账号。", after="一次撤销全部活跃会话。")]),
+        }[kind]
+        heading(title)
+        if kind != "comparison-row":
+            place("lead", 64, 148)
+        start, span = (160, 480) if kind == "comparison-row" else (260, 414)
+        for i, variant in enumerate(variants):
+            place(kind, 64, start + i * span / len(variants), **variant)
+    elif kind in {"field", "tag", "status", "icon-badge"}:
+        heading("试点验收 · 发布状态")
+        row(148, "field", "status", "tag")
+        row(252, "icon-badge", "quote", "arch-node")
+        place("checklist", 64, 404)
+        place("footnote", 64, 644)
+    elif kind in {"flow-step", "flow-arrow"}:
+        heading("灰度发布 · 流量切换")
+        place("lead", 64, 142)
+        place("flow-step", 64, 266)
+        place("flow-arrow", 377, 266)
+        place("flow-step", 508, 266, num="2", title="观察指标", desc="对比错误率与响应延迟")
+        place("flow-arrow", 831, 266)
+        place("flow-step", 952, 266, num="3", title="扩大范围", desc="指标达标后分批放量")
+        row(506, "callout", "callout-warn")
+    elif kind in {"arch-zone", "arch-node"}:
+        heading("登录链路与服务边界")
+        place("layer", 64, 132)
+        place("arch-zone", 64, 236)
+        for i, info in enumerate([{}, dict(title="账号中心", desc="核对用户身份与权限"),
+                                  dict(title="令牌服务", desc="签发和刷新访问令牌"),
+                                  dict(title="审计中心", desc="记录登录与异常事件")]):
+            place("arch-node", 88 + 286 * i, 286, **info)
+        row(438, "card", "risk-card")
+    elif kind in {"feature-card", "insight-card", "value-card", "capability-tile", "metric", "stat-card", "person-card", "phase", "timeline-h-item"}:
+        heading("统一接入 · 建设目标与交付")
+        place("lead", 64, 146)
+        if kind in {"phase", "timeline-h-item"}:
+            row(254, "timeline-h-item", "phase", "flow-step", "arch-node")
+        elif kind in {"metric", "stat-card", "person-card"}:
+            row(266, "stat-card", "metric", "person-card")
+        else:
+            row(238, "insight-card" if kind == "insight-card" else "feature-card", "capability-tile", "value-card")
+        place("summary-band", 64, 514)
+    elif kind in {"card", "panel", "code", "bar-metric", "risk-card", "decision-card", "action-card",
+                  "timeline-item", "callout", "callout-warn", "callout-danger"}:
+        heading("统一认证 · 试点接入与风险控制")
+        row(154, kind if kind in {"card", "panel", "code", "bar-metric", "decision-card"} else "card",
+            "action-card" if kind == "action-card" else "risk-card")
+        row(474, "timeline-item" if kind == "timeline-item" else "callout",
+            "callout-danger" if kind == "callout-danger" else "callout-warn")
+        place("footnote", 64, 646)
+    else:
+        titles = {"compare": "令牌管理方案对比", "pros-cons": "改造方案的收益与代价", "table": "需求排期与分工",
+                  "stairs": "平台运营能力演进", "kpi-band": "平台建设年度成效", "roadmap-4col": "统一认证建设路线图",
+                  "checklist": "上线验收清单", "outline": "方案评审提纲", "conclusion": "评审结论与后续安排"}
+        heading(titles.get(kind, "统一认证平台 · 接入方案"))
+        w, h = element["box"]["w"], element["box"]["h"]
+        scale = min(1152 / w, 514 / h, 1)
+        height = h * scale
+        if height <= 150:
+            place(kind, (1280 - w * scale) / 2, 220 - height / 2, scale)
+            if kind in {"conclusion", "highlight-quote", "quote"}:
+                row(362, "action-card", "decision-card")
+            else:
+                row(362, "feature-card", "capability-tile", "value-card")
+            place("footnote", 64, 650)
+        elif height <= 265:
+            place("process-4step" if kind != "process-4step" else "summary-band", 64, 150)
+            place(kind, (1280 - w * scale) / 2, 492 - height / 2, scale)
+            place("footnote", 64, 650)
+        else:
+            place(kind, (1280 - w * scale) / 2, 150, scale)
+            if height <= 378:
+                place("conclusion", 64, 568)
+    return _canvas(nodes, 1280, 720, CARD_FALLBACK_WIDTH, component_page=True, focus=focus)
+
+
+def _studio_page(name, place):
+    def add(part, y, x=64, **inputs):
+        place("studio/" + part, x, y, **inputs)
+
+    titles = {
+        "fab-rate": "早班首检 50 批，两批因配方不符被拦截",
+        "fab-kpt": "锁批后，怎样让值班员更快找到版本差异？",
+        "fab-stairs": "配方纠正后，须经质量复核才能重新放行",
+        "fab-rollout": "扩线分三档，每档均需逐批核对",
+        "fab-access": "工艺组能纠正配方，但不能自行解除锁定",
+        "fab-retry": "复核通过后，回执丢失不应导致重复放行",
+        "fab-evidence": "从机台回执追溯配方错配",
+        "batch-status": "刻蚀站批次状态与放行条件",
+        "formula-compare": "机台实读配方与工单核准版不符",
+        "review-gate": "放行评审：配方差异未复核，维持锁批",
+    }
+    if name in titles:
+        add("num-header", 32, num="01", title=titles[name], meta="刻蚀站 · 虚构案例")
+        if name == "fab-rate":
+            add(name, 160)
+            add("fab-evidence", 430)
+            add("conclusion-band", 600, text="两批拦截均计入分母。后续复核通过，不改变首检结果。")
+        elif name in {"fab-kpt", "fab-stairs"}:
+            add("fab-evidence", 144)
+            add(name, 302)
+        elif name == "fab-rollout":
+            add("statement", 152, label="扩线前提", text="先完成首线异常批次回放，再按核准机台数量分档放量。")
+            add(name, 270)
+            add(name, 270, 460, stage="扩线预案　/　半线", share="50%", scope="覆盖半数核准机台",
+                gate="跨班次检查放行记录，确认无重复指令后再扩大范围。")
+            add(name, 270, 856, stage="扩线预案　/　全线", share="100%", scope="覆盖全部核准机台",
+                gate="保留人工切换入口，持续核对 MES 与机台记录。")
+            add("conclusion-band", 588, text="任一档出现状态不一致，立即暂停自动放行，切回人工复核。")
+        elif name in {"fab-access", "fab-retry"}:
+            add("statement", 150, label="复核边界", text="工艺组负责纠正。质量组签认后，MES 重新校验，全部通过才发出指令。")
+            add("fab-access", 278)
+            add("fab-retry", 278, 664)
+            add("conclusion-band", 582, text="分别核对异常单的授权记录与机台执行次数，确认无人越权、没有重复下发。")
+        else:
+            add("fab-evidence" if name == "fab-evidence" else "batch-status", 152)
+            add("formula-compare", 322)
+            add("review-gate", 322, 664)
+        return
+
+    add("num-header", 28)
+    if name in {"risk-item", "innovation-row", "honor-item"}:
+        add(name, 148)
+        add("milestone-axis", 306)
+    elif name in {"route-chain", "issue-fix"}:
+        add("issue-fix", 144)
+        add("route-chain", 406)
+    elif name == "figure-points":
+        add(name, 152)
+    else:
+        add("statement", 140)
+        if name in {"versus-panel", "milestone-axis"}:
+            add(name, 234)
+        else:
+            add("ribbon-panel", 244)
+            add("big-number" if name == "big-number" else "flow-column", 244, 758)
+    add("conclusion-band", 614)
+
+
+def _component_card(key, component, libraries, samples):
     size = component["size"]
     width, height = size["width"], size["height"]
-    inputs = {**_auto_inputs(component, 0), **_read_samples(component)}
-    libraries = {key: component}
+    inputs = samples[key]
     element, base = _prepare_element(_element_snippet(component, key, inputs), libraries, component["_root"])
-    nodes = components.compile_element(element, libraries, base, size)
+    page = _component_page(key, element, base, libraries, samples)
+    label = escape(str(component.get("name", component["id"])), quote=True)
     details = ""
     if component.get("inputs"):
         sample = escape(json.dumps(element["inputs"], ensure_ascii=False, indent=2))
@@ -136,21 +380,21 @@ def _component_card(key, component):
     haystack = " ".join(part for part in (str(component.get("name", "")), key, description) if part).lower()
     snippet = escape(json.dumps(element, ensure_ascii=False, separators=(",", ":")), quote=True)
     return (
-        f'<article class="comp-card" data-search="{escape(haystack, quote=True)}"'
+        f'<article class="comp-card slide-card" data-label="{label}" data-search="{escape(haystack, quote=True)}"'
         + (f' title="{escape(description, quote=True)}"' if description else "")
         + '><div class="comp-head">'
         f'<span class="comp-name">{escape(str(component.get("name", component["id"])))}</span>'
         f'<code class="comp-id">{escape(key)}</code>'
         f'<span class="comp-size">{width:g}×{height:g}</span></div>'
         f'<div class="comp-sig">{_signature(component)}</div>'
-        '<div class="fit">' + _canvas(nodes, width, height, CARD_FALLBACK_WIDTH, grid=True) + '</div>'
+        f'<button type="button" class="slide-open" aria-label="放大查看{label}">' + page + '</button>'
         + details +
         '<div class="comp-foot"><button class="copy" type="button" data-copy="' + snippet
         + '">复制元素 JSON</button></div></article>')
 
 
 def _group_libraries(libraries):
-    """Group loaded components by libraryId, keeping manifest order."""
+    """Show the fab examples first, preserving manifest order within each group."""
     groups, order = {}, []
     for key, component in libraries.items():
         lid = component["libraryId"]
@@ -158,6 +402,9 @@ def _group_libraries(libraries):
             groups[lid] = []
             order.append((lid, str(component.get("libraryName", lid))))
         groups[lid].append((key, component))
+    if "studio" in groups:
+        order.sort(key=lambda pair: pair[0] != "studio")
+        groups["studio"].sort(key=lambda pair: not pair[0].startswith("studio/fab-"))
     return [(lid, name, groups[lid]) for lid, name in order]
 
 
@@ -223,6 +470,7 @@ def _load_decks(libraries):
                       "pageSize": size, "pages": pages})
     # 图文示例优先，同类按常用汇报场景排序，不改变示例内页序。
     priority = {
+        "fab-review.json": -1,
         "modern-elements.json": 0,
         "technical-proposal.json": 1,
         "solution-review.json": 2,
@@ -245,7 +493,7 @@ def _slide_card(deck_index, page_index, page, deck):
             f'<button class="slide-open" type="button" data-deck="{deck_index}" data-open="{page_index}"'
             f' aria-label="放大查看「{title}」第 {page_index + 1} 页：{heading}">'
             + _canvas(page["nodes"], deck["pageSize"]["width"], deck["pageSize"]["height"],
-                      SLIDE_FALLBACK_WIDTH, grid=False)
+                      SLIDE_FALLBACK_WIDTH)
             + '</button>'
             f'<figcaption><small>第 {page_index + 1} 页</small><b>{heading}</b><code>{escape(page["id"])}</code></figcaption>'
             '</figure>')
@@ -287,18 +535,11 @@ def _decks_section(decks, warnings):
 
 
 def _theme_css():
-    """Per-theme canvas variables; component/slide surfaces follow the theme."""
+    """Example decks follow the theme canvas; component pages use white paper."""
     rules = []
     for tid, theme in themes.THEMES.items():
         canvas = str(theme.get("canvas", "#FFFFFF"))
-        try:
-            rgb = [int(canvas[i:i + 2], 16) for i in (1, 3, 5)]
-            dark = (0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2]) < 128
-        except (ValueError, IndexError):
-            dark = False
-        grid = "rgba(255,255,255,.07)" if dark else "rgba(23,50,77,.055)"
-        line = theme["colors"].get("BORDER_L", "#E2E8F0")
-        rules.append(f'body[data-theme="{tid}"]{{--canvas:{canvas};--canvas-line:{line};--grid:{grid}}}')
+        rules.append(f'body[data-theme="{tid}"]{{--canvas:{canvas}}}')
     return "\n".join(rules)
 
 
@@ -321,6 +562,8 @@ _LABELS = {
     "risks": "风险清单", "decision": "决策事项",
     "ucd": "界面标注", "uml": "UML 图 + 契约解读", "compare": "双图联读",
     "matrix": "权限矩阵", "rollout": "灰度放量", "contract": "接口契约",
+    "briefing": "5W1H 需求串讲", "rules": "放行规则判定", "budget": "时延预算拆解",
+    "retro": "KPT 进展复盘", "layers": "DIKW 日志分层",
 }
 
 
@@ -331,7 +574,8 @@ _SCENE_LABELS = {
 _ILLUSTRATED = ("ucd", "uml", "compare")
 _GALLERY_SCENES = {
     **fab.SCENES, "illustrated": _ILLUSTRATED,
-    "all": tuple(dict.fromkeys((*_ILLUSTRATED, "matrix", "rollout", "contract", *fab.PAGES))),
+    "all": tuple(dict.fromkeys(("briefing", "rules", "budget", "retro", "layers",
+                               *_ILLUSTRATED, "matrix", "rollout", "contract", *fab.PAGES))),
 }
 
 
@@ -373,8 +617,9 @@ def _layouts():
 
 def render_gallery(libraries, decks, warnings):
     groups = []
+    samples = {key: {**_auto_inputs(c, 0), **_read_samples(c)} for key, c in libraries.items()}
     for lid, name, items in _group_libraries(libraries):
-        cards = "".join(_component_card(key, component) for key, component in items)
+        cards = "".join(_component_card(key, component, libraries, samples) for key, component in items)
         groups.append(f'<section class="lib-group" id="lib-{escape(lid)}">'
                       f'<div class="sec-head"><h2>{escape(name)}</h2>'
                       f'<code>{escape(lid)} · {len(items)}</code></div>'

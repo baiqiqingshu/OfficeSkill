@@ -7,7 +7,7 @@ description: 离线制作、检查和修改 PowerPoint 演示文稿。适用于�
 
 ## 先看示例大图画廊
 
-打开[本地画廊](assets/demo/library-demo.html)，也可直接查看 [21 页总览](examples/fab-overview.png) 或[可编辑样稿](examples/fab-overview.pptx)。在“版式”按场景或“图文”筛选，搜索标题或 ID，切换主题，点击放大，左右键翻页。“整页示例”和“组件”用于旧 JSON。晶圆批次放行是虚构案例，不必照搬术语或页序。
+打开[本地画廊](assets/demo/library-demo.html)，也可直接查看 [26 页总览](examples/fab-overview.png) 或[可编辑样稿](examples/fab-overview.pptx)。在“版式”按场景或“图文”筛选，搜索标题或 ID，切换主题，点击放大，左右键翻页。“组件”把示例嵌入白底幻灯片，放大后虚线框标出目标，复制 JSON 只取该组件。“整页示例”展示组合用法。晶圆批次放行是虚构案例，不必照搬术语或页序。
 
 维护时保持技能目录少于 100 个文件。修改模板或示例后，用 `python SKILL_DIR/scripts/ppt_tool.py demo --library studio --out 新目录` 重建单文件画廊。
 
@@ -29,7 +29,15 @@ python SKILL_DIR/scripts/ppt_tool.py fab --list
 python SKILL_DIR/scripts/ppt_tool.py fab solution --theme consulting --out deck.html --title "批次放行方案" --pages cover,architecture,compare,contract,decision --ucd ui.png --uml sequence.jpg
 ```
 
-`--list` 查看页序和主题。5 个场景：需求串讲 `walkthrough`、需求评审 `requirements`、方案评审 `solution`（默认）、进度汇报 `progress`、技术分享 `sharing`。`all` 生成全部 21 页；“图文”仅是画廊筛选项。
+`--list` 查看页序和主题。`all` 生成全部 26 页；“图文”仅是画廊筛选项。五个场景各有一页可按需单独选用：
+
+| 场景 | 版式 | 用法 |
+| --- | --- | --- |
+| 需求串讲 `walkthrough` | `briefing` | 围绕锁批原因，按 5W1H 讲清触发点、职责和恢复路径 |
+| 需求评审 `requirements` | `rules` | 每列一条判定路径，标出首个失败项、跳过项和最终状态 |
+| 方案评审 `solution`（默认） | `budget` | 以基线、增量和余量拆分时延上限，区分性能目标与超时阈值 |
+| 进度汇报 `progress` | `retro` | 用 KPT 对照保留做法、遗留风险、下轮验证和责任组 |
+| 技术分享 `sharing` | `layers` | 按 DIKW 从日志事件逐层推导重试决策和适用边界 |
 
 `assets/fab/` 的 4 个 HTML 主题：`fab` 晶圆（默认）、`swiss` 瑞士、`blueprint` 蓝图、`consulting` 咨询。`--out` 指定新 HTML，不覆盖。`--title` 可选，建议 12 字以内。`--pages` 按逗号分隔的 ID 顺序替代场景页序，不可重复。
 
@@ -71,6 +79,8 @@ python SKILL_DIR/scripts/ppt_tool.py edit SOURCE.pptx --page 1 --old "原文" --
 按目录离线交付 `deck.html`、同级 `fab-*/` 图片目录（含图时见命令输出 `images`）、`out/presentation.pptx` 和 `out/report.json`。保留所有图片相对路径，离线重开 HTML 验图，告知实际路径。直接编辑则交付 `new.pptx` 路径。
 
 ## 旧 JSON 与母版（按需）
+
+要直接生成三页刻蚀站评审稿，运行 `python SKILL_DIR/scripts/ppt_tool.py quick --template fab-review --out 新目录 --strict-layout`。[模板](examples/fab-review.json)依次组合 `studio/fab-rate` 比例公式、`studio/fab-kpt` 复盘和 `studio/fab-stairs` 三级放行条件。比例、批次数和文字需同步替换，组件不自动计算。
 
 查 `python SKILL_DIR/scripts/ppt_tool.py --help`。`quick` 需 `pages` 或 `--template`，默认不自动缩字；旧 JSON 的 `box` 仍可能按比例缩放。JSON 色板独立，默认 `fab`，沿用旧配色指定 `crimson`，不套用其他 HTML 主题。
 
